@@ -136,6 +136,7 @@ function computeEnv() {
 
 // un minuto di gioco
 function simMinute(sleeping = 0) {
+  if (st.bleed) { st.hp = Math.max(0, st.hp - 0.35 * st.bleed); if (st.hp <= 0) st.cause = st.cause || 'una ferita che nessuno ha fasciato'; if (Math.random() < 0.004) st.bleed = Math.max(0, st.bleed - 1); }
   st.t += 1;
   const e = env || (env = computeEnv());
   const h = hourOf(), night = h < 7.8 || h > 16.8;
@@ -185,7 +186,7 @@ function updateHud() {
   const e = env || computeEnv();
   const geiger = has('geiger');
   const rate = geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
-  $('rad').innerHTML = `${curfew() ? '<span style="color:#d0643a;font-weight:600">Coprifuoco in vigore</span><br>' : ''}${lightOn() ? 'Luce accesa (T)' : 'Luce spenta (T)'}${npcs.some(n => n.state === 'chase') ? ' · <strong style="color:#d04a3a">TI HANNO VISTO</strong>' : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${weight() > comfortKg() ? ' · <span style="color:#d0643a">sovraccarico</span>' : ''}${homeTodo()}`;
+  $('rad').innerHTML = `${curfew() ? '<span style="color:#d0643a;font-weight:600">Coprifuoco in vigore</span><br>' : ''}${lightOn() ? 'Luce accesa (T)' : 'Luce spenta (T)'}${npcs.some(n => n.state === 'chase') ? ' · <strong style="color:#d04a3a">TI HANNO VISTO</strong>' : ''}${st.bleed ? '<br><strong style="color:#d04a3a">Sanguini: usa delle bende</strong>' : ''}${st.dog ? `<br>Con te: ${esc(st.dog.name)}` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${weight() > comfortKg() ? ' · <span style="color:#d0643a">sovraccarico</span>' : ''}${homeTodo()}`;
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
@@ -231,6 +232,7 @@ function useItem(k) {
   add(k, -1);
   if (it.food) { st.food = Math.min(100, st.food + it.food[0]); st.water = Math.max(0, Math.min(100, st.water + it.food[1])); st.energy = Math.max(0, Math.min(100, st.energy + it.food[2])); }
   if (it.heal) st.hp = Math.max(0, Math.min(100, st.hp + it.heal));
+  if ((k === 'bende' || k === 'kit_medico') && st.bleed) { st.bleed = 0; log('Hai fasciato la ferita: l\'emorragia si è fermata.', '#8fb36a'); }
   if (it.rad) st.dose += it.rad;
   if (it.empty) add(it.empty, 1);
   passTime(it.cat === 'medicina' ? 5 : 3);
@@ -244,10 +246,10 @@ function flyDrone() {
   st.droneCh--; closeModal(); passTime(10);
   st.droneUntil = st.t + 30;
   const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
-  const seen = npcs.filter(n => n.hp > 0 && Math.hypot(n.x - st.x, n.y - st.y) < 200);
+  const seen = npcs.filter(n => n.hp > 0 && n.state !== 'friend' && !NPC_DEF[n.type].dom && Math.hypot(n.x - st.x, n.y - st.y) < 200);
   const groups = {};
   for (const n of seen) { const d = Math.hypot(n.x - st.x, n.y - st.y), a = Math.round(((Math.atan2(n.y - st.y, n.x - st.x) + 6.283) % 6.283) / 0.785) % 8, key = n.type + '|' + dirs[a]; (groups[key] = groups[key] || []).push(d); }
-  const parts = Object.entries(groups).map(([key, ds]) => { const [t, dir] = key.split('|'); return `${ds.length} ${ds.length > 1 ? (t === 'soldato' ? 'soldati' : 'predoni') : (t === 'soldato' ? 'soldato' : 'predone')} a ${dir} (${Math.round(Math.min(...ds))} m)`; });
+  const parts = Object.entries(groups).map(([key, ds]) => { const [t, dir] = key.split('|'); return `${ds.length} ${ds.length > 1 ? NPC_DEF[t].p : NPC_DEF[t].n.toLowerCase()} a ${dir} (${Math.round(Math.min(...ds))} m)`; });
   log(`Il drone sale sopra i tetti. ${parts.length ? 'Vede: ' + parts.join(', ') + '.' : 'Nessuno nel raggio di 200 m.'} (batteria: ${st.droneCh} voli)`, '#e8d27a');
   // il ronzio può farsi notare
   for (const n of seen) if (n.type === 'soldato' && Math.hypot(n.x - st.x, n.y - st.y) < 60 && Math.random() < 0.25) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Una pattuglia ha sentito il ronzio del drone.', '#d04a3a'); break; }
@@ -261,6 +263,68 @@ function homeTodo() {
   if (!st.homeStash || day() > 1) return '';
   const total = HOME_GEAR.length, got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
   return got < total ? `<br>La tua roba di casa: ${got}/${total} (I per l'elenco)` : '';
+}
+const DOG_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola', 'cracker', 'biscotti', 'pane', 'razione', 'formaggio', 'salame'];
+const DOG_NAMES = ['Brio', 'Lampo', 'Zeus', 'Nebbia', 'Birba', 'Tobia', 'Fiamma', 'Ombra', 'Rocco', 'Luna'];
+function dogPanel(n) {
+  if (n.state === 'friend') {
+    return openModal(st.dog?.name || 'Il tuo cane', `<p>${esc(st.dog?.name || 'Il cane')} ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro i soldati non può niente.</p><p class="need">Salute ${Math.max(0, Math.round(n.hp))}/${n.max}.</p><div class="row"><button id="dPet" class="pri">Accarezzalo</button><button id="dFree">Lascialo andare</button></div>`, b => {
+      b.querySelector('#dPet').onclick = () => { closeModal(); st.hp = Math.min(100, st.hp + 1); log(`${st.dog?.name || 'Il cane'} ti appoggia il muso sulla mano. Per un attimo sembra tutto normale.`, '#8fb36a'); };
+      b.querySelector('#dFree').onclick = () => { closeModal(); st.dog = null; n.state = 'wander'; n.calm = 600; log('Lo lasci andare. Si volta due volte, poi sparisce tra le case.'); };
+    });
+  }
+  const food = DOG_FOOD.filter(k => ITEMS[k] && has(k));
+  const html = `<p>${n.chiuso ? 'Magro da far paura, chiuso qui dentro da giorni. ' : ''}${n.aggr > 0.5 ? 'Ha gli occhi della fame: se ti avvicini troppo potrebbe attaccare.' : 'Ti guarda con diffidenza, la coda bassa.'}</p>` +
+    (food.length ? `<p>Puoi provare a dargli qualcosa da mangiare:</p><div class="list">${food.map(k => `<div class="it"><div>${esc(ITEMS[k].n)} ×${st.inv[k]}</div><div class="row"><button data-feed="${k}">Dagli questo</button></div></div>`).join('')}</div>`
+      : '<p class="need">Non hai niente da dargli: carne, scatolette, cracker o pane lo calmerebbero.</p>') +
+    `<div class="row" style="margin-top:10px"><button id="dAtk">Attacca</button><button id="dGo">Lascialo stare</button></div>`;
+  openModal(NPC_DEF[n.type].n, html, b => {
+    b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
+      add(x.dataset.feed, -1); closeModal(); passTime(2);
+      const pFriend = (n.chiuso ? 0.75 : 0.35) * (st.dog ? 0 : 1) * (['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola'].includes(x.dataset.feed) ? 1.2 : 0.8);
+      if (Math.random() < pFriend) {
+        const name = DOG_NAMES[n.id % DOG_NAMES.length];
+        n.state = 'friend'; n.aggr = 0; n.chiuso = false; animalGone(n); n.bldKey = null; st.dog = { name, coat: n.coat, hp: n.hp };
+        log(`Mangia in un boccone, poi ti annusa la mano. Da adesso ti segue. Lo chiami ${name}.`, '#8fb36a');
+      } else { n.state = 'wander'; n.calm = 900; n.aggr = 0; log('Divora tutto e si allontana di qualche passo, più tranquillo. Non ti darà fastidio.'); }
+    });
+    b.querySelector('#dAtk').onclick = () => { closeModal(); action = { type: 'npc', n }; };
+    b.querySelector('#dGo').onclick = () => closeModal();
+  });
+}
+const ANIMAL_FOOD = { gatto: ['carne', 'carne_cotta', 'tonno', 'carne_scatola', 'latte'], gallina: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta'],
+  capra: ['fieno', 'mela', 'pane', 'semi'], maiale: ['fieno', 'mela', 'pane', 'pasta', 'fagioli', 'cracker', 'biscotti', 'farina'], mucca: ['fieno', 'mela', 'pane'], cavallo: ['fieno', 'mela', 'pane'] };
+function animalPanel(n) {
+  const D = NPC_DEF[n.type], t = n.type, food = (ANIMAL_FOOD[t] || []).filter(k => ITEMS[k] && has(k)), today = day();
+  st.farm = st.farm || {};
+  const fk = (n.bldKey || 'x') + ':' + (n.rid ?? n.id) + ':' + today;
+  const desc = { gatto: 'Un gatto magro, diffidente. Se gli dai da mangiare forse resta nei paraggi: tiene lontani i topi dalle provviste.', gallina: 'Galline spaventate, il pollaio sporco di cenere. Nutrite, fanno ancora qualche uovo.',
+    capra: 'Una capra che bela, la mangiatoia vuota. Si può mungere.', maiale: 'Un maiale affamato che grufola tra la paglia.', mucca: 'Una mucca con le mammelle gonfie: nessuno la munge da giorni. Muggisce per il dolore.', cavallo: 'Un cavallo nervoso che scalpita nel box. Ti segue con lo sguardo.' }[t];
+  let html = `<p>${desc}${n.chiuso ? ' È rimasto chiuso qui da quando la gente è scappata.' : ''}${n.tame ? ' <strong>Ti conosce: l\'hai già nutrito.</strong>' : ''}</p><div class="list">`;
+  for (const k of food) html += `<div class="it"><div>Dagli ${esc(ITEMS[k].n.toLowerCase())}<small>ne hai ${st.inv[k]}</small></div><div class="row"><button data-feed="${k}">Dai</button></div></div>`;
+  if (!food.length) html += `<p class="need">Non hai niente che possa mangiare (${(ANIMAL_FOOD[t] || []).slice(0, 3).map(k => ITEMS[k]?.n.toLowerCase()).filter(Boolean).join(', ')}...).${['mucca', 'cavallo', 'capra', 'maiale'].includes(t) ? ' Il fieno si prende dalle balle nei fienili.' : ''}</p>`;
+  if (t === 'gallina') html += `<div class="it"><div>Cerca le uova nel pollaio<small>${st.farm[fk + 'u'] ? 'Oggi le hai già prese.' : 'Più ne nutri, più ne trovi.'}</small></div><div class="row"><button data-act="uova" ${st.farm[fk + 'u'] ? 'disabled' : ''}>Cerca</button></div></div>`;
+  if (t === 'mucca' || t === 'capra') html += `<div class="it"><div>Mungi<small>${st.farm[fk + 'm'] ? 'Già munta oggi.' : has('bottiglia') ? 'Riempie una bottiglia vuota di latte.' : 'Ti serve una bottiglia vuota.'}</small></div><div class="row"><button data-act="mungi" ${st.farm[fk + 'm'] || !has('bottiglia') ? 'disabled' : ''}>Mungi</button></div></div>`;
+  if (n.chiuso) html += `<div class="it"><div>Liberalo<small>Apri il recinto: almeno avrà una possibilità. Non lo ritroverai più qui.</small></div><div class="row"><button data-act="libera">Libera</button></div></div>`;
+  html += `</div><div class="row" style="margin-top:10px"><button id="aAtk">Abbattilo (carne)</button><button id="aGo">Lascialo stare</button></div>`;
+  openModal(D.n, html, b => {
+    b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
+      add(x.dataset.feed, -1); if (ITEMS[x.dataset.feed].empty) add(ITEMS[x.dataset.feed].empty, 1); passTime(2);
+      n.tame = true; n.state = 'wander'; const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.tame = true;
+      st.farm[fk + 'f'] = (st.farm[fk + 'f'] || 0) + 1;
+      log({ gatto: 'Il gatto mangia, poi si struscia contro la tua gamba.', gallina: 'Le galline si azzuffano per il cibo.', capra: 'La capra mastica tranquilla e smette di belare.', maiale: 'Il maiale divora tutto in un attimo.', mucca: 'La mucca mangia lentamente. Si calma.', cavallo: 'Il cavallo mangia dalla tua mano. Si lascia accarezzare il muso.' }[t], '#8fb36a');
+      animalPanel(n);
+    });
+    b.querySelectorAll('[data-act]').forEach(x => x.onclick = () => {
+      const a = x.dataset.act;
+      if (a === 'uova') { const hens = npcs.filter(m => m.type === 'gallina' && m.bldKey === n.bldKey && m.hp > 0).length || 1, fed = st.farm[fk + 'f'] || 0; const q = Math.max(0, Math.round(hens * (fed ? 0.6 : 0.25) + Math.random() * 1.5 - 0.5)); st.farm[fk + 'u'] = 1; passTime(5); if (q) { add('uova', q); log(`Trovi ${q} uova tra la paglia.`, '#8fb36a'); } else log('Niente uova oggi. Sono troppo stressate e affamate.'); }
+      if (a === 'mungi') { add('bottiglia', -1); add('latte', 1); st.farm[fk + 'm'] = 1; passTime(10); log('Mungi a fatica, ma il latte esce. Una bottiglia piena, ancora tiepida.', '#8fb36a'); }
+      if (a === 'libera') { closeModal(); animalGone(n); n.chiuso = false; n.home = null; n.state = 'flee'; log('Apri il recinto. Esita, poi esce e si allontana nella cenere.'); return; }
+      animalPanel(n);
+    });
+    b.querySelector('#aAtk').onclick = () => { closeModal(); action = { type: 'npc', n }; };
+    b.querySelector('#aGo').onclick = () => closeModal();
+  });
 }
 // ---------- crafting ----------
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
@@ -439,7 +503,7 @@ function interact(target) {
       if (st.picked[k]) return log('La cassetta è vuota.');
       if (!has('bottiglia')) return log('Nella cassetta c\'è ancora acqua pulita. Ti serve una bottiglia vuota.');
       st.picked[k] = 1; add('bottiglia', -1); return gain([['acqua_filtrata', 1]], 3, 'Acqua dalla cassetta del water');
-    case O.HAY: return log('Fieno umido, coperto di cenere grigia. Meglio non toccarlo.');
+    case O.HAY: { const inside = buildingAt(fx, fy, st.mods); add('fieno', 1); passTime(2); return log(inside ? 'Prendi una bracciata di fieno asciutto.' : 'Prendi del fieno dalla balla. Fuori è coperto di cenere: va bene per gli animali, non per dormirci.'); }
     case O.STOVE: return log('Niente gas. La cucina è inutile.');
   }
   if (nearWater() && has('canna_pesca') && keys.shift) { passTime(60); if (Math.random() < 0.45) { add('pesce', 1); log('Hai pescato un pesce. Meglio cuocerlo bene.'); } else log('Un\'ora di pesca, niente.'); return; }
@@ -668,18 +732,44 @@ function npcStep(dt) {
   spawnT -= dt;
   if (spawnT <= 0) { spawnT = 4; trySpawn(); }
   env = computeEnv();
+  ensureDog();
+  if (env && env.b) lockedAnimals(env.b);
   updateNpcs(dt, {
-    st, mods: st.mods, visibility,
+    st, mods: st.mods, visibility, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
-      for (const m of npcs) if (m.group === n.group && m.state !== 'flee') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
-      const lines = n.type === 'soldato' ? ['«Alt! Coprifuoco! Fermo dove sei!»', '«Mani in alto! Non muoverti!»', '«Ehi tu! A terra!»'] : ['«Eccone uno! Prendiamogli lo zaino!»', '«Dove vai, amico? Lascia giù la roba.»', '«Fermalo! Ha da mangiare!»'];
-      log(lines[n.id % lines.length], n.type === 'soldato' ? '#e8d27a' : '#d04a3a');
+      for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
+      if (!saidOnce('spot' + n.group)) return;
+      const L = {
+        soldato: ['«Alt! Coprifuoco! Fermo dove sei!»', '«Mani in alto! Non muoverti!»', '«Ehi tu! A terra!»'],
+        bandito: ['«Eccone uno! Prendiamogli lo zaino!»', '«Dove vai, amico? Lascia giù la roba.»', '«Fermalo! Ha da mangiare!»'],
+        cane: ['Il cane abbassa la testa, ringhia e parte verso di te.', 'Un cane affamato ti punta: non ha più paura.'],
+        branco: ['Un branco di cani inselvatichiti ti ha fiutato. Non hanno paura dell\'uomo.', 'Latrati da più parti: il branco si allarga per circondarti.'],
+        lupo: ['Occhi gialli tra le ombre. I lupi ti stanno cacciando.', 'Un ululato vicinissimo, poi il silenzio. Arrivano.'],
+        orso: ['L\'orso si gira di scatto, sbuffa e carica!', 'Sei troppo vicino all\'orso. Carica!'],
+      }[n.type];
+      log(L[n.id % L.length], n.type === 'soldato' ? '#e8d27a' : '#d04a3a');
     },
+    onWary: n => { if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
+    onBark: n => { if (performance.now() - (barkT || 0) < 9000) return; barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
+    onFlee: n => { if (NPC_DEF[n.type].animal && saidOnce('flee' + n.id)) log(`${NPC_DEF[n.type].n} guaisce e scappa.`); },
+    onLeave: n => log('L\'orso si allontana, senza fretta. Non era te che cercava.', '#e8d27a'),
+    onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${NPC_DEF[m.type].n.toLowerCase()}.`, '#e8d27a'); },
+    friendBite: (dog, foe, dmg) => { foe.hp -= dmg; if (foe.state !== 'flee') { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${NPC_DEF[foe.type].n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (foe.type === 'bandito' && Math.random() < 0.35) { foe.state = 'flee'; } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log('Ti hanno perso di vista.'); },
     onCapture: capture,
     onHit: n => {
-      const dmg = (6 + Math.random() * 8) * (1 - armor());
+      const D = NPC_DEF[n.type];
+      // il tuo cane si mette in mezzo
+      const dog = npcs.find(m => m.state === 'friend' && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
+      if (dog && D.animal && Math.random() < 0.3) { dog.hp -= 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); st.dog = null; } return; }
+      const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1));
       st.hp = Math.max(0, st.hp - dmg);
+      if (D.animal) {
+        log({ cane: 'Il cane ti azzanna il braccio!', branco: 'Morsi da più parti: il branco ti tira giù!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata dell\'orso ti scaraventa a terra!' }[n.type], '#d04a3a');
+        if (Math.random() < (n.type === 'orso' ? 0.6 : 0.15)) { st.bleed = (st.bleed || 0) + 1; log('Sanguini. Ti servono delle bende.', '#d04a3a'); }
+        if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso' }[n.type];
+        return;
+      }
       if (Math.random() < 0.3) {
         const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k));
         if (pool.length) { const it = pool[Math.random() * pool.length | 0]; const q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); log(`Un predone ti strappa: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); }
@@ -689,6 +779,68 @@ function npcStep(dt) {
   });
   env = null;
   if (st.hp <= 0) die();
+}
+let barkT = 0;
+const said = new Set();
+function saidOnce(k) { if (said.has(k)) return false; said.add(k); return true; }
+// il tuo cane ti segue ovunque, anche dopo un viaggio
+function ensureDog() {
+  if (!st.dog || view !== 'local') return;
+  const f = npcs.find(n => n.state === 'friend'); if (f) { st.dog.hp = f.hp; return; }
+  const [d] = spawnGroup('cane', st.x - 1, st.y, 1, Math.random, { state: 'friend', coat: st.dog.coat, aggr: 0 });
+  d.hp = st.dog.hp ?? d.hp;
+}
+// animali domestici rimasti chiusi: cani e gatti nelle case, galline, maiali, capre, mucche e cavalli in cascine e stalle
+const PENS = { // [tipo, probabilità, min, max]
+  cascina: [['gallina', .8, 3, 7], ['mucca', .55, 1, 3], ['maiale', .4, 1, 2], ['capra', .35, 1, 3], ['cavallo', .25, 1, 2], ['cane', .45, 1, 1], ['gatto', .5, 1, 2]],
+  fienile: [['mucca', .45, 1, 3], ['cavallo', .3, 1, 2], ['capra', .3, 1, 2], ['gallina', .3, 2, 5], ['gatto', .3, 1, 1]],
+  casa: [['cane', .14, 1, 1], ['gatto', .2, 1, 1], ['gallina', .06, 2, 4]], villa: [['cane', .25, 1, 2], ['gatto', .2, 1, 1], ['cavallo', .05, 1, 1]],
+  condominio: [['cane', .1, 1, 1], ['gatto', .18, 1, 2]], veterinario: [['cane', .5, 1, 2], ['gatto', .5, 1, 2]], vivaio: [['gallina', .2, 2, 4], ['gatto', .15, 1, 1]],
+  agrario: [['gallina', .25, 2, 5], ['gatto', .25, 1, 1]], capannone: [['cane', .1, 1, 1], ['gatto', .1, 1, 1]],
+};
+function lockedAnimals(b) {
+  st.animalChk = st.animalChk || {};
+  const key = b.x0 + ',' + b.y0; if (b.kind === 'casa_tua') return;
+  let roster = st.animalChk[key];
+  if (!roster) {
+    // chi è sopravvissuto dipende dai giorni passati: senza acqua né cibo, dopo una settimana ne restano pochi
+    const alive = day() < 3 ? 1 : Math.max(0.25, 1 - (day() - 2) * 0.08);
+    roster = st.animalChk[key] = [];
+    for (const [t, p, a, z] of PENS[b.kind] || [['gatto', .03, 1, 1]]) if (Math.random() < p) for (let i = a + Math.floor(Math.random() * (z - a + 1)); i > 0; i--) if (Math.random() < alive) roster.push({ t, coat: Math.random(), aggr: t === 'cane' ? (Math.random() < Math.min(0.85, 0.3 + day() * 0.1) ? 0.7 : 0.15) : 0 });
+    if (roster.length) {
+      const big = roster.some(r => r.t === 'mucca' || r.t === 'cavallo'), dog = roster.some(r => r.t === 'cane');
+      log(big ? 'Muggiti e nitriti disperati: gli animali sono rimasti chiusi nella stalla, senza acqua da giorni.' : dog ? 'Da dentro arriva un guaito, poi un ringhio. Un cane è rimasto chiuso qui.' : roster[0].t === 'gallina' ? 'Un chiocciare nervoso: un pollaio dimenticato.' : 'Qualcosa si muove al buio: un gatto ti fissa e scappa sotto un mobile.', '#e8d27a');
+    }
+  }
+  if (npcs.some(n => n.bldKey === key)) return;
+  roster.forEach((r, i) => {
+    if (r.gone) return;
+    for (let k = 0; k < 40; k++) {
+      const x = b.x0 + 1 + Math.floor(Math.random() * (b.x1 - b.x0 - 1)), y = b.y0 + 1 + Math.floor(Math.random() * (b.y1 - b.y0 - 1));
+      if (!walkable(x, y) || Math.hypot(x - st.x, y - st.y) < 3) continue;
+      spawnGroup(r.t, x + .5, y + .5, 1, Math.random, { chiuso: true, aggr: r.aggr, coat: r.coat, bldKey: key, rid: i, tame: r.tame, home: r.tame ? null : [x + .5, y + .5] });
+      return;
+    }
+  });
+}
+function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
+function trySpawnAnimal(e, R) {
+  const d = day(), night = dayLight() < 0.5, cls = e.lot.cls, wild = cls === 10 || cls === 20 || cls === 30 || cls === 90 || cls === 100, urban = cls === 50;
+  const groups = t => new Set(npcs.filter(n => n.type === t).map(n => n.group)).size;
+  // randagi da subito: fame e paura li rendono più aggressivi ogni giorno
+  if (urban || cls === 40) if (groups('cane') < 2 && R() < 0.06) return ['cane', 1 + (R() < 0.25 ? 1 : 0), { aggr: Math.min(0.85, 0.1 + d * 0.07 + (night ? 0.1 : 0) + R() * 0.2) }];
+  // animali domestici scappati: gatti in paese, mucche, cavalli e capre nei campi
+  if (urban && groups('gatto') < 2 && R() < 0.04) return ['gatto', 1, {}];
+  if ((cls === 30 || cls === 40) && d >= 1 && groups('mucca') + groups('cavallo') + groups('capra') < 2 && R() < 0.03) { const t = ['mucca', 'cavallo', 'capra'][R() * 3 | 0]; return [t, 1 + (R() * (t === 'capra' ? 4 : 3) | 0), {}]; }
+  // branchi inselvatichiti dal giorno 2
+  if (d >= 2 && groups('branco') < (d >= 8 ? 2 : 1) && R() < Math.min(0.12, 0.02 + (d - 2) * 0.012) * (night ? 1.6 : 1) * (urban ? 1 : 0.7)) return ['branco', 3 + (R() * Math.min(5, 2 + d / 3) | 0), {}];
+  // lupi: più passano i giorni, più si avvicinano alle case, soprattutto di notte
+  const wolfP = d < 1 ? 0 : Math.min(0.14, (d - 0.5) * 0.008) * (wild ? 1.6 : urban ? Math.min(1, 0.15 + d / 14) : 1) * (night ? 2.5 : 0.35);
+  if (groups('lupo') < (night ? 2 : 1) && R() < wolfP) return ['lupo', R() < 0.35 ? 1 : 2 + (R() * (wild ? 5 : 3) | 0), {}];
+  // orsi: rari, in cerca di cibo vicino ai boschi; non cacciano l'uomo
+  const bearP = d < 3 ? 0 : 0.006 * Math.min(1.5, d / 10) * (cls === 10 ? 2.5 : urban ? 0.4 : 1);
+  if (groups('orso') < 1 && R() < bearP) return ['orso', 1, {}];
+  return null;
 }
 function trySpawn() {
   if (view !== 'local' || modalOpen) return;
@@ -703,14 +855,16 @@ function trySpawn() {
   const bandP = d < 3 ? 0.025 : Math.min(0.45, (night ? 0.22 : 0.1) + (d - 3) * 0.03);
   if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && urban && groups('soldato') < (d <= 3 ? 2 : 1) && R() < (d <= 5 ? 0.4 : 0.2)) type = 'soldato';
   else if (groups('bandito') < bandMax && R() < bandP * (0.6 + e.destr)) type = 'bandito';
-  if (!type) return;
+  let count = 0, extra = {};
+  if (!type) { const a = trySpawnAnimal(e, R); if (!a) return; [type, count, extra] = a; }
   for (let k = 0; k < 25; k++) {
     const a = R() * 6.283, d = 32 + R() * 18;
     const x = Math.floor(st.x + Math.cos(a) * d), y = Math.floor(st.y + Math.sin(a) * d);
     if (!walkable(x, y) || buildingAt(x, y, st.mods)) continue;
     const g = tileAt(x, y, st.mods).g;
     if (type === 'soldato' && g !== G.ROAD && g !== G.WALK) continue;
-    spawnGroup(type, x + 0.5, y + 0.5, type === 'soldato' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0), R);
+    spawnGroup(type, x + 0.5, y + 0.5, count || (type === 'soldato' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0)), R, extra);
+    if (type === 'lupo' && night && saidOnce('howl' + st.t)) log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a');
     return;
   }
 }
@@ -722,7 +876,7 @@ let atkCd = 0;
 function attack(target) {
   if (performance.now() < atkCd) return;
   atkCd = performance.now() + 600; swingT = performance.now();
-  const alive = target ? [target] : npcs.filter(n => n.hp > 0);
+  const alive = target ? [target] : npcs.filter(n => n.hp > 0 && n.state !== 'friend' && !(n.state === 'wander' && NPC_DEF[n.type].animal && n.calm));
   const inFront = (n, range) => { const dx = n.x - st.x, dy = n.y - st.y, d = Math.hypot(dx, dy); if (d > range) return false; const a = Math.abs(((Math.atan2(dy, dx) - st.dir + 9.42) % 6.283) - 3.14); return a < (d < 1.8 ? 1.3 : 0.45) && lineOfSight(st.x, st.y, n.x, n.y, st.mods); };
   // arma da fuoco o da lancio, se c'è un bersaglio
   for (const [w, dmg, range, ammo] of WEAPONS) {
@@ -748,9 +902,13 @@ function dropAt(x, y, id, n) { // un oggetto lanciato resta a terra
   }
 }
 function hitNpc(n, dmg, what) {
-  n.hp -= dmg; n.state = n.hp < n.max * 0.3 && n.type === 'bandito' ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y;
-  if (n.hp > 0) return log(`Colpisci ${NPC_DEF[n.type].n.toLowerCase()} con ${what.toLowerCase()}.`);
-  log(`${NPC_DEF[n.type].n} a terra.`, '#e8d27a');
+  const D = NPC_DEF[n.type];
+  if (n.state === 'friend') { st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
+  n.hp -= dmg; n.state = D.flee && n.hp < n.max * D.flee ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y; n.calm = 0;
+  // tutto il gruppo reagisce
+  for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lx = st.x; m.ly = st.y; m.lost = 0; }
+  if (n.hp > 0) return log(`Colpisci ${D.n.toLowerCase()} con ${what.toLowerCase()}.`);
+  log(D.animal ? `${D.n}: morto.` : `${D.n} a terra.`, '#e8d27a'); animalGone(n);
   const tx = Math.floor(n.x), ty = Math.floor(n.y), k = tx + ',' + ty;
   for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)));
 }
@@ -843,7 +1001,11 @@ function onLeftClick(mx, my, run) {
 function onRightClick(mx, my, run) {
   const p = screenToTile(mx, my); if (!p) return;
   const n = npcAtPoint(p[0], p[1]);
-  if (n) { action = { type: 'npc', n }; path = null; repathT = 0; return; }
+  if (n) {
+    if (n.state === 'friend') return dogPanel(n);
+    if ((n.type === 'cane' || NPC_DEF[n.type].dom) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
+    action = { type: 'npc', n }; path = null; repathT = 0; return;
+  }
   const tx = Math.floor(p[0]), ty = Math.floor(p[1]);
   if (!tileLabel(tx, ty)) { if (tx === Math.floor(st.x) && ty === Math.floor(st.y)) return; return log('Non c\'è niente da fare lì.'); }
   dest = { x: tx, y: ty, t: performance.now() };
@@ -861,6 +1023,13 @@ function doAction() {
 }
 // segue il percorso e le azioni in corso; ritorna true se si sta muovendo
 function followPath(dt) {
+  if (action && action.type === 'feed') {
+    const n = action.n;
+    if (n.hp <= 0 || !npcs.includes(n) || n.state === 'chase') { action = n.state === 'chase' ? { type: 'npc', n } : null; return false; }
+    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6)) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'cane' ? dogPanel(n) : animalPanel(n); return false; }
+    repathT -= dt;
+    if (repathT <= 0) { repathT = 0.5; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, false)) { action = null; return false; } }
+  }
   if (action && action.type === 'npc') {
     const n = action.n;
     if (n.hp <= 0 || !npcs.includes(n)) { action = null; path = null; return false; }
@@ -972,10 +1141,10 @@ function render(dt) {
     drawDarkness(ctx, W, H, Math.max(0, Math.min(0.92, dark)), lights);
     if (st.droneUntil && st.t < st.droneUntil) { // il drone segnala chi c'è in giro, anche al buio e dietro i muri
       ctx.lineWidth = 2; ctx.font = '600 11px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center';
-      for (const n of npcs) { if (n.hp <= 0 || Math.hypot(n.x - st.x, n.y - st.y) > 200) continue;
+      for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || Math.hypot(n.x - st.x, n.y - st.y) > 200) continue;
         let x = n.x * s - rox, y = n.y * s - roy; const off = x < 0 || y < 0 || x > W || y > H; x = Math.max(16, Math.min(W - 16, x)); y = Math.max(16, Math.min(H - 16, y));
-        ctx.strokeStyle = n.type === 'soldato' ? 'rgba(230,80,60,.9)' : 'rgba(240,190,70,.9)'; ctx.beginPath(); ctx.arc(x, y, off ? 7 : 12 + Math.sin(performance.now() / 200) * 2, 0, 6.283); ctx.stroke();
-        if (!off) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(n.type === 'soldato' ? 'soldato' : 'predone', x, y - 18); } }
+        if (n.state === 'friend') continue; ctx.strokeStyle = n.type === 'soldato' ? 'rgba(230,80,60,.9)' : NPC_DEF[n.type].animal ? 'rgba(200,150,240,.9)' : 'rgba(240,190,70,.9)'; ctx.beginPath(); ctx.arc(x, y, off ? 7 : 12 + Math.sin(performance.now() / 200) * 2, 0, 6.283); ctx.stroke();
+        if (!off) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(NPC_DEF[n.type].n.toLowerCase(), x, y - 18); } }
       ctx.fillStyle = 'rgba(232,210,122,.9)'; ctx.textAlign = 'left'; ctx.fillText(`DRONE IN VOLO · ${Math.ceil(st.droneUntil - st.t)} min`, W / 2 - 60, H - 90);
     }
     if (dayL < 1 && day() <= 2 && !e.b) { // a sud, il bagliore degli incendi di Milano
@@ -990,7 +1159,7 @@ function render(dt) {
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`Casa ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`Casa ${Math.round(d)} m`, ax, ay + 24);
     }
     if (view === 'local' && hoverMouse && !modalOpen) {
-      const lab = hoverNpc ? `${NPC_DEF[hoverNpc.type].n} · clic destro: attacca` : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
+      const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${NPC_DEF[hoverNpc.type].n} · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
@@ -1126,7 +1295,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, spawn: (t, dx, dy, n) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n) };
+window.dbg = { npcs, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n) };
 
 // ================= AVVIO =================
 (async () => {

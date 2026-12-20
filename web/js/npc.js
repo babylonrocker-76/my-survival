@@ -3,27 +3,40 @@ import { G, groundBlocks, blocks, tileAt, buildingAt } from './local.js';
 import { drawCharacter, npcLook } from './character.js';
 
 export const NPC_DEF = {
-  soldato: { n: 'Soldato', hp: 90, speed: 3.4, run: 5.2, sight: 15, body: '#4d5a3a', head: '#3b4430' },
-  bandito: { n: 'Predone', hp: 60, speed: 3.2, run: 5.6, sight: 13, body: '#4a2a26', head: '#1d1a19' },
+  soldato: { n: 'Soldato', p: 'soldati', hp: 90, speed: 3.4, run: 5.2, sight: 15, body: '#4d5a3a', head: '#3b4430' },
+  bandito: { n: 'Predone', p: 'predoni', hp: 60, speed: 3.2, run: 5.6, sight: 13, flee: 0.3, body: '#4a2a26', head: '#1d1a19' },
+  // animali: non aprono le porte chiuse, sentono l'odore (vedono meglio al buio), corrono più di te
+  cane: { n: 'Cane randagio', p: 'cani randagi', animal: true, hp: 35, speed: 2.6, run: 7, sight: 11, flee: 0.35, dmg: [4, 8], size: .8 },
+  branco: { n: 'Cane inselvatichito', p: 'cani inselvatichiti', animal: true, hp: 40, speed: 3, run: 7.2, sight: 14, flee: 0.25, dmg: [4, 8], size: .85 },
+  lupo: { n: 'Lupo', p: 'lupi', animal: true, hp: 50, speed: 3, run: 7.6, sight: 16, flee: 0.4, dmg: [8, 14], size: .95, night: true },
+  // animali domestici rimasti chiusi in case, stalle e cascine, o scappati nei campi
+  gatto: { n: 'Gatto', p: 'gatti', animal: true, dom: true, hp: 12, speed: 1.8, run: 7, sight: 9, shy: 4, flee: 1, size: .5 },
+  gallina: { n: 'Gallina', p: 'galline', animal: true, dom: true, hp: 6, speed: 1.2, run: 4, sight: 6, shy: 2.5, flee: 1, size: .38 },
+  capra: { n: 'Capra', p: 'capre', animal: true, dom: true, hp: 30, speed: 1.6, run: 6, sight: 8, shy: 3, flee: 1, size: .85 },
+  maiale: { n: 'Maiale', p: 'maiali', animal: true, dom: true, hp: 70, speed: 1.4, run: 4.5, sight: 7, shy: 0, flee: 1, size: 1.0 },
+  mucca: { n: 'Mucca', p: 'mucche', animal: true, dom: true, hp: 140, speed: 1.1, run: 4, sight: 8, shy: 0, flee: 1, size: 1.6 },
+  cavallo: { n: 'Cavallo', p: 'cavalli', animal: true, dom: true, hp: 120, speed: 1.6, run: 9, sight: 10, shy: 2.5, flee: 1, size: 1.6 },
+  orso: { n: 'Orso', p: 'orsi', animal: true, hp: 220, speed: 2.2, run: 8, sight: 9, flee: 0.45, dmg: [22, 38], size: 1.7 },
 };
 export const DROPS = {
   soldato: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
+  cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
   bandito: [['coltello', .4, 1, 1], ['mazza', .25, 1, 1], ['sigarette', .3, 1, 1], ['cracker', .3, 1, 2], ['fagioli', .3, 1, 2], ['acqua_sporca', .3, 1, 1], ['cartucce', .2, 2, 8], ['oro', .15, 1, 2], ['stoffa', .4, 1, 3], ['benzina', .15, 1, 2]],
 };
 
 let nextId = 1;
 export const npcs = [];
 
-function free(x, y, soldier, mods) {
+function free(x, y, soldier, mods, animal) {
   const tx = Math.floor(x), ty = Math.floor(y), t = tileAt(tx, ty, mods);
   if (groundBlocks(t.g)) return false;
-  if (blocks(t.o) && !(t.o === 3 && !soldier)) return false; // i predoni aprono le porte non chiuse a chiave
+  if (blocks(t.o) && !(t.o === 3 && !soldier && !animal)) return false; // i predoni aprono le porte non chiuse a chiave, gli animali no
   if (soldier && buildingAt(tx, ty, mods)) return false; // i soldati non entrano negli edifici
   return true;
 }
 function collideN(n, x, y, mods) {
-  const r = 0.3, s = n.type === 'soldato';
-  for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods)) return true;
+  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'soldato', an = NPC_DEF[n.type].animal;
+  for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods, an)) return true;
   return false;
 }
 // linea di vista libera da muri
@@ -37,61 +50,118 @@ export function lineOfSight(x0, y0, x1, y1, mods) {
   return true;
 }
 
-export function spawnGroup(type, x, y, n, R) {
-  const group = nextId;
+export function spawnGroup(type, x, y, n, R, extra = {}) {
+  const group = nextId, out = [];
   for (let i = 0; i < n; i++) {
     const d = NPC_DEF[type];
-    npcs.push({ id: nextId++, group, type, x: x + (R() - 0.5) * 2, y: y + (R() - 0.5) * 2, hp: d.hp, max: d.hp, dir: R() * 6.28, state: 'wander', tx: x, ty: y, t: 0, cd: 0, lost: 0, moving: false });
+    const m = { id: nextId++, group, type, x: x + (n > 1 ? (R() - 0.5) * 2 : 0), y: y + (n > 1 ? (R() - 0.5) * 2 : 0), hp: d.hp, max: d.hp, dir: R() * 6.28, state: 'wander', tx: x, ty: y, t: 0, cd: 0, lost: 0, moving: false, coat: R(), ...extra };
+    npcs.push(m); out.push(m);
   }
+  return out;
 }
+const groupSize = n => npcs.filter(m => m.group === n.group && m.hp > 0).length;
 
 // aggiorna i PNG. api: { st, mods, playerVisible(n) -> detection factor, onCapture(n), onHit(n), onShout(n) }
 export function updateNpcs(dt, api) {
   const { st, mods } = api;
+  const night = api.night;
   for (const n of npcs) {
     if (n.hp <= 0) continue;
     const d = NPC_DEF[n.type];
     const dx = st.x - n.x, dy = st.y - n.y, dist = Math.hypot(dx, dy);
     n.cd = Math.max(0, n.cd - dt);
-    // percezione
-    const sees = dist < d.sight * api.visibility(n) && lineOfSight(n.x, n.y, st.x, st.y, mods);
-    if (sees) {
-      if (n.state !== 'chase') { n.state = 'chase'; api.onSpot(n); }
+    if (n.calm) n.calm = Math.max(0, n.calm - dt);
+    // il tuo cane: ti segue, ringhia e difende
+    if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
+    // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
+    const vis = d.animal ? Math.max(api.visibility(n), d.night && night ? 1 : 0.7) : api.visibility(n);
+    const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
+    if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
+      const mood = reaction(n, d, dist, api);
+      if (mood === 'flee') { n.state = 'flee'; }
+      else if (mood === 'chase') { if (n.state !== 'chase') { n.state = 'chase'; api.onSpot(n); } }
+      else if (mood === 'wary' && n.state !== 'chase') { if (n.state !== 'wary') { n.state = 'wary'; api.onWary?.(n); } }
       n.lost = 0; n.lx = st.x; n.ly = st.y;
-    } else if (n.state === 'chase') {
+    } else if (n.state === 'chase' || n.state === 'wary') {
       n.lost += dt;
-      if (n.lost > 6) { n.state = 'wander'; n.t = 0; api.onLose(n); }
+      if (n.lost > (d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
     }
-    if (n.type === 'bandito' && n.hp < n.max * 0.3 && n.state === 'chase') n.state = 'flee';
+    if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
     // movimento
     let tx, ty, sp = d.speed;
     if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run; }
-    else if (n.state === 'flee') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = d.run; if (dist > 30) n.state = 'wander'; }
-    else {
+    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? d.speed * 1.3 : d.run; if (dist > (d.dom ? (n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
+    else if (n.state === 'wary') { // tiene la distanza, gira attorno, abbaia o ringhia
+      const keep = n.type === 'orso' ? 6 : n.type === 'lupo' ? 9 : 5, k = dist < keep ? -1 : dist > keep + 3 ? 1 : 0, side = (n.id % 2 ? 1 : -1) * 0.6;
+      tx = n.x + (dx / (dist || 1)) * k * 3 - (dy / (dist || 1)) * side * 3; ty = n.y + (dy / (dist || 1)) * k * 3 + (dx / (dist || 1)) * side * 3; sp = d.speed;
+      if (n.type !== 'orso' && Math.random() < dt * 0.25) api.onBark?.(n);
+    } else {
       n.t -= dt;
-      if (n.t <= 0 || Math.hypot(n.tx - n.x, n.ty - n.y) < 1) { n.tx = n.x + (Math.random() - 0.5) * 30; n.ty = n.y + (Math.random() - 0.5) * 30; n.t = 4 + Math.random() * 6; }
-      tx = n.tx; ty = n.ty; sp = d.speed * 0.6;
+      if (n.t <= 0 || Math.hypot(n.tx - n.x, n.ty - n.y) < 1) {
+        // i membri di un branco restano vicini al capo
+        const lead = npcs.find(m => m.group === n.group && m.hp > 0);
+        const cx = n.home ? n.home[0] : lead && lead !== n ? lead.x : n.x, cy = n.home ? n.home[1] : lead && lead !== n ? lead.y : n.y, rr = n.home ? 5 : lead && lead !== n ? 6 : d.dom ? 10 : 30;
+        n.tx = cx + (Math.random() - 0.5) * rr; n.ty = cy + (Math.random() - 0.5) * rr; n.t = 4 + Math.random() * 6;
+      }
+      tx = n.tx; ty = n.ty; sp = d.speed * (n.chiuso ? 0.3 : d.dom ? 0.5 : 0.6);
     }
-    const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
-    n.moving = false;
-    if (ml > 0.8) {
-      const ux = mx / ml, uy = my / ml;
-      n.dir = Math.atan2(uy, ux);
-      const nx = n.x + ux * sp * dt, ny = n.y + uy * sp * dt;
-      let moved = false;
-      if (!collideN(n, nx, n.y, mods)) { n.x = nx; moved = true; }
-      if (!collideN(n, n.x, ny, mods)) { n.y = ny; moved = true; }
-      n.moving = moved;
-      if (!moved && n.state === 'wander') n.t = 0;
-    }
+    move(n, tx, ty, sp, dt, mods);
     // contatto
-    if (n.state === 'chase' && dist < 1.05) {
+    if (n.state === 'chase' && dist < (n.type === 'orso' ? 1.35 : 1.05)) {
       if (n.type === 'soldato') { api.onCapture(n); return; }
-      if (n.cd <= 0) { n.cd = 1.3; n.swingT = performance.now(); api.onHit(n); }
+      if (n.cd <= 0) {
+        n.cd = n.type === 'orso' ? 1.8 : d.animal ? 1.5 : 1.3; n.swingT = performance.now(); api.onHit(n);
+        // l'orso non caccia l'uomo: dopo una o due zampate se ne va
+        if (n.type === 'orso' && (n.hits = (n.hits || 0) + 1) >= 1 + (Math.random() < 0.4 ? 1 : 0)) { n.state = 'leave'; api.onLeave?.(n); }
+      }
     }
   }
-  // rimuovi morti e lontani
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || Math.hypot(n.x - st.x, n.y - st.y) > 110) npcs.splice(i, 1); }
+  // rimuovi morti e lontani (il tuo cane resta con te)
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || (n.state !== 'friend' && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
+}
+function move(n, tx, ty, sp, dt, mods) {
+  const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
+  n.moving = false;
+  if (ml > 0.8) {
+    const ux = mx / ml, uy = my / ml;
+    n.dir = Math.atan2(uy, ux);
+    const nx = n.x + ux * sp * dt, ny = n.y + uy * sp * dt;
+    let moved = false;
+    if (!collideN(n, nx, n.y, mods)) { n.x = nx; moved = true; }
+    if (!collideN(n, n.x, ny, mods)) { n.y = ny; moved = true; }
+    n.moving = moved; n.speedNow = sp;
+    if (!moved && n.state === 'wander') n.t = 0;
+  }
+}
+// come reagisce un animale (o un uomo) quando ti vede
+function reaction(n, d, dist, api) {
+  if (!d.animal) return 'chase';
+  if (d.dom) return d.shy && dist < d.shy && !n.tame ? 'flee' : 'none';
+  const day = api.day, night = api.night, pack = groupSize(n);
+  if (n.type === 'cane') { // fame e paura: più passano i giorni, più sono aggressivi
+    const aggr = (n.aggr ?? 0.2) + (api.hasMeatSmell ? 0.15 : 0);
+    return dist < 3 && Math.random() < aggr ? 'chase' : aggr > 0.6 ? 'chase' : 'wary';
+  }
+  if (n.type === 'branco') return pack >= 3 || night || dist < 4 ? 'chase' : 'wary'; // non hanno paura dell'uomo
+  if (n.type === 'lupo') return night && (pack >= 2 || day >= 6) || pack >= 4 || dist < 3 ? 'chase' : 'wary';
+  if (n.type === 'orso') return dist < 4.5 && !n.calm ? 'chase' : 'wary'; // incontro ravvicinato: carica
+  return 'wary';
+}
+function friendStep(n, dt, api, dist) {
+  const { st, mods } = api, d = NPC_DEF[n.type];
+  // cerca un nemico vicino
+  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'soldato' && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
+    .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
+  const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && Math.hypot(m.x - st.x, m.y - st.y) < 22);
+  if (near && near.group !== n.warned) { n.warned = near.group; api.onFriendWarn?.(n, near); }
+  if (foe && Math.hypot(foe.x - n.x, foe.y - n.y) < 12 && n.hp > n.max * 0.25) {
+    move(n, foe.x, foe.y, d.run, dt, mods);
+    if (Math.hypot(foe.x - n.x, foe.y - n.y) < 1.1 && n.cd <= 0) { n.cd = 1.1; n.swingT = performance.now(); api.friendBite(n, foe, d.dmg[0] + Math.random() * (d.dmg[1] - d.dmg[0]) + 4); }
+    return;
+  }
+  if (dist > 60) { n.x = st.x - Math.cos(st.dir) * 1.5; n.y = st.y - Math.sin(st.dir) * 1.5; return; } // ti ritrova sempre
+  if (dist > 2.2) move(n, st.x - Math.cos(st.dir) * 1.2, st.y - Math.sin(st.dir) * 1.2, dist > 6 ? d.run : d.speed * 1.6, dt, mods);
+  else n.moving = false;
 }
 
 export function drawNpcs(c, ox, oy, s, st, mods, inB) {
@@ -101,11 +171,99 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB) {
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);
     if (b && (!inB || b.x0 !== inB.x0 || b.y0 !== inB.y0)) continue; // dentro un altro edificio: nascosto dal tetto
     n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);
-    n.look = n.look || npcLook(n.type, n.id);
-    drawCharacter(c, x, y, s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing: n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0 });
+    const swing = n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0;
+    if (NPC_DEF[n.type].animal) { n.walk += n.moving ? 0.05 * (n.speedNow || 3) / 3 : 0; drawAnimal(c, x, y, s, n, swing); }
+    else { n.look = n.look || npcLook(n.type, n.id); drawCharacter(c, x, y, s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
+    if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
+    if (n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
     if (n.state === 'chase') { c.fillStyle = n.type === 'soldato' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
     if (n.hp < n.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - 12, y + s * .55, 24, 4); c.fillStyle = '#c9524a'; c.fillRect(x - 12, y + s * .55, 24 * n.hp / n.max, 4); }
   }
 }
+// animali visti dall'alto
+const COATS = { cane: [['#8a6a45', '#5e4630'], ['#2a2522', '#4a403a'], ['#c9b38a', '#8f7b58'], ['#6e4a2e', '#c9b38a'], ['#9a8f84', '#4a4440']],
+  branco: [['#5e5246', '#3a332c'], ['#3a332c', '#6a5c4c'], ['#7a6650', '#4a3c2e']], lupo: [['#857f74', '#4f4b44']], orso: [['#3d2a1c', '#24180f']] };
+function drawAnimal(c, x, y, s, n, swing) {
+  if (DOM_DRAW[n.type]) return drawDomestic(c, x, y, s, n, swing);
+  const t = n.type, d = NPC_DEF[t], u = s * d.size, cs = COATS[t][Math.floor(n.coat * COATS[t].length)], [col, dark] = cs;
+  const bear = t === 'orso', wolf = t === 'lupo', ph = n.walk * 6, lw = n.moving ? Math.sin(ph) : 0;
+  c.save(); c.translate(x, y); c.rotate(n.dir + (swing ? Math.sin(swing * 3) * 0.15 : 0));
+  // ombra
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(u * .04, u * .06, u * .55, u * (bear ? .38 : .24), 0, 0, 6.283); c.fill();
+  // zampe
+  c.fillStyle = dark;
+  const L = (lx, ly, ph2) => { c.beginPath(); c.ellipse(lx + ph2 * u * .1, ly, u * (bear ? .12 : .08), u * (bear ? .09 : .055), 0, 0, 6.283); c.fill(); };
+  const bw = bear ? .3 : .16;
+  L(u * .26, -u * bw, lw); L(u * .26, u * bw, -lw); L(-u * .26, -u * bw, -lw); L(-u * .26, u * bw, lw);
+  // coda
+  c.strokeStyle = wolf ? col : dark; c.lineCap = 'round';
+  if (!bear) { const wag = Math.sin(performance.now() / (n.state === 'friend' ? 90 : 260) + n.id) * (n.state === 'friend' ? .5 : .2);
+    c.lineWidth = u * (wolf ? .14 : t === 'branco' ? .08 : .07); c.beginPath(); c.moveTo(-u * .4, 0); c.quadraticCurveTo(-u * .58, wag * u * .3, -u * (wolf ? .7 : .66), wag * u * .5 + (n.state === 'chase' ? 0 : u * .05)); c.stroke(); }
+  // corpo
+  const g = c.createLinearGradient(0, -u * .3, 0, u * .3); g.addColorStop(0, dark); g.addColorStop(.5, col); g.addColorStop(1, dark);
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, u * (bear ? .5 : .44), u * (bear ? .36 : .19), 0, 0, 6.283); c.fill();
+  if (wolf) { c.fillStyle = 'rgba(40,38,34,.45)'; c.beginPath(); c.ellipse(-u * .05, 0, u * .32, u * .06, 0, 0, 6.283); c.fill(); } // sella scura del lupo
+  if (t === 'cane' && n.coat > .55) { c.fillStyle = cs[1]; c.beginPath(); c.ellipse(-u * .1, -u * .06, u * .13, u * .09, .4, 0, 6.283); c.fill(); } // pezzature
+  if (bear) { c.fillStyle = shadeA(col, .85); c.beginPath(); c.ellipse(u * .12, 0, u * .2, u * .3, 0, 0, 6.283); c.fill(); } // gobba
+  // testa
+  const hx = u * (bear ? .5 : .46);
+  c.fillStyle = col; c.beginPath(); c.ellipse(hx, 0, u * (bear ? .2 : .14), u * (bear ? .2 : .12), 0, 0, 6.283); c.fill();
+  c.fillStyle = bear ? '#5a4030' : wolf ? '#a29b8e' : shadeA(col, 1.15); c.beginPath(); c.ellipse(hx + u * (bear ? .17 : .14), 0, u * (bear ? .09 : .085), u * (bear ? .08 : .055), 0, 0, 6.283); c.fill(); // muso
+  c.fillStyle = '#111'; c.beginPath(); c.arc(hx + u * (bear ? .25 : .21), 0, u * .03, 0, 6.283); c.fill(); // naso
+  // orecchie
+  c.fillStyle = dark;
+  if (bear) { c.beginPath(); c.arc(hx - u * .06, -u * .16, u * .06, 0, 6.283); c.arc(hx - u * .06, u * .16, u * .06, 0, 6.283); c.fill(); }
+  else for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(hx - u * .06, sd * u * .06); c.lineTo(hx - u * (wolf ? .14 : .1), sd * u * (wolf ? .17 : .15)); c.lineTo(hx + u * .02, sd * u * .1); c.fill(); }
+  // occhi che brillano al buio quando ti puntano
+  if (n.state === 'chase' || n.state === 'wary') { c.fillStyle = 'rgba(255,220,120,.9)'; for (const sd of [-1, 1]) { c.beginPath(); c.arc(hx + u * .07, sd * u * .055, u * .022, 0, 6.283); c.fill(); } }
+  if (n.state === 'friend') { c.fillStyle = '#b33'; c.fillRect(hx - u * .13, -u * .12, u * .035, u * .24); } // collare
+  c.restore();
+}
+const DOM_DRAW = { gatto: 1, gallina: 1, capra: 1, maiale: 1, mucca: 1, cavallo: 1 };
+const DCOAT = { gatto: [['#d08a3c', '#8a5a26'], ['#2a2626', '#111'], ['#9a9590', '#5a5550'], ['#e8e2d6', '#b8a890']], gallina: [['#b5652c', '#7a3f1c'], ['#ece6da', '#bdb4a4'], ['#3a3330', '#1e1a18']],
+  capra: [['#e6e0d2', '#a8a090'], ['#6e5440', '#3a2c20'], ['#b89a70', '#7a6040']], maiale: [['#e8b4a8', '#c48a80'], ['#d9a292', '#a87266']], mucca: [['#f0ece4', '#2a2624'], ['#8a5a3a', '#e8e2d8'], ['#3a2a20', '#f0ece4']],
+  cavallo: [['#6a4026', '#2a1a10'], ['#2a2220', '#111'], ['#c9b08a', '#7a6040'], ['#9a9894', '#4a4846']] };
+function drawDomestic(c, x, y, s, n, swing) {
+  const t = n.type, d = NPC_DEF[t], u = s * d.size, [col, dark] = DCOAT[t][Math.floor(n.coat * DCOAT[t].length)];
+  const lw = n.moving ? Math.sin(n.walk * 6) : 0;
+  c.save(); c.translate(x, y); c.rotate(n.dir + (swing ? Math.sin(swing * 3) * 0.15 : 0)); c.lineCap = 'round';
+  const E = (ex, ey, rx, ry, f, rot = 0) => { c.fillStyle = f; c.beginPath(); c.ellipse(ex, ey, rx, ry, rot, 0, 6.283); c.fill(); };
+  E(u * .04, u * .06, u * .55, u * .3, 'rgba(0,0,0,.26)');
+  if (t === 'gallina') {
+    E(-u * .1, 0, u * .4, u * .3, dark); E(0, 0, u * .36, u * .28, col);
+    E(-u * .42, 0, u * .14, u * .2, dark);
+    E(u * .32, 0, u * .16, u * .14, col); E(u * .47, 0, u * .07, u * .04, '#e2a82c');
+    E(u * .3, 0, u * .08, u * .035, '#c8312a');
+    c.restore(); return;
+  }
+  const big = t === 'mucca' || t === 'cavallo';
+  const leg = big ? .09 : t === 'maiale' ? .08 : .06, bw = t === 'mucca' ? .24 : t === 'cavallo' ? .17 : t === 'maiale' ? .22 : .14;
+  const legc = t === 'cavallo' ? '#1a120c' : t === 'mucca' ? '#3a332e' : dark;
+  for (const [lx, ly, p] of [[.3, -bw, lw], [.3, bw, -lw], [-.3, -bw, -lw], [-.3, bw, lw]]) E(u * lx + p * u * .1, u * ly, u * leg, u * leg * .7, legc);
+  c.strokeStyle = dark;
+  if (t === 'gatto') { const wag = Math.sin(performance.now() / 400 + n.id) * .5; c.lineWidth = u * .08; c.beginPath(); c.moveTo(-u * .34, 0); c.quadraticCurveTo(-u * .62, wag * u * .4, -u * .76, wag * u * .2 - u * .1); c.stroke(); }
+  if (t === 'cavallo') { c.lineWidth = u * .12; c.beginPath(); c.moveTo(-u * .48, 0); c.quadraticCurveTo(-u * .62, Math.sin(performance.now() / 500 + n.id) * u * .08, -u * .78, 0); c.stroke(); }
+  if (t === 'mucca') { c.lineWidth = u * .03; c.beginPath(); c.moveTo(-u * .5, 0); c.lineTo(-u * .7, u * .05); c.stroke(); E(-u * .71, u * .05, u * .04, u * .03, dark); }
+  if (t === 'maiale') { c.lineWidth = u * .03; c.beginPath(); c.arc(-u * .5, 0, u * .05, 0, 5); c.stroke(); }
+  if (t === 'capra') E(-u * .4, 0, u * .06, u * .04, dark);
+  const bl = t === 'mucca' ? .52 : t === 'cavallo' ? .5 : t === 'maiale' ? .45 : t === 'gatto' ? .34 : .4, bwid = t === 'mucca' ? .3 : t === 'cavallo' ? .2 : t === 'maiale' ? .28 : t === 'gatto' ? .14 : .18;
+  const g = c.createLinearGradient(0, -u * bwid, 0, u * bwid); g.addColorStop(0, t === 'mucca' ? col : dark); g.addColorStop(.5, col); g.addColorStop(1, t === 'mucca' ? col : dark);
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, u * bl, u * bwid, 0, 0, 6.283); c.fill();
+  if (t === 'mucca') { let k = n.id * 977 + 1; const R = () => (k = (k * 16807) % 2147483647) / 2147483647; c.save(); c.beginPath(); c.ellipse(0, 0, u * bl, u * bwid, 0, 0, 6.283); c.clip(); for (let i = 0; i < 4; i++) E((R() - .5) * u * .8, (R() - .5) * u * .4, u * (.1 + R() * .1), u * (.07 + R() * .08), dark, R() * 3); c.restore(); }
+  if (t === 'cavallo') { c.strokeStyle = '#1a120c'; c.lineWidth = u * .08; c.beginPath(); c.moveTo(u * .05, 0); c.lineTo(u * .55, 0); c.stroke(); }
+  if (t === 'gatto' && n.coat < .25) { c.strokeStyle = dark; c.lineWidth = u * .03; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * u * .09, -u * .13); c.lineTo(i * u * .09 + u * .02, u * .13); c.stroke(); } }
+  const hx = u * (t === 'cavallo' ? .62 : t === 'mucca' ? .58 : t === 'maiale' ? .5 : t === 'gatto' ? .38 : .46);
+  const hr = t === 'cavallo' ? [.2, .1] : t === 'mucca' ? [.16, .14] : t === 'maiale' ? [.15, .16] : t === 'gatto' ? [.12, .12] : [.13, .1];
+  E(hx, 0, u * hr[0], u * hr[1], col);
+  if (t === 'maiale') { E(hx + u * .14, 0, u * .06, u * .08, '#d48a88'); E(hx + u * .17, -u * .025, u * .012, u * .012, '#5a2a2a'); E(hx + u * .17, u * .025, u * .012, u * .012, '#5a2a2a'); }
+  if (t === 'mucca') { E(hx + u * .12, 0, u * .07, u * .1, '#d8a8a0'); c.strokeStyle = '#d8d0b8'; c.lineWidth = u * .035; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(hx - u * .06, sd * u * .1); c.quadraticCurveTo(hx - u * .02, sd * u * .24, hx + u * .06, sd * u * .24); c.stroke(); } }
+  if (t === 'cavallo') E(hx + u * .16, 0, u * .07, u * .075, shadeA(col, .8));
+  if (t === 'capra') { c.strokeStyle = '#7a7060'; c.lineWidth = u * .035; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(hx - u * .04, sd * u * .05); c.quadraticCurveTo(hx - u * .18, sd * u * .1, hx - u * .2, sd * u * .03); c.stroke(); } E(hx + u * .12, 0, u * .05, u * .03, '#d8d0c0'); }
+  c.fillStyle = t === 'maiale' ? '#d48a88' : dark;
+  for (const sd of [-1, 1]) { c.beginPath(); if (t === 'gatto') { c.moveTo(hx - u * .04, sd * u * .05); c.lineTo(hx - u * .02, sd * u * .16); c.lineTo(hx + u * .05, sd * u * .07); } else c.ellipse(hx - u * .06, sd * u * (hr[1] + .03), u * .05, u * .03, sd * .6, 0, 6.283); c.fill(); }
+  if (n.tame) { c.fillStyle = '#b33'; c.fillRect(hx - u * .1, -u * hr[1] * .9, u * .03, u * hr[1] * 1.8); }
+  c.restore();
+}
+function shadeA(hex, k) { const v = parseInt(hex.slice(1), 16), f = x => Math.max(0, Math.min(255, Math.round(x * k))); return `rgb(${f(v >> 16)},${f((v >> 8) & 255)},${f(v & 255)})`; }
 export function clearNpcs() { npcs.length = 0; }
 export { G };

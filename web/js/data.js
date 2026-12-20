@@ -450,3 +450,8 @@ export const HOME_GEAR = [
   ['paracord', 1, ['attrezzi']], ['bussola_or', 1, ['attrezzi']],
 ];
 RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });
+Object.assign(ITEMS, {
+  uova: { n: 'Uova', cat: 'cibo', w: 0.06, v: 0.1, food: [8, 1, 3], d: 'Fresche di pollaio. Si mangiano anche crude.' },
+  latte: { n: 'Latte fresco', cat: 'acqua', w: 1, v: 1.1, food: [10, 22, 4], empty: 'bottiglia', d: 'Munto da poco. Va bevuto in giornata.' },
+  fieno: { n: 'Fieno', cat: 'risorsa', w: 1, v: 8, d: 'Nutre mucche, cavalli e capre. Fa anche da giaciglio.' },
+});

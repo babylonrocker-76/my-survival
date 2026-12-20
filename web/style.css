@@ -29,7 +29,8 @@ kbd{font:600 11px "IBM Plex Sans",sans-serif;background:rgba(255,255,255,.1);bor
 #title .sub{color:#c9c1b2}
 #title #tbtn button{padding:12px 22px;font-size:16px}
 #title #tbtn button.pri{box-shadow:0 0 24px rgba(208,100,58,.35)}
-#title .credit{margin-top:22px}
+#title .tfoot{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;padding:8px 6vw 10px;font-size:12px;color:#6f6a60;pointer-events:none}
+#title #load{margin-bottom:22px}#title #load[hidden]{display:none}
 @media(max-width:620px){#title .tbox{margin:0 0 4vh 3vw;padding:18px 18px 16px}}
 .over{color:var(--rust);margin:0 0 6px;font-weight:600}
 h1{font:400 clamp(56px,11vw,112px)/.95 var(--ft);margin:0 0 14px;letter-spacing:.5px;color:#f3ead6;text-shadow:0 0 40px rgba(208,100,58,.35)}

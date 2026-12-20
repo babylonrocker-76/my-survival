@@ -2310,7 +2310,7 @@ window.dbg = { npcs, cps: r => cpList(r || 3000), vis: n => visibility(n), light
     await loadReal(); clearLots();
     $('loadbar').firstElementChild.style.width = '100%';
     $('loadtxt').textContent = `Mappa pronta (${landName(50)}, boschi, fiumi e laghi dal satellite).`;
-    show('tbtn', true);
+    $('load').hidden = true; show('tbtn', true);
     const saved = load();
     $('bCont').hidden = !saved; $('bLoad').hidden = !anySaves();
     $('bLoad').onclick = () => openLoadMenu();

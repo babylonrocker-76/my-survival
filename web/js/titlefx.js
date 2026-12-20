@@ -75,29 +75,14 @@ function buildLayers(W, H, dpr) {
   tw.lineWidth = 1; for (let k = 0; k < poles.length - 1; k++) for (const o of [-12, 12]) { tw.beginPath(); tw.moveTo(poles[k] + o, hz - 60); tw.quadraticCurveTo((poles[k] + poles[k + 1]) / 2 + o, hz - 44, poles[k + 1] + o, hz - 60); tw.stroke(); }
   // primo piano: il campo, la strada, il fosso
   const [fg, f] = mk();
-  // campo con un velo di neve sporca di cenere: piu' chiaro del cielo notturno, cosi' le sagome si leggono
-  gr = f.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#1f232a'); gr.addColorStop(.12, '#2e333b'); gr.addColorStop(.45, '#272c33'); gr.addColorStop(1, '#14171c');
-  f.fillStyle = gr; f.fillRect(0, hz + 4, W, H);
-  // solchi dei campi che convergono verso l'orizzonte
-  f.lineWidth = 1;
-  for (let i = -14; i <= 14; i++) { const x0 = W * .3 + i * W * .006, x1 = W * .3 + i * W * .09; f.strokeStyle = `rgba(12,14,18,${.32 - Math.abs(i) * .008})`; f.beginPath(); f.moveTo(x0, hz + 6); f.lineTo(x1, H); f.stroke(); }
-  // chiazze di neve
-  for (let i = 0; i < 70; i++) { const y = hz + 8 + Math.pow(R(i + 300), 1.6) * (H - hz), x = R(i + 400) * W, w = 8 + (y - hz) * .25 * (.5 + R(i + 500));
-    f.fillStyle = `rgba(200,206,214,${.03 + R(i + 600) * .04})`; f.beginPath(); f.ellipse(x, y, w, w * .12, 0, 0, 6.283); f.fill(); }
-  // la provinciale: asfalto, bordi innevati, mezzeria
-  const rx0 = W * .755, rx1 = W * .79;
-  f.fillStyle = '#16191e'; f.beginPath(); f.moveTo(rx0, hz + 4); f.lineTo(rx1, hz + 4); f.lineTo(W * 1.25, H); f.lineTo(W * .98, H); f.closePath(); f.fill();
-  f.strokeStyle = 'rgba(215,220,228,.35)'; f.lineWidth = 1.5;
-  f.beginPath(); f.moveTo(rx0, hz + 4); f.lineTo(W * .98, H); f.moveTo(rx1, hz + 4); f.lineTo(W * 1.25, H); f.stroke();
-  f.strokeStyle = 'rgba(230,225,200,.45)'; f.setLineDash([14, 22]); f.lineWidth = 2; f.beginPath(); f.moveTo(W * .772, hz + 6); f.lineTo(W * 1.12, H); f.stroke(); f.setLineDash([]);
+  // campo e strada in tinta unita, scuri e nitidi: di colore restano solo fiamme ed esplosioni
+  f.fillStyle = '#16181c'; f.fillRect(0, hz + 4, W, H);
+  f.fillStyle = '#1e2025'; f.beginPath(); f.moveTo(W * .755, hz + 4); f.lineTo(W * .79, hz + 4); f.lineTo(W * 1.25, H); f.lineTo(W * .98, H); f.closePath(); f.fill(); // la provinciale
   // dosso in primo piano dove camminano i sopravvissuti
   f.fillStyle = '#050607'; f.beginPath(); f.moveTo(0, H); f.lineTo(0, H * .9);
   for (let x = 0; x <= W; x += 8) f.lineTo(x, H * .9 - Math.sin(x / W * 3.1) * H * .02 - (R(x) - .5) * 2);
   f.lineTo(W, H); f.closePath(); f.fill();
   for (let x = 4; x < W; x += 5 + R(x) * 8) { const y = H * .9 - Math.sin(x / W * 3.1) * H * .02; f.strokeStyle = '#050607'; f.beginPath(); f.moveTo(x, y + 2); f.lineTo(x + (R(x + 1) - .5) * 6, y - 4 - R(x + 2) * 8); f.stroke(); } // erba secca
-  // foschia bassa all'orizzonte: fonde il campo con le colline
-  gr = f.createLinearGradient(0, hz - 14, 0, hz + 40); gr.addColorStop(0, 'rgba(40,44,52,0)'); gr.addColorStop(.4, 'rgba(46,50,58,.55)'); gr.addColorStop(1, 'rgba(40,44,52,0)');
-  f.fillStyle = gr; f.fillRect(0, hz - 14, W, 54);
   const stars = []; for (let i = 0; i < 140; i++) stars.push([R(i * 3) * W, R(i * 5) * hz * .75, R(i * 7)]);
   return { alps, hills, town, fg, wins, stars, hz, poles };
 }
@@ -138,23 +123,13 @@ function draw(c, W, H, T, dt, L, ash, embers, still) {
     for (let s = 0; s < 5; s++) { const p = ((T * .12 + s * .2 + i * .13) % 1), sx = x + p * 50 + Math.sin(T + s) * 6, sy = hz - 20 - p * 160; c.fillStyle = `rgba(40,36,34,${.35 * (1 - p) * k})`; c.beginPath(); c.arc(sx, sy, 10 + p * 34, 0, 6.283); c.fill(); }
     if (!still && Math.random() < .3 * k) embers.push({ x, y: hz - 10, vx: (Math.random() - .3) * 20, vy: -30 - Math.random() * 40, l: 1 }); }
   c.drawImage(L.fg, 0, 0, W, H);
-  // riflesso degli incendi sulla neve del campo
-  if (T > 12.5) { const k = clamp((T - 12.5) / 3), gr = c.createRadialGradient(W * .68, hz + 4, 0, W * .68, hz + 4, W * .38);
-    gr.addColorStop(0, `rgba(255,120,50,${.22 * k})`); gr.addColorStop(1, 'rgba(255,90,30,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(0, hz + 4, W, H - hz); c.restore(); }
-  // posto di blocco sulla provinciale: lampeggianti blu
-  if (T > 16) { const x = W * .8, y = hz + 22, ph = (T * 1.25) % 1, on1 = ph < .13 || (ph > .2 && ph < .33), on2 = (ph > .5 && ph < .63) || (ph > .7 && ph < .83);
-    const S = Math.min(W, H) / 900;
-    for (const [on, dx] of [[on1, -4], [on2, 4]]) if (on) { c.save(); c.globalCompositeOperation = 'lighter'; // luce blu sull'asfalto
-      const gr = c.createRadialGradient(x + dx, y + 4, 0, x + dx, y + 4, 90 * S); gr.addColorStop(0, 'rgba(70,120,255,.35)'); gr.addColorStop(1, 'rgba(30,60,200,0)');
-      c.fillStyle = gr; c.beginPath(); c.ellipse(x + dx, y + 4, 90 * S, 22 * S, 0, 0, 6.283); c.fill(); c.restore(); }
-    c.fillStyle = '#0a0c10'; // l'auto di servizio messa di traverso
+  // posto di blocco sulla provinciale: solo sagome scure (auto di traverso e coni), niente aloni
+  if (T > 16) { const x = W * .8, y = hz + 22, S = Math.min(W, H) / 900;
+    c.fillStyle = '#08090b';
     c.beginPath(); c.roundRect(x - 24 * S, y - 9 * S, 48 * S, 10 * S, 3 * S); c.fill();
     c.beginPath(); c.moveTo(x - 13 * S, y - 9 * S); c.lineTo(x - 8 * S, y - 17 * S); c.lineTo(x + 9 * S, y - 17 * S); c.lineTo(x + 15 * S, y - 9 * S); c.fill();
-    c.fillStyle = 'rgba(200,60,60,.55)'; c.fillRect(x - 24 * S, y - 5 * S, 48 * S, 1.5 * S); // striscia rossa
-    for (const cx of [x - 44 * S, x + 40 * S, x + 58 * S]) { c.fillStyle = '#d96a2a'; c.beginPath(); c.moveTo(cx - 3.5 * S, y + 1 * S); c.lineTo(cx, y - 9 * S); c.lineTo(cx + 3.5 * S, y + 1 * S); c.fill(); c.fillStyle = 'rgba(235,235,235,.8)'; c.fillRect(cx - 2 * S, y - 5 * S, 4 * S, 1.5 * S); } // coni
-    for (const [on, dx] of [[on1, -4], [on2, 4]]) { const lx = x + dx * S, ly = y - 19 * S;
-      c.fillStyle = on ? '#bcd4ff' : '#1b2a55'; c.fillRect(lx - 2.5 * S, ly, 5 * S, 2.5 * S);
-      if (on) { const gr = c.createRadialGradient(lx, ly, 0, lx, ly, 70 * S); gr.addColorStop(0, 'rgba(150,190,255,.9)'); gr.addColorStop(.15, 'rgba(60,110,255,.35)'); gr.addColorStop(1, 'rgba(30,60,200,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(lx - 80 * S, ly - 80 * S, 160 * S, 160 * S); c.restore(); } }
+    c.fillRect(x - 5 * S, y - 20 * S, 10 * S, 3 * S); // lampeggianti spenti
+    for (const cx of [x - 44 * S, x + 40 * S, x + 58 * S]) { c.beginPath(); c.moveTo(cx - 3.5 * S, y + 1 * S); c.lineTo(cx, y - 9 * S); c.lineTo(cx + 3.5 * S, y + 1 * S); c.fill(); }
   }
   // sopravvissuti in cammino sul dosso
   survivors(c, W, H, T);
@@ -171,7 +146,6 @@ function draw(c, W, H, T, dt, L, ash, embers, still) {
   // vignetta, grana, dissolvenza a fine ciclo
   const v = c.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .3, W / 2, H * .55, Math.max(W, H) * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)');
   c.fillStyle = v; c.fillRect(0, 0, W, H);
-  if (!still) { c.fillStyle = 'rgba(255,255,255,.025)'; for (let i = 0; i < 60; i++) c.fillRect(Math.random() * W, Math.random() * H, 1, 1); }
   const fade = Math.max(clamp((T - (CYCLE - 1.5)) / 1.5), 1 - clamp(T / 1.2));
   if (fade > 0 && !still) { c.fillStyle = `rgba(5,6,8,${fade})`; c.fillRect(0, 0, W, H); }
 }
@@ -230,6 +204,6 @@ function survivors(c, W, H, T) {
   person(base, 1, true, T * 3.2, false);
   person(base - 46 * S, .78, false, T * 3.6 + 1, false);
   dog(base + 52 * S, T * 6);
-  person(base - 120 * S, 1.02, true, T * 3 + 2, true);
+  person(base - 120 * S, 1.02, true, T * 3 + 2, false);
   c.restore();
 }

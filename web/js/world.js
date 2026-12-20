@@ -1,0 +1,157 @@
+// Geografia, esagoni, mappa reale in cache, radiazioni.
+import { START, STRIKES, WIND_BEARING, TOWNS, LAND } from './data.js';
+
+// ---------- proiezione (km, origine Casatenovo, y verso sud) ----------
+export const LAT0 = START.lat, LON0 = START.lon;
+const KX = 111.32 * Math.cos(LAT0 * Math.PI / 180), KY = 110.57;
+export const toKm = (lon, lat) => [(lon - LON0) * KX, (LAT0 - lat) * KY];
+export const toLL = (x, y) => [LON0 + x / KX, LAT0 - y / KY];
+
+// ---------- esagoni (flat-top, coordinate assiali) ----------
+export const BIG = 20;   // lato esagono mappa principale (km)
+export const SUB = 1;    // lato esagono mappa secondaria (km)
+export const TILE = 0.001; // lato di una casella della schermata di gioco (km) = 1 m
+const S3 = Math.sqrt(3);
+export const hexCenter = (q, r, s) => [s * 1.5 * q, s * S3 * (r + q / 2)];
+export function hexRound(fq, fr) {
+  const fs = -fq - fr;
+  let q = Math.round(fq), r = Math.round(fr), s = Math.round(fs);
+  const dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(s - fs);
+  if (dq > dr && dq > ds) q = -r - s; else if (dr > ds) r = -q - s;
+  return [q, r];
+}
+export const pixToHex = (x, y, s) => hexRound((2 / 3 * x) / s, (-1 / 3 * x + S3 / 3 * y) / s);
+export const hexCorners = (cx, cy, s) => [...Array(6)].map((_, i) => [cx + s * Math.cos(i * Math.PI / 3), cy + s * Math.sin(i * Math.PI / 3)]);
+export const HEX_DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+export const hexDist = (a, b) => (Math.abs(a[0] - b[0]) + Math.abs(a[0] + a[1] - b[0] - b[1]) + Math.abs(a[1] - b[1])) / 2;
+export const key = (q, r) => q + ',' + r;
+
+// ---------- hash deterministico ----------
+export function hash(a, b = 0, c = 0) {
+  let h = (a * 374761393 + b * 668265263 + c * 1274126177) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+export function rng(seed) { // generatore semplice
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+}
+
+// ---------- mappa reale: caricamento + cache ----------
+export const map = { layers: {}, meta: null };
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('my-survival-map', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbGet(k) { try { const db = await idb(); return await new Promise(r => { const t = db.transaction('files').objectStore('files').get(k); t.onsuccess = () => r(t.result); t.onerror = () => r(null); }); } catch { return null; } }
+async function idbPut(k, v) { try { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').put(v, k); } catch { } }
+
+async function fetchProgress(url, onBytes) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  const reader = res.body.getReader(); const parts = []; let n = 0;
+  for (; ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); }
+  return new Blob(parts, { type: 'image/png' });
+}
+
+// Carica la mappa (dalla cache del browser se è già stata scaricata e non è cambiata)
+export async function loadMap(onProgress) {
+  const meta = await (await fetch('cache/meta.json')).json();
+  map.meta = meta;
+  let got = 0;
+  const cached = await idbGet('meta');
+  const fresh = cached && cached.built === meta.built;
+  for (const name of Object.keys(meta.layers)) {
+    let blob = fresh ? await idbGet(name) : null;
+    if (blob) { got += blob.size; onProgress(got, true); }
+    else {
+      blob = await fetchProgress('cache/' + name + '.png', b => { got += b; onProgress(got, false); });
+      await idbPut(name, blob);
+    }
+    const bmp = await createImageBitmap(blob);
+    const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d');
+    g.drawImage(bmp, 0, 0);
+    const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
+    const cls = new Uint8Array(bmp.width * bmp.height);
+    for (let i = 0; i < cls.length; i++) cls[i] = px[i * 4];
+    map.layers[name] = { ...meta.layers[name], cls, W: bmp.width, H: bmp.height };
+  }
+  await idbPut('meta', meta);
+}
+
+function sampleLayer(L, lon, lat) {
+  const c = Math.floor((lon - L.w) / L.res), r = Math.floor((L.n - lat) / L.res);
+  if (c < 0 || r < 0 || c >= L.W || r >= L.H) return -1;
+  return L.cls[r * L.W + c];
+}
+// classe di suolo in un punto (km). Usa il dettaglio della Brianza dove disponibile.
+export function landAt(x, y) {
+  const [lon, lat] = toLL(x, y);
+  let v = map.layers.focus ? sampleLayer(map.layers.focus, lon, lat) : -1;
+  if (v < 0) v = map.layers.main ? sampleLayer(map.layers.main, lon, lat) : -1;
+  if (v < 0) return 0;
+  return v === 95 ? 90 : v;
+}
+
+// Composizione del suolo dentro un esagono (campionata su griglia)
+export function hexComposition(cx, cy, s, step) {
+  const cnt = {}; let n = 0;
+  for (let y = cy - s; y <= cy + s; y += step) for (let x = cx - s; x <= cx + s; x += step) {
+    const [q, r] = pixToHex(x - cx, y - cy, s);
+    if (q || r) continue;
+    const c = landAt(x, y); cnt[c] = (cnt[c] || 0) + 1; n++;
+  }
+  const list = Object.entries(cnt).map(([c, k]) => [+c, k / n]).sort((a, b) => b[1] - a[1]);
+  return { list, dom: list[0] ? list[0][0] : 0, frac: c => (cnt[c] || 0) / (n || 1) };
+}
+
+// ---------- attacco: distruzione e radiazioni ----------
+export const strikesKm = STRIKES.map(s => ({ ...s, xy: toKm(s.lon, s.lat) }));
+const WB = WIND_BEARING * Math.PI / 180, WX = Math.sin(WB), WY = -Math.cos(WB);
+
+// 0..1: quanto è distrutta la zona
+export function destructionAt(x, y) {
+  let d = 0;
+  for (const s of strikesKm) {
+    const k = Math.cbrt(s.kt / 100);
+    const dist = Math.hypot(x - s.xy[0], y - s.xy[1]) / k;
+    d = Math.max(d, dist < 3 ? 1 : dist < 14 ? 1 - (dist - 3) / 14 : dist < 22 ? 0.2 * (22 - dist) / 8 : 0);
+  }
+  return Math.min(1, d);
+}
+// mSv/h all'aperto, al giorno 1 alle 7:00 (prima del decadimento)
+export function radBaseAt(x, y) {
+  let r = 0.02;
+  for (const s of strikesKm) {
+    const k = Math.cbrt(s.kt / 100);
+    const dx = x - s.xy[0], dy = y - s.xy[1];
+    const along = dx * WX + dy * WY, across = -dx * WY + dy * WX;
+    const dist = Math.hypot(dx, dy);
+    r += 60 * k * Math.exp(-dist / (4 * k));                     // area dell'esplosione
+    if (along > -6) {                                             // pennacchio di ricaduta
+      const sig = 6 + Math.max(0, along) * 0.28;
+      r += 30 * k * Math.exp(-(across * across) / (2 * sig * sig)) * Math.exp(-Math.max(0, along) / (90 * k)) * (along < 0 ? Math.exp(along / 3) : 1);
+    }
+  }
+  return r;
+}
+// decadimento t^-1.2 (regola di Way-Wigner); hours = ore dall'esplosione
+export const decay = hours => Math.pow(Math.max(hours, 7) / 7, -1.2);
+
+export function nearestTown(x, y, maxKm, minRank = 1) {
+  let best = null, bd = maxKm;
+  for (const [n, lat, lon, rank] of TOWNS) {
+    if (rank < minRank) continue;
+    const [tx, ty] = toKm(lon, lat); const d = Math.hypot(tx - x, ty - y) - rank * 2;
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+export const townsKm = TOWNS.map(([n, lat, lon, rank]) => ({ n, rank, xy: toKm(lon, lat) }));
+export const landName = c => (LAND[c] || LAND[0]).n;
+export const landColor = c => (LAND[c] || LAND[0]).c;

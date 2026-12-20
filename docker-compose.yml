@@ -1,0 +1,11 @@
+services:
+  game:
+    build: .
+    image: my-survival
+    ports:
+      - "8080:8080"
+    volumes:
+      - mapcache:/cache
+    restart: unless-stopped
+volumes:
+  mapcache:

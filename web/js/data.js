@@ -1,0 +1,405 @@
+// Dati del gioco: antefatto, luoghi, oggetti, ricette.
+
+export const LORE = [
+  { date: '3 novembre 2026', text: 'Dopo mesi di escalation, l\'Iran lancia la prima ondata di missili ipersonici contro Israele. Le difese antimissile intercettano meno della metà dei vettori. Tel Aviv e Haifa bruciano per giorni.' },
+  { date: '19 novembre 2026', text: 'A Washington il Congresso blocca ogni ulteriore aiuto militare dopo la sentenza della Corte internazionale che riconosce a Israele gravi crimini contro i civili. Londra, Berlino e Parigi seguono. Per la prima volta in ottant\'anni, Israele combatte da solo.' },
+  { date: '18 dicembre 2026', text: 'Una terza ondata colpisce i centri di comando. Nelle trasmissioni cifrate intercettate ricorre una parola che nessuno avrebbe voluto sentire: Sansone. "Che io muoia insieme ai Filistei."' },
+  { date: '19 dicembre 2026, 17:31', text: 'Dai sottomarini nel Mediterraneo e dalle basi nel Negev partono decine di testate. Non solo verso le capitali del Medio Oriente: anche verso l\'Europa che li ha abbandonati. Roma. Milano. Torino. Genova. Firenze. Venezia.' },
+  { date: '19 dicembre 2026, 17:38', text: 'I sistemi automatici delle altre potenze nucleari leggono l\'attacco come l\'inizio della guerra totale. Le risposte si incrociano sopra l\'Atlantico e gli Urali, mentre i primi missili sono ancora in volo. Nessuno saprà mai chi ha dato l\'ultimo ordine.' },
+  { date: '19 dicembre 2026, 17:42', text: 'Stai tornando dal lavoro sulla provinciale, a pochi minuti da casa, a Casatenovo. La radio parla di "notizie non confermate". Poi, verso sud, il cielo diventa bianco. Il motore muore. Il cruscotto si spegne. Il boato arriva dopo, e frantuma il parabrezza.' },
+  { date: '19 dicembre 2026, 17:45', text: 'Sei vivo. Hai addosso solo quello che ti portavi al lavoro. Fra mezz\'ora comincerà a cadere la cenere: devi arrivare a casa, prendere lo zaino, i vestiti pesanti e la vecchia attrezzatura da bushcraft in cantina. Nessuno era preparato a questo. Nemmeno tu.' },
+];
+
+// Bersagli (fittizi) dell'attacco. kt = potenza in kilotoni.
+export const STRIKES = [
+  { n: 'Milano', lat: 45.4642, lon: 9.1900, kt: 450 },
+  { n: 'Torino', lat: 45.0703, lon: 7.6869, kt: 300 },
+  { n: 'Genova', lat: 44.4056, lon: 8.9463, kt: 300 },
+  { n: 'Venezia', lat: 45.4408, lon: 12.3155, kt: 200 },
+  { n: 'Firenze', lat: 43.7696, lon: 11.2558, kt: 300 },
+  { n: 'Bologna', lat: 44.4949, lon: 11.3426, kt: 200 },
+  { n: 'Aviano (base)', lat: 46.0310, lon: 12.5960, kt: 150 },
+  { n: 'Ghedi (base)', lat: 45.4320, lon: 10.2680, kt: 150 },
+];
+// Il vento dopo l'attacco soffia verso est-nord-est (gradi, 0 = nord, 90 = est)
+export const WIND_BEARING = 70;
+
+export const START = { n: 'Casatenovo', lat: 45.6979, lon: 9.3129 };
+
+export const TOWNS = [
+  ['Milano', 45.4642, 9.19, 3], ['Torino', 45.0703, 7.6869, 3], ['Genova', 44.4056, 8.9463, 3], ['Venezia', 45.4408, 12.3155, 3],
+  ['Firenze', 43.7696, 11.2558, 3], ['Bologna', 44.4949, 11.3426, 3], ['Verona', 45.4384, 10.9916, 2], ['Brescia', 45.5416, 10.2118, 2],
+  ['Bergamo', 45.6983, 9.6773, 2], ['Como', 45.8081, 9.0852, 2], ['Lecco', 45.8566, 9.3977, 2], ['Monza', 45.5845, 9.2744, 2],
+  ['Varese', 45.8206, 8.8251, 2], ['Novara', 45.4469, 8.6219, 2], ['Pavia', 45.1847, 9.1582, 2], ['Piacenza', 45.0526, 9.693, 2],
+  ['Parma', 44.8015, 10.3279, 2], ['Cremona', 45.1332, 10.0227, 2], ['Padova', 45.4064, 11.8768, 2], ['Trento', 46.0748, 11.1217, 2],
+  ['Bolzano', 46.4983, 11.3548, 2], ['Aosta', 45.7372, 7.3206, 2], ['Sondrio', 46.1699, 9.8715, 2], ['Lugano', 46.0037, 8.9511, 2],
+  ['Vicenza', 45.5455, 11.5354, 2], ['Treviso', 45.6669, 12.243, 2], ['Mantova', 45.1564, 10.7914, 2], ['Modena', 44.6471, 10.9252, 2],
+  ['Reggio Emilia', 44.6983, 10.6313, 2], ['Alessandria', 44.9124, 8.615, 2], ['Asti', 44.9008, 8.2064, 2], ['Cuneo', 44.3845, 7.5427, 2],
+  ['La Spezia', 44.1025, 9.824, 2], ['Savona', 44.3091, 8.4772, 2], ['Udine', 46.0711, 13.2346, 2], ['Trieste', 45.6495, 13.7768, 2],
+  ['Ferrara', 44.8381, 11.6198, 2], ['Ravenna', 44.4184, 12.2035, 2], ['Rimini', 44.0678, 12.5695, 2], ['Pisa', 43.7228, 10.4017, 2],
+  ['Lucca', 43.8429, 10.5027, 2], ['Biella', 45.5665, 8.0532, 2], ['Vercelli', 45.3202, 8.4185, 2], ['Lodi', 45.3097, 9.5037, 2],
+  ['Belluno', 46.1425, 12.2167, 2], ['Rovigo', 45.0698, 11.79, 2], ['Pordenone', 45.9569, 12.6605, 2], ['Imperia', 43.889, 8.0386, 2],
+  ['Casatenovo', 45.6979, 9.3129, 1], ['Monticello Brianza', 45.7086, 9.3146, 1], ['Missaglia', 45.7064, 9.3361, 1],
+  ['Besana in Brianza', 45.7015, 9.2869, 1], ['Arcore', 45.6276, 9.3236, 1], ['Usmate Velate', 45.6493, 9.3592, 1],
+  ['Lomagna', 45.6667, 9.3745, 1], ['Barzanò', 45.7333, 9.3167, 1], ['Cassago Brianza', 45.7349, 9.2925, 1],
+  ['Osnago', 45.6787, 9.3869, 1], ['Vimercate', 45.6127, 9.3683, 1], ['Carate Brianza', 45.6758, 9.2368, 1],
+  ['Giussano', 45.6966, 9.2083, 1], ['Oggiono', 45.7908, 9.3462, 1], ['Erba', 45.8098, 9.2275, 1], ['Cantù', 45.7389, 9.1295, 1],
+  ['Merate', 45.6973, 9.4196, 1], ['Seregno', 45.6505, 9.2046, 1], ['Lissone', 45.6136, 9.2445, 1], ['Agrate Brianza', 45.5768, 9.3505, 1],
+  ['Cernusco Lombardone', 45.6944, 9.3986, 1], ['Viganò', 45.7255, 9.3262, 1], ['Sirtori', 45.7343, 9.3333, 1], ['Calco', 45.7263, 9.4140, 1],
+  ['Valmadrera', 45.8487, 9.3613, 1], ['Mariano Comense', 45.6988, 9.1813, 1], ['Desio', 45.6186, 9.2093, 1], ['Bernareggio', 45.6474, 9.4044, 1],
+  ['Robbiate', 45.6886, 9.4383, 1], ['Brivio', 45.7414, 9.4471, 1], ['Olgiate Molgora', 45.7290, 9.4000, 1], ['Rovagnate', 45.7160, 9.3680, 1],
+];
+
+// Classi di copertura del suolo (ESA WorldCover)
+export const LAND = {
+  0: { n: 'Mare', c: '#1d3346' }, 10: { n: 'Bosco', c: '#3f5b32' }, 20: { n: 'Arbusti', c: '#6f7442' },
+  30: { n: 'Prati', c: '#8a8c56' }, 40: { n: 'Campi', c: '#a39463' }, 50: { n: 'Centro abitato', c: '#8d7f78' },
+  60: { n: 'Roccia', c: '#9a958c' }, 70: { n: 'Neve e ghiacci', c: '#dfe3e6' }, 80: { n: 'Acqua', c: '#2e4f66' },
+  90: { n: 'Palude', c: '#55664f' }, 95: { n: 'Palude', c: '#55664f' }, 100: { n: 'Pascolo alpino', c: '#7f8668' },
+};
+
+// ---------------- Oggetti ----------------
+// cat: risorsa | cibo | acqua | medicina | attrezzo | vestito | varie
+// food: [fame, sete, energia]; rad: mSv aggiunti; heal: salute
+export const ITEMS = {
+  // risorse
+  ramo: { n: 'Ramo', cat: 'risorsa', w: 0.3, d: 'Legna secca, accende un fuoco.' },
+  legno: { n: 'Ciocco di legno', cat: 'risorsa', w: 1.5, d: 'Si ottiene abbattendo alberi con un\'ascia.' },
+  asse: { n: 'Asse di legno', cat: 'risorsa', w: 1, d: 'Per costruire strutture. Si ricava dai ciocchi con la sega o si trova nei capannoni.' },
+  sasso: { n: 'Sasso', cat: 'risorsa', w: 0.8, d: 'Pietra grezza.' },
+  rottame: { n: 'Rottame metallico', cat: 'risorsa', w: 1, d: 'Lamiera e ferro recuperati.' },
+  chiodi: { n: 'Chiodi', cat: 'risorsa', w: 0.05, d: 'Una manciata di chiodi.' },
+  viti: { n: 'Viti e bulloni', cat: 'risorsa', w: 0.05, d: 'Minuteria metallica.' },
+  stoffa: { n: 'Stoffa', cat: 'risorsa', w: 0.2, d: 'Stracci, lenzuola, vestiti strappati.' },
+  corda: { n: 'Corda', cat: 'risorsa', w: 0.3, d: 'Lega, tende, sostiene.' },
+  nastro: { n: 'Nastro adesivo', cat: 'risorsa', w: 0.2, d: 'Ripara quasi tutto.' },
+  plastica: { n: 'Telo di plastica', cat: 'risorsa', w: 0.5, d: 'Impermeabile. Utile per raccogliere acqua o sigillare finestre.' },
+  vetro: { n: 'Vetro', cat: 'risorsa', w: 0.4, d: 'Cocci di vetro.' },
+  carta: { n: 'Carta', cat: 'risorsa', w: 0.1, d: 'Giornali, libri, cartone. Ottima esca.' },
+  carbone: { n: 'Carbone di legna', cat: 'risorsa', w: 0.3, d: 'Si ottiene dal fuoco. Filtra acqua e aria.' },
+  terra: { n: 'Sacco di terra', cat: 'risorsa', w: 3, d: 'Terra scavata con la pala.' },
+  benzina: { n: 'Benzina (1 l)', cat: 'risorsa', w: 0.8, d: 'Combustibile. Si recupera dalle auto con un tubo.' },
+  cavi: { n: 'Cavi elettrici', cat: 'risorsa', w: 0.3, d: 'Rame isolato.' },
+  batteria: { n: 'Batterie', cat: 'risorsa', w: 0.1, d: 'Pile stilo. Alimentano torcia, radio e contatore Geiger.' },
+  batt_auto: { n: 'Batteria d\'auto', cat: 'risorsa', w: 12, d: 'Pesante, ma accumula energia.' },
+  motore: { n: 'Motorino elettrico', cat: 'risorsa', w: 4, d: 'Smontato da un\'auto o un elettrodomestico.' },
+  tubo: { n: 'Tubo di gomma', cat: 'risorsa', w: 0.3, d: 'Per travasare liquidi.' },
+  semi: { n: 'Semi', cat: 'risorsa', w: 0.05, d: 'Bustine di semi da orto.' },
+  sacco_sabbia: { n: 'Sacco di sabbia', cat: 'risorsa', w: 4, d: 'Ottima schermatura contro le radiazioni.' },
+  pelle: { n: 'Pelle di animale', cat: 'risorsa', w: 0.5, d: '' },
+  // cibo
+  fagioli: { n: 'Scatoletta di fagioli', cat: 'cibo', w: 0.4, food: [30, 0, 5], d: 'Conservata: sicura da mangiare.' },
+  tonno: { n: 'Tonno in scatola', cat: 'cibo', w: 0.2, food: [22, -5, 4], d: 'Proteine e sale.' },
+  pasta: { n: 'Pasta secca', cat: 'cibo', w: 0.5, d: 'Va cotta in pentola con acqua, vicino al fuoco.' },
+  pasta_cotta: { n: 'Piatto di pasta', cat: 'cibo', w: 0.4, food: [45, 5, 10], d: 'Caldo. Un lusso.' },
+  cracker: { n: 'Cracker', cat: 'cibo', w: 0.2, food: [12, -6, 3], d: '' },
+  biscotti: { n: 'Biscotti', cat: 'cibo', w: 0.3, food: [15, -3, 6], d: '' },
+  cioccolato: { n: 'Tavoletta di cioccolato', cat: 'cibo', w: 0.1, food: [12, 0, 15], d: '' },
+  mela: { n: 'Mela', cat: 'cibo', w: 0.2, food: [8, 6, 2], rad: 3, d: 'Era all\'aperto: un po\' contaminata.' },
+  carne: { n: 'Carne cruda', cat: 'cibo', w: 0.5, food: [10, 0, 0], rad: 8, heal: -10, d: 'Va cotta sul fuoco.' },
+  carne_cotta: { n: 'Carne cotta', cat: 'cibo', w: 0.4, food: [35, 0, 8], rad: 4, d: '' },
+  verdura: { n: 'Verdura dell\'orto', cat: 'cibo', w: 0.3, food: [15, 4, 3], d: 'Coltivata al riparo.' },
+  // acqua
+  acqua: { n: 'Bottiglia d\'acqua', cat: 'acqua', w: 1, food: [0, 40, 0], empty: 'bottiglia', d: 'Acqua minerale sigillata.' },
+  acqua_sporca: { n: 'Acqua contaminata', cat: 'acqua', w: 1, food: [0, 30, 0], rad: 25, heal: -8, empty: 'bottiglia', d: 'Da fiumi, laghi o pozzanghere. Va filtrata e bollita.' },
+  acqua_filtrata: { n: 'Acqua filtrata', cat: 'acqua', w: 1, food: [0, 35, 0], rad: 3, heal: -3, empty: 'bottiglia', d: 'Meglio bollirla.' },
+  acqua_bollita: { n: 'Acqua bollita', cat: 'acqua', w: 1, food: [0, 38, 0], rad: 1, empty: 'bottiglia', d: 'Sicura da bere.' },
+  bottiglia: { n: 'Bottiglia vuota', cat: 'varie', w: 0.1, d: 'Si riempie alle fonti d\'acqua (E vicino all\'acqua).' },
+  vino: { n: 'Bottiglia di vino', cat: 'acqua', w: 1, food: [3, 15, -5], heal: 2, empty: 'bottiglia', d: 'Scalda il cuore, non il corpo.' },
+  // medicine
+  bende: { n: 'Bende', cat: 'medicina', w: 0.1, heal: 15, d: 'Ferma le emorragie.' },
+  disinfettante: { n: 'Disinfettante', cat: 'medicina', w: 0.3, heal: 8, d: '' },
+  antidolorifici: { n: 'Antidolorifici', cat: 'medicina', w: 0.05, heal: 10, d: '' },
+  antibiotici: { n: 'Antibiotici', cat: 'medicina', w: 0.05, heal: 25, d: 'Curano le infezioni.' },
+  ioduro: { n: 'Ioduro di potassio', cat: 'medicina', w: 0.05, d: 'Protegge la tiroide: dimezza la dose assorbita per 12 ore.' },
+  blu_prussia: { n: 'Blu di Prussia', cat: 'medicina', w: 0.05, d: 'Aiuta l\'organismo a espellere il cesio: riduce la dose accumulata.' },
+  kit_medico: { n: 'Kit di pronto soccorso', cat: 'medicina', w: 0.8, heal: 45, d: '' },
+  // attrezzi
+  acciarino: { n: 'Acciarino', cat: 'attrezzo', w: 0.05, d: 'Pietra focaia da bushcraft: accende fuochi per sempre.' },
+  telefono: { n: 'Smartphone', cat: 'attrezzo', w: 0.2, d: 'Niente rete. La torcia del telefono funziona ancora, per un po\'.' },
+  accendino: { n: 'Accendino', cat: 'attrezzo', w: 0.05, d: 'Accende fuochi. Non si consuma.' },
+  fiammiferi: { n: 'Fiammiferi', cat: 'attrezzo', w: 0.05, d: 'Una scatola: se ne usa una per fuoco.' },
+  coltello: { n: 'Coltello', cat: 'attrezzo', w: 0.2, d: 'Taglia stoffa, corda e carne.' },
+  ascia: { n: 'Ascia', cat: 'attrezzo', w: 1.5, d: 'Abbatte alberi (ciocchi di legno).' },
+  ascia_pietra: { n: 'Ascia di pietra', cat: 'attrezzo', w: 1.2, d: 'Rozza, ma abbatte alberi.' },
+  martello: { n: 'Martello', cat: 'attrezzo', w: 0.6, d: 'Per costruire con assi e chiodi.' },
+  sega: { n: 'Sega', cat: 'attrezzo', w: 0.6, d: 'Trasforma i ciocchi in assi.' },
+  pala: { n: 'Pala', cat: 'attrezzo', w: 1.8, d: 'Scava terra (E sul terreno).' },
+  piede_porco: { n: 'Piede di porco', cat: 'attrezzo', w: 1.5, d: 'Forza porte, casse e auto.' },
+  chiave_inglese: { n: 'Chiave inglese', cat: 'attrezzo', w: 0.5, d: 'Smonta motori e batterie dalle auto.' },
+  pentola: { n: 'Pentola', cat: 'attrezzo', w: 0.8, d: 'Per cucinare e bollire l\'acqua sul fuoco.' },
+  torcia: { n: 'Torcia elettrica', cat: 'attrezzo', w: 0.3, d: 'Illumina la notte (consuma batterie).' },
+  torcia_impro: { n: 'Torcia improvvisata', cat: 'attrezzo', w: 0.4, d: 'Ramo, stoffa e benzina. Illumina per alcune ore.' },
+  geiger: { n: 'Contatore Geiger', cat: 'attrezzo', w: 0.4, d: 'Mostra le radiazioni del luogo in cui ti trovi.' },
+  radio: { n: 'Radio a manovella', cat: 'attrezzo', w: 0.5, d: 'Ascolta le trasmissioni (R).' },
+  filtro: { n: 'Filtro per acqua', cat: 'attrezzo', w: 0.3, d: 'Trasforma l\'acqua contaminata in filtrata.' },
+  lancia: { n: 'Lancia', cat: 'attrezzo', w: 1, d: 'Difesa e caccia.' },
+  // vestiti
+  giacca: { n: 'Giaccone invernale', cat: 'vestito', w: 1.5, warm: 25, d: 'Riduce il freddo.' },
+  coperta: { n: 'Coperta', cat: 'vestito', w: 1.2, warm: 10, d: 'Scalda, e serve per un giaciglio.' },
+  maschera: { n: 'Maschera antigas', cat: 'vestito', w: 0.6, prot: 0.35, d: 'Riduce la contaminazione all\'aperto.' },
+  maschera_impro: { n: 'Maschera improvvisata', cat: 'vestito', w: 0.2, prot: 0.15, d: 'Stoffa e carbone.' },
+  tuta: { n: 'Tuta protettiva', cat: 'vestito', w: 2, prot: 0.3, warm: 5, d: 'Tuta impermeabile da lavoro.' },
+  zaino: { n: 'Zaino da trekking', cat: 'vestito', w: 1, cap: 20, d: 'Più capacità di carico.' },
+  // varie
+  mappa_carta: { n: 'Cartina stradale', cat: 'varie', w: 0.2, d: 'Ricordo di un\'altra epoca.' },
+  foto: { n: 'Fotografia', cat: 'varie', w: 0.01, d: 'Una famiglia sorridente al mare.' },
+  denaro: { n: 'Banconote', cat: 'varie', w: 0.01, d: 'Ormai buone solo per accendere il fuoco.' },
+};
+
+// Strutture costruibili (posizionate nel mondo)
+export const STRUCTS = {
+  fuoco: { n: 'Fuoco da campo', heat: 22, light: 6, d: 'Scalda, illumina, cuoce cibo e bolle l\'acqua. Brucia per 6 ore (E per aggiungere rami).' },
+  giaciglio: { n: 'Giaciglio', sleep: 0.7, d: 'Per dormire (E).' },
+  letto: { n: 'Letto rinforzato', sleep: 1, d: 'Sonno pieno (E).' },
+  banco: { n: 'Banco da lavoro', d: 'Sblocca le costruzioni avanzate nelle vicinanze.' },
+  cassa: { n: 'Cassa', d: 'Deposito per gli oggetti (E).' },
+  barricata: { n: 'Barricata', wall: 1, d: 'Blocca un passaggio.' },
+  muro_legno: { n: 'Muro di legno', wall: 1, d: 'Parete in assi.' },
+  sacchi: { n: 'Muro di sacchi di sabbia', wall: 1, shield: 0.12, d: 'Ogni sacco vicino riduce le radiazioni.' },
+  raccoglitore: { n: 'Raccoglitore di pioggia', d: 'Raccoglie acqua (E per riempire una bottiglia, ogni 6 ore).' },
+  stufa: { n: 'Stufa a legna', heat: 30, light: 3, d: 'Scalda molto: usala al chiuso. Cuoce come il fuoco.' },
+  trappola: { n: 'Trappola per animali', d: 'Ogni tanto cattura qualcosa (E per controllare).' },
+  orto: { n: 'Orto', d: 'Dopo 3 giorni produce verdura (E).' },
+  rifugio: { n: 'Rifugio schermato', shelter: 0.05, d: 'Dentro (sopra) la dose scende del 95%.' },
+  generatore: { n: 'Generatore', heat: 0, light: 10, d: 'Luce elettrica tutta la notte. Alimenta la radio.' },
+};
+
+// Ricette. out: oggetto prodotto | struct: struttura da piazzare.
+// tools: attrezzi richiesti (non consumati); near: 'fuoco' | 'banco'
+export const RECIPES = [
+  { struct: 'fuoco', in: { ramo: 5 }, any: ['acciarino', 'accendino', 'fiammiferi'], cat: 'Strutture' },
+  { struct: 'giaciglio', in: { ramo: 6, stoffa: 4 }, cat: 'Strutture' },
+  { struct: 'cassa', in: { asse: 4, chiodi: 4 }, tools: ['martello'], cat: 'Strutture' },
+  { struct: 'banco', in: { asse: 6, chiodi: 6, viti: 2 }, tools: ['martello', 'sega'], cat: 'Strutture' },
+  { struct: 'barricata', in: { asse: 3, chiodi: 4 }, tools: ['martello'], cat: 'Strutture' },
+  { struct: 'muro_legno', in: { asse: 4, chiodi: 6 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
+  { struct: 'sacchi', in: { sacco_sabbia: 2 }, cat: 'Strutture' },
+  { struct: 'raccoglitore', in: { plastica: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
+  { struct: 'trappola', in: { ramo: 4, corda: 2 }, tools: ['coltello'], cat: 'Strutture' },
+  { struct: 'letto', in: { asse: 6, chiodi: 6, coperta: 1, stoffa: 4 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
+  { struct: 'stufa', in: { rottame: 10, viti: 4, tubo: 1 }, tools: ['martello', 'chiave_inglese'], near: 'banco', cat: 'Strutture' },
+  { struct: 'orto', in: { semi: 1, terra: 3, acqua_bollita: 1 }, tools: ['pala'], cat: 'Strutture' },
+  { struct: 'rifugio', in: { sacco_sabbia: 8, asse: 6, plastica: 2, nastro: 1 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
+  { struct: 'generatore', in: { motore: 1, cavi: 3, rottame: 6, batt_auto: 1, benzina: 3 }, tools: ['chiave_inglese'], near: 'banco', cat: 'Strutture' },
+
+  { out: { corda: 1 }, in: { stoffa: 3 }, tools: ['coltello'], cat: 'Materiali' },
+  { out: { asse: 2 }, in: { legno: 1 }, tools: ['sega'], cat: 'Materiali' },
+  { out: { sacco_sabbia: 1 }, in: { stoffa: 2, terra: 1 }, cat: 'Materiali' },
+  { out: { carbone: 2 }, in: { legno: 1 }, near: 'fuoco', cat: 'Materiali' },
+  { out: { stoffa: 3 }, in: { coperta: 1 }, tools: ['coltello'], cat: 'Materiali' },
+
+  { out: { bende: 2 }, in: { stoffa: 2 }, cat: 'Sopravvivenza' },
+  { out: { torcia_impro: 1 }, in: { ramo: 1, stoffa: 1, benzina: 1 }, cat: 'Sopravvivenza' },
+  { out: { filtro: 1 }, in: { bottiglia: 1, stoffa: 2, carbone: 2 }, tools: ['coltello'], cat: 'Sopravvivenza' },
+  { out: { maschera_impro: 1 }, in: { stoffa: 2, carbone: 1, nastro: 1 }, cat: 'Sopravvivenza' },
+  { out: { acqua_filtrata: 1 }, in: { acqua_sporca: 1 }, tools: ['filtro'], cat: 'Sopravvivenza' },
+  { out: { acqua_bollita: 1 }, in: { acqua_filtrata: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza' },
+  { out: { acqua_bollita: 1 }, in: { acqua_sporca: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', label: 'Acqua bollita (da contaminata, resta un po\' radioattiva)', radd: 8 },
+  { out: { pasta_cotta: 1 }, in: { pasta: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', ret: { bottiglia: 1 } },
+  { out: { carne_cotta: 1 }, in: { carne: 1 }, near: 'fuoco', cat: 'Sopravvivenza' },
+
+  { out: { ascia_pietra: 1 }, in: { ramo: 2, sasso: 2, corda: 1 }, cat: 'Attrezzi' },
+  { out: { lancia: 1 }, in: { ramo: 2, corda: 1 }, tools: ['coltello'], cat: 'Attrezzi' },
+  { out: { pentola: 1 }, in: { rottame: 3 }, tools: ['martello'], near: 'banco', cat: 'Attrezzi' },
+  { out: { pala: 1 }, in: { rottame: 2, legno: 1, viti: 2 }, tools: ['martello'], near: 'banco', cat: 'Attrezzi' },
+  { out: { radio: 1 }, in: { cavi: 2, batteria: 2, motore: 1, plastica: 1 }, tools: ['coltello'], near: 'banco', cat: 'Attrezzi', label: 'Radio a manovella (da recupero)' },
+];
+
+// Contenuto dei contenitori: [oggetto, probabilità, min, max]
+export const LOOT = {
+  armadio: [['stoffa', .7, 1, 4], ['giacca', .2, 1, 1], ['coperta', .35, 1, 1], ['zaino', .06, 1, 1], ['foto', .15, 1, 1], ['denaro', .2, 1, 1], ['tuta', .04, 1, 1]],
+  frigo: [['acqua', .45, 1, 2], ['vino', .2, 1, 1], ['mela', .2, 1, 2], ['carne', .15, 1, 1]],
+  dispensa: [['fagioli', .5, 1, 3], ['tonno', .4, 1, 2], ['pasta', .5, 1, 2], ['cracker', .35, 1, 2], ['biscotti', .3, 1, 1], ['acqua', .3, 1, 2], ['fiammiferi', .25, 1, 1], ['pentola', .2, 1, 1], ['cioccolato', .15, 1, 1]],
+  cassetto: [['batteria', .35, 1, 4], ['accendino', .2, 1, 1], ['fiammiferi', .2, 1, 1], ['nastro', .2, 1, 1], ['carta', .5, 1, 3], ['coltello', .15, 1, 1], ['antidolorifici', .2, 1, 1], ['torcia', .12, 1, 1], ['denaro', .2, 1, 1], ['mappa_carta', .08, 1, 1], ['viti', .2, 2, 6]],
+  bagno: [['bende', .4, 1, 2], ['disinfettante', .35, 1, 1], ['antidolorifici', .3, 1, 1], ['ioduro', .06, 1, 1], ['stoffa', .4, 1, 2], ['antibiotici', .08, 1, 1]],
+  scaffale: [['fagioli', .5, 1, 4], ['tonno', .45, 1, 3], ['pasta', .5, 1, 3], ['acqua', .55, 1, 3], ['cracker', .4, 1, 3], ['biscotti', .4, 1, 2], ['cioccolato', .3, 1, 2], ['batteria', .25, 2, 4], ['fiammiferi', .2, 1, 2], ['vino', .2, 1, 2]],
+  farmacia: [['bende', .7, 1, 4], ['disinfettante', .6, 1, 2], ['antidolorifici', .6, 1, 3], ['antibiotici', .35, 1, 2], ['ioduro', .45, 1, 3], ['blu_prussia', .15, 1, 1], ['kit_medico', .25, 1, 1], ['maschera', .1, 1, 1]],
+  attrezzi: [['martello', .3, 1, 1], ['sega', .25, 1, 1], ['chiodi', .6, 4, 12], ['viti', .6, 4, 10], ['nastro', .5, 1, 2], ['corda', .4, 1, 2], ['chiave_inglese', .25, 1, 1], ['piede_porco', .15, 1, 1], ['ascia', .15, 1, 1], ['pala', .2, 1, 1], ['cavi', .4, 1, 3], ['tubo', .3, 1, 1], ['plastica', .4, 1, 2], ['semi', .2, 1, 2], ['geiger', .03, 1, 1], ['maschera', .06, 1, 1], ['tuta', .08, 1, 1]],
+  bancale: [['asse', .7, 2, 6], ['rottame', .6, 1, 4], ['plastica', .3, 1, 2], ['chiodi', .3, 2, 8], ['corda', .2, 1, 1], ['sacco_sabbia', .1, 1, 3], ['batt_auto', .05, 1, 1], ['motore', .08, 1, 1]],
+  cassa_auto: [['acqua', .25, 1, 1], ['cracker', .2, 1, 1], ['torcia', .1, 1, 1], ['coperta', .15, 1, 1], ['mappa_carta', .3, 1, 1], ['kit_medico', .1, 1, 1], ['tubo', .1, 1, 1], ['chiave_inglese', .1, 1, 1], ['benzina', .1, 1, 2]],
+  scrivania: [['carta', .7, 1, 4], ['batteria', .3, 1, 2], ['nastro', .2, 1, 1], ['antidolorifici', .1, 1, 1], ['cavi', .25, 1, 2], ['radio', .03, 1, 1]],
+  sacrestia: [['stoffa', .5, 2, 4], ['vino', .5, 1, 3], ['carta', .4, 1, 3], ['coperta', .3, 1, 2], ['fiammiferi', .5, 1, 2]],
+  rifugio: [['acqua', .9, 3, 6], ['fagioli', .8, 2, 5], ['tonno', .6, 2, 4], ['ioduro', .7, 1, 3], ['geiger', .4, 1, 1], ['maschera', .5, 1, 2], ['radio', .4, 1, 1], ['kit_medico', .5, 1, 1], ['blu_prussia', .3, 1, 1], ['batteria', .6, 2, 6]],
+};
+
+// Trasmissioni radio (si sbloccano coi giorni)
+export const RADIO = [
+  [0, '...allarme nazionale... esplosioni nucleari su Milano, Torino, Genova... chiunque sia all\'aperto cerchi subito riparo in un edificio... restate lontani dalle finestre...'],
+  [1, '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
+  [2, '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
+  [3, '...centro di raccolta presso... ripeto... centro di raccolta... Valsassina... portate solo l\'essenziale...'],
+  [5, '...chiunque riceva questo messaggio... il ponte di Brivio è ancora in piedi... l\'Adda si può attraversare...'],
+  [8, '...siamo un gruppo di sopravvissuti a Erba... abbiamo medicine... cerchiamo carburante e semi...'],
+];
+
+// ================= ESPANSIONE: oggetti specifici degli edifici =================
+Object.assign(ITEMS, {
+  // difesa (il combattimento verrà definito più avanti)
+  pistola: { n: 'Pistola semiautomatica', cat: 'difesa', w: 0.9, d: 'Calibro 9. Serve munizioni 9 mm.' },
+  fucile: { n: 'Fucile da caccia', cat: 'difesa', w: 3.2, d: 'Doppietta calibro 12. Usa cartucce.' },
+  carabina: { n: 'Carabina', cat: 'difesa', w: 3.6, d: 'Precisa sulla distanza. Usa munizioni da carabina.' },
+  balestra: { n: 'Balestra', cat: 'difesa', w: 2.8, d: 'Silenziosa. I dardi si recuperano.' },
+  arco: { n: 'Arco ricurvo', cat: 'difesa', w: 1.2, d: 'Leggero e silenzioso. Usa frecce.' },
+  mun9: { n: 'Munizioni 9 mm', cat: 'difesa', w: 0.012, d: '' },
+  cartucce: { n: 'Cartucce cal. 12', cat: 'difesa', w: 0.035, d: '' },
+  mun_carabina: { n: 'Munizioni da carabina', cat: 'difesa', w: 0.02, d: '' },
+  dardi: { n: 'Dardi per balestra', cat: 'difesa', w: 0.03, d: '' },
+  frecce: { n: 'Frecce', cat: 'difesa', w: 0.03, d: 'Si possono fabbricare con rami e piume... o rami e nastro.' },
+  machete: { n: 'Machete', cat: 'difesa', w: 0.7, d: 'Taglia rami e sterpaglie. Vale come ascia leggera.' },
+  mazza: { n: 'Mazza da baseball', cat: 'difesa', w: 1, d: '' },
+  spray: { n: 'Spray al peperoncino', cat: 'difesa', w: 0.1, d: '' },
+  giubbotto: { n: 'Giubbotto antiproiettile', cat: 'vestito', w: 3.5, armor: 0.4, warm: 5, d: 'Protegge il torace.' },
+  elmetto: { n: 'Elmetto', cat: 'vestito', w: 1.2, armor: 0.15, d: '' },
+  // campeggio e outdoor
+  tenda: { n: 'Tenda da campeggio', cat: 'attrezzo', w: 2.5, d: 'Si monta come struttura: riparo per dormire ovunque.' },
+  sacco_pelo: { n: 'Sacco a pelo invernale', cat: 'vestito', w: 1.6, warm: 15, d: 'Comfort fino a -10 °C.' },
+  fornello: { n: 'Fornello da campo', cat: 'attrezzo', w: 0.4, d: 'Con una bombola cucina e bolle l\'acqua anche senza fuoco.' },
+  bombola: { n: 'Bombola di gas', cat: 'risorsa', w: 0.4, d: 'Per il fornello da campo.' },
+  pastiglie: { n: 'Pastiglie potabilizzanti', cat: 'medicina', w: 0.02, d: 'Rendono bevibile l\'acqua (non tolgono le radiazioni).' },
+  binocolo: { n: 'Binocolo', cat: 'attrezzo', w: 0.6, d: 'Per osservare da lontano.' },
+  bussola: { n: 'Bussola', cat: 'attrezzo', w: 0.1, d: '' },
+  razione: { n: 'Razione militare', cat: 'cibo', w: 0.6, food: [50, 5, 15], d: 'Pasto completo autoriscaldante.' },
+  barretta: { n: 'Barretta energetica', cat: 'cibo', w: 0.06, food: [10, -2, 12], d: '' },
+  scarponi: { n: 'Scarponi da montagna', cat: 'vestito', w: 1.4, warm: 6, d: '' },
+  guanti: { n: 'Guanti imbottiti', cat: 'vestito', w: 0.2, warm: 5, d: '' },
+  berretto: { n: 'Berretto di lana', cat: 'vestito', w: 0.1, warm: 4, d: '' },
+  termico: { n: 'Intimo termico', cat: 'vestito', w: 0.3, warm: 10, d: '' },
+  poncho: { n: 'Poncho impermeabile', cat: 'vestito', w: 0.4, prot: 0.1, d: 'Tiene la cenere lontana dai vestiti.' },
+  canna_pesca: { n: 'Canna da pesca', cat: 'attrezzo', w: 0.8, d: 'Pescare nei laghi e nei fiumi (pesce contaminato nei primi mesi).' },
+  // sanità
+  morfina: { n: 'Morfina', cat: 'medicina', w: 0.02, heal: 30, d: 'Contro il dolore grave.' },
+  flebo: { n: 'Sacca per flebo', cat: 'medicina', w: 0.6, heal: 25, food: [0, 40, 0], d: 'Reidrata e stabilizza.' },
+  kit_chir: { n: 'Kit chirurgico', cat: 'medicina', w: 0.7, heal: 55, d: 'Per ferite profonde.' },
+  vitamine: { n: 'Vitamine', cat: 'medicina', w: 0.05, heal: 4, food: [2, 0, 10], d: '' },
+  antibiotici_vet: { n: 'Antibiotici veterinari', cat: 'medicina', w: 0.05, heal: 18, d: 'Per animali. In mancanza d\'altro...' },
+  siringhe: { n: 'Siringhe sterili', cat: 'risorsa', w: 0.02, d: '' },
+  // costruzione ed energia
+  cemento: { n: 'Sacco di cemento', cat: 'risorsa', w: 25, d: 'Pesantissimo, ma fa muri veri.' },
+  mattoni: { n: 'Mattoni', cat: 'risorsa', w: 2.5, d: '' },
+  tondino: { n: 'Tondino di ferro', cat: 'risorsa', w: 1.5, d: '' },
+  lamiera: { n: 'Lamiera ondulata', cat: 'risorsa', w: 4, d: 'Tetti e ripari.' },
+  rete: { n: 'Rete metallica', cat: 'risorsa', w: 2, d: '' },
+  filo_spinato: { n: 'Filo spinato', cat: 'risorsa', w: 1.5, d: '' },
+  sabbia: { n: 'Sacco di sabbia sfusa', cat: 'risorsa', w: 5, d: 'Riempie i sacchi di sabbia.' },
+  tanica: { n: 'Tanica vuota', cat: 'varie', w: 0.8, d: 'Per trasportare carburante.' },
+  olio: { n: 'Olio motore', cat: 'risorsa', w: 1, d: 'Lubrifica, e brucia.' },
+  estintore: { n: 'Estintore', cat: 'attrezzo', w: 4, d: '' },
+  autorespiratore: { n: 'Maschera con autorespiratore', cat: 'vestito', w: 5, prot: 0.6, d: 'Dei Vigili del Fuoco: aria pulita per un po\'.' },
+  tuta_ignifuga: { n: 'Tuta ignifuga', cat: 'vestito', w: 2.5, prot: 0.2, warm: 12, d: '' },
+  pannello: { n: 'Pannello solare', cat: 'risorsa', w: 6, d: 'Anche sotto il cielo grigio, qualcosa produce.' },
+  inverter: { n: 'Inverter', cat: 'risorsa', w: 1.5, d: '' },
+  lampada: { n: 'Lampada LED', cat: 'attrezzo', w: 0.3, d: 'Illumina a lungo con le batterie.' },
+  walkie: { n: 'Coppia di walkie-talkie', cat: 'attrezzo', w: 0.5, d: '' },
+  powerbank: { n: 'Power bank', cat: 'risorsa', w: 0.3, d: 'Ricarica il telefono, una volta.' },
+  // agricoltura e cibo di base
+  concime: { n: 'Concime', cat: 'risorsa', w: 2, d: 'L\'orto cresce più in fretta.' },
+  zappa: { n: 'Zappa', cat: 'attrezzo', w: 1.5, d: 'Scava come una pala.' },
+  farina: { n: 'Farina', cat: 'cibo', w: 1, d: 'Con acqua e sale, sul fuoco, diventa pane.' },
+  sale: { n: 'Sale', cat: 'risorsa', w: 0.5, d: 'Conserva la carne.' },
+  zucchero: { n: 'Zucchero', cat: 'cibo', w: 1, food: [8, -4, 12], d: '' },
+  riso: { n: 'Riso', cat: 'cibo', w: 1, d: 'Va cotto come la pasta.' },
+  miele: { n: 'Barattolo di miele', cat: 'cibo', w: 0.5, food: [14, 0, 14], heal: 2, d: 'Non scade mai.' },
+  pane: { n: 'Pane azzimo', cat: 'cibo', w: 0.3, food: [25, -4, 6], d: '' },
+  carne_salata: { n: 'Carne salata', cat: 'cibo', w: 0.3, food: [30, -10, 6], rad: 2, d: 'Si conserva a lungo.' },
+  pesce: { n: 'Pesce crudo', cat: 'cibo', w: 0.4, food: [8, 0, 0], rad: 12, heal: -6, d: 'Va cotto.' },
+  // valori (baratto futuro)
+  oro: { n: 'Oggetti d\'oro', cat: 'varie', w: 0.05, d: 'Fedi, catenine. Forse un giorno serviranno a barattare.' },
+  sigarette: { n: 'Stecca di sigarette', cat: 'varie', w: 0.2, d: 'Moneta di scambio.' },
+  alcol: { n: 'Alcol denaturato', cat: 'risorsa', w: 0.5, d: 'Disinfetta e brucia.' },
+});
+
+Object.assign(STRUCTS, {
+  tenda: { n: 'Tenda', sleep: 0.85, d: 'Dormi al riparo dal vento (E).' },
+  muro_mattoni: { n: 'Muro di mattoni', wall: 1, shield: 0.2, d: 'Solido: schermatura migliore dei sacchi.' },
+  filo: { n: 'Barriera di filo spinato', wall: 1, d: 'Tiene lontano chi non è invitato.' },
+  solare: { n: 'Impianto solare', light: 8, d: 'Luce e corrente senza carburante (E per accendere).' },
+});
+
+RECIPES.push(
+  { struct: 'tenda', in: { tenda: 1 }, cat: 'Strutture', label: 'Monta la tenda' },
+  { struct: 'muro_mattoni', in: { mattoni: 6, cemento: 1, acqua_filtrata: 1 }, cat: 'Strutture' },
+  { struct: 'filo', in: { filo_spinato: 1, ramo: 3 }, tools: ['coltello'], cat: 'Strutture' },
+  { struct: 'solare', in: { pannello: 1, inverter: 1, batt_auto: 1, cavi: 2 }, tools: ['chiave_inglese'], near: 'banco', cat: 'Strutture' },
+  { out: { sacco_sabbia: 2 }, in: { stoffa: 2, sabbia: 1 }, cat: 'Materiali', label: 'Sacchi di sabbia (da sabbia sfusa)' },
+  { out: { frecce: 5 }, in: { ramo: 3, nastro: 1 }, tools: ['coltello'], cat: 'Attrezzi' },
+  { out: { acqua_filtrata: 1 }, in: { acqua_sporca: 1, pastiglie: 1 }, cat: 'Sopravvivenza', label: 'Acqua con pastiglia (resta un po\' radioattiva)' },
+  { out: { acqua_bollita: 1 }, in: { acqua_filtrata: 1, bombola: 1 }, tools: ['fornello', 'pentola'], cat: 'Sopravvivenza', label: 'Acqua bollita col fornello (consuma la bombola)' },
+  { out: { pane: 3 }, in: { farina: 1, acqua_bollita: 1, sale: 1 }, near: 'fuoco', cat: 'Sopravvivenza', ret: { bottiglia: 1 } },
+  { out: { carne_salata: 1 }, in: { carne: 1, sale: 1 }, tools: ['coltello'], cat: 'Sopravvivenza' },
+  { out: { carne_cotta: 1 }, in: { pesce: 1 }, near: 'fuoco', cat: 'Sopravvivenza', label: 'Pesce alla brace' },
+  { out: { pasta_cotta: 2 }, in: { riso: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', label: 'Risotto (2 piatti)', ret: { bottiglia: 1 } },
+  { out: { disinfettante: 1 }, in: { alcol: 1 }, cat: 'Sopravvivenza' },
+);
+
+// Tabelle bottino aggiuntive: [oggetto, probabilità, min, max]
+Object.assign(LOOT, {
+  armeria_banco: [['mun9', .5, 10, 40], ['cartucce', .55, 6, 25], ['mun_carabina', .3, 5, 20], ['dardi', .2, 4, 10], ['frecce', .2, 5, 12], ['coltello', .35, 1, 1], ['spray', .35, 1, 2], ['binocolo', .2, 1, 1], ['giubbotto', .08, 1, 1], ['torcia', .3, 1, 1]],
+  armeria_rastrelliera: [['fucile', .35, 1, 1], ['pistola', .3, 1, 1], ['carabina', .15, 1, 1], ['balestra', .15, 1, 1], ['arco', .12, 1, 1], ['machete', .25, 1, 1], ['elmetto', .1, 1, 1]],
+  brico: [['martello', .3, 1, 1], ['sega', .3, 1, 1], ['pala', .3, 1, 1], ['ascia', .2, 1, 1], ['chiodi', .6, 5, 30], ['viti', .6, 5, 30], ['corda', .45, 1, 3], ['nastro', .5, 1, 3], ['plastica', .45, 1, 3], ['tanica', .3, 1, 1], ['cavi', .35, 1, 4], ['tubo', .35, 1, 2], ['lampada', .2, 1, 1], ['batteria', .3, 2, 8], ['rete', .2, 1, 2], ['sabbia', .15, 1, 2], ['semi', .25, 1, 3], ['estintore', .1, 1, 1], ['chiave_inglese', .2, 1, 1], ['piede_porco', .15, 1, 1]],
+  brico_bancale: [['asse', .7, 3, 10], ['mattoni', .3, 4, 12], ['cemento', .2, 1, 1], ['lamiera', .25, 1, 2], ['tondino', .25, 2, 5], ['sabbia', .3, 1, 3], ['pannello', .05, 1, 1]],
+  sport: [['sacco_pelo', .35, 1, 1], ['tenda', .25, 1, 1], ['fornello', .3, 1, 1], ['bombola', .4, 1, 3], ['pastiglie', .35, 2, 10], ['bussola', .3, 1, 1], ['binocolo', .2, 1, 1], ['barretta', .5, 2, 8], ['scarponi', .3, 1, 1], ['guanti', .4, 1, 2], ['berretto', .4, 1, 2], ['termico', .35, 1, 2], ['poncho', .3, 1, 1], ['zaino', .2, 1, 1], ['canna_pesca', .2, 1, 1], ['mazza', .15, 1, 1], ['arco', .05, 1, 1], ['acciarino', .2, 1, 1], ['coltello', .2, 1, 1]],
+  ospedale: [['bende', .7, 2, 6], ['disinfettante', .6, 1, 3], ['morfina', .25, 1, 3], ['flebo', .35, 1, 3], ['kit_chir', .15, 1, 1], ['antibiotici', .4, 1, 3], ['ioduro', .35, 1, 4], ['blu_prussia', .15, 1, 2], ['siringhe', .4, 2, 8], ['kit_medico', .2, 1, 1], ['maschera', .1, 1, 1], ['geiger', .03, 1, 1]],
+  ambulatorio: [['bende', .5, 1, 3], ['disinfettante', .5, 1, 2], ['antidolorifici', .5, 1, 3], ['antibiotici', .25, 1, 2], ['vitamine', .3, 1, 2], ['siringhe', .3, 1, 4], ['kit_medico', .15, 1, 1], ['carta', .5, 1, 3]],
+  veterinario: [['antibiotici_vet', .6, 1, 4], ['bende', .5, 1, 4], ['disinfettante', .5, 1, 2], ['siringhe', .4, 2, 6], ['kit_chir', .1, 1, 1], ['morfina', .08, 1, 1], ['cibo_animali', 0, 0, 0]],
+  carabinieri_armi: [['pistola', .35, 1, 2], ['mun9', .6, 15, 60], ['carabina', .12, 1, 1], ['giubbotto', .35, 1, 1], ['elmetto', .25, 1, 1], ['spray', .3, 1, 2], ['walkie', .3, 1, 1], ['maschera', .3, 1, 1]],
+  carabinieri: [['carta', .6, 1, 4], ['walkie', .15, 1, 1], ['torcia', .3, 1, 1], ['batteria', .35, 2, 6], ['razione', .15, 1, 2], ['mappa_carta', .3, 1, 1], ['manette', 0, 0, 0]],
+  pompieri: [['autorespiratore', .25, 1, 1], ['tuta_ignifuga', .35, 1, 1], ['ascia', .4, 1, 1], ['estintore', .4, 1, 1], ['corda', .5, 1, 3], ['kit_medico', .3, 1, 1], ['torcia', .4, 1, 1], ['walkie', .25, 1, 1], ['piede_porco', .3, 1, 1], ['geiger', .08, 1, 1], ['maschera', .3, 1, 1]],
+  officina: [['chiave_inglese', .45, 1, 1], ['olio', .5, 1, 3], ['batt_auto', .3, 1, 1], ['cavi', .4, 1, 3], ['tubo', .45, 1, 2], ['tanica', .4, 1, 1], ['benzina', .3, 1, 4], ['viti', .5, 3, 12], ['rottame', .5, 2, 5], ['motore', .2, 1, 1], ['nastro', .3, 1, 1], ['piede_porco', .2, 1, 1], ['guanti', .3, 1, 1]],
+  elettronica: [['batteria', .6, 4, 16], ['lampada', .35, 1, 2], ['walkie', .2, 1, 1], ['powerbank', .4, 1, 3], ['cavi', .5, 1, 4], ['radio', .15, 1, 1], ['torcia', .3, 1, 1], ['motore', .2, 1, 1], ['inverter', .1, 1, 1], ['pannello', .06, 1, 1]],
+  abbigliamento: [['giacca', .4, 1, 1], ['guanti', .45, 1, 2], ['berretto', .45, 1, 2], ['termico', .35, 1, 2], ['scarponi', .25, 1, 1], ['stoffa', .6, 2, 6], ['poncho', .15, 1, 1], ['zaino', .08, 1, 1]],
+  panetteria: [['farina', .6, 1, 4], ['sale', .4, 1, 2], ['zucchero', .45, 1, 2], ['biscotti', .4, 1, 3], ['miele', .15, 1, 1], ['acqua', .3, 1, 2]],
+  macelleria: [['sale', .6, 1, 3], ['coltello', .4, 1, 2], ['carne', .3, 1, 3], ['carne_salata', .35, 1, 3], ['plastica', .3, 1, 2]],
+  vivaio: [['semi', .7, 1, 5], ['concime', .45, 1, 2], ['zappa', .3, 1, 1], ['pala', .3, 1, 1], ['tubo', .4, 1, 2], ['plastica', .45, 1, 3], ['sabbia', .25, 1, 2], ['guanti', .3, 1, 1], ['miele', .1, 1, 1]],
+  agrario: [['semi', .5, 2, 6], ['concime', .5, 1, 3], ['rete', .35, 1, 2], ['filo_spinato', .35, 1, 2], ['tanica', .3, 1, 1], ['benzina', .25, 2, 6], ['zappa', .3, 1, 1], ['plastica', .4, 1, 3], ['sale', .2, 1, 2], ['antibiotici_vet', .15, 1, 2], ['corda', .4, 1, 2]],
+  cantiere: [['mattoni', .5, 4, 12], ['cemento', .3, 1, 2], ['tondino', .45, 2, 6], ['lamiera', .35, 1, 3], ['asse', .5, 2, 8], ['sabbia', .45, 1, 3], ['chiodi', .4, 4, 15], ['rete', .3, 1, 2], ['tanica', .2, 1, 1], ['benzina', .15, 1, 3], ['pala', .25, 1, 1], ['elmetto', .2, 1, 1]],
+  posta: [['carta', .8, 2, 6], ['nastro', .5, 1, 3], ['plastica', .3, 1, 2], ['stoffa', .3, 1, 2], ['denaro', .3, 1, 1]],
+  banca: [['denaro', .8, 1, 3], ['oro', .3, 1, 3], ['carta', .5, 1, 4], ['torcia', .15, 1, 1]],
+  supermercato_extra: [['riso', .35, 1, 3], ['zucchero', .3, 1, 2], ['sale', .3, 1, 2], ['miele', .1, 1, 1], ['alcol', .2, 1, 1], ['sigarette', .15, 1, 1]],
+  // sorprese rare, ovunque
+  raro: [['geiger', 1, 1, 1], ['radio', 1, 1, 1], ['kit_medico', 1, 1, 1], ['pistola', 1, 1, 1], ['sacco_pelo', 1, 1, 1], ['ioduro', 1, 2, 3], ['razione', 1, 1, 2], ['oro', 1, 1, 2], ['maschera', 1, 1, 1], ['fornello', 1, 1, 1]],
+});
+// pulizia segnaposto
+LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri = LOOT.carabinieri.filter(r => ITEMS[r[0]]);
+
+// Tipi di edificio "speciali": nome, protezione (sh = fattore radiazioni dentro), colore tetto,
+// dimensioni [wMin,wMax,hMin,hMax,margine], pavimento, disposizione e bottino per contenitore.
+// loot: { contenitore: [tabella, nome mostrato] }  — contenitori: scaffale, armadio, bancale, attrezzi, cassetto, scrivania, frigo, dispensa
+export const BUILDINGS = {
+  armeria: { n: 'Armeria', d: 'Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.', sh: 0.4, roof: '#5f5a52', dims: [9, 12, 8, 10, 0], floor: 'TILES', layout: 'shop',
+    loot: { scaffale: ['armeria_banco', 'Espositore'], armadio: ['armeria_rastrelliera', 'Rastrelliera delle armi'], cassetto: ['armeria_banco', 'Cassetto del bancone'] } },
+  brico: { n: 'Centro bricolage', d: 'Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.', sh: 0.65, roof: '#8f8b80', dims: [18, 24, 16, 22, 0], floor: 'CONC', layout: 'shop',
+    loot: { scaffale: ['brico', 'Scaffale'], bancale: ['brico_bancale', 'Bancale di materiali'], attrezzi: ['brico', 'Espositore attrezzi'] } },
+  sport: { n: 'Articoli sportivi e outdoor', d: 'Campeggio, montagna, pesca: il paradiso del sopravvissuto.', sh: 0.5, roof: '#566a5c', dims: [11, 15, 10, 13, 0], floor: 'WOOD', layout: 'shop',
+    loot: { scaffale: ['sport', 'Scaffale'], armadio: ['sport', 'Appendiabiti'], cassetto: ['sport', 'Cassa'] } },
+  ospedale: { n: 'Ospedale', d: 'Corsie, sale visita e un magazzino farmaci. Spesso già saccheggiato.', sh: 0.25, roof: '#cfcac0', dims: [18, 24, 16, 22, 1], floor: 'TILES', layout: 'rooms', rooms: ['corsia', 'magazzino', 'corsia', 'ufficio', 'bagno', 'corsia'],
+    loot: { armadio: ['ospedale', 'Armadio farmaci'], cassetto: ['ospedale', 'Carrello medico'], bagno: ['ospedale', 'Armadietto'], scrivania: ['ambulatorio', 'Scrivania'], scaffale: ['ospedale', 'Scaffale del magazzino'] } },
+  ambulatorio: { n: 'Ambulatorio medico', d: 'Studio del medico di base.', sh: 0.4, roof: '#8d8a84', dims: [9, 12, 8, 10, 1], floor: 'TILES', layout: 'rooms', rooms: ['ufficio', 'ambulatorio', 'bagno'],
+    loot: { armadio: ['ambulatorio', 'Armadietto dei farmaci'], cassetto: ['ambulatorio', 'Cassettiera'], scrivania: ['ambulatorio', 'Scrivania del medico'] } },
+  veterinario: { n: 'Clinica veterinaria', d: 'Farmaci per animali, ma i principi attivi sono gli stessi.', sh: 0.45, roof: '#7a8578', dims: [9, 12, 8, 10, 1], floor: 'TILES', layout: 'rooms', rooms: ['ambulatorio', 'ufficio', 'bagno'],
+    loot: { armadio: ['veterinario', 'Armadio dei medicinali'], cassetto: ['veterinario', 'Cassettiera'], scrivania: ['ambulatorio', 'Scrivania'] } },
+  carabinieri: { n: 'Caserma dei Carabinieri', d: 'Uffici, camerate e un\'armeria chiusa a chiave.', sh: 0.2, roof: '#6a5d52', dims: [14, 18, 12, 16, 1], floor: 'CONC', layout: 'rooms', rooms: ['armeria', 'ufficio', 'camerata', 'ufficio', 'bagno'],
+    loot: { armadio: ['carabinieri_armi', 'Armadio blindato'], scrivania: ['carabinieri', 'Scrivania'], cassetto: ['carabinieri', 'Archivio'] } },
+  pompieri: { n: 'Caserma dei Vigili del Fuoco', d: 'Rimessa dei mezzi e magazzino attrezzature.', sh: 0.45, roof: '#9b3a2e', dims: [16, 20, 12, 16, 0], floor: 'CONC', layout: 'garage',
+    loot: { armadio: ['pompieri', 'Armadietto di squadra'], attrezzi: ['pompieri', 'Rastrelliera attrezzi'], bancale: ['pompieri', 'Scaffale'] } },
+  officina: { n: 'Officina meccanica', d: 'Ponti sollevatori, auto a metà riparazione, attrezzi ovunque.', sh: 0.6, roof: '#7b7f84', dims: [12, 16, 10, 14, 0], floor: 'CONC', layout: 'garage',
+    loot: { attrezzi: ['officina', 'Banco del meccanico'], bancale: ['officina', 'Scaffale ricambi'], armadio: ['officina', 'Armadietto'] } },
+  elettronica: { n: 'Negozio di elettronica', d: 'Elettrodomestici, pile, lampade. Qualcosa funziona ancora.', sh: 0.5, roof: '#6c7078', dims: [10, 14, 9, 12, 0], floor: 'TILES', layout: 'shop',
+    loot: { scaffale: ['elettronica', 'Scaffale'], cassetto: ['elettronica', 'Magazzino'] } },
+  abbigliamento: { n: 'Negozio di abbigliamento', d: 'Giacche, maglioni, scarpe: il freddo si combatte qui.', sh: 0.5, roof: '#7a6670', dims: [9, 13, 8, 11, 0], floor: 'WOOD', layout: 'shop',
+    loot: { scaffale: ['abbigliamento', 'Espositore'], armadio: ['abbigliamento', 'Appendiabiti'] } },
+  panetteria: { n: 'Panetteria', d: 'Farina, zucchero, lievito: ingredienti che durano.', sh: 0.45, roof: '#8a6a4a', dims: [8, 11, 8, 10, 0], floor: 'TILES', layout: 'shop',
+    loot: { scaffale: ['panetteria', 'Scaffale'], dispensa: ['panetteria', 'Dispensa del laboratorio'] } },
+  macelleria: { n: 'Macelleria', d: 'Senza corrente la carne fresca è persa. Sale e coltelli no.', sh: 0.45, roof: '#7d4f4a', dims: [8, 11, 8, 10, 0], floor: 'TILES', layout: 'shop',
+    loot: { scaffale: ['macelleria', 'Banco frigo'], frigo: ['macelleria', 'Cella frigorifera'] } },
+  vivaio: { n: 'Vivaio e garden center', d: 'Semi, attrezzi da orto, serre e teli.', sh: 0.75, roof: '#7fa08a', dims: [14, 20, 12, 18, 0], floor: 'DIRT', layout: 'shop',
+    loot: { scaffale: ['vivaio', 'Bancone'], bancale: ['vivaio', 'Bancale'], attrezzi: ['vivaio', 'Attrezzi da giardino'] } },
+  agrario: { n: 'Consorzio agrario', d: 'Magazzino per agricoltori: sementi, recinzioni, carburante agricolo.', sh: 0.65, roof: '#8a7a58', dims: [14, 20, 12, 16, 0], floor: 'CONC', layout: 'garage',
+    loot: { bancale: ['agrario', 'Bancale'], attrezzi: ['agrario', 'Scaffale'], armadio: ['agrario', 'Armadio'] } },
+  cantiere: { n: 'Cantiere edile', d: 'Un palazzo a metà: materiali da costruzione all\'aperto.', sh: 0.9, roof: '#a59a86', dims: [12, 16, 10, 14, 1], floor: 'CONC', layout: 'site',
+    loot: { bancale: ['cantiere', 'Bancale di materiali'], attrezzi: ['cantiere', 'Container attrezzi'] } },
+  posta: { n: 'Ufficio postale', d: 'Pacchi mai consegnati: dentro può esserci di tutto.', sh: 0.4, roof: '#c9a93a', dims: [10, 13, 9, 11, 0], floor: 'TILES', layout: 'rooms', rooms: ['sportello', 'magazzino', 'ufficio'],
+    loot: { scaffale: ['posta', 'Pacchi in giacenza'], scrivania: ['posta', 'Sportello'], cassetto: ['posta', 'Cassettiera'] } },
+  banca: { n: 'Banca', d: 'Il caveau è aperto. Il denaro non vale più nulla. L\'oro forse sì.', sh: 0.15, roof: '#6a6660', dims: [10, 13, 9, 12, 0], floor: 'TILES', layout: 'rooms', rooms: ['sportello', 'caveau', 'ufficio'],
+    loot: { armadio: ['banca', 'Cassette di sicurezza'], scrivania: ['banca', 'Scrivania'], cassetto: ['banca', 'Cassetto'] } },
+};

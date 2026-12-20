@@ -1,0 +1,383 @@
+# Dopo Sansone: catalogo di edifici e oggetti
+
+Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabilità che un oggetto sia nel contenitore.
+
+## Variabilità
+
+- Circa un edificio su quattro è già stato saccheggiato: le probabilità scendono al 30%.
+- Nelle zone devastate dall'esplosione il bottino cala ancora.
+- Ogni contenitore varia del ±25% e ha il 20% di probabilità di contenere un oggetto "fuori posto" preso da un'altra tabella.
+- Il 2,5% dei contenitori nasconde una rarità (contatore Geiger, radio, pistola, sacco a pelo, ioduro...).
+
+## Edifici speciali
+
+### Armeria
+
+Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.
+Protezione dalle radiazioni all'interno: 60%.
+
+- **Espositore**: Munizioni 9 mm (50%, 10-40) · Cartucce cal. 12 (55%, 6-25) · Munizioni da carabina (30%, 5-20) · Dardi per balestra (20%, 4-10) · Frecce (20%, 5-12) · Coltello (35%) · Spray al peperoncino (35%, 1-2) · Binocolo (20%) · Giubbotto antiproiettile (8%) · Torcia elettrica (30%)
+- **Rastrelliera delle armi**: Fucile da caccia (35%) · Pistola semiautomatica (30%) · Carabina (15%) · Balestra (15%) · Arco ricurvo (12%) · Machete (25%) · Elmetto (10%)
+- **Cassetto del bancone**: Munizioni 9 mm (50%, 10-40) · Cartucce cal. 12 (55%, 6-25) · Munizioni da carabina (30%, 5-20) · Dardi per balestra (20%, 4-10) · Frecce (20%, 5-12) · Coltello (35%) · Spray al peperoncino (35%, 1-2) · Binocolo (20%) · Giubbotto antiproiettile (8%) · Torcia elettrica (30%)
+
+### Centro bricolage
+
+Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.
+Protezione dalle radiazioni all'interno: 35%.
+
+- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%)
+- **Bancale di materiali**: Asse di legno (70%, 3-10) · Mattoni (30%, 4-12) · Sacco di cemento (20%) · Lamiera ondulata (25%, 1-2) · Tondino di ferro (25%, 2-5) · Sacco di sabbia sfusa (30%, 1-3) · Pannello solare (5%)
+- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%)
+
+### Articoli sportivi e outdoor
+
+Campeggio, montagna, pesca: il paradiso del sopravvissuto.
+Protezione dalle radiazioni all'interno: 50%.
+
+- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da trekking (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%)
+- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da trekking (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%)
+- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da trekking (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%)
+
+### Ospedale
+
+Corsie, sale visita e un magazzino farmaci. Spesso già saccheggiato.
+Protezione dalle radiazioni all'interno: 75%.
+
+- **Armadio farmaci**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Morfina (25%, 1-3) · Sacca per flebo (35%, 1-3) · Kit chirurgico (15%) · Antibiotici (40%, 1-3) · Ioduro di potassio (35%, 1-4) · Blu di Prussia (15%, 1-2) · Siringhe sterili (40%, 2-8) · Kit di pronto soccorso (20%) · Maschera antigas (10%) · Contatore Geiger (3%)
+- **Carrello medico**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Morfina (25%, 1-3) · Sacca per flebo (35%, 1-3) · Kit chirurgico (15%) · Antibiotici (40%, 1-3) · Ioduro di potassio (35%, 1-4) · Blu di Prussia (15%, 1-2) · Siringhe sterili (40%, 2-8) · Kit di pronto soccorso (20%) · Maschera antigas (10%) · Contatore Geiger (3%)
+- **Armadietto**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Morfina (25%, 1-3) · Sacca per flebo (35%, 1-3) · Kit chirurgico (15%) · Antibiotici (40%, 1-3) · Ioduro di potassio (35%, 1-4) · Blu di Prussia (15%, 1-2) · Siringhe sterili (40%, 2-8) · Kit di pronto soccorso (20%) · Maschera antigas (10%) · Contatore Geiger (3%)
+- **Scrivania**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
+- **Scaffale del magazzino**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Morfina (25%, 1-3) · Sacca per flebo (35%, 1-3) · Kit chirurgico (15%) · Antibiotici (40%, 1-3) · Ioduro di potassio (35%, 1-4) · Blu di Prussia (15%, 1-2) · Siringhe sterili (40%, 2-8) · Kit di pronto soccorso (20%) · Maschera antigas (10%) · Contatore Geiger (3%)
+
+### Ambulatorio medico
+
+Studio del medico di base.
+Protezione dalle radiazioni all'interno: 60%.
+
+- **Armadietto dei farmaci**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
+- **Cassettiera**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
+- **Scrivania del medico**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
+
+### Clinica veterinaria
+
+Farmaci per animali, ma i principi attivi sono gli stessi.
+Protezione dalle radiazioni all'interno: 55%.
+
+- **Armadio dei medicinali**: Antibiotici veterinari (60%, 1-4) · Bende (50%, 1-4) · Disinfettante (50%, 1-2) · Siringhe sterili (40%, 2-6) · Kit chirurgico (10%) · Morfina (8%)
+- **Cassettiera**: Antibiotici veterinari (60%, 1-4) · Bende (50%, 1-4) · Disinfettante (50%, 1-2) · Siringhe sterili (40%, 2-6) · Kit chirurgico (10%) · Morfina (8%)
+- **Scrivania**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
+
+### Caserma dei Carabinieri
+
+Uffici, camerate e un'armeria chiusa a chiave.
+Protezione dalle radiazioni all'interno: 80%.
+
+- **Armadio blindato**: Pistola semiautomatica (35%, 1-2) · Munizioni 9 mm (60%, 15-60) · Carabina (12%) · Giubbotto antiproiettile (35%) · Elmetto (25%) · Spray al peperoncino (30%, 1-2) · Coppia di walkie-talkie (30%) · Maschera antigas (30%)
+- **Scrivania**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%)
+- **Archivio**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%)
+
+### Caserma dei Vigili del Fuoco
+
+Rimessa dei mezzi e magazzino attrezzature.
+Protezione dalle radiazioni all'interno: 55%.
+
+- **Armadietto di squadra**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%)
+- **Rastrelliera attrezzi**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%)
+- **Scaffale**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%)
+
+### Officina meccanica
+
+Ponti sollevatori, auto a metà riparazione, attrezzi ovunque.
+Protezione dalle radiazioni all'interno: 40%.
+
+- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%)
+- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%)
+- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%)
+
+### Negozio di elettronica
+
+Elettrodomestici, pile, lampade. Qualcosa funziona ancora.
+Protezione dalle radiazioni all'interno: 50%.
+
+- **Scaffale**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Power bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%)
+- **Magazzino**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Power bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%)
+
+### Negozio di abbigliamento
+
+Giacche, maglioni, scarpe: il freddo si combatte qui.
+Protezione dalle radiazioni all'interno: 50%.
+
+- **Espositore**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da trekking (8%)
+- **Appendiabiti**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da trekking (8%)
+
+### Panetteria
+
+Farina, zucchero, lievito: ingredienti che durano.
+Protezione dalle radiazioni all'interno: 55%.
+
+- **Scaffale**: Farina (60%, 1-4) · Sale (40%, 1-2) · Zucchero (45%, 1-2) · Biscotti (40%, 1-3) · Barattolo di miele (15%) · Bottiglia d'acqua (30%, 1-2)
+- **Dispensa del laboratorio**: Farina (60%, 1-4) · Sale (40%, 1-2) · Zucchero (45%, 1-2) · Biscotti (40%, 1-3) · Barattolo di miele (15%) · Bottiglia d'acqua (30%, 1-2)
+
+### Macelleria
+
+Senza corrente la carne fresca è persa. Sale e coltelli no.
+Protezione dalle radiazioni all'interno: 55%.
+
+- **Banco frigo**: Sale (60%, 1-3) · Coltello (40%, 1-2) · Carne cruda (30%, 1-3) · Carne salata (35%, 1-3) · Telo di plastica (30%, 1-2)
+- **Cella frigorifera**: Sale (60%, 1-3) · Coltello (40%, 1-2) · Carne cruda (30%, 1-3) · Carne salata (35%, 1-3) · Telo di plastica (30%, 1-2)
+
+### Vivaio e garden center
+
+Semi, attrezzi da orto, serre e teli.
+Protezione dalle radiazioni all'interno: 25%.
+
+- **Bancone**: Semi (70%, 1-5) · Concime (45%, 1-2) · Zappa (30%) · Pala (30%) · Tubo di gomma (40%, 1-2) · Telo di plastica (45%, 1-3) · Sacco di sabbia sfusa (25%, 1-2) · Guanti imbottiti (30%) · Barattolo di miele (10%)
+- **Bancale**: Semi (70%, 1-5) · Concime (45%, 1-2) · Zappa (30%) · Pala (30%) · Tubo di gomma (40%, 1-2) · Telo di plastica (45%, 1-3) · Sacco di sabbia sfusa (25%, 1-2) · Guanti imbottiti (30%) · Barattolo di miele (10%)
+- **Attrezzi da giardino**: Semi (70%, 1-5) · Concime (45%, 1-2) · Zappa (30%) · Pala (30%) · Tubo di gomma (40%, 1-2) · Telo di plastica (45%, 1-3) · Sacco di sabbia sfusa (25%, 1-2) · Guanti imbottiti (30%) · Barattolo di miele (10%)
+
+### Consorzio agrario
+
+Magazzino per agricoltori: sementi, recinzioni, carburante agricolo.
+Protezione dalle radiazioni all'interno: 35%.
+
+- **Bancale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2)
+- **Scaffale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2)
+- **Armadio**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2)
+
+### Cantiere edile
+
+Un palazzo a metà: materiali da costruzione all'aperto.
+Protezione dalle radiazioni all'interno: 10%.
+
+- **Bancale di materiali**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%)
+- **Container attrezzi**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%)
+
+### Ufficio postale
+
+Pacchi mai consegnati: dentro può esserci di tutto.
+Protezione dalle radiazioni all'interno: 60%.
+
+- **Pacchi in giacenza**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%)
+- **Sportello**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%)
+- **Cassettiera**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%)
+
+### Banca
+
+Il caveau è aperto. Il denaro non vale più nulla. L'oro forse sì.
+Protezione dalle radiazioni all'interno: 85%.
+
+- **Cassette di sicurezza**: Banconote (80%, 1-3) · Oggetti d'oro (30%, 1-3) · Carta (50%, 1-4) · Torcia elettrica (15%)
+- **Scrivania**: Banconote (80%, 1-3) · Oggetti d'oro (30%, 1-3) · Carta (50%, 1-4) · Torcia elettrica (15%)
+- **Cassetto**: Banconote (80%, 1-3) · Oggetti d'oro (30%, 1-3) · Carta (50%, 1-4) · Torcia elettrica (15%)
+
+## Edifici comuni
+
+- **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da trekking (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%)
+- **frigo**: Bottiglia d'acqua (45%, 1-2) · Bottiglia di vino (20%) · Mela (20%, 1-2) · Carne cruda (15%)
+- **dispensa**: Scatoletta di fagioli (50%, 1-3) · Tonno in scatola (40%, 1-2) · Pasta secca (50%, 1-2) · Cracker (35%, 1-2) · Biscotti (30%) · Bottiglia d'acqua (30%, 1-2) · Fiammiferi (25%) · Pentola (20%) · Tavoletta di cioccolato (15%)
+- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6)
+- **bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
+- **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
+- **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%)
+- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%)
+- **bancale**: Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%)
+- **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%)
+- **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2)
+- **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6)
+- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2)
+
+## Oggetti
+
+| Oggetto | Categoria | Peso | Note |
+|---|---|---|---|
+| Ramo | risorsa | 0.3 kg | Legna secca, accende un fuoco. |
+| Ciocco di legno | risorsa | 1.5 kg | Si ottiene abbattendo alberi con un'ascia. |
+| Asse di legno | risorsa | 1 kg | Per costruire strutture. Si ricava dai ciocchi con la sega o si trova nei capannoni. |
+| Sasso | risorsa | 0.8 kg | Pietra grezza. |
+| Rottame metallico | risorsa | 1 kg | Lamiera e ferro recuperati. |
+| Chiodi | risorsa | 0.05 kg | Una manciata di chiodi. |
+| Viti e bulloni | risorsa | 0.05 kg | Minuteria metallica. |
+| Stoffa | risorsa | 0.2 kg | Stracci, lenzuola, vestiti strappati. |
+| Corda | risorsa | 0.3 kg | Lega, tende, sostiene. |
+| Nastro adesivo | risorsa | 0.2 kg | Ripara quasi tutto. |
+| Telo di plastica | risorsa | 0.5 kg | Impermeabile. Utile per raccogliere acqua o sigillare finestre. |
+| Vetro | risorsa | 0.4 kg | Cocci di vetro. |
+| Carta | risorsa | 0.1 kg | Giornali, libri, cartone. Ottima esca. |
+| Carbone di legna | risorsa | 0.3 kg | Si ottiene dal fuoco. Filtra acqua e aria. |
+| Sacco di terra | risorsa | 3 kg | Terra scavata con la pala. |
+| Benzina (1 l) | risorsa | 0.8 kg | Combustibile. Si recupera dalle auto con un tubo. |
+| Cavi elettrici | risorsa | 0.3 kg | Rame isolato. |
+| Batterie | risorsa | 0.1 kg | Pile stilo. Alimentano torcia, radio e contatore Geiger. |
+| Batteria d'auto | risorsa | 12 kg | Pesante, ma accumula energia. |
+| Motorino elettrico | risorsa | 4 kg | Smontato da un'auto o un elettrodomestico. |
+| Tubo di gomma | risorsa | 0.3 kg | Per travasare liquidi. |
+| Semi | risorsa | 0.05 kg | Bustine di semi da orto. |
+| Sacco di sabbia | risorsa | 4 kg | Ottima schermatura contro le radiazioni. |
+| Pelle di animale | risorsa | 0.5 kg |  |
+| Scatoletta di fagioli | cibo | 0.4 kg | Conservata: sicura da mangiare. |
+| Tonno in scatola | cibo | 0.2 kg | Proteine e sale. |
+| Pasta secca | cibo | 0.5 kg | Va cotta in pentola con acqua, vicino al fuoco. |
+| Piatto di pasta | cibo | 0.4 kg | Caldo. Un lusso. |
+| Cracker | cibo | 0.2 kg |  |
+| Biscotti | cibo | 0.3 kg |  |
+| Tavoletta di cioccolato | cibo | 0.1 kg |  |
+| Mela | cibo | 0.2 kg | Era all'aperto: un po' contaminata. |
+| Carne cruda | cibo | 0.5 kg | Va cotta sul fuoco. |
+| Carne cotta | cibo | 0.4 kg |  |
+| Verdura dell'orto | cibo | 0.3 kg | Coltivata al riparo. |
+| Bottiglia d'acqua | acqua | 1 kg | Acqua minerale sigillata. |
+| Acqua contaminata | acqua | 1 kg | Da fiumi, laghi o pozzanghere. Va filtrata e bollita. |
+| Acqua filtrata | acqua | 1 kg | Meglio bollirla. |
+| Acqua bollita | acqua | 1 kg | Sicura da bere. |
+| Bottiglia vuota | varie | 0.1 kg | Si riempie alle fonti d'acqua (E vicino all'acqua). |
+| Bottiglia di vino | acqua | 1 kg | Scalda il cuore, non il corpo. |
+| Bende | medicina | 0.1 kg | Ferma le emorragie. |
+| Disinfettante | medicina | 0.3 kg |  |
+| Antidolorifici | medicina | 0.05 kg |  |
+| Antibiotici | medicina | 0.05 kg | Curano le infezioni. |
+| Ioduro di potassio | medicina | 0.05 kg | Protegge la tiroide: dimezza la dose assorbita per 12 ore. |
+| Blu di Prussia | medicina | 0.05 kg | Aiuta l'organismo a espellere il cesio: riduce la dose accumulata. |
+| Kit di pronto soccorso | medicina | 0.8 kg |  |
+| Acciarino | attrezzo | 0.05 kg | Pietra focaia da bushcraft: accende fuochi per sempre. |
+| Smartphone | attrezzo | 0.2 kg | Niente rete. La torcia del telefono funziona ancora, per un po'. |
+| Accendino | attrezzo | 0.05 kg | Accende fuochi. Non si consuma. |
+| Fiammiferi | attrezzo | 0.05 kg | Una scatola: se ne usa una per fuoco. |
+| Coltello | attrezzo | 0.2 kg | Taglia stoffa, corda e carne. |
+| Ascia | attrezzo | 1.5 kg | Abbatte alberi (ciocchi di legno). |
+| Ascia di pietra | attrezzo | 1.2 kg | Rozza, ma abbatte alberi. |
+| Martello | attrezzo | 0.6 kg | Per costruire con assi e chiodi. |
+| Sega | attrezzo | 0.6 kg | Trasforma i ciocchi in assi. |
+| Pala | attrezzo | 1.8 kg | Scava terra (E sul terreno). |
+| Piede di porco | attrezzo | 1.5 kg | Forza porte, casse e auto. |
+| Chiave inglese | attrezzo | 0.5 kg | Smonta motori e batterie dalle auto. |
+| Pentola | attrezzo | 0.8 kg | Per cucinare e bollire l'acqua sul fuoco. |
+| Torcia elettrica | attrezzo | 0.3 kg | Illumina la notte (consuma batterie). |
+| Torcia improvvisata | attrezzo | 0.4 kg | Ramo, stoffa e benzina. Illumina per alcune ore. |
+| Contatore Geiger | attrezzo | 0.4 kg | Mostra le radiazioni del luogo in cui ti trovi. |
+| Radio a manovella | attrezzo | 0.5 kg | Ascolta le trasmissioni (R). |
+| Filtro per acqua | attrezzo | 0.3 kg | Trasforma l'acqua contaminata in filtrata. |
+| Lancia | attrezzo | 1 kg | Difesa e caccia. |
+| Giaccone invernale | vestito | 1.5 kg | Riduce il freddo. |
+| Coperta | vestito | 1.2 kg | Scalda, e serve per un giaciglio. |
+| Maschera antigas | vestito | 0.6 kg | Riduce la contaminazione all'aperto. |
+| Maschera improvvisata | vestito | 0.2 kg | Stoffa e carbone. |
+| Tuta protettiva | vestito | 2 kg | Tuta impermeabile da lavoro. |
+| Zaino da trekking | vestito | 1 kg | Più capacità di carico. |
+| Cartina stradale | varie | 0.2 kg | Ricordo di un'altra epoca. |
+| Fotografia | varie | 0.01 kg | Una famiglia sorridente al mare. |
+| Banconote | varie | 0.01 kg | Ormai buone solo per accendere il fuoco. |
+| Pistola semiautomatica | difesa | 0.9 kg | Calibro 9. Serve munizioni 9 mm. |
+| Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |
+| Carabina | difesa | 3.6 kg | Precisa sulla distanza. Usa munizioni da carabina. |
+| Balestra | difesa | 2.8 kg | Silenziosa. I dardi si recuperano. |
+| Arco ricurvo | difesa | 1.2 kg | Leggero e silenzioso. Usa frecce. |
+| Munizioni 9 mm | difesa | 0.012 kg |  |
+| Cartucce cal. 12 | difesa | 0.035 kg |  |
+| Munizioni da carabina | difesa | 0.02 kg |  |
+| Dardi per balestra | difesa | 0.03 kg |  |
+| Frecce | difesa | 0.03 kg | Si possono fabbricare con rami e piume... o rami e nastro. |
+| Machete | difesa | 0.7 kg | Taglia rami e sterpaglie. Vale come ascia leggera. |
+| Mazza da baseball | difesa | 1 kg |  |
+| Spray al peperoncino | difesa | 0.1 kg |  |
+| Giubbotto antiproiettile | vestito | 3.5 kg | Protegge il torace. |
+| Elmetto | vestito | 1.2 kg |  |
+| Tenda da campeggio | attrezzo | 2.5 kg | Si monta come struttura: riparo per dormire ovunque. |
+| Sacco a pelo invernale | vestito | 1.6 kg | Comfort fino a -10 °C. |
+| Fornello da campo | attrezzo | 0.4 kg | Con una bombola cucina e bolle l'acqua anche senza fuoco. |
+| Bombola di gas | risorsa | 0.4 kg | Per il fornello da campo. |
+| Pastiglie potabilizzanti | medicina | 0.02 kg | Rendono bevibile l'acqua (non tolgono le radiazioni). |
+| Binocolo | attrezzo | 0.6 kg | Per osservare da lontano. |
+| Bussola | attrezzo | 0.1 kg |  |
+| Razione militare | cibo | 0.6 kg | Pasto completo autoriscaldante. |
+| Barretta energetica | cibo | 0.06 kg |  |
+| Scarponi da montagna | vestito | 1.4 kg |  |
+| Guanti imbottiti | vestito | 0.2 kg |  |
+| Berretto di lana | vestito | 0.1 kg |  |
+| Intimo termico | vestito | 0.3 kg |  |
+| Poncho impermeabile | vestito | 0.4 kg | Tiene la cenere lontana dai vestiti. |
+| Canna da pesca | attrezzo | 0.8 kg | Pescare nei laghi e nei fiumi (pesce contaminato nei primi mesi). |
+| Morfina | medicina | 0.02 kg | Contro il dolore grave. |
+| Sacca per flebo | medicina | 0.6 kg | Reidrata e stabilizza. |
+| Kit chirurgico | medicina | 0.7 kg | Per ferite profonde. |
+| Vitamine | medicina | 0.05 kg |  |
+| Antibiotici veterinari | medicina | 0.05 kg | Per animali. In mancanza d'altro... |
+| Siringhe sterili | risorsa | 0.02 kg |  |
+| Sacco di cemento | risorsa | 25 kg | Pesantissimo, ma fa muri veri. |
+| Mattoni | risorsa | 2.5 kg |  |
+| Tondino di ferro | risorsa | 1.5 kg |  |
+| Lamiera ondulata | risorsa | 4 kg | Tetti e ripari. |
+| Rete metallica | risorsa | 2 kg |  |
+| Filo spinato | risorsa | 1.5 kg |  |
+| Sacco di sabbia sfusa | risorsa | 5 kg | Riempie i sacchi di sabbia. |
+| Tanica vuota | varie | 0.8 kg | Per trasportare carburante. |
+| Olio motore | risorsa | 1 kg | Lubrifica, e brucia. |
+| Estintore | attrezzo | 4 kg |  |
+| Maschera con autorespiratore | vestito | 5 kg | Dei Vigili del Fuoco: aria pulita per un po'. |
+| Tuta ignifuga | vestito | 2.5 kg |  |
+| Pannello solare | risorsa | 6 kg | Anche sotto il cielo grigio, qualcosa produce. |
+| Inverter | risorsa | 1.5 kg |  |
+| Lampada LED | attrezzo | 0.3 kg | Illumina a lungo con le batterie. |
+| Coppia di walkie-talkie | attrezzo | 0.5 kg |  |
+| Power bank | risorsa | 0.3 kg | Ricarica il telefono, una volta. |
+| Concime | risorsa | 2 kg | L'orto cresce più in fretta. |
+| Zappa | attrezzo | 1.5 kg | Scava come una pala. |
+| Farina | cibo | 1 kg | Con acqua e sale, sul fuoco, diventa pane. |
+| Sale | risorsa | 0.5 kg | Conserva la carne. |
+| Zucchero | cibo | 1 kg |  |
+| Riso | cibo | 1 kg | Va cotto come la pasta. |
+| Barattolo di miele | cibo | 0.5 kg | Non scade mai. |
+| Pane azzimo | cibo | 0.3 kg |  |
+| Carne salata | cibo | 0.3 kg | Si conserva a lungo. |
+| Pesce crudo | cibo | 0.4 kg | Va cotto. |
+| Oggetti d'oro | varie | 0.05 kg | Fedi, catenine. Forse un giorno serviranno a barattare. |
+| Stecca di sigarette | varie | 0.2 kg | Moneta di scambio. |
+| Alcol denaturato | risorsa | 0.5 kg | Disinfetta e brucia. |
+
+## Ricette
+
+- **Fuoco da campo** (Strutture): 5 Ramo; serve: Acciarino o Accendino o Fiammiferi
+- **Giaciglio** (Strutture): 6 Ramo, 4 Stoffa
+- **Cassa** (Strutture): 4 Asse di legno, 4 Chiodi; attrezzi: Martello
+- **Banco da lavoro** (Strutture): 6 Asse di legno, 6 Chiodi, 2 Viti e bulloni; attrezzi: Martello, Sega
+- **Barricata** (Strutture): 3 Asse di legno, 4 Chiodi; attrezzi: Martello
+- **Muro di legno** (Strutture): 4 Asse di legno, 6 Chiodi; attrezzi: Martello; vicino a: banco
+- **Muro di sacchi di sabbia** (Strutture): 2 Sacco di sabbia
+- **Raccoglitore di pioggia** (Strutture): 2 Telo di plastica, 4 Ramo, 1 Corda
+- **Trappola per animali** (Strutture): 4 Ramo, 2 Corda; attrezzi: Coltello
+- **Letto rinforzato** (Strutture): 6 Asse di legno, 6 Chiodi, 1 Coperta, 4 Stoffa; attrezzi: Martello; vicino a: banco
+- **Stufa a legna** (Strutture): 10 Rottame metallico, 4 Viti e bulloni, 1 Tubo di gomma; attrezzi: Martello, Chiave inglese; vicino a: banco
+- **Orto** (Strutture): 1 Semi, 3 Sacco di terra, 1 Acqua bollita; attrezzi: Pala
+- **Rifugio schermato** (Strutture): 8 Sacco di sabbia, 6 Asse di legno, 2 Telo di plastica, 1 Nastro adesivo; attrezzi: Martello; vicino a: banco
+- **Generatore** (Strutture): 1 Motorino elettrico, 3 Cavi elettrici, 6 Rottame metallico, 1 Batteria d'auto, 3 Benzina (1 l); attrezzi: Chiave inglese; vicino a: banco
+- **Corda** (Materiali): 3 Stoffa; attrezzi: Coltello
+- **2× Asse di legno** (Materiali): 1 Ciocco di legno; attrezzi: Sega
+- **Sacco di sabbia** (Materiali): 2 Stoffa, 1 Sacco di terra
+- **2× Carbone di legna** (Materiali): 1 Ciocco di legno; vicino a: fuoco
+- **3× Stoffa** (Materiali): 1 Coperta; attrezzi: Coltello
+- **2× Bende** (Sopravvivenza): 2 Stoffa
+- **Torcia improvvisata** (Sopravvivenza): 1 Ramo, 1 Stoffa, 1 Benzina (1 l)
+- **Filtro per acqua** (Sopravvivenza): 1 Bottiglia vuota, 2 Stoffa, 2 Carbone di legna; attrezzi: Coltello
+- **Maschera improvvisata** (Sopravvivenza): 2 Stoffa, 1 Carbone di legna, 1 Nastro adesivo
+- **Acqua filtrata** (Sopravvivenza): 1 Acqua contaminata; attrezzi: Filtro per acqua
+- **Acqua bollita** (Sopravvivenza): 1 Acqua filtrata; attrezzi: Pentola; vicino a: fuoco
+- **Acqua bollita (da contaminata, resta un po' radioattiva)** (Sopravvivenza): 1 Acqua contaminata; attrezzi: Pentola; vicino a: fuoco
+- **Piatto di pasta** (Sopravvivenza): 1 Pasta secca, 1 Acqua bollita; attrezzi: Pentola; vicino a: fuoco
+- **Carne cotta** (Sopravvivenza): 1 Carne cruda; vicino a: fuoco
+- **Ascia di pietra** (Attrezzi): 2 Ramo, 2 Sasso, 1 Corda
+- **Lancia** (Attrezzi): 2 Ramo, 1 Corda; attrezzi: Coltello
+- **Pentola** (Attrezzi): 3 Rottame metallico; attrezzi: Martello; vicino a: banco
+- **Pala** (Attrezzi): 2 Rottame metallico, 1 Ciocco di legno, 2 Viti e bulloni; attrezzi: Martello; vicino a: banco
+- **Radio a manovella (da recupero)** (Attrezzi): 2 Cavi elettrici, 2 Batterie, 1 Motorino elettrico, 1 Telo di plastica; attrezzi: Coltello; vicino a: banco
+- **Monta la tenda** (Strutture): 1 Tenda da campeggio
+- **Muro di mattoni** (Strutture): 6 Mattoni, 1 Sacco di cemento, 1 Acqua filtrata
+- **Barriera di filo spinato** (Strutture): 1 Filo spinato, 3 Ramo; attrezzi: Coltello
+- **Impianto solare** (Strutture): 1 Pannello solare, 1 Inverter, 1 Batteria d'auto, 2 Cavi elettrici; attrezzi: Chiave inglese; vicino a: banco
+- **Sacchi di sabbia (da sabbia sfusa)** (Materiali): 2 Stoffa, 1 Sacco di sabbia sfusa
+- **5× Frecce** (Attrezzi): 3 Ramo, 1 Nastro adesivo; attrezzi: Coltello
+- **Acqua con pastiglia (resta un po' radioattiva)** (Sopravvivenza): 1 Acqua contaminata, 1 Pastiglie potabilizzanti
+- **Acqua bollita col fornello (consuma la bombola)** (Sopravvivenza): 1 Acqua filtrata, 1 Bombola di gas; attrezzi: Fornello da campo, Pentola
+- **3× Pane azzimo** (Sopravvivenza): 1 Farina, 1 Acqua bollita, 1 Sale; vicino a: fuoco
+- **Carne salata** (Sopravvivenza): 1 Carne cruda, 1 Sale; attrezzi: Coltello
+- **Pesce alla brace** (Sopravvivenza): 1 Pesce crudo; vicino a: fuoco
+- **Risotto (2 piatti)** (Sopravvivenza): 1 Riso, 1 Acqua bollita; attrezzi: Pentola; vicino a: fuoco
+- **Disinfettante** (Sopravvivenza): 1 Alcol denaturato

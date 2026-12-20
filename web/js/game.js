@@ -1,0 +1,763 @@
+// Dopo Sansone: logica principale.
+import { LORE, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
+import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
+import { homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup } from './render.js';
+import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText } from './maps.js';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener('resize', resize); resize();
+
+const SAVE = 'dopo-sansone.save.v1';
+const BLAST_MIN = 17 * 60 + 42; // esplosione su Milano: 19 dicembre (giorno 0), ore 17:42
+let st = null;          // stato di gioco (salvato)
+let view = 'title';     // title | intro | local | sub | main | dead
+let modalOpen = false, place = null, keys = {}, lastT = 0, minuteAcc = 0, moving = false, env = null;
+let curBig = null;
+
+// ================= STATO =================
+function newState() {
+  return {
+    v: 1, x: 0, y: 0, dir: 0, t: BLAST_MIN + 3,
+    hp: 80, food: 55, water: 50, warm: 60, energy: 55, dose: 0, iodUntil: 0, home: false,
+    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1 },
+    mods: {}, cont: {}, structs: {}, picked: {}, visited: {}, seenSub: {}, heard: {}, log: [], cause: '', stats: { looted: 0, built: 0 },
+  };
+}
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch { } }
+function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch { return null; } }
+
+const km = () => [st.x * TILE, st.y * TILE];
+// la ricaduta arriva circa 25-70 minuti dopo l'esplosione
+const arrival = () => Math.max(0, Math.min(1, (st.t - BLAST_MIN - 25) / 45));
+const hoursSinceBlast = () => (st.t - BLAST_MIN) / 60;
+const day = () => Math.floor(st.t / 1440); // giorno 0 = 19 dicembre, giorno dell'attacco
+const hourOf = () => (st.t % 1440) / 60;
+const fmtTime = () => { const h = Math.floor(hourOf()), m = Math.floor(st.t % 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+const has = (id, n = 1) => (st.inv[id] || 0) >= n;
+const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
+function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; }
+const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => a + (ITEMS[k]?.w || 0) * n, 0);
+const capacity = () => 18 + (has('zaino') ? ITEMS.zaino.cap : 0);
+const warmGear = () => Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.warm || 0), 0);
+const protGear = () => { let m = 0, b = 0; for (const k of Object.keys(st.inv)) { const p = ITEMS[k]?.prot || 0; if (/maschera|autorespiratore/.test(k)) m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
+
+function log(msg, cls) {
+  st.log.push(msg); if (st.log.length > 40) st.log.shift();
+  const p = document.createElement('p'); p.textContent = msg; if (cls) p.style.color = cls;
+  $('log').append(p); while ($('log').children.length > 6) $('log').firstChild.remove();
+  setTimeout(() => { p.style.opacity = 0; setTimeout(() => p.remove(), 1000); }, 9000);
+}
+
+// ================= MONDO: modifiche =================
+function setTile(tx, ty, g, o) {
+  const k = tx + ',' + ty, m = st.mods[k] || [null, null];
+  if (g != null) m[0] = g; if (o != null) m[1] = o;
+  st.mods[k] = m;
+  const lx = Math.floor(tx / L), ly = Math.floor(ty / L), lot = getLot(lx, ly, st.mods), i = (ty - ly * L) * L + (tx - lx * L);
+  if (g != null) lot.g[i] = g; if (o != null) lot.o[i] = o;
+}
+const structAt = (tx, ty) => st.structs[tx + ',' + ty];
+setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
+
+function walkable(tx, ty) {
+  const t = tileAt(tx, ty, st.mods);
+  if (groundBlocks(t.g)) return false;
+  return !blocks(t.o);
+}
+function collide(x, y) {
+  const r = 0.32;
+  for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!walkable(Math.floor(x + a), Math.floor(y + b))) return true;
+  return false;
+}
+// trova una casella libera vicino a (tx,ty), preferendo strade e marciapiedi
+function findSpot(tx, ty, preferRoad = true) {
+  let best = null;
+  for (let r = 0; r < 120; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = tx + dx, y = ty + dy;
+      if (!walkable(x, y) || buildingAt(x, y, st.mods)) continue;
+      const g = tileAt(x, y, st.mods).g;
+      if (!preferRoad || g === G.ROAD || g === G.WALK) return [x, y];
+      if (!best) best = [x, y];
+    }
+    if (best && r > 60) return best;
+  }
+  return best || [tx, ty];
+}
+
+// ================= AMBIENTE =================
+function computeEnv() {
+  const tx = Math.floor(st.x), ty = Math.floor(st.y), [kx, ky] = km();
+  const b = buildingAt(tx, ty, st.mods);
+  const lot = getLot(Math.floor(tx / L), Math.floor(ty / L), st.mods);
+  let shelter = 1, where = 'all\'aperto';
+  if (b) { shelter = b.sh + lot.destr * (1 - b.sh) * 0.8; where = b.n; }
+  let heat = 0, light = 0, bonusShield = 0, nearBanco = false, nearFire = false;
+  for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+    const s = structAt(tx + dx, ty + dy); if (!s) continue;
+    const d = Math.hypot(dx, dy), def = STRUCTS[s.id];
+    if ((s.id === 'fuoco' || s.id === 'stufa') && s.until > st.t && d <= 4) { heat = Math.max(heat, def.heat * (s.id === 'stufa' && !b ? 0.4 : 1)); nearFire = true; }
+    if ((s.id === 'generatore' || s.id === 'solare') && s.until > st.t) light = 1;
+    if (s.id === 'muro_mattoni' && d <= 2.5) bonusShield += 1.7;
+    if (s.id === 'banco' && d <= 4) nearBanco = true;
+    if (s.id === 'sacchi' && d <= 2.5) bonusShield++;
+    if (s.id === 'rifugio' && d <= 1.5) shelter = Math.min(shelter, STRUCTS.rifugio.shelter);
+  }
+  if (bonusShield) shelter *= Math.max(0.25, 1 - 0.12 * bonusShield);
+  const outside = radBaseAt(kx, ky) * decay(hoursSinceBlast()) * arrival();
+  const protect = b ? 0 : protGear();
+  const iod = st.t < st.iodUntil ? 0.5 : 1;
+  const rate = outside * shelter * (1 - protect) * iod;
+  return { b, lot, shelter, where, heat, nearBanco, nearFire, outside, rate, kx, ky, destr: lot.destr };
+}
+
+// un minuto di gioco
+function simMinute(sleeping = 0) {
+  st.t += 1;
+  const e = env || (env = computeEnv());
+  const h = hourOf(), night = h < 7.8 || h > 16.8;
+  st.food = Math.max(0, st.food - 3.2 / 60 * (sleeping ? .6 : 1));
+  st.water = Math.max(0, st.water - 4.6 / 60 * (sleeping ? .6 : 1));
+  if (sleeping) st.energy = Math.min(100, st.energy + 13 * sleeping / 60);
+  else st.energy = Math.max(0, st.energy - (moving && keys.shift ? 6 : 2.6) / 60 - (st.dose > 500 ? 2 / 60 : 0));
+  // freddo
+  let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear() / 60));
+  if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
+  if (sleeping && !e.heat) loss *= 0.8;
+  st.warm = Math.max(0, Math.min(100, st.warm + (e.heat - loss) / 60));
+  // radiazioni
+  st.dose += e.rate / 60;
+  // salute
+  let dh = 0;
+  if (st.food <= 0) dh -= 4; if (st.water <= 0) dh -= 8; if (st.warm < 20) dh -= 3; if (st.warm < 5) dh -= 6; if (st.energy <= 0) dh -= 2;
+  if (st.dose > 1500) dh -= 1.5; if (st.dose > 3000) dh -= 4;
+  if (dh === 0 && st.food > 40 && st.water > 40 && st.warm > 35) dh += sleeping ? 3 : 1;
+  st.hp = Math.max(0, Math.min(100, st.hp + dh / 60));
+  if (st.dose >= 6000) { st.hp = 0; st.cause = 'la sindrome acuta da radiazioni'; }
+  if (st.hp <= 0 && !st.cause) st.cause = st.water <= 0 ? 'la sete' : st.food <= 0 ? 'la fame' : st.warm < 5 ? 'il freddo' : 'lo sfinimento';
+  if (st.t % 60 === 0) { onHour(); }
+}
+function onHour() {
+  const d = day();
+  if (st.food < 15 && st.food > 0) log('Hai molta fame.', '#e0a060');
+  if (st.water < 15 && st.water > 0) log('Hai la gola secca: devi bere.', '#e0a060');
+  if (st.warm < 25) log('Stai congelando. Cerca un riparo o accendi un fuoco.', '#9ac3e0');
+  if (st.dose > 500 && !st.flagNausea) { st.flagNausea = 1; log('Senti nausea e un sapore metallico in bocca. Le radiazioni.', '#d0643a'); }
+  if (st.dose > 1500 && !st.flagSick) { st.flagSick = 1; log('Ti cadono i capelli a ciuffi. Hai la malattia da radiazioni.', '#d04a3a'); }
+  if (!st.heard[d] && RADIO.some(([dd]) => dd === d) && has('radio')) log('La radio gracchia: c\'è una nuova trasmissione (R).', '#e8d27a');
+  save();
+}
+// avanza il tempo di n minuti (azioni, viaggi, sonno)
+function passTime(n, sleeping = 0, envFn) {
+  for (let i = 0; i < n && st.hp > 0; i++) { if (envFn && i % 10 === 0) env = envFn(i / n); simMinute(sleeping); }
+  env = null;
+}
+
+// ================= INTERFACCIA =================
+function show(id, on) { $(id).hidden = !on; }
+function hudVisible(on) { ['hud', 'topright', 'log', 'tools'].forEach(i => show(i, on)); if (!on) show('hint', false); }
+const BARS = [['hp', 'Salute', '#c9524a'], ['food', 'Fame', '#c99b4a'], ['water', 'Sete', '#4a8fc9'], ['warm', 'Calore', '#d07a3a'], ['energy', 'Energia', '#8fb36a']];
+function updateHud() {
+  $('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar"><span>${n}</span><b><i style="width:${st[k]}%;background:${c}"></i></b><span>${Math.round(st[k])}</span></div>`).join('');
+  const e = env || computeEnv();
+  const geiger = has('geiger');
+  const rate = geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
+  $('rad').innerHTML = `Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>Carico: ${weight().toFixed(1)} / ${capacity()} kg`;
+  $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
+  const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
+  const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
+  $('where').textContent = `${town} · ${e.where} · esagono ${bq},${br} / ${sq},${sr}`;
+}
+
+function openModal(title, html, onBind) {
+  modalOpen = true; $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
+  onBind && onBind($('mbody'));
+}
+function closeModal() { modalOpen = false; show('modal', false); }
+$('mclose').onclick = closeModal;
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- inventario ----------
+function openInventory() {
+  const cats = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
+  const items = Object.entries(st.inv).filter(([, n]) => n > 0);
+  let html = `<p class="need">Carico ${weight().toFixed(1)} / ${capacity()} kg. I vestiti e le protezioni funzionano quando li porti con te.</p>`;
+  for (const [c, n] of Object.entries(cats)) {
+    const list = items.filter(([k]) => ITEMS[k]?.cat === c);
+    if (!list.length) continue;
+    html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
+      const it = ITEMS[k], usable = it.food || it.heal || ['ioduro', 'blu_prussia'].includes(k);
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${esc(it.d || '')}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Getta</button></div></div>`;
+    }).join('') + '</div>';
+  }
+  if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
+  openModal('Zaino', html, b => {
+    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
+    b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { add(x.dataset.drop, -1); log(`Hai gettato: ${ITEMS[x.dataset.drop].n}.`); openInventory(); });
+  });
+}
+function useItem(k) {
+  const it = ITEMS[k]; if (!has(k)) return;
+  if (k === 'pasta') return log('La pasta va cotta: pentola, acqua bollita e fuoco.');
+  if (k === 'ioduro') { add(k, -1); st.iodUntil = st.t + 720; return log('Hai preso lo ioduro di potassio: per 12 ore assorbi metà della dose.'); }
+  if (k === 'blu_prussia') { add(k, -1); st.dose = Math.max(0, st.dose - 200); return log('Il Blu di Prussia aiuta a espellere il cesio: dose -200 mSv.'); }
+  add(k, -1);
+  if (it.food) { st.food = Math.min(100, st.food + it.food[0]); st.water = Math.max(0, Math.min(100, st.water + it.food[1])); st.energy = Math.max(0, Math.min(100, st.energy + it.food[2])); }
+  if (it.heal) st.hp = Math.max(0, Math.min(100, st.hp + it.heal));
+  if (it.rad) st.dose += it.rad;
+  if (it.empty) add(it.empty, 1);
+  passTime(it.cat === 'medicina' ? 5 : 3);
+  log(`${it.cat === 'acqua' ? 'Hai bevuto' : it.cat === 'cibo' ? 'Hai mangiato' : 'Hai usato'}: ${it.n}.${it.rad ? ' (contaminato)' : ''}`);
+}
+
+// ---------- crafting ----------
+function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
+function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire : e.nearBanco); }
+function canCraft(r, e) {
+  for (const [k, n] of Object.entries(r.in)) if (!has(k, n)) return false;
+  for (const t of r.tools || []) if (!has(t) && !(t === 'ascia' && has('ascia_pietra'))) return false;
+  if (r.any && !r.any.some(t => has(t))) return false;
+  return nearOk(r, e);
+}
+let craftTab = 'Strutture';
+function openCraft() {
+  const e = computeEnv();
+  const tabs = [...new Set(RECIPES.map(r => r.cat))];
+  let html = `<div class="tabs">${tabs.map(t => `<button data-tab="${t}" class="${t === craftTab ? 'on' : ''}">${t}</button>`).join('')}</div><div class="list">`;
+  RECIPES.forEach((r, i) => {
+    if (r.cat !== craftTab) return;
+    const ok = canCraft(r, e);
+    const need = Object.entries(r.in).map(([k, n]) => `<span class="${has(k, n) ? 'ok' : 'no'}">${ITEMS[k].n} ${st.inv[k] || 0}/${n}</span>`)
+      .concat((r.tools || []).map(t => `<span class="${has(t) || (t === 'ascia' && has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
+      .concat(r.any ? [`<span class="${r.any.some(has) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
+      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? 'un fuoco acceso' : 'un banco da lavoro'}</span>`] : []).join(' · ');
+    const desc = r.struct ? STRUCTS[r.struct].d : ITEMS[Object.keys(r.out)[0]].d;
+    html += `<div class="it"><div>${esc(recipeName(r))}<small>${esc(desc)}</small><div class="need">${need}</div></div><div class="row"><button data-craft="${i}" ${ok ? '' : 'disabled'} class="${ok ? 'pri' : ''}">${r.struct ? 'Costruisci' : 'Crea'}</button></div></div>`;
+  });
+  html += '</div>';
+  openModal('Crea e costruisci', html, b => {
+    b.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { craftTab = x.dataset.tab; openCraft(); });
+    b.querySelectorAll('[data-craft]').forEach(x => x.onclick = () => craft(RECIPES[+x.dataset.craft]));
+  });
+}
+function craft(r) {
+  const e = computeEnv();
+  if (!canCraft(r, e)) return;
+  if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. E o clic per piazzare, Esc per annullare.`, '#e8d27a'); return; }
+  for (const [k, n] of Object.entries(r.in)) add(k, -n);
+  if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
+  for (const [k, n] of Object.entries(r.out)) add(k, n);
+  if (r.ret) for (const [k, n] of Object.entries(r.ret)) add(k, n);
+  if (r.radd) st.dose += 0; // l'acqua resta un po' contaminata: gestito dall'oggetto
+  passTime(15);
+  log(`Hai creato: ${recipeName(r)}.`, '#8fb36a');
+  openCraft();
+}
+function placeStruct(tx, ty) {
+  const r = place.r;
+  if (!canCraft(r, computeEnv())) { place = null; return log('Ti mancano i materiali.'); }
+  const t = tileAt(tx, ty, st.mods);
+  if (t.o || groundBlocks(t.g) || (Math.floor(st.x) === tx && Math.floor(st.y) === ty)) return log('Non puoi costruire lì.');
+  for (const [k, n] of Object.entries(r.in)) add(k, -n);
+  if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
+  setTile(tx, ty, null, O.STRUCT + STRUCT_IDS.indexOf(r.struct));
+  const s = { id: r.struct, t: st.t };
+  if (r.struct === 'fuoco') s.until = st.t + 360;
+  if (r.struct === 'stufa' || r.struct === 'generatore') s.until = st.t;
+  st.structs[tx + ',' + ty] = s;
+  st.stats.built++;
+  passTime(r.struct === 'fuoco' ? 10 : 40);
+  log(`Hai costruito: ${STRUCTS[r.struct].n}.`, '#8fb36a');
+  place = null;
+}
+
+// ---------- contenitori ----------
+const LOOT_KEYS = Object.keys(LOOT).filter(k => k !== 'raro');
+function lootFor(k, type, kind, opt = {}) {
+  if (st.cont[k]) return st.cont[k];
+  const R = rng(Math.floor(hash(...k.split(',').map(Number), 99) * 4294967295));
+  const out = {};
+  // caratteristico ma non scontato: già saccheggiato, danni, oggetti fuori posto, rarità
+  const mult = (opt.looted ? 0.3 : 1) * (opt.destr > 0.6 ? 0.6 : 1) * (0.75 + R() * 0.5);
+  for (const [id, p, a, b] of LOOT[type] || []) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
+  if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
+  if (R() < 0.025) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
+  if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
+  if (kind === 'casa_tua') { // casa tua: qualcosa di sicuro
+    const bonus = {
+      cassetto: { torcia: 1, batteria: 4, radio: 1, fiammiferi: 1 }, bagno: { bende: 2, disinfettante: 1, antidolorifici: 1 },
+      dispensa: { fagioli: 2, pasta: 2, acqua: 3, tonno: 1 }, armadio: { zaino: 1, giacca: 1, coperta: 1, stoffa: 3 },
+      // la vecchia attrezzatura da bushcraft in cantina
+      attrezzi: { coltello: 1, acciarino: 1, ascia: 1, sega: 1, corda: 2, plastica: 1, pentola: 1, bottiglia: 2, martello: 1, chiodi: 8 },
+    }[type];
+    if (bonus) for (const [i, n] of Object.entries(bonus)) out[i] = Math.max(out[i] || 0, n);
+  }
+  st.cont[k] = out;
+  return out;
+}
+function openContainer(k, name, items, canDeposit) {
+  const list = Object.entries(items).filter(([, n]) => n > 0);
+  let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
+    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(1)} kg</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
+    `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
+  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><div class="list">` + Object.entries(st.inv).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}</div><div class="row"><button data-put="${id}">Deposita</button></div></div>`).join('') + '</div></div>';
+  else html += `<div><h4>Il tuo zaino</h4><p class="need">${weight().toFixed(1)} / ${capacity()} kg</p></div>`;
+  html += '</div>';
+  openModal(name, html, b => {
+    const take = id => {
+      const n = items[id]; if (!n) return;
+      const free = capacity() - weight(), can = Math.min(n, Math.floor(free / (ITEMS[id].w || 0.01)));
+      if (can <= 0) { log('Lo zaino è troppo pesante.'); return false; }
+      items[id] -= can; if (!items[id]) delete items[id]; add(id, can); st.stats.looted += can; return true;
+    };
+    b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); openContainer(k, name, items, canDeposit); });
+    b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const id = x.dataset.put; add(id, -1); items[id] = (items[id] || 0) + 1; openContainer(k, name, items, canDeposit); });
+    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) if (take(id) === false) break; openContainer(k, name, items, canDeposit); };
+  });
+}
+
+// ---------- interazione (E) ----------
+function frontTile() { return [Math.floor(st.x + Math.cos(st.dir) * 0.95), Math.floor(st.y + Math.sin(st.dir) * 0.95)]; }
+function nearWater() {
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const g = tileAt(Math.floor(st.x) + dx, Math.floor(st.y) + dy, st.mods).g; if (g === G.WATER) return true; }
+  const [fx, fy] = frontTile(); return tileAt(fx, fy, st.mods).g === G.WATER;
+}
+function describeTarget() {
+  const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
+  if (t.o === O.CAR) return 'E: perquisisci l\'auto';
+  if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : ''}`; }
+  if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, buildingAt(fx, fy, st.mods)?.kind)[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
+  const names = { [O.TREE]: hasAxe() ? 'E: abbatti l\'albero' : st.picked[k] ? null : 'E: raccogli rami', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
+  if (names[t.o]) return names[t.o];
+  if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : 'Q: bevi dalla fonte (acqua contaminata)') + (has('canna_pesca') ? ' · Maiusc+E: pesca' : '');
+  if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'E: scava (terra)';
+  return null;
+}
+function interact() {
+  if (place) { const [fx, fy] = frontTile(); return placeStruct(fx, fy); }
+  const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
+  const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
+  if (t.o === O.CAR) return carPanel(carAt(fx, fy, st.mods));
+  if (t.o >= O.STRUCT) return structPanel(fx, fy, STRUCT_IDS[t.o - O.STRUCT]);
+  if (CONTAINER_LOOT[t.o]) {
+    const bld = buildingAt(fx, fy, st.mods), kind = bld ? bld.kind : lotK;
+    const [table, name] = containerInfo(t.o, kind);
+    const R2 = hash(bld ? bld.x0 : fx, bld ? bld.y0 : fy, 55), destr = tileAt(fx, fy, st.mods).lot.destr;
+    const fresh = !st.cont[k];
+    passTime(2);
+    const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && R2 < 0.25, destr });
+    if (fresh && kind !== 'casa_tua' && R2 < 0.25 && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
+    return openContainer(k, name, items, false);
+  }
+  const gain = (list, mins, msg) => { const got = []; for (const [id, n] of list) if (n > 0) { add(id, n); got.push(`${n} ${ITEMS[id].n.toLowerCase()}`); } passTime(mins); log(`${msg}: ${got.join(', ') || 'niente'}.`); };
+  const R = Math.random;
+  switch (t.o) {
+    case O.TREE:
+      if (hasAxe()) { setTile(fx, fy, null, O.STUMP); return gain([['legno', 2 + (R() * 2 | 0)], ['ramo', 2]], 25, 'Hai abbattuto l\'albero'); }
+      if (st.picked[k]) return log('Hai già preso i rami bassi. Ti serve un\'ascia.');
+      st.picked[k] = 1; return gain([['ramo', 1 + (R() * 2 | 0)]], 6, 'Hai spezzato dei rami');
+    case O.DEADTREE: setTile(fx, fy, null, O.STUMP); return gain([['ramo', 3], ['legno', hasAxe() ? 2 : 0]], 15, 'Legna secca');
+    case O.BUSH: setTile(fx, fy, null, 0); return gain([['ramo', 1 + (R() * 2 | 0)]], 5, 'Rami dal cespuglio');
+    case O.ROCK: setTile(fx, fy, null, 0); return gain([['sasso', 2]], 5, 'Sassi');
+    case O.RUBBLE: {
+      setTile(fx, fy, null, 0);
+      const pool = [['sasso', .5], ['rottame', .45], ['asse', .3], ['chiodi', .25], ['vetro', .25], ['stoffa', .2], ['cavi', .12], ['viti', .15]];
+      return gain(pool.filter(([, p]) => R() < p).map(([id]) => [id, 1 + (R() * 2 | 0)]), 10, 'Tra le macerie trovi');
+    }
+    case O.BED: return sleep(0.85);
+    case O.PUMP:
+      if (st.picked[k]) return log('Il serbatoio è vuoto, o non arrivi più al carburante.');
+      if (!has('tubo')) return log('Senza corrente la pompa è morta. Con un tubo potresti aspirare dal serbatoio interrato.');
+      st.picked[k] = 1; return gain([['benzina', 4]], 20, 'Hai aspirato benzina dal serbatoio');
+    case O.WC:
+      if (st.picked[k]) return log('La cassetta è vuota.');
+      if (!has('bottiglia')) return log('Nella cassetta c\'è ancora acqua pulita. Ti serve una bottiglia vuota.');
+      st.picked[k] = 1; add('bottiglia', -1); return gain([['acqua_filtrata', 1]], 3, 'Acqua dalla cassetta del water');
+    case O.HAY: return log('Fieno umido, coperto di cenere grigia. Meglio non toccarlo.');
+    case O.STOVE: return log('Niente gas. La cucina è inutile.');
+  }
+  if (nearWater() && has('canna_pesca') && keys.shift) { passTime(60); if (Math.random() < 0.45) { add('pesce', 1); log('Hai pescato un pesce. Meglio cuocerlo bene.'); } else log('Un\'ora di pesca, niente.'); return; }
+  if (nearWater()) {
+    if (!has('bottiglia')) return log('Ti serve una bottiglia vuota per raccogliere l\'acqua. (Q per bere direttamente)');
+    add('bottiglia', -1); add('acqua_sporca', 1); passTime(3); return log('Hai riempito una bottiglia: acqua contaminata. Filtrala e bollila.');
+  }
+  if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) { setTile(fx, fy, G.DIRT, null); return gain([['terra', 1]], 15, 'Hai scavato'); }
+}
+function drinkSource() {
+  if (!nearWater()) return;
+  st.water = Math.min(100, st.water + 25); st.dose += 30; st.hp = Math.max(0, st.hp - 6); passTime(3);
+  log('Hai bevuto acqua contaminata. Sapore di terra e metallo.', '#d0643a');
+}
+function carPanel(car) {
+  if (!car) return;
+  const k = car.key, done = st.picked['car' + k] || {};
+  const acts = [
+    ['search', 'Perquisisci l\'abitacolo e il bagagliaio', true, 'Cerca'],
+    ['fuel', 'Travasa la benzina (serve un tubo di gomma)', has('tubo'), 'Travasa'],
+    ['parts', 'Smonta batteria e motorino (serve una chiave inglese)', has('chiave_inglese'), 'Smonta'],
+    ['scrap', 'Ricava lamiere (serve un piede di porco)', has('piede_porco'), 'Smonta'],
+  ];
+  const html = `<p class="need">${car.burnt ? 'Carcassa bruciata.' : 'Un\'auto abbandonata, le portiere spalancate.'}</p><div class="list">` +
+    acts.map(([id, d, ok, b]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${id}" ${!ok || done[id] ? 'disabled' : ''}>${done[id] ? 'Fatto' : b}</button></div></div>`).join('') + '</div>';
+  openModal('Auto abbandonata', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
+    const a = x.dataset.a; done[a] = 1; st.picked['car' + k] = done;
+    if (a === 'search') { closeModal(); passTime(4); return openContainer('car' + k, 'Auto abbandonata', lootFor(k, 'cassa_auto'), false); }
+    const R = rng(Math.floor(hash(k.length, k.charCodeAt(1), 7) * 4e9) + st.t);
+    if (a === 'fuel') { const n = car.burnt ? 0 : 1 + (R() * 4 | 0); add('benzina', n); passTime(10); log(n ? `Hai recuperato ${n} l di benzina.` : 'Il serbatoio è bruciato.'); }
+    if (a === 'parts') { if (!car.burnt) { add('batt_auto', 1); add('cavi', 2); } add('motore', 1); passTime(30); log('Hai smontato i pezzi utili.'); }
+    if (a === 'scrap') { add('rottame', 3); add('viti', 3); passTime(25); log('Hai ricavato rottami e bulloni.'); }
+    carPanel(car);
+  }));
+}
+function structPanel(tx, ty, id) {
+  const k = tx + ',' + ty, s = structAt(tx, ty) || (st.structs[k] = { id, t: st.t });
+  const def = STRUCTS[id];
+  if (id === 'cassa') return openContainer(k, 'Cassa', st.cont[k] || (st.cont[k] = {}), true);
+  if (id === 'giaciglio') return sleep(STRUCTS.giaciglio.sleep);
+  if (id === 'letto') return sleep(1);
+  if (id === 'tenda') return sleep(STRUCTS.tenda.sleep);
+  let html = `<p>${esc(def.d)}</p>`; const btn = [];
+  if (id === 'fuoco' || id === 'stufa' || id === 'generatore' || id === 'solare') {
+    const burning = s.until > st.t;
+    html += `<p class="need">${burning ? `Acceso: ancora ${Math.ceil((s.until - st.t) / 60)} ore.` : 'Spento.'}</p>`;
+    if (id === 'generatore') btn.push(['fuel1', 'Aggiungi 1 l di benzina (+6 h)', has('benzina')]);
+    else if (id === 'solare') btn.push(['sun', 'Accendi le luci per la notte (12 h)', true]);
+    else {
+      if (!burning) btn.push(['light', 'Accendi (2 rami + acciarino, accendino o fiammiferi)', has('ramo', 2) && (has('acciarino') || has('accendino') || has('fiammiferi'))]);
+      btn.push(['ramo', 'Aggiungi un ramo (+1 h)', has('ramo')], ['legno', 'Aggiungi un ciocco (+3 h)', has('legno')]);
+    }
+    if (burning && id !== 'generatore') html += '<p class="need">Puoi cucinare e bollire l\'acqua: apri Crea (C), scheda Sopravvivenza.</p>';
+  }
+  if (id === 'raccoglitore') { const ready = st.t - (s.last || s.t) >= 360; btn.push(['rain', ready ? 'Riempi una bottiglia' : 'Si sta riempiendo...', ready && has('bottiglia')]); }
+  if (id === 'trappola') { const ready = st.t - (s.last || s.t) >= 480; btn.push(['trap', ready ? 'Controlla la trappola' : 'Ancora niente', ready]); }
+  if (id === 'orto') { const ready = st.t - (s.last || s.t) >= 3 * 1440; btn.push(['crop', ready ? 'Raccogli la verdura' : `Cresce... (pronto fra ${Math.ceil((3 * 1440 - (st.t - (s.last || s.t))) / 60)} h)`, ready]); }
+  btn.push(['remove', 'Smonta (recuperi metà dei materiali)', true]);
+  html += '<div class="list">' + btn.map(([a, d, ok]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${a}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
+  openModal(def.n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
+    const a = x.dataset.a;
+    if (a === 'light') { add('ramo', -2); if (!has('acciarino') && !has('accendino')) add('fiammiferi', -1); s.until = st.t + 120; log('Il fuoco riprende vita.'); }
+    if (a === 'ramo') { add('ramo', -1); s.until = Math.max(s.until || st.t, st.t) + 60; }
+    if (a === 'legno') { add('legno', -1); s.until = Math.max(s.until || st.t, st.t) + 180; }
+    if (a === 'sun') { s.until = st.t + 720; log('Le lampade si accendono, fioche ma costanti.'); }
+    if (a === 'fuel1') { add('benzina', -1); s.until = Math.max(s.until || st.t, st.t) + 360; log('Il generatore tossisce e parte. Luce!'); }
+    if (a === 'rain') { s.last = st.t; add('bottiglia', -1); add(day() > 4 ? 'acqua_filtrata' : 'acqua_sporca', 1); log(day() > 4 ? 'Acqua piovana, ormai abbastanza pulita.' : 'Acqua piovana: nei primi giorni porta giù la ricaduta. Va trattata.'); }
+    if (a === 'trap') { s.last = st.t; if (Math.random() < 0.55) { add('carne', 1); add('pelle', 1); log('Nella trappola c\'è una lepre magra.'); } else log('La trappola è vuota.'); }
+    if (a === 'crop') { s.last = st.t; add('verdura', 3); add('semi', Math.random() < 0.5 ? 1 : 0); log('Hai raccolto la verdura.'); }
+    if (a === 'remove') {
+      const r = RECIPES.find(r => r.struct === id); if (r) for (const [i, n] of Object.entries(r.in)) if (ITEMS[i].cat === 'risorsa') add(i, Math.floor(n / 2));
+      setTile(tx, ty, null, 0); delete st.structs[k]; closeModal(); return log('Struttura smontata.');
+    }
+    structPanel(tx, ty, id);
+  }));
+}
+function sleep(q) {
+  const h = hourOf();
+  const mins = Math.min(9 * 60, Math.max(60, Math.ceil((100 - st.energy) / 13 * 60 / q)));
+  closeModal();
+  const before = st.dose;
+  passTime(mins, q);
+  log(`Hai dormito ${Math.round(mins / 60)} ore${st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : ''}.`);
+}
+
+// ---------- radio ----------
+function openRadio() {
+  if (!has('radio')) return log('Non hai una radio.');
+  const msgs = RADIO.filter(([d]) => d <= day());
+  msgs.forEach(([d]) => st.heard[d] = 1);
+  openModal('Radio', `<div class="radio">${msgs.map(([d, m]) => `<h4>Giorno ${d}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}</div>`);
+}
+function openHelp() {
+  openModal('Come si gioca', `<table class="help">
+  <tr><td>WASD / frecce</td><td>Muoviti. Maiusc per correre.</td></tr>
+  <tr><td>E</td><td>Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
+  <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
+  <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
+  <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
+  <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
+  <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
+  <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
+}
+
+// ================= MAPPE =================
+function sideHtml(html) { $('side').innerHTML = html; show('side', true); }
+function openSubMap() {
+  const [kx, ky] = km(), [q, r] = pixToHex(kx, ky, BIG);
+  curBig = subHexes(q, r);
+  st.visited[key(q, r)] = 1;
+  view = 'sub'; subView.sel = null; hudVisible(false); show('topright', true); updateSubSide();
+}
+function openMainMap() {
+  view = 'main'; const [kx, ky] = km(); mainView.cx = kx; mainView.cy = ky; mainView.sel = null; mainView.sc = Math.max(mainView.sc, 2.2);
+  hudVisible(false); show('topright', true); updateMainSide();
+}
+function backToLocal() { view = 'local'; show('side', false); hudVisible(true); }
+const legend = () => `<div class="legend">${[10, 30, 40, 50, 60, 70, 80].map(c => `<span style="--c:${LAND[c].c}">${LAND[c].n}</span>`).join('')}</div>`;
+let showRad = false;
+function updateSubSide() {
+  const h = subView.sel, [kx, ky] = km(), [pq, pr] = pixToHex(kx, ky, SUB);
+  const info = bigHexInfo(curBig.q, curBig.r);
+  let html = `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc(info.town || 'Territorio')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
+  if (h) {
+    const d = subHexDetails(h), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
+    const name = nearestTown(h.cx, h.cy, 2.2) || (h.built > 0.3 ? 'Periferia' : landName(h.dom));
+    st.seenSub[key(h.q, h.r)] = 1;
+    html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km</p><h3>${esc(name)}</h3><p>${esc(compText(h.comp))}</p>
+      <p>Distruzione: <strong>${d.destr > .6 ? 'devastato' : d.destr > .3 ? 'gravi danni' : d.destr > .08 ? 'danni leggeri' : 'intatto'}</strong></p>
+      <p>Radiazioni: <strong>${has('geiger') ? (d.rad * decay(hoursSinceBlast())).toFixed(1) + ' mSv/h' : (d.rad * decay(hoursSinceBlast()) > 5 ? 'alte (stima)' : 'non misurabili')}</strong></p>
+      ${d.poi.length ? `<p class="k">Luoghi notevoli</p><ul>${d.poi.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="k">Nessun luogo notevole.</p>'}
+      <div class="row">${here ? '<button class="pri" id="sEx">Esplora</button>' : `<button class="pri" id="sGo">Vai qui (${(dist / 3.5).toFixed(1)} h a piedi)</button>`}</div>`;
+  } else html += '<p>Clicca su un esagono per vedere cosa contiene.</p>';
+  html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}`;
+  sideHtml(html);
+  $('sBack').onclick = backToLocal; $('sMain').onclick = openMainMap; $('sRad').onclick = () => { showRad = !showRad; updateSubSide(); };
+  if ($('sEx')) $('sEx').onclick = backToLocal;
+  if ($('sGo')) $('sGo').onclick = () => travelTo(h.cx, h.cy, () => backToLocal());
+}
+function updateMainSide() {
+  const s = mainView.sel, [kx, ky] = km(), here = pixToHex(kx, ky, BIG);
+  let html = `<p class="k">Mappa principale · Nord Italia · esagoni da 20 km</p>`;
+  if (s) {
+    const info = bigHexInfo(s[0], s[1]), dist = hexDist(s, here);
+    html += `<h3>${esc(info.town || (info.sea ? 'Mare' : 'Territorio'))}</h3><p class="k">Esagono ${s[0]},${s[1]}${st.visited[key(...s)] ? ' · visitato' : ''}</p><p>${esc(compText(info.comp))}</p>
+      <p>Distruzione: <strong>${info.destr > .6 ? 'devastato' : info.destr > .3 ? 'gravi danni' : info.destr > .08 ? 'danni leggeri' : 'apparentemente intatto'}</strong></p>
+      <p>Ricaduta stimata: <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>
+      <div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? `<button class="pri" id="mGo">Viaggia qui (~${Math.round(BIG * 1.73 / 3.5)} h a piedi)</button>` : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
+  } else html += '<h3>Nord Italia</h3><p>Clicca su un esagono. Trascina per spostare la mappa, rotella per lo zoom.</p>';
+  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}<p class="k" style="margin-top:12px">Mappa reale: ESA WorldCover 2021 (satellite, 10 m), in cache.</p>`;
+  sideHtml(html);
+  $('mBack').onclick = backToLocal; $('mRad').onclick = () => { showRad = !showRad; updateMainSide(); };
+  if ($('mIn')) $('mIn').onclick = openSubMap;
+  if ($('mGo')) $('mGo').onclick = () => {
+    const sub = subHexes(s[0], s[1]);
+    const target = sub.list.filter(h => Math.hypot(h.cx - sub.cx, h.cy - sub.cy) < 9).sort((a, b) => b.built - a.built)[0] || { cx: sub.cx, cy: sub.cy };
+    travelTo(target.cx, target.cy, openSubMap);
+  };
+}
+function travelTo(tkx, tky, after) {
+  const [kx, ky] = km(), dist = Math.hypot(tkx - kx, tky - ky), mins = Math.round(dist / 3.5 * 60);
+  const d0 = st.dose;
+  const pathEnv = f => {
+    const x = kx + (tkx - kx) * f, y = ky + (tky - ky) * f;
+    return { b: null, heat: 0, destr: 0, rate: radBaseAt(x, y) * decay(hoursSinceBlast()) * (1 - protGear()) * (st.t < st.iodUntil ? .5 : 1) };
+  };
+  passTime(mins, 0, pathEnv);
+  const [sx, sy] = findSpot(Math.round(tkx / TILE), Math.round(tky / TILE));
+  st.x = sx + 0.5; st.y = sy + 0.5;
+  const [nq, nr] = pixToHex(tkx, tky, BIG); st.visited[key(nq, nr)] = 1;
+  log(`Hai camminato per ${(mins / 60).toFixed(1)} ore${st.dose - d0 > 1 ? ` e assorbito ${Math.round(st.dose - d0)} mSv` : ''}.`);
+  save();
+  if (st.hp <= 0) return die();
+  after && after();
+}
+
+// ================= CICLO DI GIOCO =================
+let zoom = 26;
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
+  if (view === 'local') stepLocal(dt);
+  render(dt);
+  requestAnimationFrame(frame);
+}
+function stepLocal(dt) {
+  if (modalOpen) return;
+  let mx = 0, my = 0;
+  if (keys.a || keys.arrowleft) mx--; if (keys.d || keys.arrowright) mx++;
+  if (keys.w || keys.arrowup) my--; if (keys.s || keys.arrowdown) my++;
+  moving = !!(mx || my);
+  if (moving) {
+    const len = Math.hypot(mx, my); mx /= len; my /= len;
+    st.dir = Math.atan2(my, mx);
+    const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
+    let sp = (keys.shift && st.energy > 5 ? 6.5 : 3.8) * (g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1);
+    if (weight() > capacity()) sp *= 0.45;
+    if (st.energy < 10) sp *= 0.7;
+    const nx = st.x + mx * sp * dt, ny = st.y + my * sp * dt;
+    if (!collide(nx, st.y)) st.x = nx;
+    if (!collide(st.x, ny)) st.y = ny;
+  }
+  minuteAcc += dt;
+  while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
+  const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
+  st.seenSub[key(sq, sr)] = 1; st.visited[key(bq, br)] = 1;
+  if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') { st.home = true; log('Sei a casa. Chiudi tutto. Prendi lo zaino e i vestiti nell\'armadio, l\'attrezzatura da bushcraft nel banco attrezzi (E).', '#e8d27a'); save(); } }
+}
+let hudTick = 0;
+function render(dt) {
+  ctx.clearRect(0, 0, W, H);
+  if (view === 'local' || (view !== 'sub' && view !== 'main' && st)) {
+    if (!st) return;
+    const e = computeEnv();
+    const [fx, fy] = frontTile();
+    let ghost = null;
+    if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: !t.o && !groundBlocks(t.g) }; }
+    const r = drawLocal(ctx, W, H, st, st.mods, { inBuilding: e.b, moving, target: view === 'local' && describeTarget() ? [fx, fy] : null, ghost });
+    // luce, buio, cenere
+    const h = hourOf();
+    const dayL = h < 7 || h > 17.6 ? 0 : h < 8.2 ? (h - 7) / 1.2 : h > 16.4 ? (17.6 - h) / 1.2 : 1;
+    const dark = 0.74 - dayL * 0.6 + (e.b ? 0.08 : 0);
+    const lights = [];
+    const s = r.s;
+    if (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')) lights.push({ x: W / 2 + Math.cos(st.dir) * s * 3, y: H / 2 + Math.sin(st.dir) * s * 3, r: s * 7 });
+    else if (has('telefono') && st.t - BLAST_MIN < 36 * 60) lights.push({ x: W / 2 + Math.cos(st.dir) * s * 2, y: H / 2 + Math.sin(st.dir) * s * 2, r: s * 4.5 });
+    lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
+    const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2;
+    for (const [k2, sv] of Object.entries(st.structs)) {
+      if (!(sv.until > st.t) || !STRUCTS[sv.id].light) continue;
+      const [sx, sy] = k2.split(',').map(Number);
+      if (Math.abs(sx - tx) > rad || Math.abs(sy - ty) > rad) continue;
+      lights.push({ x: (sx + .5) * s - r.ox, y: (sy + .5) * s - r.oy, r: s * STRUCTS[sv.id].light * (0.95 + Math.sin(performance.now() / 90) * 0.04), warm: sv.id !== 'generatore' });
+    }
+    // velo di polvere nucleare
+    ctx.fillStyle = `rgba(70,55,40,${0.12 + Math.min(.18, e.outside / 60)})`; ctx.fillRect(0, 0, W, H);
+    drawDarkness(ctx, W, H, Math.max(0, Math.min(0.92, dark)), lights);
+    if (dayL < 1 && day() <= 2 && !e.b) { // a sud, il bagliore degli incendi di Milano
+      const gr = ctx.createLinearGradient(0, H, 0, H * 0.3); gr.addColorStop(0, `rgba(190,70,25,${0.2 * (1 - dayL)})`); gr.addColorStop(1, 'rgba(190,70,25,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    if (!e.b && day() <= 3) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
+    if (view === 'local' && st.homeAt && !st.home) { // indicatore verso casa
+      const dx = st.homeAt[0] - st.x, dy = st.homeAt[1] - st.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+      const R = Math.min(W, H) * 0.36, ax = W / 2 + Math.cos(a) * Math.min(R, d * s), ay = H / 2 + Math.sin(a) * Math.min(R, d * s);
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`Casa ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`Casa ${Math.round(d)} m`, ax, ay + 24);
+    }
+    if (view === 'local') {
+      if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
+      const hint = place ? `E: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : describeTarget();
+      $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
+    }
+  }
+  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, seenSub: st.seenSub }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, visited: st.visited }, { showRad, decay: decay(hoursSinceBlast()) });
+  if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
+}
+const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;
+
+// ================= INPUT =================
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
+  if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (view === 'sub' || view === 'main') return backToLocal(); }
+  if (view === 'sub' && k === 'm') return backToLocal();
+  if (view !== 'local') return;
+  if (modalOpen) { if ('icmrh'.includes(k)) closeModal(); else return; }
+  keys[k] = true; keys.shift = e.shiftKey;
+  if (k === 'e') interact();
+  if (k === 'q') drinkSource();
+  if (k === 'i') openInventory();
+  if (k === 'c') openCraft();
+  if (k === 'm') { keys = {}; openSubMap(); }
+  if (k === 'r') openRadio();
+  if (k === 'h' || k === '?') openHelp();
+  if (k === '+' || k === '=') { zoom = Math.min(44, zoom + 4); buildSprites(zoom); }
+  if (k === '-') { zoom = Math.max(14, zoom - 4); buildSprites(zoom); }
+  if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
+addEventListener('blur', () => keys = {});
+document.querySelectorAll('#tools button').forEach(b => b.onclick = () => { dispatchEvent(new KeyboardEvent('keydown', { key: b.dataset.k })); keys = {}; });
+
+let drag = null;
+cv.addEventListener('mousedown', e => { if (view === 'main') drag = { x: e.clientX, y: e.clientY, cx: mainView.cx, cy: mainView.cy, moved: false }; });
+addEventListener('mouseup', e => {
+  if (view === 'main' && drag && !drag.moved) { mainView.sel = mainPick(W - sideW(), H, e.clientX, e.clientY); updateMainSide(); }
+  drag = null;
+});
+cv.addEventListener('mousemove', e => {
+  if (view === 'main') {
+    if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; mainView.cx = drag.cx - dx / mainView.sc; mainView.cy = drag.cy - dy / mainView.sc; }
+    mainView.hover = mainPick(W - sideW(), H, e.clientX, e.clientY);
+  }
+  if (view === 'sub') subView.hover = subPick(W - sideW(), H, curBig, e.clientX, e.clientY);
+});
+cv.addEventListener('wheel', e => {
+  if (view !== 'main') return; e.preventDefault();
+  const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f));
+}, { passive: false });
+cv.addEventListener('click', e => {
+  if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, e.clientX, e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
+  if (view === 'local' && place) interact();
+});
+
+// ================= SCHERMATE =================
+let introI = 0, typeTimer = null;
+function startIntro() {
+  view = 'intro'; show('title', false); show('intro', true); introI = 0; showIntro();
+}
+function showIntro() {
+  const s = LORE[introI]; $('idate').textContent = s.date; $('itext').textContent = '';
+  let n = 0; clearInterval(typeTimer);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { $('itext').textContent = s.text; return; }
+  typeTimer = setInterval(() => { n += 2; $('itext').textContent = s.text.slice(0, n); if (n >= s.text.length) clearInterval(typeTimer); }, 22);
+}
+function nextIntro() {
+  const s = LORE[introI];
+  if ($('itext').textContent.length < s.text.length) { clearInterval(typeTimer); $('itext').textContent = s.text; return; }
+  introI++; if (introI >= LORE.length) return beginGame(true); showIntro();
+}
+$('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
+
+function beginGame(fresh) {
+  clearInterval(typeTimer); show('intro', false); show('title', false);
+  if (fresh) {
+    st = newState(); clearLots();
+    // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa
+    const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds[0];
+    st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
+    const ang = 3.6; // verso sud-ovest, la strada che arriva da Milano
+    let spot = findSpot(Math.round(st.homeAt[0] + Math.cos(ang) * 480), Math.round(st.homeAt[1] + Math.sin(ang) * 480));
+    st.x = spot[0] + 0.5; st.y = spot[1] + 0.5; st.visited['0,0'] = 1;
+  }
+  buildSprites(zoom);
+  view = 'local'; hudVisible(true); updateHud();
+  const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? 'Casatenovo · 19 dicembre 2026, ore 17:45' : 'Bentornato';
+  card.style.opacity = 1; show('daycard', true);
+  setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
+  if (fresh) {
+    setTimeout(() => log('L\'auto è morta. Casa è a mezzo chilometro: segui l\'indicatore e corri (Maiusc).', '#e8d27a'), 2200);
+    setTimeout(() => log('Fra mezz\'ora inizierà la ricaduta. Devi essere al chiuso.', '#d0643a'), 6000);
+    setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
+  }
+  save();
+}
+function die() {
+  view = 'dead'; hudVisible(false); show('side', false); closeModal();
+  try { localStorage.removeItem(SAVE); } catch { }
+  const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
+  d.innerHTML = `<div><h2>Sei morto</h2><p>Giorno ${day()}, ore ${fmtTime()}. Ti ha ucciso ${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><button class="pri" id="again">Ricomincia</button></div>`;
+  document.body.append(d);
+  $('again').onclick = () => { d.remove(); startIntro(); };
+}
+
+// accesso per i test dalla console
+window.dbg = { lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: () => interact() };
+
+// ================= AVVIO =================
+(async () => {
+  requestAnimationFrame(frame);
+  try {
+    await loadMap((bytes, cached) => {
+      const mb = bytes / 1048576;
+      $('loadtxt').textContent = cached ? `Mappa reale dalla cache: ${mb.toFixed(1)} MB` : `Scarico la mappa reale: ${mb.toFixed(1)} MB`;
+      $('loadbar').firstElementChild.style.width = Math.min(100, mb / 1.4 * 100) + '%';
+    });
+    buildMainBitmap();
+    $('loadbar').firstElementChild.style.width = '100%';
+    $('loadtxt').textContent = `Mappa pronta (${landName(50)}, boschi, fiumi e laghi dal satellite).`;
+    show('tbtn', true);
+    const saved = load();
+    $('bCont').hidden = !saved;
+    $('bNew').onclick = startIntro;
+    $('bCont').onclick = () => { st = saved; beginGame(false); };
+  } catch (err) {
+    $('loadtxt').textContent = 'Non riesco a caricare la mappa: ' + err.message;
+    console.error(err);
+  }
+})();

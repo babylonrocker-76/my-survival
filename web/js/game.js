@@ -12,7 +12,7 @@ import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter } from './character.js';
-import { loadReal } from './real.js';
+import { loadReal, realBldsOf } from './real.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
 const $ = id => document.getElementById(id);
@@ -702,6 +702,28 @@ function flyDrone() {
   log(`Il drone sale sopra i tetti. ${parts.length ? 'Vede: ' + parts.join(', ') + '.' : 'Nessuno nel raggio di 200 m.'} (batteria: ${st.droneCh} voli)`, '#e8d27a');
   // il ronzio può farsi notare
   for (const n of seen) if (n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < 60 && Math.random() < 0.25) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Gli agenti hanno sentito il ronzio del drone.', '#d04a3a'); break; }
+}
+// secondo pannello a casa: la roba utile e quella accumulata per gioco negli anni
+function homeGearPanel() {
+  openModal('La tua roba', `<p>Ti siedi un momento sul gradino della cucina. Poi ti guardi intorno, e cominci a ragionare.</p>
+    <p>In casa ci sono cose utili di tutti i giorni: i vestiti pesanti, gli scarponi, una torcia, lo zaino. E poi c'è l'altra roba. Quella che per anni hai comprato quasi per scherzo, la sera, dopo aver guardato un video di bushcraft di troppo: il machete, i tomahawk, la pala pieghevole, il sacco a pelo da spedizione, il fornelletto a legna, il paracord. In famiglia ti prendevano in giro. Sta quasi tutta nel ripostiglio al piano terra, chiuso a chiave.</p>
+    <p>Adesso non ride più nessuno. Provi a ricordare dove tenevi tutto:</p>${homeMemory()}
+    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
+}
+// terzo pannello: trovata la roba, prima di uscire ti viene in mente il maneggio
+const DIR8 = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
+function stablePanel() {
+  st.stableTold = true;
+  const [hx, hy] = st.homeAt, m = realBldsOf('maneggio').map(b => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]).sort((a, b) => Math.hypot(a[0] - hx, a[1] - hy) - Math.hypot(b[0] - hx, b[1] - hy))[0];
+  if (!m || Math.hypot(m[0] - hx, m[1] - hy) > 1500) return;
+  st.stableAt = m;
+  const d = Math.hypot(m[0] - hx, m[1] - hy), dir = DIR8[Math.round(((Math.atan2(m[1] - hy, m[0] - hx) + 6.283) % 6.283) / 0.785) % 8];
+  save();
+  openModal('Il maneggio', `<p>Prima di uscire ti fermi sulla porta, con lo zaino in spalla. I paesi sono lontani, e a piedi ogni chilometro costa quasi dieci minuti, con i posti di blocco sulle strade principali.</p>
+    <p>Poi ti viene in mente il maneggio: ${d < 250 ? 'a un centinaio di metri da casa' : `a ${Math.round(d / 50) * 50} metri da casa`}, verso ${dir}. La scuderia con i box, il paddock, i cavalli che vedevi passare la domenica mattina. Chi li accudiva è scappato o non c'è più. Se sono ancora chiusi lì dentro, hanno fame e sete, e nessuno tornerà a prenderli.</p>
+    <p>Un cavallo, adesso, è il modo più pratico e veloce per spostarti: non gli serve benzina, va dove le auto non passano e al galoppo corre tre volte più di te.</p>
+    <p class="need">Un cavallo non si fida di uno sconosciuto: prima dagli da mangiare (fieno, mele, pane), poi prova a montare (V). Nella scuderia di solito c'è il fieno.</p>`);
+  log(`Il maneggio è verso ${dir}: segui l'indicatore.`, '#e8d27a');
 }
 function homeMemory() {
   const where = { armadio: 'armadi delle camere', cassetto: 'cassetti', bagno: 'mobile del bagno', dispensa: 'dispensa in cucina', attrezzi: 'ripostiglio al piano terra, chiuso a chiave' };
@@ -2046,9 +2068,14 @@ function stepLocal(dt) {
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
+  if (st.home && !st.stableTold && !modalOpen && !st.horse && day() <= 3) {
+    const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
+    if (got >= HOME_GEAR.length || (!b || b.kind !== 'casa_tua') && got >= HOME_GEAR.length * 0.6) stablePanel();
+  }
+  if (st.stableAt && !st.stableReached && (st.horse || Math.hypot(st.stableAt[0] - st.x, st.stableAt[1] - st.y) < 12)) st.stableReached = true;
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
-    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><div class="row"><button class="pri" id="hNext">Avanti</button></div>`, b => { b.querySelector('#hNext').onclick = homeGearPanel; });
     log('Obiettivo: sopravvivere. E prima o poi ritrovare la tua famiglia: nessuno può dirti dove sono, dovrai scoprirlo da solo.', '#e8d27a');
   } }
 }
@@ -2135,11 +2162,12 @@ function render(dt) {
     const rk = rainK();
     if (!e.b && day() <= 3 && !rk) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
     if (rk) drawRain(ctx, W, H, dt, rk * (e.b ? 0.35 : 1));
-    if (view === 'local' && st.homeAt && !st.home) { // indicatore verso casa
-      const dx = st.homeAt[0] - st.x, dy = st.homeAt[1] - st.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+    const goal = !st.homeAt ? null : !st.home ? [st.homeAt, 'Casa'] : st.stableAt && !st.stableReached && day() <= 3 ? [st.stableAt, 'Maneggio'] : null;
+    if (view === 'local' && goal) { // indicatore verso casa, poi verso il maneggio
+      const dx = goal[0][0] - st.x, dy = goal[0][1] - st.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
       const R = Math.min(W, H) * 0.36, ax = W / 2 + Math.cos(a) * Math.min(R, d * s), ay = H / 2 + Math.sin(a) * Math.min(R, d * s);
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`Casa ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`Casa ${Math.round(d)} m`, ax, ay + 24);
+      ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`${goal[1]} ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`${goal[1]} ${Math.round(d)} m`, ax, ay + 24);
     }
     if (view === 'local' && hoverMouse && !modalOpen) {
       const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
@@ -2300,6 +2328,10 @@ function beginGame(fresh) {
   card.style.opacity = 1; show('daycard', true);
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
   if (fresh) {
+    setTimeout(() => { if (!modalOpen && st.t < BLAST_MIN + 30) openModal('Devi tornare a casa', `<p>Giri la chiave. Niente. Il cruscotto resta spento, il motore non dà nemmeno un colpo. L'auto non ripartirà più.</p>
+      <p>Stamattina a casa c'erano tutti. Adesso non sai niente: se stanno bene, se sono riusciti a chiudersi dentro, se qualcuno li ha portati via. Il telefono è muto e non c'è nessuno a cui chiedere.</p>
+      <p>Casa è a meno di un chilometro, oltre i campi. È l'unico posto dove puoi scoprire cosa è successo alla tua famiglia. Devi arrivarci il prima possibile, prima che cominci a cadere la cenere.</p>
+      <p class="need">Segui l'indicatore giallo. Clic per camminare, doppio clic per correre. Tieniti lontano dai lampeggianti dei posti di blocco.</p>`); }, 3300);
     setTimeout(() => log('L\'auto è morta. Casa è a meno di un chilometro: segui l\'indicatore. Doppio clic per correre.', '#e8d27a'), 2200);
     setTimeout(() => log('Fra mezz\'ora inizierà la ricaduta. Devi essere al chiuso.', '#d0643a'), 6000);
     setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
@@ -2366,7 +2398,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

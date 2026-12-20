@@ -12,6 +12,8 @@ export async function loadReal() {
   try { const r = await fetch('data/real_start.json'); if (r.ok) D = await r.json(); } catch { D = null; }
   return !!D;
 }
+// gli edifici reali di un certo tipo (per esempio il maneggio vicino a casa)
+export const realBldsOf = kind => blds.filter(b => b.kind === kind);
 export function realInit(k) { K = k; if (D && !bucket.size) index(); }
 export const realReady = () => !!(D && K);
 

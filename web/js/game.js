@@ -7,7 +7,7 @@ import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, STA
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
@@ -63,6 +63,14 @@ const km = () => [st.x * TILE, st.y * TILE];
 // la ricaduta arriva circa 25-70 minuti dopo l'esplosione
 const arrival = () => Math.max(0, Math.min(1, (st.t - BLAST_MIN - 25) / 45));
 const hoursSinceBlast = () => (st.t - BLAST_MIN) / 60;
+// la prima notte, verso le 4:30, piove su tutta la Lombardia: la pioggia lava giù la ricaduta della nube
+const RAIN0 = 1440 + 4 * 60 + 30, RAIN1 = 1440 + 9 * 60 + 40, RAIN_RATE = 420; // mSv/h sotto la pioggia, senza riparo
+const rainK = (t = st.t) => t < RAIN0 || t > RAIN1 ? 0 : Math.max(0, Math.min(1, (t - RAIN0) / 20, (RAIN1 - t) / 50));
+// pozzanghere radioattive: si formano durante la pioggia, poi si asciugano e gelano piano piano entro il giorno 6
+const PUDDLE_END = 6 * 1440;
+const puddleK = (t = st.t) => t < RAIN0 + 40 ? 0 : t < RAIN1 ? (t - RAIN0 - 40) / (RAIN1 - RAIN0 - 40) : Math.max(0, 1 - (t - RAIN1) / (PUDDLE_END - RAIN1));
+// fiumi, laghi e rogge restano carichi di ricaduta per una settimana dopo la pioggia
+const waterK = (t = st.t) => t < RAIN0 + 30 ? 0 : t < RAIN1 ? 1 : Math.max(0, 1 - (t - RAIN1) / (7 * 1440));
 const day = () => Math.floor(st.t / 1440); // giorno 0 = 19 dicembre, giorno dell'attacco
 const hourOf = () => (st.t % 1440) / 60;
 const fmtTime = () => { const h = Math.floor(hourOf()), m = Math.floor(st.t % 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
@@ -253,6 +261,17 @@ const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving ? 'A cavallo, 
 const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, max ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
 const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm || 0), 0) + (sleeping ? Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.noWear ? ITEMS[k].warm || 0 : 0), 0) : 0);
 const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
+// sotto la pioggia proteggono solo le cose impermeabili: poncho, tuta, tuta ignifuga
+const rainProt = () => Math.min(0.85, Math.max(isWorn('poncho') ? 0.4 : 0, isWorn('tuta') ? 0.55 : 0, isWorn('tuta_ignifuga') ? 0.45 : 0) + protGear() * 0.4);
+const rainRate = e => { const k = rainK(); if (!k) return 0; const sh = e.shelter ?? 1; return k * RAIN_RATE * (e.b ? sh * 0.25 : sh * (1 - rainProt())) * (st.t < st.iodUntil ? 0.5 : 1); };
+const PUDDLE_G = { [G.ROAD]: 0.016, [G.WALK]: 0.012, [G.FIELD]: 0.014, [G.GRASS]: 0.009, [G.DIRT]: 0.02, [G.GRAVEL]: 0.011, [G.CONC]: 0.01 };
+function puddleAt(x, y, pk = puddleK()) {
+  if (pk <= 0) return false;
+  const h = hash(x * 7 + 11, y * 13 + 5, 9071);
+  if (h > 0.02 * pk) return false;
+  const t = tileAt(x, y, st.mods), p = PUDDLE_G[t.g];
+  return !!p && h < p * pk && !t.o && !buildingAt(x, y, st.mods);
+}
 
 const curfew = () => day() <= 12;
 const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria') || has('telefono') && st.t - BLAST_MIN < 36 * 60);
@@ -343,8 +362,11 @@ function computeEnv() {
   const outside = radBaseAt(kx, ky) * decay(hoursSinceBlast()) * arrival();
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
-  const rate = outside * shelter * (1 - protect) * iod;
-  return { b, lot, shelter, where, heat, nearBanco, nearFire, outside, rate, kx, ky, destr: lot.destr, z: slopeHere().z };
+  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, outside, kx, ky, destr: lot.destr, z: slopeHere().z };
+  e.puddle = puddleAt(tx, ty) ? 90 * puddleK() * iod : 0;
+  e.rain = rainRate(e);
+  e.rate = outside * shelter * (1 - protect) * iod + e.rain + e.puddle;
+  return e;
 }
 
 // un minuto di gioco
@@ -362,15 +384,18 @@ function simMinute(sleeping = 0) {
   loss *= 1 + Math.max(0, (e.z || 0) - 500) / 1600; // -6,5 °C ogni 1000 m, più vento
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
   if (sleeping && !e.heat) loss *= 0.8;
+  const wet = !e.b ? rainK() * (1 - rainProt()) : 0; // la pioggia gelata di dicembre ti inzuppa
+  loss *= 1 + wet;
   loss *= DF().needs;
   // il corpo tende a un equilibrio: vestiti, riparo e fuoco decidono dove si ferma il calore
-  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - (night ? 10 : 0)
+  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - (night ? 10 : 0) - wet * 18
     - Math.max(0, (e.z || 0) - 500) / 40 - (DF().needs - 1) * 20));
   if (st.warm > target) st.warm = Math.max(target, st.warm - loss / 60);
   else st.warm = Math.min(target, st.warm + (4 + e.heat) / 60);
   st.warm = Math.max(0, Math.min(100, st.warm));
   // radiazioni
-  st.dose += e.rate / 60 * DF().rad;
+  st.dose += (e.rate - (e.rain || 0) + rainRate(e)) / 60 * DF().rad; // la pioggia può cominciare a metà di un sonno o di un viaggio
+  rainEvents(e, sleeping);
   // salute
   let dh = 0;
   if (st.food <= 0) dh -= 4; if (st.water <= 0) dh -= 8; if (st.warm < 20) dh -= 3; if (st.warm < 5) dh -= 6; if (st.energy <= 0) dh -= 2;
@@ -391,9 +416,22 @@ function onHour() {
   if (!st.heard[d] && RADIO.some(([dd]) => dd === d) && has('radio')) log('La radio gracchia: c\'è una nuova trasmissione (R).', '#e8d27a');
   save();
 }
+// gli avvisi della pioggia radioattiva
+let wakeUp = false;
+function rainEvents(e, sleeping) {
+  const t = st.t;
+  if (t === RAIN0 - 30) log(e.b ? 'Fuori si alza il vento. Le imposte sbattono, l\'aria sa di pioggia.' : 'Si alza un vento umido. L\'aria sa di pioggia: se piove adesso, la nube viene giù con l\'acqua. Cerca un tetto.', '#9ac3e0');
+  if (t === RAIN0) {
+    if (e.b) log('Sui vetri comincia a battere la pioggia. Gocce scure, sporche: è la ricaduta che scende con l\'acqua. Non uscire per nessun motivo.', '#d0643a');
+    else { log('Comincia a piovere. Gocce pesanti, scure, che lasciano aloni grigi sulle mani: è la ricaduta che viene giù con la pioggia. Mettiti subito al chiuso!', '#d04a3a'); if (sleeping) wakeUp = true; }
+  }
+  if (rainK() > 0 && !e.b && t > RAIN0 && (t - RAIN0) % 15 === 0) log('La pioggia radioattiva ti inzuppa. Ogni minuto all\'aperto è dose: entra in un edificio!', '#d04a3a');
+  if (t === RAIN1) log('Ha smesso di piovere. Tutto quello che la nube portava adesso è per terra: nelle pozzanghere, nei fossi, nei fiumi. Evita le pozzanghere e non bere acqua di superficie per un bel po\'.', '#e0a060');
+}
 // avanza il tempo di n minuti (azioni, viaggi, sonno)
 function passTime(n, sleeping = 0, envFn) {
-  for (let i = 0; i < n && st.hp > 0; i++) { if (envFn && i % 10 === 0) env = envFn(i / n); simMinute(sleeping); }
+  wakeUp = false;
+  for (let i = 0; i < n && st.hp > 0 && !wakeUp; i++) { if (envFn && i % 10 === 0) env = envFn(i / n); simMinute(sleeping); }
   env = null;
 }
 
@@ -473,7 +511,7 @@ function contextActions() {
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg) A.push(['use', tg.replace(/^E: /, ''), 'Davanti a te', 'E', 'e']);
-  if (nearWater()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', 'Acqua contaminata', 'Q', 'q']);
+  if (nearWater()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
   if (st.horse) A.push(['horse', `Smonta da ${st.horse.name}`, `Fiato del cavallo ${Math.round(st.horse.stam ?? 100)}%`, 'V', 'v']);
   else if (npcs.some(n => n.type === 'cavallo' && n.tame && Math.hypot(n.x - st.x, n.y - st.y) < 3)) A.push(['horse', 'Monta a cavallo', 'Il cavallo si fida di te', 'V', 'v']);
   if (!st.horse && !moving && !st.hidden) { const c = coverHere(); if (c) A.push(['hide', 'Nasconditi ' + c, 'Resta fermo: ti vedranno solo da vicino', 'X', 'x']); }
@@ -974,7 +1012,7 @@ function describeTarget() {
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, buildingAt(fx, fy, st.mods)?.kind)[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
   const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
   if (names[t.o]) return names[t.o];
-  if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : 'Q: bevi dalla fonte (acqua contaminata)') + (has('canna_pesca') ? ' · Maiusc+E: pesca' : '');
+  if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : `Q: bevi dalla fonte (${waterK() > 0.15 ? 'radioattiva dopo la pioggia' : 'acqua contaminata'})`) + (has('canna_pesca') ? ' · Maiusc+E: pesca' : '');
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'E: scava (terra)';
   return null;
 }
@@ -1037,14 +1075,29 @@ function interact(target, opt = {}) {
   if (nearWater() && has('canna_pesca') && keys.shift) { passTime(60); if (Math.random() < 0.45) { add('pesce', 1); log('Hai pescato un pesce. Meglio cuocerlo bene.'); } else log('Un\'ora di pesca, niente.'); return; }
   if (nearWater()) {
     if (!has('bottiglia')) return log('Ti serve una bottiglia vuota per raccogliere l\'acqua. (Q per bere direttamente)');
-    add('bottiglia', -1); add('acqua_sporca', 1); passTime(3); return log('Hai riempito una bottiglia: acqua contaminata. Filtrala e bollila.');
+    add('bottiglia', -1); passTime(3);
+    if (waterK() > 0.15) { add('acqua_radioattiva', 1); return log('Hai riempito una bottiglia, ma dopo la pioggia l\'acqua di superficie è radioattiva. Bollirla non basta: va filtrata due volte, oppure aspetta che i fiumi si puliscano.', '#e0a060'); }
+    add('acqua_sporca', 1); return log('Hai riempito una bottiglia: acqua contaminata. Filtrala e bollila.');
   }
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) { setTile(fx, fy, G.DIRT, null); return gain([['terra', 1]], 15, 'Hai scavato'); }
 }
+// mettere i piedi in una pozzanghera radioattiva
+let lastStepK = '', puddleLogT = 0;
+function stepPuddle() {
+  const tx = Math.floor(st.x), ty = Math.floor(st.y), k = tx + ',' + ty;
+  if (k === lastStepK) return; lastStepK = k;
+  if (!puddleAt(tx, ty)) return;
+  const pk = puddleK(), boots = st.horse ? 0.2 : has('scarponi') || isWorn('tuta') ? 0.6 : 1;
+  st.dose += 14 * pk * boots * DF().rad; st.warm = Math.max(0, st.warm - 1.5 * boots);
+  const now = performance.now(); if (now - puddleLogT < 15000) return; puddleLogT = now;
+  log(saidOnce('puddle') ? `Splash: hai messo il piede in una pozzanghera. Con la pioggia di stanotte la ricaduta si è raccolta lì${has('geiger') ? ': il Geiger impazzisce' : ''}. Girale attorno.` : has('geiger') ? 'Il Geiger crepita: sei finito in un\'altra pozzanghera radioattiva.' : 'Un\'altra pozzanghera. Ti si inzuppano i piedi di ricaduta.', '#d0643a');
+}
 function drinkSource() {
   if (!nearWater()) return;
-  st.water = Math.min(100, st.water + 25); st.dose += 30 * (1 - 0.12 * skl('acqua')); st.hp = Math.max(0, st.hp - 6); passTime(3);
-  log('Hai bevuto acqua contaminata. Sapore di terra e metallo.', '#d0643a');
+  const wk = waterK();
+  st.water = Math.min(100, st.water + 25); st.dose += (30 + 230 * wk) * (1 - 0.12 * skl('acqua')) * DF().rad; st.hp = Math.max(0, st.hp - 6 - 10 * wk); passTime(3);
+  if (wk > 0.15) { st.energy = Math.max(0, st.energy - 10 * wk); log('Hai bevuto l\'acqua del fiume dopo la pioggia radioattiva: è carica di ricaduta. Ti si chiude lo stomaco, il sapore di metallo non va più via.', '#d04a3a'); }
+  else log('Hai bevuto acqua contaminata. Sapore di terra e metallo.', '#d0643a');
 }
 function noise(radius, what) {
   let alerted = false;
@@ -1135,7 +1188,8 @@ function structPanel(tx, ty, id) {
     if (a === 'charge') { passTime(90 - skl('elettricita') * 10); add('batteria', 4); st.pbCh = 3; if (has('drone')) st.droneCh = 2; train('elettricita', 3); log('Colleghi cavi e morsetti: batterie, power bank e drone ricaricati.', '#8fb36a'); }
     if (a === 'sun') { s.until = st.t + 720; log('Le lampade si accendono, fioche ma costanti.'); }
     if (a === 'fuel1') { add('benzina', -1); s.until = Math.max(s.until || st.t, st.t) + 360 * (skl('elettricita') >= 3 ? 1.3 : 1); train('elettricita', 1); log('Il generatore tossisce e parte. Luce!'); }
-    if (a === 'rain') { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add(day() > 4 ? 'acqua_filtrata' : 'acqua_sporca', 1); log(day() > 4 ? 'Acqua piovana, ormai abbastanza pulita.' : 'Acqua piovana: nei primi giorni porta giù la ricaduta. Va trattata.'); }
+    if (a === 'rain' && (s.last || s.t) < RAIN1 && st.t > RAIN0) { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add('acqua_radioattiva', 1); log('Nel raccoglitore c\'è la pioggia di stanotte: radioattiva. Va filtrata due volte prima di pensare di berla.', '#e0a060'); }
+    else if (a === 'rain') { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add(day() > 4 ? 'acqua_filtrata' : 'acqua_sporca', 1); log(day() > 4 ? 'Acqua piovana, ormai abbastanza pulita.' : 'Acqua piovana: nei primi giorni porta giù la ricaduta. Va trattata.'); }
     if (a === 'trap') { s.last = st.t; train('trappole', 3); if (Math.random() < 0.55 + 0.08 * skl('trappole')) { const two = skl('trappole') >= 3 && Math.random() < 0.3; add('carne', two ? 2 : 1); add('pelle', two ? 2 : 1); log(two ? 'Due lepri nella trappola!' : 'Nella trappola c\'è una lepre magra.'); } else log('La trappola è vuota.'); }
     if (a === 'crop') { s.last = st.t; train('coltivazione', 6); add('verdura', 3 + (skl('coltivazione') >= 4 ? 2 : skl('coltivazione') >= 2 ? 1 : 0)); add('semi', skl('coltivazione') >= 3 || Math.random() < 0.5 ? 1 : 0); log('Hai raccolto la verdura.'); }
     if (a === 'remove') {
@@ -1149,9 +1203,10 @@ function sleep(q) {
   const h = hourOf();
   const mins = Math.min(9 * 60, Math.max(60, Math.ceil((100 - st.energy) / 13 * 60 / q)));
   closeModal();
-  const before = st.dose;
+  const before = st.dose, t0 = st.t;
   passTime(mins, q);
-  log(`Hai dormito ${Math.round(mins / 60)} ore${st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : ''}.`);
+  if (wakeUp) log(`Ti svegli di soprassalto dopo ${Math.max(1, Math.round((st.t - t0) / 60))} ore: ti piove addosso.`, '#d04a3a');
+  else log(`Hai dormito ${Math.round(mins / 60)} ore${st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : ''}.`);
 }
 
 // ---------- radio ----------
@@ -1177,7 +1232,7 @@ function openHelp() {
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
-  <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
+  <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso.</p>
   <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
@@ -1834,7 +1889,7 @@ function findPath(sx, sy, gx, gy, goalAdj) {
   const hfn = (x, y) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
   const heap = []; const push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (; ;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-  const s0 = id(sx, sy); g[s0] = 0; push(hfn(sx, sy), s0);
+  const s0 = id(sx, sy), pk = puddleK(); g[s0] = 0; push(hfn(sx, sy), s0);
   let n = 0;
   while (heap.length && n++ < 9000) {
     const [, k] = pop(); if (closed[k]) continue; closed[k] = 1;
@@ -1843,7 +1898,7 @@ function findPath(sx, sy, gx, gy, goalAdj) {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!inB(nx, ny) || !ok(nx, ny)) continue;
       if (dx && dy && (!ok(x + dx, y) || !ok(x, y + dy))) continue;
-      const nk = id(nx, ny), ng = g[k] + (dx && dy ? 1.414 : 1);
+      const nk = id(nx, ny), ng = g[k] + (dx && dy ? 1.414 : 1) + (pk && puddleAt(nx, ny, pk) ? 8 : 0); // gira attorno alle pozzanghere radioattive
       if (ng < g[nk]) { g[nk] = ng; from[nk] = k; push(ng + hfn(nx, ny), nk); }
     }
   }
@@ -1975,6 +2030,7 @@ function stepLocal(dt) {
     walkPhase += sp * dt / 1.3;
   }
   if (moving && st.hidden) { st.hidden = false; log('Esci dal nascondiglio.'); }
+  stepPuddle();
   stamStep(dt, moving);
   if (moving && !st.horse) { trainAcc.walk += playerSpeedPreview() * WALK * dt * (st.running ? 2 : 1) * (weight() > comfortKg() ? 1.5 : 1); if (trainAcc.walk > 80) { trainAcc.walk = 0; train('resistenza', 1); } }
   if (st.horse && moving) { trainAcc.ride += dt; if (trainAcc.ride > 30) { trainAcc.ride = 0; train('allevamento', 1); } }
@@ -2016,6 +2072,11 @@ function render(dt) {
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of cpList(80)) drawCheckpoint(ctx, cp, r.ox, r.oy, r.s, nowT, cpActive(cp));
+    const pk = puddleK();
+    if (pk > 0) { // pozzanghere radioattive: scure, con un riflesso oleoso
+      const x0 = Math.floor(r.ox / r.s) - 1, y0 = Math.floor(r.oy / r.s) - 1, x1 = x0 + Math.ceil(W / zoomK / r.s) + 3, y1 = y0 + Math.ceil(H / zoomK / r.s) + 3;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (puddleAt(x, y, pk)) drawPuddle(ctx, (x + .5) * r.s - r.ox, (y + .5) * r.s - r.oy, r.s, hash(x, y, 77), pk);
+    }
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
@@ -2071,7 +2132,9 @@ function render(dt) {
       const gr = ctx.createLinearGradient(0, H, 0, H * 0.3); gr.addColorStop(0, `rgba(190,70,25,${0.2 * (1 - dayL)})`); gr.addColorStop(1, 'rgba(190,70,25,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     }
-    if (!e.b && day() <= 3) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
+    const rk = rainK();
+    if (!e.b && day() <= 3 && !rk) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
+    if (rk) drawRain(ctx, W, H, dt, rk * (e.b ? 0.35 : 1));
     if (view === 'local' && st.homeAt && !st.home) { // indicatore verso casa
       const dx = st.homeAt[0] - st.x, dy = st.homeAt[1] - st.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
       const R = Math.min(W, H) * 0.36, ax = W / 2 + Math.cos(a) * Math.min(R, d * s), ay = H / 2 + Math.sin(a) * Math.min(R, d * s);
@@ -2303,7 +2366,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

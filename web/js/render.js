@@ -525,5 +525,31 @@ export function drawAsh(c, W, H, dt, amount) {
     c.fillRect(((f.x % 1) + 1) % 1 * W, f.y * H, 2 * f.z, 2 * f.z);
   }
 }
+// pioggia: righe oblique grigio-azzurre, e un velo scuro
+const drops = [...Array(260)].map((_, i) => ({ x: hash(i, 11), y: hash(i, 12), z: 0.5 + hash(i, 13) * 0.9 }));
+export function drawRain(c, W, H, dt, k) {
+  if (k <= 0) return;
+  c.fillStyle = `rgba(18,22,28,${0.22 * k})`; c.fillRect(0, 0, W, H);
+  const n = Math.round(drops.length * k);
+  c.lineWidth = 1.2; c.strokeStyle = `rgba(160,175,190,${0.18 + 0.3 * k})`; c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const d = drops[i];
+    d.y += dt * 1.6 * d.z; d.x += dt * 0.25 * d.z;
+    if (d.y > 1) { d.y -= 1; d.x = hash(i, d.x * 1000 | 0); }
+    const x = ((d.x % 1) + 1) % 1 * W, y = d.y * H, L = 14 * d.z;
+    c.moveTo(x, y); c.lineTo(x - L * 0.16, y - L);
+  }
+  c.stroke();
+}
+// pozzanghera: una macchia d'acqua scura e un riflesso giallo-verde, appena malato
+export function drawPuddle(c, x, y, s, h, k) {
+  const rx = s * (0.7 + h * 0.6) * (0.55 + 0.45 * k), ry = rx * (0.5 + h * 0.2), a = h * 3.1;
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = 'rgba(52,60,64,.55)'; c.beginPath(); c.ellipse(0, 0, rx * 1.08, ry * 1.12, 0, 0, 6.283); c.fill(); // bordo bagnato
+  c.fillStyle = 'rgba(78,88,92,.75)'; c.beginPath(); c.ellipse(rx * .05, 0, rx * .9, ry * .85, 0, 0, 6.283); c.fill();
+  c.fillStyle = 'rgba(112,124,126,.45)'; c.beginPath(); c.ellipse(-rx * .2, -ry * .15, rx * .45, ry * .3, 0, 0, 6.283); c.fill(); // il cielo grigio riflesso
+  c.strokeStyle = 'rgba(176,196,104,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); c.ellipse(rx * .1, ry * .1, rx * .6, ry * .45, 0, 0.3, 2.2); c.stroke(); // velo oleoso
+  c.restore();
+}
 export const tileSize = () => T;
 export { blocks };

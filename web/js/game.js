@@ -1,4 +1,5 @@
 // Dopo Sansone: logica principale.
+import { playScene } from './intro.js';
 import { LORE, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
@@ -1011,12 +1012,16 @@ cv.addEventListener('mousemove', e => {
 cv.addEventListener('mouseleave', () => { hoverMouse = null; hoverTile = null; hoverNpc = null; });
 
 // ================= SCHERMATE =================
-let introI = 0, typeTimer = null;
+let introI = 0, typeTimer = null, stopScene = null;
 function startIntro() {
   view = 'intro'; show('title', false); show('intro', true); introI = 0; showIntro();
 }
 function showIntro() {
   const s = LORE[introI]; $('idate').textContent = s.date; $('itext').textContent = '';
+  if (stopScene) stopScene();
+  stopScene = playScene($('icv'), s.scene);
+  const p = $('ipanel'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+  $('idots').innerHTML = LORE.map((_, i) => `<i class="${i === introI ? 'on' : i < introI ? 'done' : ''}"></i>`).join('');
   let n = 0; clearInterval(typeTimer);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) { $('itext').textContent = s.text; return; }
@@ -1030,7 +1035,7 @@ function nextIntro() {
 $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 
 function beginGame(fresh) {
-  clearInterval(typeTimer); show('intro', false); show('title', false);
+  clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } show('intro', false); show('title', false);
   if (fresh) {
     st = newState(); clearLots(); clearNpcs();
     // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa

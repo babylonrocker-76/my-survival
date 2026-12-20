@@ -27,10 +27,13 @@
 </section>
 
 <section id="intro" class="screen" hidden>
-  <div class="ibox">
-    <p id="idate"></p>
-    <p id="itext"></p>
-    <div class="row"><button id="iNext" class="pri">Avanti</button><button id="iSkip">Salta</button></div>
+  <div class="ipanel" id="ipanel">
+    <div class="iframe"><canvas id="icv" aria-hidden="true"></canvas><div class="ishade"></div></div>
+    <div class="icap">
+      <div class="itop"><p id="idate"></p><div id="idots" aria-hidden="true"></div></div>
+      <p id="itext" aria-live="polite"></p>
+      <div class="row"><button id="iNext" class="pri">Avanti <kbd>Invio</kbd></button><button id="iSkip">Salta</button></div>
+    </div>
   </div>
 </section>
 

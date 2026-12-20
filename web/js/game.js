@@ -30,7 +30,7 @@ function newState() {
   return {
     v: 1, x: 0, y: 0, dir: 0, t: BLAST_MIN + 3,
     hp: 80, food: 55, water: 50, warm: 60, energy: 55, dose: 0, iodUntil: 0, home: false,
-    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1, sigarette: 14 },
+    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1, sigarette: 14 }, eq: {},
     mods: {}, cont: {}, structs: {}, picked: {}, visited: {}, seenSub: {}, heard: {}, log: [], cause: '', stats: { looted: 0, built: 0 },
   };
 }
@@ -65,7 +65,21 @@ const fmtTime = () => { const h = Math.floor(hourOf()), m = Math.floor(st.t % 60
 const ALIAS = {}; for (const [k, it] of Object.entries(ITEMS)) for (const a of it.as || []) (ALIAS[a] = ALIAS[a] || []).push(k);
 const has = (id, n = 1) => (st.inv[id] || 0) >= n || (n === 1 && !!ALIAS[id]?.some(a => st.inv[a] > 0));
 const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
-function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; if (n > 0 && MAP_ITEMS[id]) mapFound(id); }
+function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; if (n > 0 && MAP_ITEMS[id]) mapFound(id); if (n > 0 && (st.wield === 'pugni') && WEAPONS.some(w => w[0] === id)) st.wield = null;
+  if (n > 0 && SLOT_OF[id] && st.eq && !equippedIn(SLOT_OF[id])) { st.eq[SLOT_OF[id]] = id; if (view === 'local') log(`Indossi: ${ITEMS[id].n.toLowerCase()}.`, '#8fb36a'); } }
+// ================= EQUIPAGGIAMENTO: cosa indossi, zona per zona =================
+const EQ_SLOTS = [['testa', 'Testa'], ['viso', 'Viso'], ['intimo', 'Strato base'], ['vestiti', 'Vestiti'], ['esterno', 'Strato esterno'], ['corazza', 'Protezione del busto'], ['mani', 'Mani'], ['piedi', 'Piedi'], ['schiena', 'Schiena']];
+const SLOT_OF = { elmetto: 'testa', cappello: 'testa', berretto: 'testa', maschera: 'viso', maschera_impro: 'viso', autorespiratore: 'viso', termico: 'intimo', vestiti_inv: 'vestiti',
+  giacca: 'esterno', tuta: 'esterno', tuta_ignifuga: 'esterno', poncho: 'esterno', giubbotto: 'corazza', guanti: 'mani', scarponi: 'piedi', scarpe_trek: 'piedi', zaino: 'schiena' };
+function equippedIn(slot) { const k = st.eq?.[slot]; if (k && !has(k)) { delete st.eq[slot]; return null; } return k || null; }
+function ensureEq() { // partite vecchie: indossa il meglio che hai
+  if (st.eq) return; st.eq = {};
+  for (const k of Object.keys(st.inv)) { const sl = SLOT_OF[k]; if (!sl) continue; const cur = st.eq[sl], v = it => (ITEMS[it].warm || 0) + (ITEMS[it].prot || 0) * 60 + (ITEMS[it].armor || 0) * 60;
+    if (!cur || v(k) > v(cur)) st.eq[sl] = k; }
+}
+const worn = () => EQ_SLOTS.map(([sl]) => equippedIn(sl)).filter(Boolean);
+// per il disegno del personaggio: solo ciò che indossi, più gli oggetti che si vedono addosso
+const lookInv = () => { const o = {}; for (const k of worn()) o[k] = 1; for (const k of ['sacco_pelo', 'sacco_pelo_n', 'coperta', 'torcia', 'lampada', 'telefono']) if (has(k)) o[k] = 1; return o; };
 // ================= CONOSCENZA DEL TERRITORIO =================
 // Le mappe sono nella memoria del protagonista solo a grandi linee: si svelano esplorando o trovando delle carte.
 // livelli: 0 ignoto, 1 sentito dire, 2 carta semplice (paesi e strade), 3 conosciuto (esplorato, carta accurata, la tua zona)
@@ -124,12 +138,12 @@ function train(id, amt, force) {
   for (const [k, d] of Object.entries(SKILLS)) if (d.req && !st.learned[k] && skillReqOk(k)) { st.learned[k] = true; log(`Nuova abilità sbloccata: ${d.n}. Premi K per l'albero delle abilità.`, '#e8d27a'); skillFlash = performance.now(); }
 }
 let skillFlash = 0;
-const comfortKg = () => (has('zaino') ? 16 : 8) + skl('resistenza');
-const capacity = () => has('zaino') ? 28 : 14;
-const isWorn = k => ITEMS[k]?.wear || (ITEMS[k]?.cat === 'vestito' && !ITEMS[k]?.noWear);
+const comfortKg = () => (equippedIn('schiena') ? 16 : 8) + skl('resistenza');
+const capacity = () => equippedIn('schiena') ? 28 : 14;
+const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
 const volume = () => Object.entries(st.inv).reduce((a, [k, n]) => a + volOf(k) * (isWorn(k) ? n - 1 : n), 0);
-const volCap = () => 6 + (has('zaino') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
+const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
 const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.4 : 1 - 0.6 * (w - c) / (m - c); };
 // ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
 const WALK = 3.8, RUN = 6.5;
@@ -225,8 +239,8 @@ function tryHide() {
 }
 const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
 const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, max ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
-const warmGear = () => Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.warm || 0), 0);
-const protGear = () => { let m = 0, b = 0; for (const k of Object.keys(st.inv)) { const p = ITEMS[k]?.prot || 0; if (/maschera|autorespiratore/.test(k)) m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
+const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm || 0), 0) + (sleeping ? Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.noWear ? ITEMS[k].warm || 0 : 0), 0) : 0);
+const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
 
 const curfew = () => day() <= 12;
 const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria') || has('telefono') && st.t - BLAST_MIN < 36 * 60);
@@ -241,7 +255,7 @@ function sunElev(t) {
   return Math.asin(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha)) * 180 / Math.PI;
 }
 const dayLight = () => { const e = sunElev(st.t); return e >= 5 ? 1 : e <= -9 ? 0 : (e + 9) / 14; };
-const armor = () => Math.min(0.6, (has('giubbotto') ? ITEMS.giubbotto.armor : 0) + (has('elmetto') ? ITEMS.elmetto.armor : 0));
+const armor = () => Math.min(0.6, worn().reduce((a, k) => a + (ITEMS[k].armor || 0), 0));
 
 function log(msg, cls) {
   st.log.push(msg); if (st.log.length > 40) st.log.shift();
@@ -329,13 +343,13 @@ function simMinute(sleeping = 0) {
   if (sleeping) st.energy = Math.min(100, st.energy + 13 * sleeping / 60);
   else st.energy = Math.max(0, st.energy - (moving && st.running ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
   // freddo
-  let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear() / 60));
+  let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear(sleeping) / 60));
   loss *= 1 + Math.max(0, (e.z || 0) - 500) / 1600; // -6,5 °C ogni 1000 m, più vento
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
   if (sleeping && !e.heat) loss *= 0.8;
   loss *= DF().needs;
   // il corpo tende a un equilibrio: vestiti, riparo e fuoco decidono dove si ferma il calore
-  const target = Math.max(0, Math.min(100, 18 + warmGear() * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - (night ? 10 : 0)
+  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - (night ? 10 : 0)
     - Math.max(0, (e.z || 0) - 500) / 40 - (DF().needs - 1) * 20));
   if (st.warm > target) st.warm = Math.max(target, st.warm - loss / 60);
   else st.warm = Math.min(target, st.warm + (4 + e.heat) / 60);
@@ -372,7 +386,7 @@ function passTime(n, sleeping = 0, envFn) {
 function show(id, on) { $(id).hidden = !on; }
 let panelFolded = innerWidth < 760;
 function hudVisible(on) {
-  ['topright', 'log'].forEach(i => show(i, on)); if (!on) show('hint', false);
+  ['topright', 'log', 'abar'].forEach(i => show(i, on)); if (on) buildAbar(); if (!on) show('hint', false);
   show('panel', on && !panelFolded); show('punfold', on && panelFolded);
   document.body.classList.toggle('haspanel', on && !panelFolded); resize();
   if (on && !$('cmds').childElementCount) buildCmds();
@@ -381,6 +395,8 @@ function togglePanel() { panelFolded = !panelFolded; hudVisible(true); }
 const cvX = e => e.clientX - cv.getBoundingClientRect().left;
 // ---------- pannello comandi ----------
 const ICO = {
+  box: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>',
+  shirt: '<path d="M8 4l-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3c-1 2-2 3-4 3s-3-1-4-3z"/>',
   pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
   music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   walk: '<path d="M9 4.5a1.5 1.5 0 1 0 0 .01M8 21l2-6 3 3v3M10 15l1-6 3 2 3 1M11 9l-3 2-1 3"/>',
@@ -421,7 +437,7 @@ const CMDS = [
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
     ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx']]],
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Attacca un bersaglio', 'Ti avvicini e colpisci; armi da lancio e da fuoco a distanza', 'Clic dx']]],
-  ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
+  ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Esagono di dettaglio, poi Nord Italia', 'M', 'm'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
@@ -478,6 +494,7 @@ function renderChips() {
 }
 const BARS = [['hp', 'Salute', '#c9524a'], ['stam', 'Fiato', '#9fd0c0'], ['food', 'Fame', '#c99b4a'], ['water', 'Sete', '#4a8fc9'], ['warm', 'Calore', '#d07a3a'], ['energy', 'Energia', '#8fb36a']];
 function updateHud() {
+  if (!$('abar').hidden) updateAbar();
   $('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar"><span>${n}</span><b><i style="width:${st[k] ?? 0}%;background:${k === 'stam' && st.winded ? '#d0643a' : c}"></i></b><span>${Math.round(st[k] ?? 0)}</span></div>`).join('');
   const e = env || computeEnv();
   const geiger = has('geiger');
@@ -519,6 +536,101 @@ function openInventory() {
     b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { add(x.dataset.drop, -1); log(`Hai gettato: ${ITEMS[x.dataset.drop].n}.`); openInventory(); });
   });
+}
+// ---------- equipaggiamento: il personaggio e cosa indossa, zona per zona ----------
+function openEquip() {
+  const L2 = [['testa', 'viso', 'mani'], ['intimo', 'vestiti', 'esterno', 'corazza'], ['piedi', 'schiena']];
+  const slotBox = sl => {
+    const name = EQ_SLOTS.find(x => x[0] === sl)[1], cur = equippedIn(sl);
+    const opts = Object.keys(st.inv).filter(k => SLOT_OF[k] === sl);
+    const stat = k => { const it = ITEMS[k], p = []; if (it.warm) p.push(`calore +${it.warm}`); if (it.prot) p.push(`radiazioni −${Math.round(it.prot * 100)}%`); if (it.armor) p.push(`corazza ${Math.round(it.armor * 100)}%`); if (k === 'zaino') p.push('+22 L, porti più peso'); return p.join(' · '); };
+    return `<div class="slot2"><h6>${name}</h6>${opts.length ? `<div class="opts">${opts.map(k => `<button class="${k === cur ? 'on' : ''}" data-eq="${sl}:${k}" title="${esc(stat(k))}">${esc(ITEMS[k].n)}</button>`).join('')}${cur ? `<button data-eq="${sl}:" title="Togli">Togli</button>` : ''}</div>${cur ? `<div class="none">${esc(stat(cur)) || '&nbsp;'}</div>` : ''}` : '<div class="none">niente da indossare qui</div>'}</div>`;
+  };
+  const html = `<div class="eqwrap"><div class="eqcol">${L2[0].map(slotBox).join('')}${L2[2].map(slotBox).join('')}</div>
+    <div class="eqfig"><canvas id="eqcv" width="400" height="520" aria-label="Il tuo personaggio"></canvas></div><div class="eqcol">${L2[1].map(slotBox).join('')}</div></div>
+    <div class="eqstats"><span>Calore dei vestiti <b>${warmGear()}</b></span><span>Protezione dalle radiazioni <b>${Math.round(protGear() * 100)}%</b> all'aperto</span><span>Corazza <b>${Math.round(armor() * 100)}%</b></span><span>Peso comodo <b>${comfortKg()} kg</b> · spazio <b>${volCap()} L</b></span></div>
+    <p class="k">Ciò che indossi pesa ma non occupa spazio nello zaino. Gli oggetti nuovi si indossano da soli se quella zona è libera.</p>`;
+  openModal('Equipaggiamento', html, b => {
+    b.closest('.mbox').classList.add('wide');
+    b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (k) st.eq[sl] = k; else delete st.eq[sl]; passTime(1); openEquip(); });
+    const c = b.querySelector('#eqcv').getContext('2d'); c.clearRect(0, 0, 400, 520);
+    drawFront(c, 400, 520);
+  });
+}
+// figura del personaggio vista di fronte, con ciò che indossa zona per zona
+function drawFront(c, W, H) {
+  const q = k => equippedIn(k), cx = W / 2, u = H / 100, skin = '#d2ad8c';
+  const rr = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+  const jacket = { giacca: '#55603f', tuta: '#c9b23a', tuta_ignifuga: '#a8874a', poncho: '#3e4a36' }[q('esterno')];
+  const shirt = q('vestiti') ? '#4a4f5c' : q('intimo') ? '#5d6a7a' : '#6b7280', legs = q('vestiti') ? '#2f3440' : '#38404d';
+  if (q('schiena')) rr(cx - 17 * u, 22 * u, 34 * u, 36 * u, 4 * u, '#3f4a2e'); // zaino dietro
+  // gambe e scarpe
+  rr(cx - 11 * u, 58 * u, 9.5 * u, 32 * u, 2 * u, (q('esterno') === 'tuta' || q('esterno') === 'tuta_ignifuga') ? jacket : legs);
+  rr(cx + 1.5 * u, 58 * u, 9.5 * u, 32 * u, 2 * u, (q('esterno') === 'tuta' || q('esterno') === 'tuta_ignifuga') ? jacket : legs);
+  const boot = q('piedi') === 'scarponi' ? '#4a3626' : q('piedi') === 'scarpe_trek' ? '#6a5a40' : '#1e1c1b';
+  rr(cx - 12 * u, 87 * u, 11 * u, 6 * u, 2 * u, boot); rr(cx + 1 * u, 87 * u, 11 * u, 6 * u, 2 * u, boot);
+  // busto e braccia
+  const torso = jacket || shirt;
+  rr(cx - 15 * u, 24 * u, 30 * u, 36 * u, 6 * u, torso);
+  rr(cx - 22 * u, 26 * u, 8 * u, 30 * u, 4 * u, torso); rr(cx + 14 * u, 26 * u, 8 * u, 30 * u, 4 * u, torso);
+  if (jacket && q('esterno') === 'giacca') { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = u * .6; c.beginPath(); c.moveTo(cx, 26 * u); c.lineTo(cx, 59 * u); c.stroke(); }
+  if (!jacket && q('intimo') && !q('vestiti')) { c.strokeStyle = 'rgba(255,255,255,.12)'; for (let y = 30; y < 58; y += 4) { c.beginPath(); c.moveTo(cx - 14 * u, y * u); c.lineTo(cx + 14 * u, y * u); c.stroke(); } }
+  if (q('corazza')) rr(cx - 13 * u, 27 * u, 26 * u, 26 * u, 3 * u, '#3b4030');
+  if (q('schiena')) { c.strokeStyle = '#2b3320'; c.lineWidth = 2.2 * u; c.beginPath(); c.moveTo(cx - 9 * u, 25 * u); c.lineTo(cx - 9 * u, 46 * u); c.moveTo(cx + 9 * u, 25 * u); c.lineTo(cx + 9 * u, 46 * u); c.stroke(); }
+  // mani
+  const hand = q('mani') ? '#2a2a2c' : skin; c.fillStyle = hand; c.beginPath(); c.arc(cx - 18 * u, 58 * u, 3.6 * u, 0, 7); c.arc(cx + 18 * u, 58 * u, 3.6 * u, 0, 7); c.fill();
+  // testa
+  rr(cx - 3 * u, 19 * u, 6 * u, 6 * u, u, skin);
+  c.fillStyle = skin; c.beginPath(); c.ellipse(cx, 13 * u, 7.5 * u, 9 * u, 0, 0, 7); c.fill();
+  c.fillStyle = '#3a2a1f'; c.beginPath(); c.ellipse(cx, 7.5 * u, 7.6 * u, 4.5 * u, 0, Math.PI, 0); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(cx - 2.6 * u, 12.5 * u, .8 * u, 0, 7); c.arc(cx + 2.6 * u, 12.5 * u, .8 * u, 0, 7); c.fill();
+  const head = q('testa');
+  if (head === 'elmetto') { c.fillStyle = '#4f5a3c'; c.beginPath(); c.ellipse(cx, 8 * u, 10 * u, 7 * u, 0, Math.PI, 0); c.fill(); rr(cx - 10.5 * u, 7.5 * u, 21 * u, 2 * u, u, '#434d32'); }
+  else if (head === 'berretto') { c.fillStyle = '#7a2d26'; c.beginPath(); c.ellipse(cx, 7.5 * u, 8.2 * u, 6 * u, 0, Math.PI, 0); c.fill(); rr(cx - 8.2 * u, 6.5 * u, 16.4 * u, 2.6 * u, u, '#6a241f'); }
+  else if (head === 'cappello') { rr(cx - 11 * u, 5.8 * u, 22 * u, 2 * u, u, '#6b5a3c'); c.fillStyle = '#7a6748'; c.beginPath(); c.ellipse(cx, 6 * u, 6.5 * u, 4.5 * u, 0, Math.PI, 0); c.fill(); }
+  const face = q('viso');
+  if (face === 'maschera' || face === 'autorespiratore') { rr(cx - 7 * u, 9.5 * u, 14 * u, 11 * u, 4 * u, '#2d2f2b'); c.fillStyle = '#7fa3b8'; c.beginPath(); c.arc(cx - 3 * u, 12.5 * u, 2 * u, 0, 7); c.arc(cx + 3 * u, 12.5 * u, 2 * u, 0, 7); c.fill(); c.fillStyle = '#1b1c1a'; c.beginPath(); c.arc(cx, 19 * u, 3 * u, 0, 7); c.fill(); }
+  else if (face === 'maschera_impro') rr(cx - 6.5 * u, 14.5 * u, 13 * u, 6 * u, 2 * u, '#b8ad96');
+  // arma in mano
+  const w = wielded();
+  if (w !== 'pugni') { c.strokeStyle = ['pistola', 'fucile', 'carabina', 'balestra'].includes(w) ? '#222' : '#8a8f95'; c.lineWidth = 2 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx + 18 * u, 58 * u); c.lineTo(cx + 26 * u, 44 * u); c.stroke(); }
+}
+// ---------- armi: quella in mano e quelle a disposizione ----------
+function openWeapons() {
+  const cur = wielded(), ws = myWeapons();
+  const row = id => { const i = wInfo(id); return `<tr class="${id === cur ? 'on' : ''}"><td><b>${esc(i.n)}</b></td><td>${i.ranged ? 'a distanza' : 'mischia'}</td><td>${i.dmg}</td><td>${fmtM(i.reach)}</td><td>${i.ranged ? `${i.left} ${esc(ITEMS[i.ammo]?.n.toLowerCase() || '')}` : '—'}</td>
+    <td>${id === cur ? 'in mano' : `<button data-w="${id}">Impugna</button>`}</td></tr>`; };
+  const thr = [['tomahawk', '34 danni, da 2 a 7 m, si recupera'], ['molotov', 'fuoco su più nemici vicini, da 2,5 a 8 m'], ['carica', 'esplosione, da 4 a 6 m']].filter(([k]) => has(k));
+  const html = `<p class="need">L'arma in mano è quella che usi quando attacchi (F) e all'inizio di un combattimento. In combattimento puoi cambiarla, ma costa il turno.</p>
+    <table class="wtab"><thead><tr><th>Arma</th><th>Tipo</th><th>Danno</th><th>Portata</th><th>Munizioni</th><th></th></tr></thead><tbody>${ws.map(row).join('')}</tbody></table>
+    <h4>Da lancio</h4>${thr.length ? '<ul>' + thr.map(([k, d]) => `<li>${esc(ITEMS[k].n)} ×${st.inv[k]}: ${d}</li>`).join('') + '</ul>' : '<p class="k">Niente da lanciare. Le molotov si preparano da Crea (C), con l\'abilità giusta.</p>'}
+    <p class="k">Corazza addosso: ${Math.round(armor() * 100)}% · mischia liv. ${Math.max(0, skl('mischia'))} · tiro liv. ${Math.max(0, skl('tiro'))}</p>`;
+  openModal('Armi', html, b => b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { st.wield = x.dataset.w; log(`Ora impugni: ${wInfo(st.wield).n.toLowerCase()}.`); updateAbar(); openWeapons(); }));
+}
+// ---------- inventario: tutto quello che possiedi, addosso, nello zaino e nelle casse ----------
+function openAllInventory() {
+  const line = (k, q) => `<div class="it"><div>${esc(ITEMS[k]?.n || k)} ×${q}<small>${((ITEMS[k]?.w || 0) * q).toFixed(2).replace(/\.?0+$/, '')} kg</small></div></div>`;
+  let html = `<p class="need">${loadTxt()}.</p><h4>Addosso</h4><div class="list">${worn().map(k => line(k, 1)).join('') || '<p class="k">Niente: solo i vestiti da lavoro.</p>'}</div>`;
+  const carried = Object.entries(st.inv).filter(([k, n]) => n > (isWorn(k) ? 1 : 0)).map(([k, n]) => [k, n - (isWorn(k) ? 1 : 0)]);
+  html += `<h4>Nello zaino e nelle tasche</h4><div class="list">${carried.map(([k, n]) => line(k, n)).join('') || '<p class="k">Vuoto.</p>'}</div>`;
+  const boxes = Object.entries(st.structs || {}).filter(([, v]) => v.id === 'cassa').map(([k]) => [k, st.cont[k] || {}]).filter(([, c]) => Object.keys(c).length);
+  if (boxes.length) for (const [k, c] of boxes) { const [x, y] = k.split(',').map(Number), d = Math.round(Math.hypot(x - st.x, y - st.y)); html += `<h4>Cassa a ${d < 1000 ? d + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'}</h4><div class="list">${Object.entries(c).map(([kk, n]) => line(kk, n)).join('')}</div>`; }
+  else html += '<p class="k">Non hai casse con dentro qualcosa. Puoi costruirne una (C) per lasciare la roba al sicuro.</p>';
+  openModal('Inventario', html);
+}
+function buildAbar() {
+  const bar = $('abar'); if (bar.childElementCount) return;
+  const B = [['i', 'pack', 'Zaino'], ['o', 'box', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], null, ['c', 'hammer', 'Crea']];
+  bar.innerHTML = B.map(x => x ? `<button data-ab="${x[0]}" title="${x[2]} (${x[0].toUpperCase()})"><kbd>${x[0].toUpperCase()}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[x[1]]}</svg>${x[2] === 'Equipaggiamento' ? 'Indossi' : x[2]}<small></small></button>` : '<span class="sep"></span>').join('');
+  bar.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { if (modalOpen) closeModal(); pressKey(b.dataset.ab); });
+  bar.querySelector('[data-ab="c"] small').textContent = 'e costruisci';
+  updateAbar();
+}
+function updateAbar() {
+  const bar = $('abar'); if (!bar) return;
+  const w = wielded(); bar.querySelector('[data-ab="b"] small').textContent = wInfo(w).n;
+  bar.querySelector('[data-ab="i"] small').textContent = `${weight().toFixed(1).replace('.', ',')} kg`;
+  bar.querySelector('[data-ab="u"] small').textContent = `${worn().length} capi`;
 }
 function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
@@ -1659,7 +1771,7 @@ function renderCombat() {
   box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { if (b.dataset.w !== wielded()) cbAct('equip', b.dataset.w); });
   box.querySelectorAll('[data-foe]').forEach(b => b.onclick = () => { combat.target = combat.foes.find(f => String(f.id) === b.dataset.foe); renderCombat(); });
   box.querySelectorAll('[data-port]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 120, 120); const id = cv.dataset.port;
-    if (id === 'me') { const bw = bestWeapon(true); drawCharacter(c, 60, 62, 64, Math.PI / 2, playerLook(st.inv, w.id === 'pugni' ? null : w.id, false), { swing: now - swingT < 250 ? 1 : 0 }); }
+    if (id === 'me') { const bw = bestWeapon(true); drawCharacter(c, 60, 62, 64, Math.PI / 2, playerLook(lookInv(), w.id === 'pugni' ? null : w.id, false), { swing: now - swingT < 250 ? 1 : 0 }); }
     else { const f = combat.foes.find(x => String(x.id) === id); if (f) drawNpcPortrait(c, f, 60, 62, ndef(f).animal ? 52 : 64, f.swingT && now - f.swingT < 300 ? 1 : 0); } });
   box.querySelector('.clog').scrollTop = 1e9;
   if (Object.values(combat.fx).some(x => now - x.t < 950)) { clearTimeout(renderCombat.tm); renderCombat.tm = setTimeout(renderCombat, 480); }
@@ -1747,6 +1859,7 @@ function startPath(tx, ty, adj, run) {
 function faceTile(tx, ty) { st.dir = Math.atan2(ty + 0.5 - st.y, tx + 0.5 - st.x); }
 function adjacentTo(tx, ty) { const px = Math.floor(st.x), py = Math.floor(st.y); return Math.max(Math.abs(px - tx), Math.abs(py - ty)) <= 1 && !(px === tx && py === ty); }
 function bestWeapon(withAmmoOnly) {
+  { const w = wielded(); if (w !== 'pugni') { const e = WEAPONS.find(x => x[0] === w && (!x[3] || x[3] === 'tomahawk' || has(x[3]) || !withAmmoOnly)); if (e) return [e[0], e[3]]; } }
   for (const [w, , , ammo] of WEAPONS) if (has(w) && (!ammo || has(ammo) || !withAmmoOnly)) return [w, ammo];
   return null;
 }
@@ -1880,7 +1993,7 @@ function render(dt) {
     let ghost = null;
     if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: !t.o && !groundBlocks(t.g) }; }
     const bw = bestWeapon(false), now = performance.now();
-    const look = playerLook(st.inv, bw ? bw[0] : null, lightOn());
+    const look = playerLook(lookInv(), bw ? bw[0] : null, lightOn());
     const mount = st.horse ? (c2, x, y, s) => drawMount(c2, x, y, s * 1.3, st.dir, st.horse.coat, moving, walkPhase * 0.6) : null;
     const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
     // dentro gli edifici la visuale si avvicina
@@ -1959,7 +2072,7 @@ addEventListener('keydown', e => {
   if (view === 'sub' && k === 'm') return backToLocal();
   if (view !== 'local') return;
   if (combat) { e.preventDefault(); return combatKey(k); }
-  if (modalOpen) { if ('icmrhk'.includes(k)) closeModal(); else return; }
+  if (modalOpen) { if ('icmrhkoub'.includes(k)) closeModal(); else return; }
   keys[k] = true; keys.shift = e.shiftKey;
   if (k === 'e') interact();
   if (k === 'q') drinkSource();
@@ -1973,6 +2086,9 @@ addEventListener('keydown', e => {
   if (k === 'x') tryHide();
   if (k === 't') { st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
   if (k === 'i') openInventory();
+  if (k === 'o') openAllInventory();
+  if (k === 'u') openEquip();
+  if (k === 'b') openWeapons();
   if (k === 'c') openCraft();
   if (k === 'm') { keys = {}; openSubMap(); }
   if (k === 'r') openRadio();
@@ -2085,7 +2201,7 @@ function beginGame(fresh) {
     let spot = findSpot(Math.floor(sx / TILE), Math.floor(sy / TILE));
     st.x = spot[0] + 0.5; st.y = spot[1] + 0.5; st.visited['0,0'] = 1;
   }
-  buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
+  ensureEq(); buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
   view = 'local'; hudVisible(true); updateHud();
   const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? `${heroName()} · 19 dicembre 2026, ore 17:45` : `Bentornato, ${heroName()}`;
   card.style.opacity = 1; show('daycard', true);

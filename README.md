@@ -41,6 +41,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | 1–9, 0 · Tab/frecce | In combattimento: scegli l'azione · cambia bersaglio |
 | T | Accendi o spegni la luce |
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
+| O · U · B | Inventario completo (addosso, zaino, casse) · Equipaggiamento indossato · Armi |
 | + / − | Zoom |
 
 ## Contenuti
@@ -58,7 +59,9 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Peso e ingombro reali: ogni oggetto ha peso (kg) e volume (litri). Senza zaino porti solo quello che sta in tasca e in mano (6 L); con lo zaino da 45 L un carico comodo arriva a 16 kg, oltre rallenti e ti stanchi, oltre 28 kg non raccogli più. I vestiti indossati pesano ma non occupano spazio.
 - La tua roba di casa: zaino, vestiti invernali, giacca, cappello, scarpe da trekking, torcia, battery bank, bussola, coltellino svizzero sparsi tra armadi, cassetti e bagno; machete, 3 tomahawk da lancio, pala pieghevole, drone, sacco a pelo, paracord e bussola da orienteering nel ripostiglio al piano terra, chiuso a chiave (la chiave è da qualche parte in casa, oppure scassini o sfondi). Rovistare costa minuti. Tutto insieme pesa 11 kg, di cui 4 indossati.
 - Tomahawk da lancio (fino a 7 m, silenziosi, da recuperare), pala pieghevole come arma, drone per la ricognizione (200 m, 2 voli per carica, si ricarica con la battery bank).
-- Pannello laterale: statistiche del personaggio in alto (salute, fiato, fame, sete, calore, energia e stato), poi "Qui e ora" con le azioni possibili in quel momento, poi tutti i comandi divisi per categoria e cliccabili. Tab lo nasconde.
+- Barra delle azioni in basso: cinque pulsanti grandi (Zaino, Inventario, Indossi, Armi, Crea) con il tasto rapido e un riassunto (peso, capi indossati, arma in mano).
+- Equipaggiamento diviso per zone del corpo (testa, viso, strato base, vestiti, strato esterno, protezione del busto, mani, piedi, schiena) con la figura del personaggio vista di fronte. Scaldano e proteggono solo i capi indossati; quello che indossi pesa ma non occupa spazio nello zaino. Un oggetto nuovo si indossa da solo se la sua zona è libera.
+- Pannello laterale (a destra): statistiche del personaggio in alto (salute, fiato, fame, sete, calore, energia e stato), poi "Qui e ora" con le azioni possibili in quel momento, poi tutti i comandi divisi per categoria e cliccabili. Tab lo nasconde.
 - Velocità e fiato: più peso porti, più sei lento. Correre (doppio clic o Maiusc) consuma fiato e a zero devi rallentare. Furtivo (Z) dimezza la velocità e ti rende poco visibile; nasconderti (X) funziona solo da fermo, vicino a un riparo. Ogni animale e ogni tipo di persona ha la sua velocità: scarico puoi seminare soldati e predoni, non cani, lupi o orsi.
 - Cavalli: nutrine uno e poi montalo (V o clic destro). Al passo vai 1,5 volte più veloce, al galoppo 3 volte, ma il galoppo stanca il cavallo. Negli edifici si entra a piedi; il cavallo ti aspetta dove l'hai lasciato.
 - Abilità (tasto K): 21 abilità in 4 rami (Sopravvivenza, Cibo e animali, Tecnica, Corpo e combattimento), ciascuna con 5 livelli. Si allenano facendo le attività: abbattere alberi, accendere fuochi, cucinare, scassinare, smontare auto, collegare impianti elettrici, cercare erbe e funghi, coltivare, combattere, camminare carichi. Salendo di livello danno bonus reali e sbloccano le abilità collegate e nuove ricette (muri e rifugio, stufa, impianto solare e generatore, orto, carne salata ed essiccata, kit medico, arco e frecce, molotov e cariche). I manuali trovati in giro insegnano anche le abilità ancora bloccate.

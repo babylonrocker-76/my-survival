@@ -37,8 +37,24 @@ export function startTitleFx(cv, onFlash) {
 }
 
 // ---------- livelli fissi: montagne, colline, paese ----------
+function rec() {
+  const ops = [], gctx = document.createElement('canvas').getContext('2d');
+  const g = new Proxy({}, {
+    get: (_, k) => k === 'createLinearGradient' || k === 'createRadialGradient' ? (...a) => gctx[k](...a) : (...a) => { ops.push([0, k, a]); },
+    set: (_, k, v) => { ops.push([1, k, v]); return true; },
+  });
+  return [ops, g];
+}
+function replay(c, ops) {
+  c.save();
+  for (const [set, k, v] of ops) if (set) c[k] = v; else c[k](...v);
+  c.restore();
+}
 function buildLayers(W, H, dpr) {
-  const mk = () => { const k = document.createElement('canvas'); k.width = Math.round(W * dpr); k.height = Math.round(H * dpr); const g = k.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [k, g]; };
+  // i livelli fissi non sono piu' tele nascoste ridisegnate con drawImage: su alcune schede video quelle tele
+  // arrivavano corrotte (blocchi neri e righe sotto l'orizzonte). Si registrano i comandi di disegno e si
+  // ripetono a ogni fotogramma direttamente sulla tela visibile.
+  const mk = () => rec();
   const hz = H * .7;
   // Alpi
   const [alps, a] = mk();
@@ -105,13 +121,13 @@ function draw(c, W, H, T, dt, L, ash, embers, still) {
     c.fillStyle = gr; c.fillRect(0, 0, W, hz + 10); }
   // funghi atomici lontani
   for (const [fx, te] of TARGETS) mushroom(c, fx * W, hz - 70, T - te, W, H);
-  c.drawImage(L.alps, 0, 0, W, H);
+  replay(c, L.alps);
   // missili: scie che salgono da sud e piombano sulle città lontane
   if (!still) for (let m = 0; m < TARGETS.length; m++) missile(c, W, H, hz, T, m);
-  c.drawImage(L.hills, 0, 0, W, H);
+  replay(c, L.hills);
   // finestre accese che si spengono col blackout
   for (const [x, y, r] of L.wins) { const off = T > 11.2 + r * 2.4; if (off) continue; c.fillStyle = `rgba(255,${200 + r * 40 | 0},${120 + r * 60 | 0},${.75 - r * .3})`; c.fillRect(x, y, 4, 5); }
-  c.drawImage(L.town, 0, 0, W, H);
+  replay(c, L.town);
   // incendi in paese dopo l'onda d'urto
   if (T > 12.5) for (let i = 0; i < 4; i++) { const x = W * (.47 + R(i + 50) * .43), k = clamp((T - 12.5 - i * .8) / 2); if (k <= 0) continue;
     const fl = .75 + .25 * Math.sin(T * 13 + i * 3) * Math.sin(T * 7.3 + i);
@@ -122,7 +138,7 @@ function draw(c, W, H, T, dt, L, ash, embers, still) {
       c.fillStyle = gf; c.beginPath(); c.moveTo(fx - 5, hz); c.quadraticCurveTo(fx - 6 + ph * 3, hz - hh * .55, fx + (ph - .5) * 6, hz - hh); c.quadraticCurveTo(fx + 6, hz - hh * .45, fx + 5, hz); c.closePath(); c.fill(); }
     for (let s = 0; s < 5; s++) { const p = ((T * .12 + s * .2 + i * .13) % 1), sx = x + p * 50 + Math.sin(T + s) * 6, sy = hz - 20 - p * 160; c.fillStyle = `rgba(40,36,34,${.35 * (1 - p) * k})`; c.beginPath(); c.arc(sx, sy, 10 + p * 34, 0, 6.283); c.fill(); }
     if (!still && Math.random() < .3 * k) embers.push({ x, y: hz - 10, vx: (Math.random() - .3) * 20, vy: -30 - Math.random() * 40, l: 1 }); }
-  c.drawImage(L.fg, 0, 0, W, H);
+  replay(c, L.fg);
   // posto di blocco sulla provinciale: solo sagome scure (auto di traverso e coni), niente aloni
   if (T > 16) { const x = W * .8, y = hz + 22, S = Math.min(W, H) / 900;
     c.fillStyle = '#08090b';

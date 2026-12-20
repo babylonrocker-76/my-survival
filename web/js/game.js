@@ -472,7 +472,7 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank'].includes(k);
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono'].includes(k);
       return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Getta</button></div></div>`;
     }).join('') + '</div>';
   }
@@ -487,6 +487,11 @@ function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua bollita e fuoco.');
   if (k === 'drone') return flyDrone();
+  if (k === 'telefono') {
+    if (st.t - BLAST_MIN > 36 * 60) return log('Lo schermo resta nero: la batteria è morta. Lo tieni lo stesso, per le foto.');
+    const M = ['Nessun servizio. Chiami lo stesso: «Rete non disponibile».', 'Scrivi a casa per l\'ennesima volta. Il messaggio resta con l\'orologino accanto.', 'Una tacca, per un secondo. Poi più niente.', 'Nessuna rete, nessun Wi-Fi. Solo l\'ultimo IT-alert: «Coprifuoco. Restate in casa.»'];
+    passTime(2); return log(M[(st.t / 7 | 0) % M.length], '#a79f90');
+  }
   if (k === 'molotov' || k === 'carica') return throwBomb(k);
   if (it.book) {
     st.read = st.read || {};
@@ -1809,8 +1814,8 @@ function stepLocal(dt) {
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
-    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
-    log('Obiettivo: sopravvivere. Poi scoprire dove hanno portato la tua famiglia.', '#e8d27a');
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
+    log('Obiettivo: sopravvivere. E prima o poi ritrovare la tua famiglia: nessuno può dirti dove sono, dovrai scoprirlo da solo.', '#e8d27a');
   } }
 }
 let hudTick = 0;

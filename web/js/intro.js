@@ -232,6 +232,45 @@ export const SCENES = {
     }
     vignette(c, w, h, .55);
   },
+  // 4b. La rete crolla: arrivano solo gli allarmi IT-alert
+  blackout(c, w, h, t) {
+    const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0d0f14'); bg.addColorStop(1, '#050506'); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    // abitacolo: parabrezza con le luci della provinciale
+    c.fillStyle = '#16181d'; c.beginPath(); c.moveTo(0, h * .12); c.quadraticCurveTo(w * .5, h * .02, w, h * .12); c.lineTo(w, h * .55); c.lineTo(0, h * .55); c.fill();
+    for (let i = 0; i < 7; i++) { const x = w * (.08 + i * .14), y = h * (.36 + (i % 2) * .03); glow(c, x, y, 14 + (i % 3) * 6, i % 3 ? 'rgba(255,60,40,A)' : 'rgba(255,230,170,A)', .55); }
+    c.fillStyle = '#07080a'; c.fillRect(0, h * .55, w, h * .45); c.beginPath(); c.ellipse(w * .2, h * .66, w * .17, h * .1, 0, 0, TAU); c.fill();
+    // il telefono in mano
+    const pw = Math.min(w * .24, h * .37), ph = pw * 1.5, px = w * .5 - pw / 2, py = h * .06 + Math.sin(t * 1.3) * 3;
+    c.fillStyle = '#0a0a0b'; c.beginPath(); c.roundRect(px - 8, py - 8, pw + 16, ph + 16, pw * .12); c.fill();
+    const scr = c.createLinearGradient(0, py, 0, py + ph); scr.addColorStop(0, '#1b2030'); scr.addColorStop(1, '#10131b'); c.fillStyle = scr; c.beginPath(); c.roundRect(px, py, pw, ph, pw * .09); c.fill();
+    glow(c, w * .5, py + ph * .4, pw * 1.4, 'rgba(120,150,220,A)', .12);
+    c.save(); c.beginPath(); c.roundRect(px, py, pw, ph, pw * .09); c.clip();
+    const f = pw / 14; c.textAlign = 'left'; c.fillStyle = '#dfe4ee'; c.font = `600 ${f * .9}px "IBM Plex Sans", sans-serif`;
+    c.fillText('17:3' + Math.min(9, 4 + Math.floor(t / 4)), px + f, py + f * 1.4);
+    c.textAlign = 'right'; c.fillStyle = '#ff6b5a'; c.fillText('Nessun servizio', px + pw - f, py + f * 1.4);
+    // messaggi che non partono
+    const msgs = ['Dove sei?? Rispondi', 'Sto arrivando, aspettami', 'Mamma stai bene?'];
+    c.textAlign = 'left';
+    msgs.forEach((m, i) => { const y = py + f * (3.4 + i * 2.6); c.fillStyle = 'rgba(70,110,90,.55)'; c.beginPath(); c.roundRect(px + pw * .3, y - f, pw * .62, f * 1.8, f * .5); c.fill();
+      c.fillStyle = '#e9efe9'; c.font = `500 ${f * .72}px "IBM Plex Sans", sans-serif`; c.fillText(m, px + pw * .33, y + f * .1);
+      c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(px + pw * .22, y - f * .1, f * .42, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.font = `800 ${f * .6}px sans-serif`; c.textAlign = 'center'; c.fillText('!', px + pw * .22, y + f * .12); c.textAlign = 'left'; });
+    // tentativo di chiamata
+    c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(px, py + f * 11.2, pw, f * 2.2); c.fillStyle = '#c9ced8'; c.font = `500 ${f * .72}px "IBM Plex Sans", sans-serif`;
+    c.fillText('Chiamata non riuscita', px + f, py + f * 12.55);
+    // allarme IT-alert che rientra a ripetizione
+    const cyc = t % 5, drop = ease(clamp(cyc / .6)), pulse = .5 + .5 * Math.sin(t * 9);
+    const ay = py - f * 7 + drop * f * 9.2, ah = f * 6.4;
+    c.fillStyle = `rgba(190,30,30,.96)`; c.beginPath(); c.roundRect(px + f * .5, ay, pw - f, ah, f * .6); c.fill();
+    c.strokeStyle = `rgba(255,200,180,${.4 + pulse * .5})`; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#fff'; c.font = `800 ${f * .8}px "IBM Plex Sans", sans-serif`; c.fillText('⚠ IT-alert · ALLARME PUBBLICO', px + f * 1.1, ay + f * 1.3);
+    c.font = `500 ${f * .66}px "IBM Plex Sans", sans-serif`;
+    ['Coprifuoco immediato su tutto il', 'territorio nazionale. Restate in casa,', 'lontano dalle finestre. Non uscite.', 'Messaggio ripetuto.'].forEach((l, i) => c.fillText(l, px + f * 1.1, ay + f * (2.5 + i * 1)));
+    c.restore();
+    // la mano
+    c.fillStyle = '#100c0b'; c.beginPath(); c.ellipse(px - pw * .02, py + ph * .8, pw * .12, ph * .2, .25, 0, TAU); c.fill(); c.beginPath(); c.ellipse(px + pw * 1.01, py + ph * .74, pw * .06, ph * .12, -.25, 0, TAU); c.fill();
+    if (cyc < .5) { c.fillStyle = `rgba(255,40,40,${(.5 - cyc) * .25})`; c.fillRect(0, 0, w, h); }
+    vignette(c, w, h, .65);
+  },
   // 5. La guerra totale
   guerra(c, w, h, t) {
     const view = [-12, 26, 58, 64];

@@ -34,6 +34,17 @@ function newState() {
   };
 }
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch { } }
+// salvataggi manuali: 3 slot, più il salvataggio automatico (ogni ora di gioco)
+const SLOTS = 3, slotKey = i => SAVE + '.slot' + i;
+function slotInfo(i) { try { const r = JSON.parse(localStorage.getItem(slotKey(i))); return r && r.st && r.st.v === 1 ? r : null; } catch { return null; } }
+function anySaves() { return !!load() || [1, 2, 3].some(i => slotInfo(i)); }
+function saveSlot(i) {
+  if (combat) return log('Non puoi salvare durante un combattimento.', '#d04a3a'), false;
+  if (view === 'dead') return false;
+  const where = ($('where').textContent || '').split(' · ').slice(0, 2).join(' · ');
+  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
+  catch { log('Salvataggio non riuscito: spazio del browser esaurito. Sovrascrivi un altro slot.', '#d04a3a'); return false; }
+}
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch { return null; } }
 
 const km = () => [st.x * TILE, st.y * TILE];
@@ -346,6 +357,7 @@ function togglePanel() { panelFolded = !panelFolded; hudVisible(true); }
 const cvX = e => e.clientX - cv.getBoundingClientRect().left;
 // ---------- pannello comandi ----------
 const ICO = {
+  pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
   music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   walk: '<path d="M9 4.5a1.5 1.5 0 1 0 0 .01M8 21l2-6 3 3v3M10 15l1-6 3 2 3 1M11 9l-3 2-1 3"/>',
   run: '<path d="M13 4.5a1.5 1.5 0 1 0 0 .01M6 20l4-5 3 2 1 4M10 15l2-6-4 1-2 3M12 9l3 3h4"/>',
@@ -388,7 +400,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Esagono di dettaglio, poi Nord Italia', 'M', 'm'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details ${i < 4 ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -1902,7 +1914,8 @@ addEventListener('keydown', e => {
   initMusic();
   const k = e.key.toLowerCase();
   if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
-  if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (view === 'sub' || view === 'main') return backToLocal(); }
+  if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
+  if (k === 'p' && !combat && ['local', 'sub', 'main'].includes(view)) { if (modalOpen && $('mtitle').textContent === 'In pausa') return closeModal(); if (!modalOpen) return openPause(); }
   if (view === 'sub' && k === 'm') return backToLocal();
   if (view !== 'local') return;
   if (combat) { e.preventDefault(); return combatKey(k); }
@@ -2017,18 +2030,67 @@ function beginGame(fresh) {
   }
   save();
 }
+function slotsHtml(mode) {
+  const fmtAt = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const auto = load();
+  let h = '<div class="slots">';
+  if (mode === 'load' && auto) h += `<div class="slot"><div><b>Salvataggio automatico</b><small>Giorno ${Math.floor(auto.t / 1440)} · ore ${String(Math.floor(auto.t % 1440 / 60)).padStart(2, '0')}:${String(Math.floor(auto.t % 60)).padStart(2, '0')} · salute ${Math.round(auto.hp)}</small></div><button data-load="0">Carica</button></div>`;
+  for (let i = 1; i <= SLOTS; i++) {
+    const r = slotInfo(i);
+    h += `<div class="slot${r ? '' : ' empty'}"><div><b>Slot ${i}</b><small>${r ? `Giorno ${r.day} · ore ${r.time} · salute ${r.hp}${r.where ? ' · ' + esc(r.where) : ''}<br>salvato il ${fmtAt(r.at)}` : 'vuoto'}</small></div>
+      ${mode === 'save' ? `<button data-save="${i}" class="${r ? '' : 'pri'}">${r ? 'Sovrascrivi' : 'Salva qui'}</button>` : `<button data-load="${i}" ${r ? '' : 'disabled'}>Carica</button>`}${r ? `<button data-del="${i}" title="Elimina lo slot ${i}" aria-label="Elimina lo slot ${i}">✕</button>` : ''}</div>`;
+  }
+  return h + '</div>';
+}
+function bindSlots(b, mode, again) {
+  b.querySelectorAll('[data-save]').forEach(x => x.onclick = () => { const i = +x.dataset.save; if (slotInfo(i) && x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Confermi?'; x.classList.add('pri'); return; } if (saveSlot(i)) again(); });
+  b.querySelectorAll('[data-load]').forEach(x => x.onclick = () => { const i = +x.dataset.load, r = i ? slotInfo(i)?.st : load(); if (r) loadGame(r); });
+  b.querySelectorAll('[data-del]').forEach(x => x.onclick = () => { if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Elimina?'; return; } try { localStorage.removeItem(slotKey(+x.dataset.del)); } catch { } again(); });
+}
+function loadGame(data) {
+  closeModal(); document.getElementById('death')?.remove();
+  if (combat) { combat = null; show('combat', false); }
+  clearLots(); clearNpcs(); keys = {}; path = null; action = null; place = null; env = null;
+  st = JSON.parse(JSON.stringify(data));
+  beginGame(false);
+  log(`Partita caricata: giorno ${day()}, ore ${fmtTime()}.`, '#8fb36a');
+}
+function openLoadMenu(back) {
+  const again = () => openModal('Carica partita', slotsHtml('load') + (back ? '<div class="row"><button id="pBack">Indietro</button></div>' : ''), b => { bindSlots(b, 'load', again); if (back) b.querySelector('#pBack').onclick = back; });
+  again();
+}
+function openPause() {
+  if (view !== 'local' && view !== 'sub' && view !== 'main') return;
+  if (combat) return;
+  const menu = () => openModal('In pausa', `<p class="need">Il tempo è fermo. Giorno ${day()}, ore ${fmtTime()}. La partita si salva anche da sola ogni ora di gioco.</p>
+    <div class="pmenu"><button class="pri" id="pRes">Riprendi <kbd>P</kbd></button><button id="pSave">Salva partita</button><button id="pLoad">Carica partita</button><button id="pHelp">Aiuto</button><button id="pQuit">Salva ed esci al menu</button></div>`, b => {
+      b.querySelector('#pRes').onclick = closeModal;
+      b.querySelector('#pSave').onclick = saveMenu;
+      b.querySelector('#pLoad').onclick = () => openLoadMenu(menu);
+      b.querySelector('#pHelp').onclick = () => { closeModal(); pressKey('h'); };
+      b.querySelector('#pQuit').onclick = quitToTitle;
+    });
+  const saveMenu = () => openModal('Salva partita', slotsHtml('save') + '<div class="row"><button id="pBack">Indietro</button></div>', b => { bindSlots(b, 'save', saveMenu); b.querySelector('#pBack').onclick = menu; });
+  menu();
+}
+function quitToTitle() {
+  save(); closeModal(); if (view === 'sub' || view === 'main') backToLocal();
+  view = 'title'; hudVisible(false); show('side', false); clearNpcs(); musicUpdate({ danger: 0 });
+  $('bCont').hidden = !load(); $('bLoad').hidden = !anySaves(); show('title', true);
+}
 function die() {
   sting('death'); musicUpdate({ danger: 0 });
   view = 'dead'; hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
-  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Deportato' : 'Sei morto'}</h2><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha fermato ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><button class="pri" id="again">Ricomincia</button></div>`;
+  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Deportato' : 'Sei morto'}</h2><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha fermato ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
   document.body.append(d);
   $('again').onclick = () => { d.remove(); startIntro(); };
+  if ($('dLoad')) $('dLoad').onclick = () => openLoadMenu();
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {
@@ -2044,9 +2106,10 @@ window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (
     $('loadtxt').textContent = `Mappa pronta (${landName(50)}, boschi, fiumi e laghi dal satellite).`;
     show('tbtn', true);
     const saved = load();
-    $('bCont').hidden = !saved;
+    $('bCont').hidden = !saved; $('bLoad').hidden = !anySaves();
+    $('bLoad').onclick = () => openLoadMenu();
     $('bNew').onclick = startIntro;
-    $('bCont').onclick = () => { st = saved; beginGame(false); };
+    $('bCont').onclick = () => { const s = load(); if (s) loadGame(s); };
   } catch (err) {
     $('loadtxt').textContent = 'Non riesco a caricare la mappa: ' + err.message;
     console.error(err);

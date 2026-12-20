@@ -29,6 +29,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (doppio clic o Maiusc: corri) |
 | Z / X / V | Furtivo / nasconditi / monta o smonta da cavallo |
 | Tab | Mostra o nascondi il pannello laterale |
+| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, esci al menu |
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
 | N | Musica accesa o spenta |
 | Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |

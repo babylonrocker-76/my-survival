@@ -75,15 +75,29 @@ function buildLayers(W, H, dpr) {
   tw.lineWidth = 1; for (let k = 0; k < poles.length - 1; k++) for (const o of [-12, 12]) { tw.beginPath(); tw.moveTo(poles[k] + o, hz - 60); tw.quadraticCurveTo((poles[k] + poles[k + 1]) / 2 + o, hz - 44, poles[k + 1] + o, hz - 60); tw.stroke(); }
   // primo piano: il campo, la strada, il fosso
   const [fg, f] = mk();
-  gr = f.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#11151a'); gr.addColorStop(1, '#07090b');
+  // campo con un velo di neve sporca di cenere: piu' chiaro del cielo notturno, cosi' le sagome si leggono
+  gr = f.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#3a3f47'); gr.addColorStop(.35, '#2a2f37'); gr.addColorStop(1, '#171b21');
   f.fillStyle = gr; f.fillRect(0, hz + 4, W, H);
-  f.fillStyle = '#191c20'; f.beginPath(); f.moveTo(W * .755, hz + 4); f.lineTo(W * .79, hz + 4); f.lineTo(W * 1.25, H); f.lineTo(W * .98, H); f.closePath(); f.fill(); // la provinciale
-  f.strokeStyle = 'rgba(200,195,170,.18)'; f.setLineDash([14, 22]); f.lineWidth = 2; f.beginPath(); f.moveTo(W * .772, hz + 6); f.lineTo(W * 1.12, H); f.stroke(); f.setLineDash([]);
+  // solchi dei campi che convergono verso l'orizzonte
+  f.lineWidth = 1;
+  for (let i = -14; i <= 14; i++) { const x0 = W * .3 + i * W * .006, x1 = W * .3 + i * W * .09; f.strokeStyle = `rgba(12,14,18,${.32 - Math.abs(i) * .008})`; f.beginPath(); f.moveTo(x0, hz + 6); f.lineTo(x1, H); f.stroke(); }
+  // chiazze di neve
+  for (let i = 0; i < 70; i++) { const y = hz + 8 + Math.pow(R(i + 300), 1.6) * (H - hz), x = R(i + 400) * W, w = 8 + (y - hz) * .25 * (.5 + R(i + 500));
+    f.fillStyle = `rgba(200,206,214,${.03 + R(i + 600) * .04})`; f.beginPath(); f.ellipse(x, y, w, w * .12, 0, 0, 6.283); f.fill(); }
+  // la provinciale: asfalto, bordi innevati, mezzeria
+  const rx0 = W * .755, rx1 = W * .79;
+  f.fillStyle = '#16191e'; f.beginPath(); f.moveTo(rx0, hz + 4); f.lineTo(rx1, hz + 4); f.lineTo(W * 1.25, H); f.lineTo(W * .98, H); f.closePath(); f.fill();
+  f.strokeStyle = 'rgba(215,220,228,.35)'; f.lineWidth = 1.5;
+  f.beginPath(); f.moveTo(rx0, hz + 4); f.lineTo(W * .98, H); f.moveTo(rx1, hz + 4); f.lineTo(W * 1.25, H); f.stroke();
+  f.strokeStyle = 'rgba(230,225,200,.45)'; f.setLineDash([14, 22]); f.lineWidth = 2; f.beginPath(); f.moveTo(W * .772, hz + 6); f.lineTo(W * 1.12, H); f.stroke(); f.setLineDash([]);
   // dosso in primo piano dove camminano i sopravvissuti
   f.fillStyle = '#050607'; f.beginPath(); f.moveTo(0, H); f.lineTo(0, H * .9);
-  for (let x = 0; x <= W; x += 8) f.lineTo(x, H * .885 - Math.sin(x / W * 3.1) * H * .02 - (R(x) - .5) * 2);
+  for (let x = 0; x <= W; x += 8) f.lineTo(x, H * .9 - Math.sin(x / W * 3.1) * H * .02 - (R(x) - .5) * 2);
   f.lineTo(W, H); f.closePath(); f.fill();
-  for (let x = 4; x < W; x += 5 + R(x) * 8) { const y = H * .885 - Math.sin(x / W * 3.1) * H * .02; f.strokeStyle = '#050607'; f.beginPath(); f.moveTo(x, y + 2); f.lineTo(x + (R(x + 1) - .5) * 6, y - 4 - R(x + 2) * 8); f.stroke(); } // erba secca
+  for (let x = 4; x < W; x += 5 + R(x) * 8) { const y = H * .9 - Math.sin(x / W * 3.1) * H * .02; f.strokeStyle = '#050607'; f.beginPath(); f.moveTo(x, y + 2); f.lineTo(x + (R(x + 1) - .5) * 6, y - 4 - R(x + 2) * 8); f.stroke(); } // erba secca
+  // foschia bassa all'orizzonte: fonde il campo con le colline
+  gr = f.createLinearGradient(0, hz - 14, 0, hz + 40); gr.addColorStop(0, 'rgba(40,44,52,0)'); gr.addColorStop(.4, 'rgba(46,50,58,.55)'); gr.addColorStop(1, 'rgba(40,44,52,0)');
+  f.fillStyle = gr; f.fillRect(0, hz - 14, W, 54);
   const stars = []; for (let i = 0; i < 140; i++) stars.push([R(i * 3) * W, R(i * 5) * hz * .75, R(i * 7)]);
   return { alps, hills, town, fg, wins, stars, hz, poles };
 }
@@ -118,14 +132,29 @@ function draw(c, W, H, T, dt, L, ash, embers, still) {
     const fl = .75 + .25 * Math.sin(T * 13 + i * 3) * Math.sin(T * 7.3 + i);
     const gr = c.createRadialGradient(x, hz - 6, 0, x, hz - 6, 60 * k); gr.addColorStop(0, `rgba(255,150,60,${.55 * k * fl})`); gr.addColorStop(1, 'rgba(255,80,20,0)');
     c.fillStyle = gr; c.fillRect(x - 70, hz - 80, 140, 100);
-    c.fillStyle = `rgba(255,${170 + 50 * fl | 0},80,${.85 * k})`; c.beginPath(); c.moveTo(x - 8, hz); c.quadraticCurveTo(x - 4, hz - 14 * fl * k, x, hz - 22 * fl * k); c.quadraticCurveTo(x + 4, hz - 12 * k, x + 8, hz); c.fill();
+    for (let j = 0; j < 5; j++) { const fx = x + (j - 2) * 6, ph = Math.sin(T * (9 + j * 2.3) + i * 5 + j) * .5 + .5, hh = (16 + R(i * 7 + j) * 20) * (.7 + .3 * ph) * k;
+      const gf = c.createLinearGradient(0, hz, 0, hz - hh); gf.addColorStop(0, `rgba(255,${120 + 40 * fl | 0},40,${.95 * k})`); gf.addColorStop(.55, `rgba(255,${170 + 60 * ph | 0},70,${.8 * k})`); gf.addColorStop(1, 'rgba(255,230,150,0)');
+      c.fillStyle = gf; c.beginPath(); c.moveTo(fx - 5, hz); c.quadraticCurveTo(fx - 6 + ph * 3, hz - hh * .55, fx + (ph - .5) * 6, hz - hh); c.quadraticCurveTo(fx + 6, hz - hh * .45, fx + 5, hz); c.closePath(); c.fill(); }
     for (let s = 0; s < 5; s++) { const p = ((T * .12 + s * .2 + i * .13) % 1), sx = x + p * 50 + Math.sin(T + s) * 6, sy = hz - 20 - p * 160; c.fillStyle = `rgba(40,36,34,${.35 * (1 - p) * k})`; c.beginPath(); c.arc(sx, sy, 10 + p * 34, 0, 6.283); c.fill(); }
     if (!still && Math.random() < .3 * k) embers.push({ x, y: hz - 10, vx: (Math.random() - .3) * 20, vy: -30 - Math.random() * 40, l: 1 }); }
   c.drawImage(L.fg, 0, 0, W, H);
+  // riflesso degli incendi sulla neve del campo
+  if (T > 12.5) { const k = clamp((T - 12.5) / 3), gr = c.createRadialGradient(W * .68, hz + 4, 0, W * .68, hz + 4, W * .38);
+    gr.addColorStop(0, `rgba(255,120,50,${.22 * k})`); gr.addColorStop(1, 'rgba(255,90,30,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(0, hz + 4, W, H - hz); c.restore(); }
   // posto di blocco sulla provinciale: lampeggianti blu
   if (T > 16) { const x = W * .8, y = hz + 22, ph = (T * 1.25) % 1, on1 = ph < .13 || (ph > .2 && ph < .33), on2 = (ph > .5 && ph < .63) || (ph > .7 && ph < .83);
-    c.fillStyle = '#0c0e12'; c.fillRect(x - 12, y - 6, 24, 8);
-    for (const [on, dx] of [[on1, -4], [on2, 4]]) if (on) { const gr = c.createRadialGradient(x + dx, y - 7, 0, x + dx, y - 7, 70); gr.addColorStop(0, 'rgba(150,190,255,.9)'); gr.addColorStop(.15, 'rgba(60,110,255,.35)'); gr.addColorStop(1, 'rgba(30,60,200,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(x - 80, y - 80, 160, 160); c.restore(); }
+    const S = Math.min(W, H) / 900;
+    for (const [on, dx] of [[on1, -4], [on2, 4]]) if (on) { c.save(); c.globalCompositeOperation = 'lighter'; // luce blu sull'asfalto
+      const gr = c.createRadialGradient(x + dx, y + 4, 0, x + dx, y + 4, 90 * S); gr.addColorStop(0, 'rgba(70,120,255,.35)'); gr.addColorStop(1, 'rgba(30,60,200,0)');
+      c.fillStyle = gr; c.beginPath(); c.ellipse(x + dx, y + 4, 90 * S, 22 * S, 0, 0, 6.283); c.fill(); c.restore(); }
+    c.fillStyle = '#0a0c10'; // l'auto di servizio messa di traverso
+    c.beginPath(); c.roundRect(x - 24 * S, y - 9 * S, 48 * S, 10 * S, 3 * S); c.fill();
+    c.beginPath(); c.moveTo(x - 13 * S, y - 9 * S); c.lineTo(x - 8 * S, y - 17 * S); c.lineTo(x + 9 * S, y - 17 * S); c.lineTo(x + 15 * S, y - 9 * S); c.fill();
+    c.fillStyle = 'rgba(200,60,60,.55)'; c.fillRect(x - 24 * S, y - 5 * S, 48 * S, 1.5 * S); // striscia rossa
+    for (const cx of [x - 44 * S, x + 40 * S, x + 58 * S]) { c.fillStyle = '#d96a2a'; c.beginPath(); c.moveTo(cx - 3.5 * S, y + 1 * S); c.lineTo(cx, y - 9 * S); c.lineTo(cx + 3.5 * S, y + 1 * S); c.fill(); c.fillStyle = 'rgba(235,235,235,.8)'; c.fillRect(cx - 2 * S, y - 5 * S, 4 * S, 1.5 * S); } // coni
+    for (const [on, dx] of [[on1, -4], [on2, 4]]) { const lx = x + dx * S, ly = y - 19 * S;
+      c.fillStyle = on ? '#bcd4ff' : '#1b2a55'; c.fillRect(lx - 2.5 * S, ly, 5 * S, 2.5 * S);
+      if (on) { const gr = c.createRadialGradient(lx, ly, 0, lx, ly, 70 * S); gr.addColorStop(0, 'rgba(150,190,255,.9)'); gr.addColorStop(.15, 'rgba(60,110,255,.35)'); gr.addColorStop(1, 'rgba(30,60,200,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(lx - 80 * S, ly - 80 * S, 160 * S, 160 * S); c.restore(); } }
   }
   // sopravvissuti in cammino sul dosso
   survivors(c, W, H, T);
@@ -180,7 +209,7 @@ function mushroom(c, x, y, d, W, H) {
 function survivors(c, W, H, T) {
   const k = clamp((T - 17) / 2) * (T > CYCLE - 2 ? clamp((CYCLE - T) / 2) : 1); if (k <= 0) return;
   const base = (T - 17) * W * .016 + W * .5;
-  const ground = x => H * .885 - Math.sin(x / W * 3.1) * H * .02;
+  const ground = x => H * .9 - Math.sin(x / W * 3.1) * H * .02;
   const S = Math.min(W, H) / 900;
   c.save(); c.globalAlpha = k; c.fillStyle = '#030304'; c.strokeStyle = '#030304'; c.lineCap = 'round';
   const person = (x, h, pack, ph, lamp) => {

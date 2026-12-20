@@ -1,4 +1,4 @@
-# L'Ultimo Inverno
+# The Last Winter
 
 Gioco di sopravvivenza ed esplorazione con visuale dall'alto, ambientato nel Nord Italia dopo una guerra nucleare (storia di fantasia). Si parte a Casatenovo (LC), il 19 dicembre 2026, giorno dell'attacco: l'auto muore sulla provinciale e hai mezz'ora per arrivare a casa prima della ricaduta.
 

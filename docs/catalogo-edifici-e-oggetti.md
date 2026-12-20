@@ -1,4 +1,4 @@
-# L'Ultimo Inverno: catalogo di edifici e oggetti
+# The Last Winter: catalogo di edifici e oggetti
 
 Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabilità che un oggetto sia nel contenitore.
 

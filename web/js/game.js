@@ -33,6 +33,13 @@ function newState() {
     mods: {}, cont: {}, structs: {}, picked: {}, visited: {}, seenSub: {}, heard: {}, log: [], cause: '', stats: { looted: 0, built: 0 },
   };
 }
+// livelli di difficoltà
+const DIFF = {
+  semplice: { n: 'Semplice', d: 'Fame, sete e freddo più lenti, meno nemici e meno pericolosi, più provviste in giro, radiazioni più clementi.', needs: .7, dmg: .6, foes: .6, rad: .6, loot: 1.35, heal: 1.5 },
+  normale: { n: 'Normale', d: 'L\'esperienza pensata per il gioco: dura, ma giusta.', needs: 1, dmg: 1, foes: 1, rad: 1, loot: 1, heal: 1 },
+  sopravvivenza: { n: 'Sopravvivenza', d: 'Il corpo cede prima, i nemici sono più numerosi e colpiscono più forte, le provviste scarseggiano, le ferite guariscono lentamente.', needs: 1.3, dmg: 1.35, foes: 1.4, rad: 1.25, loot: .7, heal: .6 },
+};
+const DF = () => DIFF[(st && st.diff) || 'normale'] || DIFF.normale;
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch { } }
 // salvataggi manuali: 3 slot, più il salvataggio automatico (ogni ora di gioco)
 const SLOTS = 3, slotKey = i => SAVE + '.slot' + i;
@@ -42,7 +49,7 @@ function saveSlot(i) {
   if (combat) return log('Non puoi salvare durante un combattimento.', '#d04a3a'), false;
   if (view === 'dead') return false;
   const where = ($('where').textContent || '').split(' · ').slice(0, 2).join(' · ');
-  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), name: heroName(), day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
+  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), name: heroName(), diff: DF().n, day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
   catch { log('Salvataggio non riuscito: spazio del browser esaurito. Sovrascrivi un altro slot.', '#d04a3a'); return false; }
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch { return null; } }
@@ -306,8 +313,8 @@ function simMinute(sleeping = 0) {
   st.t += 1;
   const e = env || (env = computeEnv());
   const h = hourOf(), night = h < 7.8 || h > 16.8;
-  st.food = Math.max(0, st.food - 3.2 / 60 * (sleeping ? .6 : 1));
-  st.water = Math.max(0, st.water - 4.6 / 60 * (sleeping ? .6 : 1));
+  st.food = Math.max(0, st.food - 3.2 / 60 * (sleeping ? .6 : 1) * DF().needs);
+  st.water = Math.max(0, st.water - 4.6 / 60 * (sleeping ? .6 : 1) * DF().needs);
   if (sleeping) st.energy = Math.min(100, st.energy + 13 * sleeping / 60);
   else st.energy = Math.max(0, st.energy - (moving && st.running ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
   // freddo
@@ -315,14 +322,15 @@ function simMinute(sleeping = 0) {
   loss *= 1 + Math.max(0, (e.z || 0) - 500) / 1600; // -6,5 °C ogni 1000 m, più vento
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
   if (sleeping && !e.heat) loss *= 0.8;
+  loss *= DF().needs;
   st.warm = Math.max(0, Math.min(100, st.warm + (e.heat - loss) / 60));
   // radiazioni
-  st.dose += e.rate / 60;
+  st.dose += e.rate / 60 * DF().rad;
   // salute
   let dh = 0;
   if (st.food <= 0) dh -= 4; if (st.water <= 0) dh -= 8; if (st.warm < 20) dh -= 3; if (st.warm < 5) dh -= 6; if (st.energy <= 0) dh -= 2;
   if (st.dose > 1500) dh -= 1.5; if (st.dose > 3000) dh -= 4;
-  if (dh === 0 && st.food > 40 && st.water > 40 && st.warm > 35) dh += sleeping ? 3 : 1;
+  if (dh === 0 && st.food > 40 && st.water > 40 && st.warm > 35) dh += (sleeping ? 3 : 1) * DF().heal;
   st.hp = Math.max(0, Math.min(100, st.hp + dh / 60));
   if (st.dose >= 6000) { st.hp = 0; st.cause = 'la sindrome acuta da radiazioni'; }
   if (st.hp <= 0 && !st.cause) st.cause = st.water <= 0 ? 'la sete' : st.food <= 0 ? 'la fame' : st.warm < 5 ? 'il freddo' : 'lo sfinimento';
@@ -791,7 +799,7 @@ function lootFor(k, type, kind, opt = {}) {
   const R = rng(Math.floor(hash(...k.split(',').map(Number), 99) * 4294967295));
   const out = {};
   // caratteristico ma non scontato: già saccheggiato, danni, oggetti fuori posto, rarità
-  const mult = (opt.looted ? 0.3 : 1) * (opt.sealed ? 1.3 : 1) * (opt.destr > 0.6 ? 0.6 : 1) * (0.75 + R() * 0.5);
+  const mult = DF().loot * (opt.looted ? 0.3 : 1) * (opt.sealed ? 1.3 : 1) * (opt.destr > 0.6 ? 0.6 : 1) * (0.75 + R() * 0.5);
   for (const [id, p, a, b] of LOOT[type] || []) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
   if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
   if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
@@ -1200,7 +1208,7 @@ function npcStep(dt) {
       // il tuo cane si mette in mezzo
       const dog = npcs.find(m => m.state === 'friend' && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
       if (dog && D.animal && Math.random() < 0.3) { dog.hp -= 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); st.dog = null; } return; }
-      const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1));
+      const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1)) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg);
       if (D.animal) {
         log({ cane: 'Il cane ti azzanna il braccio!', branco: 'Morsi da più parti: il branco ti tira giù!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata dell\'orso ti scaraventa a terra!' }[n.type], '#d04a3a');
@@ -1287,6 +1295,7 @@ function trySpawn() {
   const e = env || computeEnv();
   const urban = e.lot.cls === 50;
   const R = Math.random;
+  if (DF().foes < 1 && R() > DF().foes) return; // semplice: meno incontri
   let type = null;
   // coprifuoco da subito: pattuglie fin dai primi minuti. Niente predoni prima del giorno 3, poi sempre più organizzati
   // predoni: nessuno prima del giorno 3. Prima sbandati isolati, poi bande, poi gruppi organizzati e armati
@@ -1295,8 +1304,8 @@ function trySpawn() {
   // l'esercito è stato quasi annientato insieme alle basi: restano pochi reparti, quasi tutti a presidio dei capoluoghi.
   // Nei paesi passano di rado, nei campi e nei boschi quasi mai.
   const patrolK = urban ? (nearestTown(e.kx, e.ky, 7, 2) ? 0.8 : 0.22) : 0.03;
-  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('soldato') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK) type = 'soldato';
-  else if (groups('bandito') < bandMax && R() < bandP * (0.6 + e.destr)) type = 'bandito';
+  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('soldato') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK * Math.max(1, DF().foes)) type = 'soldato';
+  else if (groups('bandito') < bandMax && R() < bandP * Math.max(1, DF().foes) * (0.6 + e.destr)) type = 'bandito';
   let count = 0, extra = {};
   if (type === 'bandito') { const T = BANDIT_TIER[tier]; count = T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0); extra = { tier, ov: T.ov, hp: T.ov.hp, max: T.ov.hp }; }
   if (!type) { const a = trySpawnAnimal(e, R); if (!a) return; [type, count, extra] = a; }
@@ -1521,7 +1530,7 @@ function enemyTurn(opening) {
     if (f.cd > sp.reach) {
       if (sp.gun && f.cd <= sp.gun[2] && (f.type === 'soldato' || Math.random() < .6)) { // spara
         noise(45, 'Uno sparo');
-        if (Math.random() < sp.gun[3] * (combat.defend ? .7 : 1)) { const dmg = (sp.gun[0] + Math.random() * (sp.gun[1] - sp.gun[0])) * (1 - armor()); st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; cbLog(`${D.n} spara: ti prende! −${Math.round(dmg)}`, '#d04a3a'); if (Math.random() < .35) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini.', '#d04a3a'); } }
+        if (Math.random() < sp.gun[3] * (combat.defend ? .7 : 1)) { const dmg = (sp.gun[0] + Math.random() * (sp.gun[1] - sp.gun[0])) * (1 - armor()) * DF().dmg; st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; cbLog(`${D.n} spara: ti prende! −${Math.round(dmg)}`, '#d04a3a'); if (Math.random() < .35) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini.', '#d04a3a'); } }
         else cbLog(`${D.n} spara e ti manca di poco.`);
         continue;
       }
@@ -1532,7 +1541,7 @@ function enemyTurn(opening) {
     // attacco
     f.swingT = performance.now();
     if (Math.random() < foeChance(f)) {
-      let dmg = (sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0])) * (1 - armor() * (D.animal ? .6 : 1)) * (combat.defend ? .5 : 1);
+      let dmg = (sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0])) * (1 - armor() * (D.animal ? .6 : 1)) * (combat.defend ? .5 : 1) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; if (f.type === 'orso') f.hits = (f.hits || 0) + 1;
       cbLog({ cane: 'Il cane ti azzanna il braccio!', branco: 'Un morso alla gamba!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata ti scaraventa a terra!', soldato: 'Il soldato ti colpisce col calcio del fucile!', bandito: 'Il predone ti colpisce!' }[f.type] + ` −${Math.round(dmg)}`, '#d04a3a');
       if (D.animal && Math.random() < (f.type === 'orso' ? .6 : .15)) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini: ti servono bende.', '#d04a3a'); }
@@ -1984,21 +1993,24 @@ cv.addEventListener('mouseleave', () => { hoverMouse = null; hoverTile = null; h
 // ================= SCHERMATE =================
 let introI = 0, typeTimer = null, stopScene = null;
 // il nome del personaggio, scelto prima dell'antefatto
-let pendingName = 'Il sopravvissuto';
+let pendingName = 'Il sopravvissuto', pendingDiff = 'normale';
 const NAMES = ['Luca', 'Marta', 'Andrea', 'Giulia', 'Davide', 'Elena', 'Matteo', 'Chiara', 'Stefano', 'Sara', 'Paolo', 'Anna', 'Fabio', 'Laura', 'Marco', 'Silvia'];
 const heroName = () => (st && st.name) || pendingName;
 function askName() {
+  try { const d = localStorage.getItem(SAVE + '.diff'); if (DIFF[d]) pendingDiff = d; } catch { }
   const sug = [...NAMES].sort(() => Math.random() - .5).slice(0, 5);
   openModal('Chi sei?', `<p class="need">Scegli il nome del tuo personaggio.</p>
     <form id="nameForm" class="nameform"><input id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Il tuo nome" aria-label="Nome del personaggio" value="${esc(localStorage.getItem(SAVE + '.name') || '')}">
     <button class="pri" type="submit">Inizia</button></form>
-    <p class="k">Oppure: ${sug.map(n => `<button class="chipbtn" type="button" data-n="${n}">${n}</button>`).join(' ')}</p>`, b => {
+    <p class="k">Oppure: ${sug.map(n => `<button class="chipbtn" type="button" data-n="${n}">${n}</button>`).join(' ')}</p>
+    <h4 class="dh">Difficoltà</h4><div class="diffs" role="radiogroup" aria-label="Difficoltà">${Object.entries(DIFF).map(([k, v]) => `<button type="button" role="radio" class="diff${k === pendingDiff ? ' on' : ''}" aria-checked="${k === pendingDiff}" data-d="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('')}</div>`, b => {
+      b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { pendingDiff = x.dataset.d; b.querySelectorAll('[data-d]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-checked', y === x); }); b.querySelector('#nameIn').focus(); });
       const inp = b.querySelector('#nameIn'); setTimeout(() => inp.focus(), 30);
       b.querySelectorAll('[data-n]').forEach(x => x.onclick = () => { inp.value = x.dataset.n; inp.focus(); });
       b.querySelector('#nameForm').onsubmit = e => {
         e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, ' ');
         if (!v) { inp.focus(); inp.classList.add('bad'); return; }
-        pendingName = v; try { localStorage.setItem(SAVE + '.name', v); } catch { }
+        pendingName = v; try { localStorage.setItem(SAVE + '.name', v); localStorage.setItem(SAVE + '.diff', pendingDiff); } catch { }
         closeModal(); startIntro();
       };
     });
@@ -2028,7 +2040,7 @@ $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } show('intro', false); show('title', false);
   if (fresh) {
-    st = newState(); st.name = pendingName; clearLots(); clearNpcs();
+    st = newState(); st.name = pendingName; st.diff = pendingDiff; clearLots(); clearNpcs();
     // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -2058,7 +2070,7 @@ function slotsHtml(mode) {
   if (mode === 'load' && auto) h += `<div class="slot"><div><b>Salvataggio automatico</b><small>Giorno ${Math.floor(auto.t / 1440)} · ore ${String(Math.floor(auto.t % 1440 / 60)).padStart(2, '0')}:${String(Math.floor(auto.t % 60)).padStart(2, '0')} · salute ${Math.round(auto.hp)}</small></div><button data-load="0">Carica</button></div>`;
   for (let i = 1; i <= SLOTS; i++) {
     const r = slotInfo(i);
-    h += `<div class="slot${r ? '' : ' empty'}"><div><b>Slot ${i}${r && r.name ? ' · ' + esc(r.name) : ''}</b><small>${r ? `Giorno ${r.day} · ore ${r.time} · salute ${r.hp}${r.where ? ' · ' + esc(r.where) : ''}<br>salvato il ${fmtAt(r.at)}` : 'vuoto'}</small></div>
+    h += `<div class="slot${r ? '' : ' empty'}"><div><b>Slot ${i}${r && r.name ? ' · ' + esc(r.name) : ''}${r && r.diff ? ' · ' + esc(r.diff) : ''}</b><small>${r ? `Giorno ${r.day} · ore ${r.time} · salute ${r.hp}${r.where ? ' · ' + esc(r.where) : ''}<br>salvato il ${fmtAt(r.at)}` : 'vuoto'}</small></div>
       ${mode === 'save' ? `<button data-save="${i}" class="${r ? '' : 'pri'}">${r ? 'Sovrascrivi' : 'Salva qui'}</button>` : `<button data-load="${i}" ${r ? '' : 'disabled'}>Carica</button>`}${r ? `<button data-del="${i}" title="Elimina lo slot ${i}" aria-label="Elimina lo slot ${i}">✕</button>` : ''}</div>`;
   }
   return h + '</div>';
@@ -2083,7 +2095,7 @@ function openLoadMenu(back) {
 function openPause() {
   if (view !== 'local' && view !== 'sub' && view !== 'main') return;
   if (combat) return;
-  const menu = () => openModal('In pausa', `<p class="need">Il tempo è fermo. Giorno ${day()}, ore ${fmtTime()}. La partita si salva anche da sola ogni ora di gioco.</p>
+  const menu = () => openModal('In pausa', `<p class="need">Il tempo è fermo. ${esc(heroName())} · difficoltà ${DF().n.toLowerCase()} · giorno ${day()}, ore ${fmtTime()}. La partita si salva anche da sola ogni ora di gioco.</p>
     <div class="pmenu"><button class="pri" id="pRes">Riprendi <kbd>P</kbd></button><button id="pSave">Salva partita</button><button id="pLoad">Carica partita</button><button id="pHelp">Aiuto</button><button id="pQuit">Salva ed esci al menu</button></div>`, b => {
       b.querySelector('#pRes').onclick = closeModal;
       b.querySelector('#pSave').onclick = saveMenu;
@@ -2111,7 +2123,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

@@ -218,3 +218,11 @@ div.cmd{cursor:default}
 .nameform input:focus{outline:2px solid var(--acc);outline-offset:1px}
 .nameform input.bad{border-color:var(--bad)}
 .chipbtn{min-height:0;padding:3px 10px;border-radius:14px;font-size:13px;margin:2px}
+
+/* difficoltà */
+.dh{margin:14px 0 6px;font:700 18px "Barlow Condensed",sans-serif}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.diff{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;padding:10px 12px}
+.diff small{color:var(--dim);font-size:12px;line-height:1.35;margin-top:4px}
+.diff.on{border-color:var(--acc);background:#33311f;box-shadow:0 0 0 1px var(--acc)}
+@media (max-width:640px){.diffs{grid-template-columns:1fr}}

@@ -45,6 +45,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 ## Contenuti
 
 - Protagonista disegnato in base all'equipaggiamento: giaccone, zaino con sacco a pelo, berretto o elmetto, maschera, guanti, giubbotto, arma in mano, torcia.
+- Tre livelli di difficoltà, scelti a inizio partita: Semplice (fame, sete e freddo al 70%, danni dei nemici al 60%, meno incontri, radiazioni al 60%, +35% di provviste, guarigione più rapida), Normale, Sopravvivenza (bisogni al 130%, danni al 135%, 40% di nemici in più, radiazioni al 125%, provviste al 70%, guarigione più lenta).
 - All'inizio scegli il nome del personaggio: compare nel pannello laterale, nell'antefatto, nel biglietto della famiglia, nei salvataggi e alla morte.
 - Antefatto raccontato in 10 pannelli illustrati e animati (missili, isolamento, Sansone, lancio, la rete che crolla e gli allarmi pubblici, guerra totale, il lampo, coprifuoco, il bilancio delle prime 24 ore, il ritorno a casa). L'antefatto non nomina Stati, città, istituzioni o persone reali: le mappe animate sono senza scritte. Il protagonista resta isolato: niente telefono né internet, nessun modo di sapere dove sia la famiglia. Obiettivo: sopravvivere e, prima o poi, ritrovarla.
 - Peso e ingombro reali: ogni oggetto ha peso (kg) e volume (litri). Senza zaino porti solo quello che sta in tasca e in mano (6 L); con lo zaino da 45 L un carico comodo arriva a 16 kg, oltre rallenti e ti stanchi, oltre 28 kg non raccogli più. I vestiti indossati pesano ma non occupano spazio.

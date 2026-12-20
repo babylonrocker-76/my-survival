@@ -39,23 +39,24 @@
 
 <section id="daycard" class="screen" hidden><h2 id="daytxt">Giorno 1</h2><p id="daysub"></p></section>
 
-<div id="hud" hidden>
-  <div id="bars"></div>
-  <div id="rad"></div>
-</div>
+<aside id="panel" hidden aria-label="Personaggio e comandi">
+  <div class="phead"><span class="ptitle">Il sopravvissuto</span><button id="pfold" title="Nascondi il pannello (Tab)" aria-label="Nascondi il pannello">&laquo;</button></div>
+  <section class="pstats">
+    <div id="bars"></div>
+    <div id="chips"></div>
+    <div id="rad"></div>
+  </section>
+  <section class="pctx"><h5>Qui e ora</h5><div id="ctx"></div></section>
+  <div id="cmds"></div>
+</aside>
+<button id="punfold" hidden title="Mostra il pannello (Tab)" aria-label="Mostra il pannello">&raquo;</button>
 <div id="topright" hidden>
   <div id="clock"></div>
   <div id="where"></div>
 </div>
 <div id="log" hidden></div>
 <div id="hint" hidden></div>
-<nav id="tools" hidden>
-  <button data-k="i">Zaino <kbd>I</kbd></button>
-  <button data-k="c">Crea <kbd>C</kbd></button>
-  <button data-k="m">Mappa <kbd>M</kbd></button>
-  <button data-k="r">Radio <kbd>R</kbd></button>
-  <button data-k="h">Aiuto <kbd>H</kbd></button>
-</nav>
+
 
 <aside id="side" hidden></aside>
 

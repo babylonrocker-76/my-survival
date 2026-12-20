@@ -4,6 +4,7 @@ import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } fr
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
+import { drawMount } from './npc.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS } from './npc.js';
 import { playerLook } from './character.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText } from './maps.js';
@@ -11,7 +12,7 @@ import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, dr
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth || innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
 addEventListener('resize', resize); resize();
 
 const SAVE = 'dopo-sansone.save.v1';
@@ -53,6 +54,64 @@ const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w 
 const volume = () => Object.entries(st.inv).reduce((a, [k, n]) => a + volOf(k) * (isWorn(k) ? n - 1 : n), 0);
 const volCap = () => 6 + (has('zaino') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
 const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.4 : 1 - 0.6 * (w - c) / (m - c); };
+// ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
+const WALK = 3.8, RUN = 6.5;
+const maxStam = () => Math.min(100, 30 + st.energy * 0.7);
+function terrainK(g) { return g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1; }
+function playerSpeed(g, wantRun) {
+  const ls = loadSlow();
+  if (st.stam === undefined) st.stam = maxStam();
+  if (st.horse) { // a cavallo: passo 1,5×, galoppo 3× il tuo passo; il galoppo stanca il cavallo
+    const h = st.horse; if (h.stam === undefined) h.stam = 100;
+    const gallop = wantRun && !h.winded;
+    st.running = gallop; st.sneak = false;
+    return (gallop ? 11.5 : 5.6) * (g === G.MARSH || g === G.SNOW ? 0.5 : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1);
+  }
+  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5;
+  let sp = st.sneak ? WALK / 2 : canRun ? RUN * Math.pow(ls, 0.5) : WALK; // di corsa il peso si sente di più
+  sp *= terrainK(g) * ls;
+  if (st.energy < 10) sp *= 0.7;
+  if (st.hp < 30) sp *= 0.85;
+  if (has('scarpe_trek') || has('scarponi')) sp *= 1.04;
+  st.running = canRun;
+  return sp;
+}
+function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, r = st.running; const v = playerSpeed(g, r) / WALK; st.running = r; return v; }
+function stamStep(dt, isMoving) {
+  if (st.stam === undefined) st.stam = maxStam();
+  if (st.horse) { const h = st.horse; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (1 + Math.max(0, weight() - 20) / 30) : isMoving ? 3 : 8)));
+    if (h.stam <= 0 && !h.winded) { h.winded = true; log('Il cavallo schiuma e rallenta: non può più galoppare per ora.', '#d0643a'); } if (h.winded && h.stam >= 35) h.winded = false;
+    st.stam = Math.min(maxStam(), st.stam + dt * 10); if (!isMoving) st.running = false; return; }
+  const over = Math.max(0, weight() - comfortKg());
+  if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 8) * (st.hp < 40 ? 1.3 : 1);
+  else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1);
+  st.stam = Math.max(0, Math.min(maxStam(), st.stam));
+  if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
+  if (st.winded && st.stam >= 30) st.winded = false;
+  if (!isMoving) st.running = false;
+}
+const COVER = new Set([O.BUSH, O.HEDGE, O.TREE, O.HAY, O.REED, O.CAR, O.RUBBLE, O.ARMADIO, O.SCAFFALE, O.BED, O.SOFA, O.COUNTER, O.BANCALE, O.ALTAR, O.PEW, O.DEADTREE, O.STUMP, O.ATTREZZI, O.DISPENSA, O.FRIGO]);
+function coverHere() {
+  const px = Math.floor(st.x), py = Math.floor(st.y);
+  const g = tileAt(px, py, st.mods).g;
+  if (g === G.MARSH) return 'tra le canne della palude';
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = tileAt(px + dx, py + dy, st.mods).o; if (COVER.has(o)) return { [O.BUSH]: 'dietro un cespuglio', [O.HEDGE]: 'dietro la siepe', [O.TREE]: 'dietro un albero', [O.DEADTREE]: 'dietro un tronco', [O.HAY]: 'tra le balle di fieno', [O.REED]: 'tra le canne', [O.CAR]: 'dietro un\'auto', [O.RUBBLE]: 'tra le macerie', [O.STUMP]: 'dietro un ceppo' }[o] || 'dietro i mobili'; }
+  return null;
+}
+function toggleSneak() {
+  if (st.horse) return log('A cavallo non puoi muoverti furtivo. Smonta (V).'); st.sneak = !st.sneak; st.hidden = false; log(st.sneak ? 'Ti muovi furtivo: metà velocità, fai poco rumore e ti vedono molto meno.' : 'Torni a camminare normalmente.'); }
+function tryHide() {
+  if (st.hidden) { st.hidden = false; return log('Esci dal nascondiglio.'); }
+  if (st.horse) return log('A cavallo non ti puoi nascondere. Smonta (V).');
+  if (moving) return log('Per nasconderti devi stare fermo.');
+  const where = coverHere();
+  if (!where) return log('Qui non c\'è niente dietro cui nasconderti: cerca cespugli, siepi, alberi, auto, macerie o mobili.');
+  if (lightOn()) { st.lightOff = true; }
+  path = null; action = null; st.hidden = true; st.sneak = true;
+  const seen = npcs.filter(n => n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6 && lineOfSight(n.x, n.y, st.x, st.y, st.mods));
+  log(`Ti accucci ${where} e trattieni il respiro.${seen.length ? ' Ma ti hanno visto entrare.' : ''}`, '#8fb36a');
+}
+const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
 const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, max ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
 const warmGear = () => Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.warm || 0), 0);
 const protGear = () => { let m = 0, b = 0; for (const k of Object.keys(st.inv)) { const p = ITEMS[k]?.prot || 0; if (/maschera|autorespiratore/.test(k)) m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
@@ -81,9 +140,11 @@ const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
 
+let riderInside = false; // salito in sella dentro una stalla: puoi uscire, ma non rientrare
 function walkable(tx, ty) {
   const t = tileAt(tx, ty, st.mods);
   if (groundBlocks(t.g)) return false;
+  if (st.horse && !riderInside && (t.o === O.DOOR || t.o === O.DOOR_OPEN || t.o === O.DOOR_BROKEN || buildingAt(tx, ty, st.mods)?.noRoof === false)) return false; // a cavallo non si entra negli edifici
   return !blocks(t.o);
 }
 function collide(x, y) {
@@ -143,7 +204,7 @@ function simMinute(sleeping = 0) {
   st.food = Math.max(0, st.food - 3.2 / 60 * (sleeping ? .6 : 1));
   st.water = Math.max(0, st.water - 4.6 / 60 * (sleeping ? .6 : 1));
   if (sleeping) st.energy = Math.min(100, st.energy + 13 * sleeping / 60);
-  else st.energy = Math.max(0, st.energy - (moving && keys.shift ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
+  else st.energy = Math.max(0, st.energy - (moving && st.running ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
   // freddo
   let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear() / 60));
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
@@ -179,14 +240,113 @@ function passTime(n, sleeping = 0, envFn) {
 
 // ================= INTERFACCIA =================
 function show(id, on) { $(id).hidden = !on; }
-function hudVisible(on) { ['hud', 'topright', 'log', 'tools'].forEach(i => show(i, on)); if (!on) show('hint', false); }
-const BARS = [['hp', 'Salute', '#c9524a'], ['food', 'Fame', '#c99b4a'], ['water', 'Sete', '#4a8fc9'], ['warm', 'Calore', '#d07a3a'], ['energy', 'Energia', '#8fb36a']];
+let panelFolded = innerWidth < 760;
+function hudVisible(on) {
+  ['topright', 'log'].forEach(i => show(i, on)); if (!on) show('hint', false);
+  show('panel', on && !panelFolded); show('punfold', on && panelFolded);
+  document.body.classList.toggle('haspanel', on && !panelFolded); resize();
+  if (on && !$('cmds').childElementCount) buildCmds();
+}
+function togglePanel() { panelFolded = !panelFolded; hudVisible(true); }
+const cvX = e => e.clientX - cv.getBoundingClientRect().left;
+// ---------- pannello comandi ----------
+const ICO = {
+  walk: '<path d="M9 4.5a1.5 1.5 0 1 0 0 .01M8 21l2-6 3 3v3M10 15l1-6 3 2 3 1M11 9l-3 2-1 3"/>',
+  run: '<path d="M13 4.5a1.5 1.5 0 1 0 0 .01M6 20l4-5 3 2 1 4M10 15l2-6-4 1-2 3M12 9l3 3h4"/>',
+  keys: '<rect x="9" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="9" y="11" width="6" height="6" rx="1"/><rect x="15" y="11" width="6" height="6" rx="1"/>',
+  sneak: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 20 20 4"/>',
+  hide: '<path d="M4 20c0-5 3-8 8-8s8 3 8 8M7 13c-2-2-2-5 1-7 1 2 3 2 4 0 2 2 3 4 1 7"/>',
+  horse: '<path d="M5 20v-6l3-4 1-5 3 2 5 1 2 3-2 1-3-1-1 3 2 6M9 20v-5"/>',
+  light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4a1.5 1.5 0 0 1 2.3-2L8 14"/>',
+  use: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+  door: '<path d="M5 21V4h10v17M15 4l4 2v15M11 12h.01M3 21h18"/>',
+  sword: '<path d="M14 4h6v6L9 21l-3-3L17 7M5 14l5 5M4 20l2-2"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  pack: '<path d="M8 6V5a4 4 0 0 1 8 0v1M5 9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11H5zM9 14h6M9 11h6"/>',
+  hammer: '<path d="M14 6l4 4M3 21l9-9M12 4l2-2 6 6-2 2M9 7l3-3 5 5-3 3z"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+  radio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 14.5a1.5 1.5 0 1 0 0 .01M6 13h4M6 16h4"/>',
+  zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 10.5h5M10.5 8v5"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  drone: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
+  heal: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
+  food: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 3-3 7h3v11"/>',
+  dog: '<path d="M5 9 4 4l4 3h6l4-3-1 5M6 9c0 6 2 10 6 10s6-4 6-10M10 13h.01M14 13h.01M12 16v1"/>',
+  sleep: '<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M6.5 11.5a1.5 1.5 0 1 0 0 .01"/>',
+  warn: '<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>',
+};
+const icon = k => `<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ICO.use}</svg></span>`;
+const CMDS = [
+  ['Movimento', [['walk', 'Vai in un punto', 'Il percorso aggira muri e ostacoli e apre le porte', 'Clic sx'], ['run', 'Corri', 'Più veloce, consuma fiato', 'Doppio clic'],
+    ['keys', 'Muoviti da tastiera', 'Maiusc per correre', 'WASD'], ['horse', 'Monta / smonta da cavallo', 'Galoppo 3× il passo. Negli edifici si entra a piedi', 'V', 'v', () => !!st.horse]]],
+  ['Andatura e furtività', [['sneak', 'Furtivo', 'Metà velocità, ti vedono molto meno', 'Z', 'z', () => !!st.sneak && !st.hidden], ['hide', 'Nasconditi', 'Da fermo, vicino a un riparo', 'X', 'x', () => !!st.hidden],
+    ['light', 'Accendi / spegni la luce', 'Al buio la luce ti fa vedere da lontano', 'T', 't', () => lightOn()]]],
+  ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
+    ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx']]],
+  ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Attacca un bersaglio', 'Ti avvicini e colpisci; armi da lancio e da fuoco a distanza', 'Clic dx']]],
+  ['Zaino e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, usa, getta', 'I', 'i'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c']]],
+  ['Mondo', [['map', 'Mappa', 'Esagono di dettaglio, poi Nord Italia', 'M', 'm'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
+    ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+];
+function buildCmds() {
+  $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details ${i < 4 ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
+    `<${k ? 'button' : 'div'} class="cmd" data-c="${i}-${j}" ${k ? `data-key="${k}"` : ''}>${icon(ic)}<span class="lbl">${l}<small>${d}</small></span><span class="key">${key}</span></${k ? 'button' : 'div'}>`).join('')}</details>`).join('');
+  $('cmds').querySelectorAll('[data-key]').forEach(b => b.onclick = () => pressKey(b.dataset.key));
+}
+function pressKey(k) { if (k === 'tab') return togglePanel(); dispatchEvent(new KeyboardEvent('keydown', { key: k })); keys = {}; }
+$('pfold').onclick = togglePanel; $('punfold').onclick = togglePanel;
+// azioni possibili qui e ora
+let ctxSig = '';
+function contextActions() {
+  const A = [], e = env || computeEnv();
+  const foe = npcs.find(n => n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 9);
+  if (foe) A.push(['warn', `${NPC_DEF[foe.type].n}: ti sta addosso`, foe.type === 'soldato' ? 'Scappa: se ti prendono ti catturano' : 'F per attaccare, oppure scappa', 'F', 'f', true]);
+  if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
+  else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
+  const tg = describeTarget(); if (tg) A.push(['use', tg.replace(/^E: /, ''), 'Davanti a te', 'E', 'e']);
+  if (nearWater()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', 'Acqua contaminata', 'Q', 'q']);
+  if (st.horse) A.push(['horse', `Smonta da ${st.horse.name}`, `Fiato del cavallo ${Math.round(st.horse.stam ?? 100)}%`, 'V', 'v']);
+  else if (npcs.some(n => n.type === 'cavallo' && n.tame && Math.hypot(n.x - st.x, n.y - st.y) < 3)) A.push(['horse', 'Monta a cavallo', 'Il cavallo si fida di te', 'V', 'v']);
+  if (!st.horse && !moving && !st.hidden) { const c = coverHere(); if (c) A.push(['hide', 'Nasconditi ' + c, 'Resta fermo: ti vedranno solo da vicino', 'X', 'x']); }
+  if (st.hidden) A.push(['hide', 'Esci dal nascondiglio', 'Muoverti ti scopre', 'X', 'x']);
+  if (dayLight() < 0.5 && lightOn() && curfew()) A.push(['light', 'Spegni la luce', 'Di notte ti vedono da lontano', 'T', 't']);
+  if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
+  if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
+  if (has('drone') && !e.b) A.push(['drone', 'Fai volare il drone', `Ricognizione 200 m · ${st.droneCh ?? 2} voli`, 'Usa', () => useItem('drone')]);
+  if (e.nearFire || e.nearBanco) A.push(['hammer', e.nearFire ? 'Cucina e scaldati al fuoco' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
+  if (st.dog) A.push(['dog', `${st.dog.name} è con te`, 'Ti avverte e ti difende', '', null]);
+  return A.slice(0, 7);
+}
+function renderCtx() {
+  const A = contextActions(), sig = A.map(a => a[1] + a[2] + a[3]).join('|');
+  if (sig === ctxSig) return; ctxSig = sig;
+  $('ctx').innerHTML = A.length ? A.map(([ic, l, d, key, fn, urgent], i) => `<${fn ? 'button' : 'div'} class="cmd ctx${urgent ? ' urgent' : ''}" data-i="${i}">${icon(ic)}<span class="lbl">${esc(l)}<small>${esc(d)}</small></span>${key ? `<span class="key">${key}</span>` : '<span></span>'}</${fn ? 'button' : 'div'}>`).join('')
+    : '<p class="none">Niente di particolare qui. Esplora: clic destro su mobili, auto, porte e animali.</p>';
+  $('ctx').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { const fn = A[+b.dataset.i][4]; typeof fn === 'function' ? fn() : pressKey(fn); });
+}
+function renderChips() {
+  const chips = [[gaitTxt().replace(/<[^>]+>/g, ''), st.hidden || st.sneak ? 'on' : st.running ? 'warn' : ''], [lightOn() ? 'Luce accesa' : 'Luce spenta', lightOn() && dayLight() < 0.5 ? 'warn' : '']];
+  if (curfew()) chips.push(['Coprifuoco', 'warn']);
+  if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
+  if (st.bleed) chips.push(['Sanguini', 'bad']);
+  if (st.winded) chips.push(['Senza fiato', 'warn']);
+  if (weight() > comfortKg()) chips.push(['Sovraccarico', 'warn']);
+  if (st.horse) chips.push([`In sella: ${st.horse.name}`, 'on']);
+  if (st.dog) chips.push([`Con te: ${st.dog.name}`, 'on']);
+  $('chips').innerHTML = chips.map(([t, c]) => `<span class="chip ${c}">${esc(t)}</span>`).join('');
+  $('cmds').querySelectorAll('.cmd').forEach(b => { const [i, j] = b.dataset.c.split('-').map(Number), f = CMDS[i][1][j][5]; if (f) b.classList.toggle('active', !!f()); });
+}
+const BARS = [['hp', 'Salute', '#c9524a'], ['stam', 'Fiato', '#9fd0c0'], ['food', 'Fame', '#c99b4a'], ['water', 'Sete', '#4a8fc9'], ['warm', 'Calore', '#d07a3a'], ['energy', 'Energia', '#8fb36a']];
 function updateHud() {
-  $('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar"><span>${n}</span><b><i style="width:${st[k]}%;background:${c}"></i></b><span>${Math.round(st[k])}</span></div>`).join('');
+  $('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar"><span>${n}</span><b><i style="width:${st[k] ?? 0}%;background:${k === 'stam' && st.winded ? '#d0643a' : c}"></i></b><span>${Math.round(st[k] ?? 0)}</span></div>`).join('');
   const e = env || computeEnv();
   const geiger = has('geiger');
   const rate = geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
-  $('rad').innerHTML = `${curfew() ? '<span style="color:#d0643a;font-weight:600">Coprifuoco in vigore</span><br>' : ''}${lightOn() ? 'Luce accesa (T)' : 'Luce spenta (T)'}${npcs.some(n => n.state === 'chase') ? ' · <strong style="color:#d04a3a">TI HANNO VISTO</strong>' : ''}${st.bleed ? '<br><strong style="color:#d04a3a">Sanguini: usa delle bende</strong>' : ''}${st.dog ? `<br>Con te: ${esc(st.dog.name)}` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${weight() > comfortKg() ? ' · <span style="color:#d0643a">sovraccarico</span>' : ''}${homeTodo()}`;
+  $('rad').innerHTML = `Andatura ${Math.round(playerSpeedPreview() * 100)}% del passo${st.horse ? ` · cavallo ${Math.round(st.horse.stam ?? 100)}%` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${homeTodo()}`;
+  renderChips(); renderCtx();
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
@@ -305,6 +465,7 @@ function animalPanel(n) {
   if (!food.length) html += `<p class="need">Non hai niente che possa mangiare (${(ANIMAL_FOOD[t] || []).slice(0, 3).map(k => ITEMS[k]?.n.toLowerCase()).filter(Boolean).join(', ')}...).${['mucca', 'cavallo', 'capra', 'maiale'].includes(t) ? ' Il fieno si prende dalle balle nei fienili.' : ''}</p>`;
   if (t === 'gallina') html += `<div class="it"><div>Cerca le uova nel pollaio<small>${st.farm[fk + 'u'] ? 'Oggi le hai già prese.' : 'Più ne nutri, più ne trovi.'}</small></div><div class="row"><button data-act="uova" ${st.farm[fk + 'u'] ? 'disabled' : ''}>Cerca</button></div></div>`;
   if (t === 'mucca' || t === 'capra') html += `<div class="it"><div>Mungi<small>${st.farm[fk + 'm'] ? 'Già munta oggi.' : has('bottiglia') ? 'Riempie una bottiglia vuota di latte.' : 'Ti serve una bottiglia vuota.'}</small></div><div class="row"><button data-act="mungi" ${st.farm[fk + 'm'] || !has('bottiglia') ? 'disabled' : ''}>Mungi</button></div></div>`;
+  if (t === 'cavallo') html += `<div class="it"><div>Monta in sella<small>${n.tame ? 'Ti conosce: si lascia montare. Al passo 1,5×, al galoppo 3× il tuo passo.' : 'Non si fida ancora: prima dagli da mangiare.'}</small></div><div class="row"><button data-act="monta" ${n.tame && !st.horse ? '' : 'disabled'}>Monta</button></div></div>`;
   if (n.chiuso) html += `<div class="it"><div>Liberalo<small>Apri il recinto: almeno avrà una possibilità. Non lo ritroverai più qui.</small></div><div class="row"><button data-act="libera">Libera</button></div></div>`;
   html += `</div><div class="row" style="margin-top:10px"><button id="aAtk">Abbattilo (carne)</button><button id="aGo">Lascialo stare</button></div>`;
   openModal(D.n, html, b => {
@@ -319,12 +480,39 @@ function animalPanel(n) {
       const a = x.dataset.act;
       if (a === 'uova') { const hens = npcs.filter(m => m.type === 'gallina' && m.bldKey === n.bldKey && m.hp > 0).length || 1, fed = st.farm[fk + 'f'] || 0; const q = Math.max(0, Math.round(hens * (fed ? 0.6 : 0.25) + Math.random() * 1.5 - 0.5)); st.farm[fk + 'u'] = 1; passTime(5); if (q) { add('uova', q); log(`Trovi ${q} uova tra la paglia.`, '#8fb36a'); } else log('Niente uova oggi. Sono troppo stressate e affamate.'); }
       if (a === 'mungi') { add('bottiglia', -1); add('latte', 1); st.farm[fk + 'm'] = 1; passTime(10); log('Mungi a fatica, ma il latte esce. Una bottiglia piena, ancora tiepida.', '#8fb36a'); }
+      if (a === 'monta') return mountHorse(n);
       if (a === 'libera') { closeModal(); animalGone(n); n.chiuso = false; n.home = null; n.state = 'flee'; log('Apri il recinto. Esita, poi esce e si allontana nella cenere.'); return; }
       animalPanel(n);
     });
     b.querySelector('#aAtk').onclick = () => { closeModal(); action = { type: 'npc', n }; };
     b.querySelector('#aGo').onclick = () => closeModal();
   });
+}
+function mountHorse(n) {
+  if (st.horse) return;
+  closeModal(); animalGone(n);
+  st.horse = { coat: n.coat, hp: n.hp, stam: 100, name: n.hname || ['Furia', 'Baio', 'Stella', 'Ombra', 'Tempesta', 'Grigio'][n.id % 6] };
+  const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
+  st.x = n.x; st.y = n.y; st.hidden = false; st.sneak = false; st.parkedHorse = null;
+  log(`Monti in sella a ${st.horse.name}. Doppio clic per galoppare. Non si entra negli edifici a cavallo: smonta con V.`, '#8fb36a');
+}
+function toggleHorse() {
+  if (st.horse) {
+    const h = st.horse;
+    if (buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)) return;
+    const [m] = spawnGroup('cavallo', st.x + 0.6, st.y, 1, Math.random, { tame: true, coat: h.coat, hname: h.name, home: [st.x + 0.6, st.y] });
+    m.hp = h.hp; st.parkedHorse = { x: st.x + 0.6, y: st.y, coat: h.coat, hp: h.hp, name: h.name };
+    st.horse = null; st.running = false; path = null;
+    return log(`Smonti. ${h.name} resta qui ad aspettarti (clic destro per rimontare).`);
+  }
+  const n = npcs.filter(m => m.type === 'cavallo' && m.tame && m.hp > 0 && Math.hypot(m.x - st.x, m.y - st.y) < 3).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+  if (n) return mountHorse(n);
+  log(npcs.some(m => m.type === 'cavallo' && Math.hypot(m.x - st.x, m.y - st.y) < 3) ? 'Il cavallo non si fida di te: prima dagli da mangiare (fieno, mele, pane).' : 'Non c\'è un cavallo qui vicino. Ce ne sono nelle cascine e nei fienili, o liberi nei campi.');
+}
+function ensureHorse() { // il cavallo che hai lasciato ti aspetta dove l'hai legato
+  const p = st.parkedHorse; if (!p || st.horse || view !== 'local') return;
+  if (Math.hypot(p.x - st.x, p.y - st.y) > 90 || npcs.some(n => n.type === 'cavallo' && n.hname === p.name)) return;
+  const [m] = spawnGroup('cavallo', p.x, p.y, 1, Math.random, { tame: true, coat: p.coat, hname: p.name, home: [p.x, p.y] }); m.hp = p.hp;
 }
 // ---------- crafting ----------
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
@@ -632,6 +820,8 @@ function openHelp() {
   <tr><td>Clic sinistro</td><td>Vai in quel punto (il percorso aggira muri e ostacoli). Doppio clic (o Maiusc): corri.</td></tr>
   <tr><td>Clic destro</td><td>Interagisci con oggetti e persone: raggiungi il punto e agisci. Sugli ostili attacca.</td></tr>
   <tr><td>WASD / frecce</td><td>Movimento da tastiera, se preferisci. Maiusc per correre.</td></tr>
+  <tr><td>Z</td><td>Furtivo: metà della velocità, ti vedono molto meno e recuperi fiato.</td></tr>
+  <tr><td>X</td><td>Nasconditi: solo da fermo e vicino a un riparo (cespugli, siepi, alberi, auto, macerie, mobili, fieno, canne). Ti vedono solo da vicinissimo; gli animali ti fiutano a pochi metri.</td></tr>
   <tr><td>E</td><td>Interagisci con ciò che hai davanti (alternativa al clic destro): apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>F</td><td>Attacca: con un'arma da fuoco o da lancio colpisci chi hai davanti a distanza, altrimenti corpo a corpo.</td></tr>
@@ -639,6 +829,8 @@ function openHelp() {
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
+  <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
+  <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['soldato', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare soldati e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Coprifuoco</h4><p>Le pattuglie dell'esercito fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti catturano e ti sequestrano armi e provviste. Alla terza cattura vieni deportato. I soldati non entrano negli edifici: entra e aspetta. Le bande di predoni invece entrano, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
@@ -725,17 +917,19 @@ function visibility(n) {
   const dl = dayLight();
   let v = 0.45 + dl * 0.55;
   if (dl < 0.5 && lightOn()) v = 1.25;
-  if (moving && keys.shift) v *= 1.4; else if (!moving) v *= 0.8;
+  if (moving && st.running) v *= 1.4; else if (!moving) v *= 0.8;
+  if (st.hidden) v *= 0.12; else if (st.sneak) v *= 0.55;
+  if (st.horse) v *= st.running ? 1.8 : 1.4; // a cavallo ti vedono da lontano
   return v;
 }
 function npcStep(dt) {
   spawnT -= dt;
   if (spawnT <= 0) { spawnT = 4; trySpawn(); }
   env = computeEnv();
-  ensureDog();
+  ensureDog(); ensureHorse();
   if (env && env.b) lockedAnimals(env.b);
   updateNpcs(dt, {
-    st, mods: st.mods, visibility, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
+    st, mods: st.mods, visibility, smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
       for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
       if (!saidOnce('spot' + n.group)) return;
@@ -915,6 +1109,7 @@ function hitNpc(n, dmg, what) {
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
   clearNpcs(); keys = {}; path = null; action = null;
+  if (st.horse) { log(`Ti hanno preso anche ${st.horse.name}.`, '#d04a3a'); st.horse = null; }
   if (st.captures >= 3) { st.cause = 'la deportazione: alla terza cattura ti hanno caricato su un camion verso nord, e nessuno ti ha più visto'; st.hp = 0; return die(); }
   const lost = [];
   for (const k of Object.keys(st.inv)) {
@@ -979,6 +1174,7 @@ function tileLabel(tx, ty) {
   return null;
 }
 function startPath(tx, ty, adj, run) {
+  if (run && st.sneak) { st.sneak = false; st.hidden = false; }
   const p = findPath(Math.floor(st.x), Math.floor(st.y), tx, ty, adj);
   if (!p) { path = null; return false; }
   path = p; pathRun = run; return true;
@@ -1049,9 +1245,7 @@ function followPath(dt) {
   else if (nt === O.DOOR_LOCKED) { path = null; st.knownLocked = st.knownLocked || {}; st.knownLocked[nx + ',' + ny] = 1; log('Questa porta è chiusa a chiave. Clic destro per scassinarla o sfondarla.'); return false; }
   const dx = tx - st.x, dy = ty - st.y, d = Math.hypot(dx, dy);
   const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
-  let sp = (pathRun && st.energy > 5 ? 6.5 : 3.8) * (g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1);
-  sp *= loadSlow(); if (st.energy < 10) sp *= 0.7;
-  keys.shift = pathRun;
+  const sp = playerSpeed(g, pathRun || keys.shift);
   if (d < 0.08 || d <= sp * dt) { st.x = tx; st.y = ty; path.shift(); walkPhase += d / 1.3; if (!path.length && action && action.type !== 'npc') doAction(); return true; }
   st.dir = Math.atan2(dy, dx);
   const mx = st.x + dx / d * sp * dt, my = st.y + dy / d * sp * dt;
@@ -1081,9 +1275,7 @@ function stepLocal(dt) {
     const len = Math.hypot(mx, my); mx /= len; my /= len;
     st.dir = Math.atan2(my, mx);
     const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
-    let sp = (keys.shift && st.energy > 5 ? 6.5 : 3.8) * (g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1);
-    sp *= loadSlow();
-    if (st.energy < 10) sp *= 0.7;
+    const sp = playerSpeed(g, keys.shift);
     const nx = st.x + mx * sp * dt, ny = st.y + my * sp * dt;
     const bx0 = collide(nx, st.y), by0 = collide(st.x, ny);
     if (!bx0) st.x = nx;
@@ -1091,6 +1283,9 @@ function stepLocal(dt) {
     if (bx0 || by0) { const [fx2, fy2] = frontTile(); if (tileAt(fx2, fy2, st.mods).o === O.DOOR) setTile(fx2, fy2, null, O.DOOR_OPEN); }
     walkPhase += sp * dt / 1.3;
   }
+  if (moving && st.hidden) { st.hidden = false; log('Esci dal nascondiglio.'); }
+  stamStep(dt, moving);
+  riderInside = !!(st.horse && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods));
   npcStep(dt);
   if (view !== 'local') return;
   minuteAcc += dt;
@@ -1114,11 +1309,12 @@ function render(dt) {
     if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: !t.o && !groundBlocks(t.g) }; }
     const bw = bestWeapon(false), now = performance.now();
     const look = playerLook(st.inv, bw ? bw[0] : null, lightOn());
-    const anim = { walk: walkPhase, moving, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
+    const mount = st.horse ? (c2, x, y, s) => drawMount(c2, x, y, s * 1.3, st.dir, st.horse.coat, moving, walkPhase * 0.6) : null;
+    const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
     // dentro gli edifici la visuale si avvicina
     const zt = e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * 4);
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, moving, look, anim, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1159,7 +1355,7 @@ function render(dt) {
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`Casa ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`Casa ${Math.round(d)} m`, ax, ay + 24);
     }
     if (view === 'local' && hoverMouse && !modalOpen) {
-      const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${NPC_DEF[hoverNpc.type].n} · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
+      const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${NPC_DEF[hoverNpc.type].n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
@@ -1185,7 +1381,11 @@ addEventListener('keydown', e => {
   keys[k] = true; keys.shift = e.shiftKey;
   if (k === 'e') interact();
   if (k === 'q') drinkSource();
-  if (k === 'f') attack();
+  if (k === 'f') { st.hidden = false; attack(); }
+  if (k === 'z') toggleSneak();
+  if (k === 'v') toggleHorse();
+  if (k === 'tab') { e.preventDefault(); togglePanel(); }
+  if (k === 'x') tryHide();
   if (k === 't') { st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
   if (k === 'i') openInventory();
   if (k === 'c') openCraft();
@@ -1198,39 +1398,39 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
 addEventListener('blur', () => keys = {});
-document.querySelectorAll('#tools button').forEach(b => b.onclick = () => { dispatchEvent(new KeyboardEvent('keydown', { key: b.dataset.k })); keys = {}; });
+
 
 let drag = null;
 cv.addEventListener('mousedown', e => { if (view === 'main') drag = { x: e.clientX, y: e.clientY, cx: mainView.cx, cy: mainView.cy, moved: false }; });
 addEventListener('mouseup', e => {
-  if (view === 'main' && drag && !drag.moved) { mainView.sel = mainPick(W - sideW(), H, e.clientX, e.clientY); updateMainSide(); }
+  if (view === 'main' && drag && !drag.moved) { mainView.sel = mainPick(W - sideW(), H, cvX(e), e.clientY); updateMainSide(); }
   drag = null;
 });
 cv.addEventListener('mousemove', e => {
   if (view === 'main') {
     if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; mainView.cx = drag.cx - dx / mainView.sc; mainView.cy = drag.cy - dy / mainView.sc; }
-    mainView.hover = mainPick(W - sideW(), H, e.clientX, e.clientY);
+    mainView.hover = mainPick(W - sideW(), H, cvX(e), e.clientY);
   }
-  if (view === 'sub') subView.hover = subPick(W - sideW(), H, curBig, e.clientX, e.clientY);
+  if (view === 'sub') subView.hover = subPick(W - sideW(), H, curBig, cvX(e), e.clientY);
 });
 cv.addEventListener('wheel', e => {
   if (view !== 'main') return; e.preventDefault();
   const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f));
 }, { passive: false });
 cv.addEventListener('click', e => {
-  if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, e.clientX, e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
+  if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, cvX(e), e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
 });
 let hoverMouse = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
-  if (e.button === 0) onLeftClick(e.clientX, e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
-  if (e.button === 2) onRightClick(e.clientX, e.clientY, e.shiftKey);
+  if (e.button === 0) onLeftClick(cvX(e), e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
+  if (e.button === 2) onRightClick(cvX(e), e.clientY, e.shiftKey);
 });
 cv.addEventListener('mousemove', e => {
   if (view !== 'local') { hoverMouse = null; return; }
-  hoverMouse = [e.clientX, e.clientY];
-  const p = screenToTile(e.clientX, e.clientY);
+  hoverMouse = [cvX(e), e.clientY];
+  const p = screenToTile(cvX(e), e.clientY);
   hoverNpc = p ? npcAtPoint(p[0], p[1]) : null;
   hoverTile = p ? [Math.floor(p[0]), Math.floor(p[1])] : null;
 });

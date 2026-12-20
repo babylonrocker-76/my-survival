@@ -231,7 +231,8 @@ export function drawLocal(c, W, H, st, mods, extra) {
   // giocatore
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
   if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2, 0, 7); c.fill(); } }
-  drawCharacter(c, camX * s - ox, camY * s - oy, s, st.dir, extra.look, extra.anim);
+  if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
+  drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
   for (const lot of lotsV) for (const b of lot.blds) {

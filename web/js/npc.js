@@ -74,7 +74,7 @@ export function updateNpcs(dt, api) {
     // il tuo cane: ti segue, ringhia e difende
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
-    const vis = d.animal ? Math.max(api.visibility(n), d.night && night ? 1 : 0.7) : api.visibility(n);
+    const vis = d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
     const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
       const mood = reaction(n, d, dist, api);
@@ -223,6 +223,7 @@ const DOM_DRAW = { gatto: 1, gallina: 1, capra: 1, maiale: 1, mucca: 1, cavallo:
 const DCOAT = { gatto: [['#d08a3c', '#8a5a26'], ['#2a2626', '#111'], ['#9a9590', '#5a5550'], ['#e8e2d6', '#b8a890']], gallina: [['#b5652c', '#7a3f1c'], ['#ece6da', '#bdb4a4'], ['#3a3330', '#1e1a18']],
   capra: [['#e6e0d2', '#a8a090'], ['#6e5440', '#3a2c20'], ['#b89a70', '#7a6040']], maiale: [['#e8b4a8', '#c48a80'], ['#d9a292', '#a87266']], mucca: [['#f0ece4', '#2a2624'], ['#8a5a3a', '#e8e2d8'], ['#3a2a20', '#f0ece4']],
   cavallo: [['#6a4026', '#2a1a10'], ['#2a2220', '#111'], ['#c9b08a', '#7a6040'], ['#9a9894', '#4a4846']] };
+export function drawMount(c, x, y, s, dir, coat, moving, walk) { drawDomestic(c, x, y, s, { type: 'cavallo', dir, coat, moving, walk, id: 1 }, 0); }
 function drawDomestic(c, x, y, s, n, swing) {
   const t = n.type, d = NPC_DEF[t], u = s * d.size, [col, dark] = DCOAT[t][Math.floor(n.coat * DCOAT[t].length)];
   const lw = n.moving ? Math.sin(n.walk * 6) : 0;

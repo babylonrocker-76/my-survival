@@ -27,6 +27,8 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | Tasto | Azione |
 |---|---|
 | Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (doppio clic o Maiusc: corri) |
+| Z / X / V | Furtivo / nasconditi / monta o smonta da cavallo |
+| Tab | Mostra o nascondi il pannello laterale |
 | Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |
 | WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
 | E | Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
@@ -43,6 +45,9 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Peso e ingombro reali: ogni oggetto ha peso (kg) e volume (litri). Senza zaino porti solo quello che sta in tasca e in mano (6 L); con lo zaino da 45 L un carico comodo arriva a 16 kg, oltre rallenti e ti stanchi, oltre 28 kg non raccogli più. I vestiti indossati pesano ma non occupano spazio.
 - La tua roba di casa: zaino, vestiti invernali, giacca, cappello, scarpe da trekking, torcia, battery bank, bussola, coltellino svizzero sparsi tra armadi, cassetti e bagno; machete, 3 tomahawk da lancio, pala pieghevole, drone, sacco a pelo, paracord e bussola da orienteering nel ripostiglio al piano terra, chiuso a chiave (la chiave è da qualche parte in casa, oppure scassini o sfondi). Rovistare costa minuti. Tutto insieme pesa 11 kg, di cui 4 indossati.
 - Tomahawk da lancio (fino a 7 m, silenziosi, da recuperare), pala pieghevole come arma, drone per la ricognizione (200 m, 2 voli per carica, si ricarica con la battery bank).
+- Pannello laterale: statistiche del personaggio in alto (salute, fiato, fame, sete, calore, energia e stato), poi "Qui e ora" con le azioni possibili in quel momento, poi tutti i comandi divisi per categoria e cliccabili. Tab lo nasconde.
+- Velocità e fiato: più peso porti, più sei lento. Correre (doppio clic o Maiusc) consuma fiato e a zero devi rallentare. Furtivo (Z) dimezza la velocità e ti rende poco visibile; nasconderti (X) funziona solo da fermo, vicino a un riparo. Ogni animale e ogni tipo di persona ha la sua velocità: scarico puoi seminare soldati e predoni, non cani, lupi o orsi.
+- Cavalli: nutrine uno e poi montalo (V o clic destro). Al passo vai 1,5 volte più veloce, al galoppo 3 volte, ma il galoppo stanca il cavallo. Negli edifici si entra a piedi; il cavallo ti aspetta dove l'hai lasciato.
 - Animali domestici rimasti chiusi: cani e gatti nelle case, galline, maiali, capre, mucche e cavalli in cascine e fienili (più passano i giorni, meno ne sopravvivono). Puoi nutrirli (fieno dalle balle, pane, semi, carne), cercare le uova, mungere mucche e capre in una bottiglia, liberarli o abbatterli per la carne. Un cane nutrito può diventare il tuo compagno: ti segue, ringhia quando arriva qualcuno e ti difende.
 - Animali pericolosi: cani randagi sempre più affamati e aggressivi, branchi inselvatichiti dal giorno 2 che non hanno paura dell'uomo, lupi solitari o in branco che si avvicinano alle case con il passare dei giorni (soprattutto di notte), orsi in cerca di cibo che non cacciano l'uomo ma caricano se li sorprendi da vicino. I morsi e le zampate possono farti sanguinare: servono bende.
 - Porte che si aprono e si chiudono. Molte sono chiuse a chiave, soprattutto negli edifici che custodiscono gli oggetti migliori (armeria, banca, caserma, farmacia...): si scassinano (grimaldello, cacciavite) o si sfondano (piede di porco, ascia, spallate), facendo rumore. Dietro le porte chiuse il bottino è più ricco e quasi mai già saccheggiato.

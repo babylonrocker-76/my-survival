@@ -42,9 +42,10 @@ function drawWeapon(c, w, hx, hy, u) {
 // look: { jacket, pants, skin, hair, hat, mask, vest, pack, roll, weapon, gloves, torch }
 // anim: { walk: 0..1 fase, moving, swing: 0..1 (attacco), flash }
 export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
-  const u = s * 1.4;
-  const ph = anim.moving ? Math.sin(anim.walk * 6.283) : 0;
+  const u = s * 1.4 * (anim.crouch ? 0.86 : 1); // accucciato quando è furtivo
+  const ph = anim.moving ? Math.sin(anim.walk * 6.283) * (anim.crouch ? 0.5 : 1) : 0;
   c.save(); c.translate(x, y);
+  if (anim.hidden) { c.globalAlpha = 0.5; c.strokeStyle = 'rgba(143,179,106,.7)'; c.lineWidth = 1.5; c.setLineDash([4, 4]); c.beginPath(); c.arc(0, 0, u * .6, 0, 7); c.stroke(); c.setLineDash([]); }
   // ombra
   c.fillStyle = 'rgba(0,0,0,.33)'; c.beginPath(); c.ellipse(u * .08, u * .1, u * .42, u * .36, 0, 0, 7); c.fill();
   c.rotate(dir);

@@ -455,3 +455,68 @@ Object.assign(ITEMS, {
   latte: { n: 'Latte fresco', cat: 'acqua', w: 1, v: 1.1, food: [10, 22, 4], empty: 'bottiglia', d: 'Munto da poco. Va bevuto in giornata.' },
   fieno: { n: 'Fieno', cat: 'risorsa', w: 1, v: 8, d: 'Nutre mucche, cavalli e capre. Fa anche da giaciglio.' },
 });
+// ---------- abilità: manuali, raccolta nella natura, ricette legate alle abilità ----------
+Object.assign(ITEMS, {
+  manuale_bushcraft: { n: 'Manuale di bushcraft', cat: 'varie', w: 0.5, v: 0.6, book: 1, d: 'Fuoco, legna, acqua, ripari. Leggerlo insegna (Usa).' },
+  manuale_caccia: { n: 'Manuale del cacciatore', cat: 'varie', w: 0.4, v: 0.5, book: 1, d: 'Trappole, macellazione, conservazione della carne (Usa).' },
+  manuale_meccanica: { n: 'Manuale di meccanica', cat: 'varie', w: 0.6, v: 0.6, book: 1, d: 'Motori, attrezzi, riparazioni (Usa).' },
+  manuale_elettrico: { n: 'Manuale dell\'elettricista', cat: 'varie', w: 0.5, v: 0.5, book: 1, d: 'Cavi, batterie, pannelli solari (Usa).' },
+  manuale_soccorso: { n: 'Manuale di primo soccorso', cat: 'varie', w: 0.3, v: 0.4, book: 1, d: 'Ferite, emorragie, fratture (Usa).' },
+  manuale_scasso: { n: 'Manuale del fabbro', cat: 'varie', w: 0.3, v: 0.4, book: 1, d: 'Come funzionano le serrature (Usa).' },
+  manuale_botanica: { n: 'Guida a piante e funghi', cat: 'varie', w: 0.4, v: 0.5, book: 1, d: 'Erbe commestibili e medicinali, funghi, orto (Usa).' },
+  bacche: { n: 'Bacche', cat: 'cibo', w: 0.1, v: 0.2, food: [5, 2, 2], rad: 6, d: 'Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C.' },
+  erbe: { n: 'Erbe commestibili', cat: 'cibo', w: 0.1, v: 0.3, food: [5, 2, 1], rad: 5, d: 'Tarassaco, cicoria selvatica, ortica. Meglio cotte.' },
+  erbe_med: { n: 'Erbe medicinali', cat: 'medicina', w: 0.05, v: 0.2, heal: 8, d: 'Achillea e piantaggine: tamponano le ferite e fermano il sangue.' },
+  castagne: { n: 'Castagne', cat: 'cibo', w: 0.3, v: 0.4, food: [10, -2, 4], rad: 6, d: 'Crude sono dure: arrostiscile.' },
+  castagne_arr: { n: 'Castagne arrosto', cat: 'cibo', w: 0.25, v: 0.4, food: [22, -2, 8], rad: 4, d: '' },
+  funghi: { n: 'Funghi', cat: 'cibo', w: 0.2, v: 0.5, food: [7, 1, 2], rad: 22, d: 'Commestibili, ma i funghi accumulano il cesio: pochi e cotti.' },
+  funghi_dubbi: { n: 'Funghi (non riconosciuti)', cat: 'cibo', w: 0.2, v: 0.5, food: [7, 1, 2], rad: 22, poison: 0.45, d: 'Potrebbero essere velenosi.' },
+  funghi_cotti: { n: 'Funghi trifolati', cat: 'cibo', w: 0.2, v: 0.4, food: [14, 0, 3], rad: 14, d: '' },
+  carne_essiccata: { n: 'Carne essiccata', cat: 'cibo', w: 0.2, v: 0.2, food: [26, -6, 6], rad: 3, d: 'Seccata al fumo: dura mesi.' },
+});
+RECIPES.push(
+  { out: { castagne_arr: 1 }, in: { castagne: 2 }, near: 'fuoco', cat: 'Sopravvivenza', label: 'Castagne arrosto' },
+  { out: { funghi_cotti: 1 }, in: { funghi: 2 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', label: 'Funghi trifolati' },
+  { out: { carne_essiccata: 2 }, in: { carne: 2 }, near: 'fuoco', skill: ['conservazione', 1], cat: 'Sopravvivenza', label: 'Carne essiccata al fumo (2)' },
+  { out: { kit_medico: 1 }, in: { bende: 2, disinfettante: 1, erbe_med: 2 }, skill: ['soccorso', 3], cat: 'Sopravvivenza', label: 'Kit medico improvvisato' },
+  { out: { bende: 2 }, in: { erbe_med: 2, stoffa: 1 }, skill: ['raccolta', 1], cat: 'Sopravvivenza', label: 'Impacco di erbe (2 bende)' },
+);
+// ricette che richiedono un'abilità
+for (const r of RECIPES) {
+  if (r.struct === 'muro_legno') r.skill = ['ripari', 0];
+  if (r.struct === 'rifugio') r.skill = ['ripari', 2];
+  if (r.struct === 'stufa') r.skill = ['bricolage', 1];
+  if (r.struct === 'solare') r.skill = ['elettricita', 0];
+  if (r.struct === 'generatore') r.skill = ['elettricita', 1];
+  if (r.struct === 'orto') r.skill = ['coltivazione', 0];
+  if (r.out?.carne_salata) r.skill = ['conservazione', 0];
+}
+// dove si trovano i manuali
+for (const [t, m, p] of [['posta', 'manuale_bushcraft', .12], ['posta', 'manuale_meccanica', .08], ['sport', 'manuale_bushcraft', .3], ['sport', 'manuale_caccia', .2], ['armeria_banco', 'manuale_caccia', .25],
+  ['officina', 'manuale_meccanica', .35], ['elettronica', 'manuale_elettrico', .35], ['brico', 'manuale_elettrico', .15], ['brico', 'manuale_meccanica', .12], ['farmacia', 'manuale_soccorso', .25],
+  ['cassetto', 'manuale_botanica', .04], ['cassetto', 'manuale_soccorso', .03], ['ferramenta', 'manuale_scasso', .2], ['vivaio', 'manuale_botanica', .4], ['agrario', 'manuale_botanica', .3]])
+  if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
+// ---------- trasformare i materiali trovati (ricette volutamente astratte, da gioco) ----------
+Object.assign(ITEMS, {
+  chimici: { n: 'Prodotti chimici', cat: 'risorsa', w: 1, v: 1, d: 'Solventi, detergenti, diserbanti. Da maneggiare con cura.' },
+  cuoio: { n: 'Cuoio', cat: 'risorsa', w: 0.4, v: 0.5, d: 'Pelle conciata: resistente e flessibile.' },
+  lama: { n: 'Lama grezza', cat: 'risorsa', w: 0.3, v: 0.2, d: 'Metallo affilato al banco: serve per coltelli e lance.' },
+  innesco: { n: 'Innesco elettrico', cat: 'risorsa', w: 0.1, v: 0.1, d: 'Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza.' },
+  composto: { n: 'Composto instabile', cat: 'risorsa', w: 1.5, v: 1.5, d: 'Ottenuto da prodotti agricoli e chimici. Instabile: lontano dal fuoco.' },
+  molotov: { n: 'Molotov', cat: 'difesa', w: 0.8, v: 1, d: 'Bottiglia incendiaria. Si lancia fino a 8 m: brucia chi è vicino al punto d\'impatto e mette in fuga gli animali. Molto rumorosa.' },
+  carica: { n: 'Carica esplosiva', cat: 'difesa', w: 2, v: 2, d: 'Fa saltare qualsiasi porta chiusa a chiave, o si lancia fino a 6 m. Si sente a chilometri.' },
+});
+RECIPES.push(
+  { out: { cuoio: 1 }, in: { pelle: 1, sale: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Concia la pelle (cuoio)' },
+  { out: { guanti: 1 }, in: { cuoio: 2, corda: 1 }, tools: ['coltello'], skill: ['bricolage', 1], cat: 'Materiali', label: 'Guanti di cuoio' },
+  { out: { lama: 1 }, in: { rottame: 2 }, tools: ['martello'], near: 'banco', skill: ['bricolage', 1], cat: 'Materiali', label: 'Ricava una lama dal rottame' },
+  { out: { coltello: 1 }, in: { lama: 1, legno: 1, nastro: 1 }, cat: 'Attrezzi', label: 'Coltello artigianale' },
+  { out: { machete: 1 }, in: { lama: 2, legno: 1, cuoio: 1 }, near: 'banco', skill: ['bricolage', 3], cat: 'Attrezzi', label: 'Machete artigianale' },
+  { out: { arco: 1 }, in: { legno: 1, corda: 2 }, tools: ['coltello'], skill: ['tiro', 2], cat: 'Attrezzi', label: 'Arco di frassino' },
+  { out: { frecce: 6 }, in: { ramo: 3, lama: 1, nastro: 1 }, tools: ['coltello'], skill: ['tiro', 1], cat: 'Attrezzi', label: 'Frecce (6)' },
+  { out: { innesco: 1 }, in: { batteria: 2, cavi: 1, nastro: 1 }, skill: ['elettricita', 1], cat: 'Materiali', label: 'Innesco elettrico' },
+  { out: { molotov: 1 }, in: { bottiglia: 1, benzina: 1, stoffa: 1 }, skill: ['chimica', 0], cat: 'Armi improvvisate' },
+  { out: { composto: 1 }, in: { concime: 2, chimici: 1 }, near: 'banco', skill: ['chimica', 2], cat: 'Armi improvvisate', label: 'Composto instabile' },
+  { out: { carica: 1 }, in: { composto: 1, tubo: 1, innesco: 1, nastro: 1 }, near: 'banco', skill: ['chimica', 3], cat: 'Armi improvvisate', label: 'Carica esplosiva' },
+);
+for (const [t, p] of [['brico', .35], ['agrario', .35], ['supermercato_extra', .15], ['officina', .25], ['ferramenta', .3]]) if (LOOT[t]) LOOT[t].push(['chimici', p, 1, 2]);

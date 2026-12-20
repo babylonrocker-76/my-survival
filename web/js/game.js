@@ -3,6 +3,7 @@ import { LORE, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup } from './render.js';
+import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS } from './npc.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText } from './maps.js';
 
 const $ = id => document.getElementById(id);
@@ -44,6 +45,11 @@ const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => a + (ITEMS[k]?
 const capacity = () => 18 + (has('zaino') ? ITEMS.zaino.cap : 0);
 const warmGear = () => Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.warm || 0), 0);
 const protGear = () => { let m = 0, b = 0; for (const k of Object.keys(st.inv)) { const p = ITEMS[k]?.prot || 0; if (/maschera|autorespiratore/.test(k)) m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
+
+const curfew = () => day() <= 12;
+const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria') || has('telefono') && st.t - BLAST_MIN < 36 * 60);
+const dayLight = () => { const h = hourOf(); return h < 7 || h > 17.6 ? 0 : h < 8.2 ? (h - 7) / 1.2 : h > 16.4 ? (17.6 - h) / 1.2 : 1; };
+const armor = () => Math.min(0.6, (has('giubbotto') ? ITEMS.giubbotto.armor : 0) + (has('elmetto') ? ITEMS.elmetto.armor : 0));
 
 function log(msg, cls) {
   st.log.push(msg); if (st.log.length > 40) st.log.shift();
@@ -167,7 +173,7 @@ function updateHud() {
   const e = env || computeEnv();
   const geiger = has('geiger');
   const rate = geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
-  $('rad').innerHTML = `Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>Carico: ${weight().toFixed(1)} / ${capacity()} kg`;
+  $('rad').innerHTML = `${curfew() ? '<span style="color:#d0643a;font-weight:600">Coprifuoco in vigore</span><br>' : ''}${lightOn() ? 'Luce accesa (T)' : 'Luce spenta (T)'}${npcs.some(n => n.state === 'chase') ? ' · <strong style="color:#d04a3a">TI HANNO VISTO</strong>' : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>Carico: ${weight().toFixed(1)} / ${capacity()} kg`;
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
@@ -331,6 +337,7 @@ function nearWater() {
 function describeTarget() {
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   if (t.o === O.CAR) return 'E: perquisisci l\'auto';
+  if (t.o === O.BAG) return 'E: fruga negli effetti personali';
   if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, buildingAt(fx, fy, st.mods)?.kind)[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
   const names = { [O.TREE]: hasAxe() ? 'E: abbatti l\'albero' : st.picked[k] ? null : 'E: raccogli rami', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
@@ -344,6 +351,7 @@ function interact() {
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
   if (t.o === O.CAR) return carPanel(carAt(fx, fy, st.mods));
+  if (t.o === O.BAG) { const items = st.cont[k] || {}; if (!Object.keys(items).length) { setTile(fx, fy, null, 0); return log('Non c\'è più niente.'); } return openContainer(k, 'Effetti personali', items, false); }
   if (t.o >= O.STRUCT) return structPanel(fx, fy, STRUCT_IDS[t.o - O.STRUCT]);
   if (CONTAINER_LOOT[t.o]) {
     const bld = buildingAt(fx, fy, st.mods), kind = bld ? bld.kind : lotK;
@@ -477,10 +485,13 @@ function openHelp() {
   <tr><td>WASD / frecce</td><td>Muoviti. Maiusc per correre.</td></tr>
   <tr><td>E</td><td>Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
+  <tr><td>F</td><td>Attacca: con un'arma da fuoco o da lancio colpisci chi hai davanti a distanza, altrimenti corpo a corpo.</td></tr>
+  <tr><td>T</td><td>Accendi o spegni la luce. Di notte la luce ti rende visibile da lontano.</td></tr>
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
+  <h4>Coprifuoco</h4><p>Le pattuglie dell'esercito fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti catturano e ti sequestrano armi e provviste. Alla terza cattura vieni deportato. I soldati non entrano negli edifici: entra e aspetta. Le bande di predoni invece entrano, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
 }
 
@@ -540,6 +551,7 @@ function updateMainSide() {
   };
 }
 function travelTo(tkx, tky, after) {
+  clearNpcs();
   const [kx, ky] = km(), dist = Math.hypot(tkx - kx, tky - ky), mins = Math.round(dist / 3.5 * 60);
   const d0 = st.dose;
   const pathEnv = f => {
@@ -554,6 +566,124 @@ function travelTo(tkx, tky, after) {
   save();
   if (st.hp <= 0) return die();
   after && after();
+}
+
+// ================= OSTILI: pattuglie e predoni =================
+let spawnT = 0;
+function visibility(n) {
+  const e = env || computeEnv();
+  if (e.b) { if (n.type === 'soldato') return 0; const nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (!nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0) return 0.15; }
+  const dl = dayLight();
+  let v = 0.45 + dl * 0.55;
+  if (dl < 0.5 && lightOn()) v = 1.25;
+  if (moving && keys.shift) v *= 1.4; else if (!moving) v *= 0.8;
+  return v;
+}
+function npcStep(dt) {
+  spawnT -= dt;
+  if (spawnT <= 0) { spawnT = 4; trySpawn(); }
+  env = computeEnv();
+  updateNpcs(dt, {
+    st, mods: st.mods, visibility,
+    onSpot: n => {
+      for (const m of npcs) if (m.group === n.group && m.state !== 'flee') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
+      const lines = n.type === 'soldato' ? ['«Alt! Coprifuoco! Fermo dove sei!»', '«Mani in alto! Non muoverti!»', '«Ehi tu! A terra!»'] : ['«Eccone uno! Prendiamogli lo zaino!»', '«Dove vai, amico? Lascia giù la roba.»', '«Fermalo! Ha da mangiare!»'];
+      log(lines[n.id % lines.length], n.type === 'soldato' ? '#e8d27a' : '#d04a3a');
+    },
+    onLose: n => { if (!npcs.some(m => m.state === 'chase')) log('Ti hanno perso di vista.'); },
+    onCapture: capture,
+    onHit: n => {
+      const dmg = (6 + Math.random() * 8) * (1 - armor());
+      st.hp = Math.max(0, st.hp - dmg);
+      if (Math.random() < 0.3) {
+        const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k));
+        if (pool.length) { const it = pool[Math.random() * pool.length | 0]; const q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); log(`Un predone ti strappa: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); }
+      } else log('Ti colpiscono!', '#d04a3a');
+      if (st.hp <= 0) st.cause = 'una banda di predoni';
+    },
+  });
+  env = null;
+  if (st.hp <= 0) die();
+}
+function trySpawn() {
+  if (view !== 'local' || modalOpen) return;
+  const sinceBlast = st.t - BLAST_MIN, night = dayLight() < 0.5;
+  const groups = t => new Set(npcs.filter(n => n.type === t).map(n => n.group)).size;
+  const e = env || computeEnv();
+  const urban = e.lot.cls === 50;
+  const R = Math.random;
+  let type = null;
+  if (curfew() && sinceBlast > 45 && st.t > (st.graceUntil || 0) && urban && groups('soldato') < 1 && R() < 0.35 * (day() <= 5 ? 1 : 0.5)) type = 'soldato';
+  else if (day() >= 1 && groups('bandito') < (night ? 2 : 1) && R() < (night ? 0.25 : 0.1) * (0.6 + e.destr)) type = 'bandito';
+  if (!type) return;
+  for (let k = 0; k < 25; k++) {
+    const a = R() * 6.283, d = 32 + R() * 18;
+    const x = Math.floor(st.x + Math.cos(a) * d), y = Math.floor(st.y + Math.sin(a) * d);
+    if (!walkable(x, y) || buildingAt(x, y, st.mods)) continue;
+    const g = tileAt(x, y, st.mods).g;
+    if (type === 'soldato' && g !== G.ROAD && g !== G.WALK) continue;
+    spawnGroup(type, x + 0.5, y + 0.5, type === 'soldato' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0), R);
+    return;
+  }
+}
+const WEAPONS = [ // [oggetto, danno, portata, munizione]
+  ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco', 30, 12, 'frecce'],
+  ['machete', 30, 1.6], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
+];
+let atkCd = 0;
+function attack() {
+  if (performance.now() < atkCd) return;
+  atkCd = performance.now() + 600;
+  const alive = npcs.filter(n => n.hp > 0);
+  const inFront = (n, range) => { const dx = n.x - st.x, dy = n.y - st.y, d = Math.hypot(dx, dy); if (d > range) return false; const a = Math.abs(((Math.atan2(dy, dx) - st.dir + 9.42) % 6.283) - 3.14); return a < (d < 1.8 ? 1.3 : 0.45) && lineOfSight(st.x, st.y, n.x, n.y, st.mods); };
+  // arma da fuoco o da lancio, se c'è un bersaglio
+  for (const [w, dmg, range, ammo] of WEAPONS) {
+    if (!ammo || !has(w) || !has(ammo)) continue;
+    const tgt = alive.filter(n => inFront(n, range)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+    if (!tgt) break;
+    add(ammo, -1);
+    const silent = w === 'balestra' || w === 'arco';
+    if (!silent) for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < 45) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; }
+    if (Math.random() < 0.8) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
+    return;
+  }
+  const [w, dmg] = WEAPONS.find(([w, , , ammo]) => !ammo && has(w)) || ['pugni', 6];
+  const tgt = alive.filter(n => inFront(n, 1.7))[0];
+  if (!tgt) return log('Colpisci l\'aria.');
+  hitNpc(tgt, dmg * (0.8 + Math.random() * 0.4), w === 'pugni' ? 'i pugni' : ITEMS[w].n);
+}
+function hitNpc(n, dmg, what) {
+  n.hp -= dmg; n.state = n.hp < n.max * 0.3 && n.type === 'bandito' ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y;
+  if (n.hp > 0) return log(`Colpisci ${NPC_DEF[n.type].n.toLowerCase()} con ${what.toLowerCase()}.`);
+  log(`${NPC_DEF[n.type].n} a terra.`, '#e8d27a');
+  const tx = Math.floor(n.x), ty = Math.floor(n.y), k = tx + ',' + ty;
+  if (tileAt(tx, ty, st.mods).o === 0) {
+    const items = {}; for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) items[id] = a + Math.floor(Math.random() * (b - a + 1));
+    st.cont[k] = items; setTile(tx, ty, null, O.BAG);
+  }
+}
+function capture(n) {
+  st.captures = (st.captures || 0) + 1;
+  clearNpcs(); keys = {};
+  if (st.captures >= 3) { st.cause = 'la deportazione: alla terza cattura ti hanno caricato su un camion verso nord, e nessuno ti ha più visto'; st.hp = 0; return die(); }
+  const lost = [];
+  for (const k of Object.keys(st.inv)) {
+    const it = ITEMS[k];
+    if (it.cat === 'difesa') { lost.push(it.n); delete st.inv[k]; }
+    else if (['cibo', 'acqua', 'medicina'].includes(it.cat) && st.inv[k] > 1) { const q = Math.floor(st.inv[k] / 2); add(k, -q); lost.push(`${q} ${it.n.toLowerCase()}`); }
+  }
+  const pathEnv = () => ({ b: null, heat: 12, destr: 0, rate: radBaseAt(...km()) * decay(hoursSinceBlast()) * 0.3 });
+  passTime(14 * 60, 0.4, pathEnv);
+  const a = Math.random() * 6.283;
+  const [sx, sy] = findSpot(Math.round(st.x + Math.cos(a) * 300), Math.round(st.y + Math.sin(a) * 300));
+  st.x = sx + 0.5; st.y = sy + 0.5; st.graceUntil = st.t + 180;
+  save();
+  if (st.hp <= 0) return die();
+  openModal('Catturato', `<p>Ti sbattono contro un muro, ti legano i polsi con una fascetta. Un camion, una palestra piena di gente seduta per terra, il generatore che ronza.</p>
+    <p>Ti interrogano per ore. Nome, indirizzo, dove stavi andando. Ti prendono ${esc(lost.length ? lost.join(', ') : 'quel poco che avevi')}.</p>
+    <p>Prima dell'alba un soldato giovane ti spinge fuori da una porta laterale. A bassa voce: <em>«Le famiglie le portano ai centri di raccolta, su verso le valli. Io non ti ho detto niente. E non farti prendere ancora: alla terza volta ti caricano sui camion.»</em></p>
+    <p class="need">Catture: ${st.captures} di 3.</p>`);
+  log('Sei libero, ma lontano da dove ti hanno preso.', '#e8d27a');
 }
 
 // ================= CICLO DI GIOCO =================
@@ -581,11 +711,17 @@ function stepLocal(dt) {
     if (!collide(nx, st.y)) st.x = nx;
     if (!collide(st.x, ny)) st.y = ny;
   }
+  npcStep(dt);
+  if (view !== 'local') return;
   minuteAcc += dt;
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   st.seenSub[key(sq, sr)] = 1; st.visited[key(bq, br)] = 1;
-  if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') { st.home = true; log('Sei a casa. Chiudi tutto. Prendi lo zaino e i vestiti nell\'armadio, l\'attrezzatura da bushcraft nel banco attrezzi (E).', '#e8d27a'); save(); } }
+  if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
+    st.home = true; add('biglietto', 1); save();
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p class="need">Prendi lo zaino e i vestiti nell'armadio, l'attrezzatura da bushcraft nel banco attrezzi in cantina. Fuori pattugliano i militari: non farti vedere.</p>`);
+    log('Obiettivo: sopravvivere. Poi scoprire dove hanno portato la tua famiglia.', '#e8d27a');
+  } }
 }
 let hudTick = 0;
 function render(dt) {
@@ -597,14 +733,13 @@ function render(dt) {
     let ghost = null;
     if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: !t.o && !groundBlocks(t.g) }; }
     const r = drawLocal(ctx, W, H, st, st.mods, { inBuilding: e.b, moving, target: view === 'local' && describeTarget() ? [fx, fy] : null, ghost });
+    drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b);
     // luce, buio, cenere
-    const h = hourOf();
-    const dayL = h < 7 || h > 17.6 ? 0 : h < 8.2 ? (h - 7) / 1.2 : h > 16.4 ? (17.6 - h) / 1.2 : 1;
+    const dayL = dayLight();
     const dark = 0.74 - dayL * 0.6 + (e.b ? 0.08 : 0);
     const lights = [];
     const s = r.s;
-    if (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')) lights.push({ x: W / 2 + Math.cos(st.dir) * s * 3, y: H / 2 + Math.sin(st.dir) * s * 3, r: s * 7 });
-    else if (has('telefono') && st.t - BLAST_MIN < 36 * 60) lights.push({ x: W / 2 + Math.cos(st.dir) * s * 2, y: H / 2 + Math.sin(st.dir) * s * 2, r: s * 4.5 });
+    if (lightOn()) { const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')); lights.push({ x: W / 2 + Math.cos(st.dir) * s * (weak ? 2 : 3), y: H / 2 + Math.sin(st.dir) * s * (weak ? 2 : 3), r: s * (weak ? 4.5 : 7) }); }
     lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
     const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2;
     for (const [k2, sv] of Object.entries(st.structs)) {
@@ -650,6 +785,8 @@ addEventListener('keydown', e => {
   keys[k] = true; keys.shift = e.shiftKey;
   if (k === 'e') interact();
   if (k === 'q') drinkSource();
+  if (k === 'f') attack();
+  if (k === 't') { st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
   if (k === 'i') openInventory();
   if (k === 'c') openCraft();
   if (k === 'm') { keys = {}; openSubMap(); }
@@ -707,7 +844,7 @@ $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 function beginGame(fresh) {
   clearInterval(typeTimer); show('intro', false); show('title', false);
   if (fresh) {
-    st = newState(); clearLots();
+    st = newState(); clearLots(); clearNpcs();
     // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -731,13 +868,13 @@ function die() {
   view = 'dead'; hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
-  d.innerHTML = `<div><h2>Sei morto</h2><p>Giorno ${day()}, ore ${fmtTime()}. Ti ha ucciso ${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><button class="pri" id="again">Ricomincia</button></div>`;
+  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Deportato' : 'Sei morto'}</h2><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha fermato ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><button class="pri" id="again">Ricomincia</button></div>`;
   document.body.append(d);
   $('again').onclick = () => { d.remove(); startIntro(); };
 }
 
 // accesso per i test dalla console
-window.dbg = { lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: () => interact() };
+window.dbg = { npcs, spawn: (t, dx, dy, n) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: () => interact() };
 
 // ================= AVVIO =================
 (async () => {

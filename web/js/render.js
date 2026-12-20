@@ -54,6 +54,7 @@ function drawObj(c, o, px, py, tx, ty, lot) {
     case O.PUMP: c.fillStyle = '#a23b2e'; c.fillRect(px + 3, py + 2, s - 6, s - 4); c.fillStyle = '#ddd'; c.fillRect(px + 6, py + 5, s - 12, 5); break;
     case O.HAY: c.fillStyle = '#b8984f'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .46, 0, 7); c.fill(); c.strokeStyle = '#8f7337'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .25, 0, 7); c.stroke(); break;
     case O.REED: c.strokeStyle = '#7c7a4c'; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(px + 3 + k * 4, py + s); c.lineTo(px + 1 + k * 4 + h * 4, py + 2); c.stroke(); } break;
+    case O.BAG: c.fillStyle = '#6b5a3e'; c.beginPath(); c.ellipse(px + s / 2, py + s * .55, s * .36, s * .3, 0, 0, 7); c.fill(); c.fillStyle = '#4b3f2b'; c.fillRect(px + s * .42, py + s * .18, s * .16, s * .16); break;
     case O.CAR: break; // disegnate a parte
     default: drawFurniture(c, o, px, py, s, tx, ty);
   }

@@ -9,7 +9,7 @@ export const L = 30; // lato del lotto in caselle (m)
 export const G = { GRASS: 1, FIELD: 2, ROAD: 3, WALK: 4, WOOD: 5, TILES: 6, CONC: 7, WATER: 8, SNOW: 9, GRAVEL: 10, MARSH: 11, ASH: 12, SEA: 13, DIRT: 14, CARPET: 15 };
 // oggetti
 export const O = {
-  WALL: 1, WINDOW: 2, DOOR: 3, TREE: 4, BUSH: 5, ROCK: 6, RUBBLE: 7, CAR: 8, FENCE: 9, HEDGE: 10, STUMP: 11, PUMP: 12, HAY: 13, DEADTREE: 14, REED: 15,
+  WALL: 1, WINDOW: 2, DOOR: 3, TREE: 4, BUSH: 5, ROCK: 6, RUBBLE: 7, CAR: 8, FENCE: 9, HEDGE: 10, STUMP: 11, PUMP: 12, HAY: 13, DEADTREE: 14, REED: 15, BAG: 16,
   // contenitori
   ARMADIO: 20, FRIGO: 21, DISPENSA: 22, CASSETTO: 23, BAGNO: 24, SCAFFALE: 25, FARMACIA: 26, ATTREZZI: 27, BANCALE: 28, SCRIVANIA: 29, SACRESTIA: 30, RIFUGIO: 31,
   // arredi
@@ -18,7 +18,7 @@ export const O = {
 };
 export const CONTAINER_LOOT = { 20: 'armadio', 21: 'frigo', 22: 'dispensa', 23: 'cassetto', 24: 'bagno', 25: 'scaffale', 26: 'farmacia', 27: 'attrezzi', 28: 'bancale', 29: 'scrivania', 30: 'sacrestia', 31: 'rifugio' };
 export const OBJ_NAME = {
-  1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto',
+  1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Effetti personali',
   20: 'Armadio', 21: 'Frigorifero', 22: 'Dispensa', 23: 'Cassettiera', 24: 'Mobiletto del bagno', 25: 'Scaffale', 26: 'Scaffale della farmacia', 27: 'Banco attrezzi', 28: 'Bancale', 29: 'Scrivania', 30: 'Armadio della sacrestia', 31: 'Armadietto del rifugio',
   40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno',
 };

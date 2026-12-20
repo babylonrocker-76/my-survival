@@ -29,10 +29,17 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | WASD / frecce | Muoviti (Maiusc per correre) |
 | E | Interagisci: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
 | Q | Bevi da fiumi e laghi |
+| F | Attacca (a distanza se hai un'arma da fuoco o da lancio con munizioni, altrimenti corpo a corpo) |
+| T | Accendi o spegni la luce |
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | + / − | Zoom |
 
 ## Contenuti
+
+- Clima di panico: coprifuoco fino al giorno 12. Le pattuglie dell'esercito ti inseguono se ti vedono in strada e, se ti raggiungono, ti catturano: sequestro di armi e metà delle provviste, 14 ore perse, rilascio lontano. Alla terza cattura vieni deportato (fine partita). I soldati non entrano negli edifici.
+- Bande di predoni (dal giorno 1, più numerose di notte e nelle zone distrutte): entrano ovunque, attaccano e ti strappano oggetti. Puoi combattere; i caduti lasciano i loro effetti personali.
+- Furtività: di giorno ti vedono da lontano, di notte molto meno se tieni la luce spenta; correre ti rende più visibile, stare fermo meno.
+- La famiglia del protagonista è stata portata via dall'esercito: a casa trovi il loro biglietto, e radio e soldati lasciano indizi sui centri di raccolta.
 
 - Sopravvivenza: salute, fame, sete, calore (dicembre, inverno nucleare), energia, dose di radiazioni con decadimento nel tempo e protezione degli edifici.
 - Oltre 140 oggetti, più di 45 ricette, 18 strutture costruibili (dal fuoco al rifugio schermato, impianto solare e generatore).

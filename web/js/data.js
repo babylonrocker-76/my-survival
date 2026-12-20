@@ -7,6 +7,7 @@ export const LORE = [
   { date: '19 dicembre 2026, 17:31', text: 'Dai sottomarini nel Mediterraneo e dalle basi nel Negev partono decine di testate. Non solo verso le capitali del Medio Oriente: anche verso l\'Europa che li ha abbandonati. Roma. Milano. Torino. Genova. Firenze. Venezia.' },
   { date: '19 dicembre 2026, 17:38', text: 'I sistemi automatici delle altre potenze nucleari leggono l\'attacco come l\'inizio della guerra totale. Le risposte si incrociano sopra l\'Atlantico e gli Urali, mentre i primi missili sono ancora in volo. Nessuno saprà mai chi ha dato l\'ultimo ordine.' },
   { date: '19 dicembre 2026, 17:42', text: 'Stai tornando dal lavoro sulla provinciale, a pochi minuti da casa, a Casatenovo. La radio parla di "notizie non confermate". Poi, verso sud, il cielo diventa bianco. Il motore muore. Il cruscotto si spegne. Il boato arriva dopo, e frantuma il parabrezza.' },
+  { date: '19 dicembre 2026, 17:44', text: 'La radio di un\'auto ferma accanto alla tua ripete in loop un comunicato del governo: coprifuoco immediato su tutto il territorio nazionale. Chiunque venga trovato in strada sarà fermato dalle forze armate. Intorno a te, gente che corre, clacson, urla.' },
   { date: '19 dicembre 2026, 17:45', text: 'Sei vivo. Hai addosso solo quello che ti portavi al lavoro. Fra mezz\'ora comincerà a cadere la cenere: devi arrivare a casa, prendere lo zaino, i vestiti pesanti e la vecchia attrezzatura da bushcraft in cantina. Nessuno era preparato a questo. Nemmeno tu.' },
 ];
 
@@ -225,7 +226,8 @@ export const LOOT = {
 
 // Trasmissioni radio (si sbloccano coi giorni)
 export const RADIO = [
-  [0, '...allarme nazionale... esplosioni nucleari su Milano, Torino, Genova... chiunque sia all\'aperto cerchi subito riparo in un edificio... restate lontani dalle finestre...'],
+  [0, '...allarme nazionale... esplosioni nucleari su Milano, Torino, Genova... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
+  [1, '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
   [1, '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
   [2, '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
   [3, '...centro di raccolta presso... ripeto... centro di raccolta... Valsassina... portate solo l\'essenziale...'],
@@ -235,6 +237,7 @@ export const RADIO = [
 
 // ================= ESPANSIONE: oggetti specifici degli edifici =================
 Object.assign(ITEMS, {
+  biglietto: { n: 'Biglietto della tua famiglia', cat: 'varie', w: 0.01, d: '«Sono venuti i militari, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c\'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.»' },
   // difesa (il combattimento verrà definito più avanti)
   pistola: { n: 'Pistola semiautomatica', cat: 'difesa', w: 0.9, d: 'Calibro 9. Serve munizioni 9 mm.' },
   fucile: { n: 'Fucile da caccia', cat: 'difesa', w: 3.2, d: 'Doppietta calibro 12. Usa cartucce.' },

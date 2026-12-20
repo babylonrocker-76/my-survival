@@ -1,9 +1,10 @@
 // Dopo Sansone: logica principale.
 import { drawFigure } from './figure.js';
+import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
-import { isDoor, homeLot, homeTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
+import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
@@ -1247,7 +1248,7 @@ function travelCost(kx, ky, tkx, tky) {
   return { h: Math.max(hrs, dist / 4.2), up, down };
 }
 function travelTo(tkx, tky, after) {
-  clearNpcs(); path = null; action = null;
+  clearNpcs(); cpById.forEach(c => { c.spawned = false; }); path = null; action = null;
   const [kx, ky] = km(), dist = Math.hypot(tkx - kx, tky - ky), tc = travelCost(kx, ky, tkx, tky), [tq, tr] = pixToHex(tkx, tky, SUB), blind = subKnow(tq, tr, tkx, tky) === 0, mins = Math.round(tc.h * 60 * (blind ? 1.3 : 1));
   st.energy = Math.max(0, st.energy - tc.up / 1000 * 22);
   const d0 = st.dose;
@@ -1273,15 +1274,45 @@ function visibility(n) {
   const dl = dayLight();
   let v = 0.45 + dl * 0.55;
   if (dl < 0.5 && lightOn()) v = 1.25;
+  if (n.cp && dl < 0.5) { // al posto di blocco: una torcia accesa nel buio la vedono da lontano; vicino all'auto i fari illuminano la strada
+    const cp = cpById.get(n.cp);
+    if (lightOn()) v = 3; else if (cp && Math.hypot(st.x - cp.x, st.y - cp.y) < 12) v = Math.max(v, 1.1);
+  }
   if (moving && st.running) v *= 1.4; else if (!moving) v *= 0.8;
   if (st.hidden) v *= 0.12; else if (st.sneak) v *= 0.55;
   v *= 1 - 0.07 * skl('furtivita');
   if (st.horse) v *= st.running ? 1.8 : 1.4; // a cavallo ti vedono da lontano
   return v;
 }
+// ---------- posti di blocco ----------
+const cpById = new Map();
+const cpAvoid = () => { const [sx, sy] = startTile(), [hx, hy] = st.homeAt || homeTile(); return [[sx, sy, 250], [hx, hy, 200]]; };
+function cpList(r) { const L2 = checkpointsNear(st.x, st.y, r, cpAvoid(), st.mods); for (const c of L2) cpById.set(c.id, c); return L2; }
+const cpActive = cp => !st.cpGone?.[cp.id] && day() <= cp.days;
+function cpStep() {
+  st.cpGone = st.cpGone || {};
+  for (const cp of cpList(140)) {
+    const d = Math.hypot(cp.x - st.x, cp.y - st.y), mine = npcs.filter(n => n.cp === cp.id && n.hp > 0);
+    if (d > 130) { if (mine.length) for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].cp === cp.id) npcs.splice(i, 1); cp.spawned = false; continue; }
+    if (!cpActive(cp) || mine.length) continue;
+    if (cp.spawned) { st.cpGone[cp.id] = 1; continue; } // gli agenti non ci sono più
+    if (d > 110) continue;
+    const C = CORPS[cp.corps], k = 2 + (hash(Math.round(cp.x), Math.round(cp.y), 517) < 0.45 ? 1 : 0);
+    const g = spawnGroup('agente', cp.x, cp.y, k, Math.random, { cp: cp.id, corps: cp.corps, ov: { n: C.n, p: C.p, sight: 20 } });
+    const ux = Math.cos(cp.ang), uy = Math.sin(cp.ang), side = cp.wd / 2 + 0.8;
+    g.forEach((n, i) => { const a = (i - 1) * 2.4, b = i % 2 ? side : -side * 0.3; n.x = cp.x + ux * a - uy * b; n.y = cp.y + uy * a + ux * b; n.home = [n.x, n.y]; n.tx = n.x; n.ty = n.y; n.dir = cp.ang + (i % 2 ? Math.PI / 2 : -Math.PI / 2); });
+    cp.spawned = true;
+  }
+}
+function cpView(W, H, s, rox, roy) { // posti di blocco che si vedono: i lampeggianti di notte arrivano lontano
+  const night = dayLight() < 0.5, out = [];
+  for (const cp of cpList(night ? 460 : 220)) { if (!cpActive(cp)) continue; out.push(cp);
+    if (saidOnce('cp' + cp.id)) log(`${night ? 'Nel buio lampeggiano luci blu' : 'In fondo alla strada lampeggiano luci blu'}: un posto di blocco ${CORPS[cp.corps].post}. ${night ? (lightOn() ? 'Spegni la luce (T): con la torcia accesa ti vedono da lontano.' : 'Con la luce spenta non ti vedono da lontano: gira al largo.') : 'Di giorno ti vedono anche loro: tieniti lontano dalla strada.'}`, '#8fb4ff'); }
+  return out;
+}
 function npcStep(dt) {
   spawnT -= dt;
-  if (spawnT <= 0) { spawnT = 4; trySpawn(); }
+  if (spawnT <= 0) { spawnT = 4; cpStep(); trySpawn(); }
   env = computeEnv();
   ensureDog(); ensureHorse();
   if (env && env.b) lockedAnimals(env.b);
@@ -1292,7 +1323,7 @@ function npcStep(dt) {
       for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
       if (!saidOnce('spot' + n.group)) return;
       const L = {
-        agente: ['«Alt! Coprifuoco! Fermo dove sei!»', '«Mani in alto! Non muoverti!»', '«Ehi tu! A terra!»'],
+        agente: n.corps === 'ps' ? ['«Polizia! Fermo dove sei!»', '«Alt! Coprifuoco! Mani in vista!»', '«Ehi tu! Fermo, polizia!»'] : ['«Alt! Carabinieri! Fermo dove sei!»', '«Coprifuoco! Mani in vista, non muoverti!»', '«Ehi tu! Fermo! Carabinieri!»'],
         bandito: ['«Eccone uno! Prendiamogli lo zaino!»', '«Dove vai, amico? Lascia giù la roba.»', '«Fermalo! Ha da mangiare!»'],
         cane: ['Il cane abbassa la testa, ringhia e parte verso di te.', 'Un cane affamato ti punta: non ha più paura.'],
         branco: ['Un branco di cani inselvatichiti ti ha fiutato. Non hanno paura dell\'uomo.', 'Latrati da più parti: il branco si allarga per circondarti.'],
@@ -1414,10 +1445,11 @@ function trySpawn() {
   const bandP = tier === 0 ? 0 : tier === 1 ? (night ? 0.07 : 0.035) * (1 + (d - 3) * 0.4) : Math.min(0.45, (night ? 0.22 : 0.1) + (d - 5) * 0.03);
   // l'esercito è stato quasi annientato insieme alle basi: restano pochi reparti, quasi tutti a presidio dei capoluoghi.
   // Nei paesi passano di rado, nei campi e nei boschi quasi mai.
-  const patrolK = urban ? (nearestTown(e.kx, e.ky, 7, 2) ? 0.8 : 0.22) : 0.03;
+  const patrolK = (urban ? (nearestTown(e.kx, e.ky, 7, 2) ? 0.5 : 0.15) : 0.02) * (cpList(250).some(cpActive) ? 0 : 1); // in paese si vedono soprattutto ai posti di blocco
   if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('agente') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK * Math.max(1, DF().foes)) type = 'agente';
   else if (groups('bandito') < bandMax && R() < bandP * Math.max(1, DF().foes) * (0.6 + e.destr)) type = 'bandito';
   let count = 0, extra = {};
+  if (type === 'agente') { const cs = R() < 0.4 ? 'ps' : 'cc'; extra = { corps: cs, ov: { n: CORPS[cs].n, p: CORPS[cs].p } }; }
   if (type === 'bandito') { const T = BANDIT_TIER[tier]; count = T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0); extra = { tier, ov: T.ov, hp: T.ov.hp, max: T.ov.hp }; }
   if (!type) { const a = trySpawnAnimal(e, R); if (!a) return; [type, count, extra] = a; }
   for (let k = 0; k < 25; k++) {
@@ -1753,9 +1785,9 @@ function combatKey(k) {
 
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
-  clearNpcs(); keys = {}; path = null; action = null;
+  clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
   if (st.horse) { log(`Ti hanno preso anche ${st.horse.name}.`, '#d04a3a'); st.horse = null; }
-  if (st.captures >= 3) { st.cause = 'la deportazione: alla terza cattura ti hanno caricato su un camion verso nord, e nessuno ti ha più visto'; st.hp = 0; return die(); }
+  if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un pullman diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
   const lost = [];
   for (const k of Object.keys(st.inv)) {
     const it = ITEMS[k];
@@ -1769,10 +1801,10 @@ function capture(n) {
   st.x = sx + 0.5; st.y = sy + 0.5; st.graceUntil = st.t + 180;
   save();
   if (st.hp <= 0) return die();
-  openModal('Catturato', `<p>Ti sbattono contro un muro, ti legano i polsi con una fascetta. Un camion, una palestra piena di gente seduta per terra, il generatore che ronza.</p>
+  openModal('Fermato', `<p>Ti spingono contro la fiancata dell'auto di servizio e ti ammanettano. Un furgone, la palestra del paese trasformata in centro di identificazione, piena di gente seduta per terra, il generatore che ronza.</p>
     <p>Ti interrogano per ore. Nome, indirizzo, dove stavi andando. Ti prendono ${esc(lost.length ? lost.join(', ') : 'quel poco che avevi')}.</p>
     <p>Prima dell'alba un appuntato con la barba di tre giorni ti apre la porta della caserma. A bassa voce: <em>«Le famiglie le portano ai centri di raccolta, su verso le valli. Io non ti ho detto niente. E non farti fermare ancora: alla terza volta ti mettono sul pullman per il centro di raccolta, e da lì non esci.»</em></p>
-    <p class="need">Catture: ${st.captures} di 3.</p>`);
+    <p class="need">Fermi: ${st.captures} di 3.</p>`);
   log('Sei libero, ma lontano da dove ti hanno preso.', '#e8d27a');
 }
 
@@ -1969,6 +2001,8 @@ function render(dt) {
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
+    const cps = view === 'local' ? cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
+    for (const cp of cpList(80)) drawCheckpoint(ctx, cp, r.ox, r.oy, r.s, nowT, cpActive(cp));
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
@@ -1985,9 +2019,27 @@ function render(dt) {
       if (Math.abs(sx - tx) > rad || Math.abs(sy - ty) > rad) continue;
       lights.push({ x: (sx + .5) * s - rox, y: (sy + .5) * s - roy, r: s * STRUCTS[sv.id].light * (0.95 + Math.sin(performance.now() / 90) * 0.04), warm: sv.id !== 'generatore' });
     }
+    for (const cp of cps) lights.push({ x: cp.x * s - rox, y: cp.y * s - roy, r: s * 11 }); // fari e lampeggianti illuminano la strada
     // velo di polvere nucleare
     ctx.fillStyle = `rgba(70,55,40,${0.12 + Math.min(.18, e.outside / 60)})`; ctx.fillRect(0, 0, W, H);
     drawDarkness(ctx, W, H, Math.max(0, Math.min(0.92, dark)), lights);
+    for (const cp of cps) { // lampeggianti: sopra il buio, e un segnale al bordo dello schermo quando sono lontani
+      const x = cp.x * s - rox, y = cp.y * s - roy, d = Math.hypot(cp.x - st.x, cp.y - st.y);
+      if (x > -200 && y > -200 && x < W + 200 && y < H + 200) drawFlashGlow(ctx, cp, rox, roy, s, nowT, Math.max(0, Math.min(0.92, dark)));
+      if (x < 20 || y < 20 || x > W - 20 || y > H - 20) {
+        const a = Math.atan2(y - H / 2, x - W / 2), R2 = Math.min(W, H) * 0.44, ex = Math.max(24, Math.min(W - 24, W / 2 + Math.cos(a) * R2 * 1.3)), ey = Math.max(24, Math.min(H - 24, H / 2 + Math.sin(a) * R2));
+        const [fa, fb] = flashPhase(nowT, cp.id), dk = Math.max(0, Math.min(0.92, dark)), near = Math.max(0, 1 - d / 460);
+        if (fa || fb) { // il riflesso blu dei lampeggianti sul bordo dello schermo, più forte di notte e da vicino
+          const gx = W / 2 + Math.cos(a) * Math.max(W, H) * .62, gy = H / 2 + Math.sin(a) * Math.max(W, H) * .62, rr = Math.max(W, H) * (.35 + near * .3);
+          const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, rr); gr.addColorStop(0, `rgba(70,120,255,${(.15 + dk * .45) * (.4 + near * .6)})`); gr.addColorStop(1, 'rgba(40,80,220,0)');
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
+        }
+        ctx.fillStyle = fa || fb ? 'rgba(150,195,255,1)' : 'rgba(40,80,200,.8)'; ctx.beginPath(); ctx.arc(ex, ey, fa || fb ? 8 : 6, 0, 6.283); ctx.fill();
+        ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)';
+        const t = `Lampeggianti · ${Math.round(d / 10) * 10} m`, tw = ctx.measureText(t).width, tx = Math.max(8 + tw / 2, Math.min(W - 8 - tw / 2, ex)); ctx.textAlign = 'center';
+        ctx.strokeText(t, tx, ey + 22); ctx.fillStyle = '#b4d0ff'; ctx.fillText(t, tx, ey + 22);
+      }
+    }
     if (bombFx && performance.now() - bombFx.t < 1400) { // vampata della molotov o dell'esplosione
       const k = (performance.now() - bombFx.t) / 1400, bx = bombFx.x * s - rox, by = bombFx.y * s - roy, r = bombFx.area * s * (0.4 + k * 0.9);
       const gr = ctx.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, `rgba(255,240,200,${(1 - k) * .95})`); gr.addColorStop(.4, `rgba(255,${bombFx.k === 'molotov' ? 120 : 170},40,${(1 - k) * .8})`); gr.addColorStop(1, 'rgba(80,30,10,0)');
@@ -2014,7 +2066,7 @@ function render(dt) {
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`Casa ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`Casa ${Math.round(d)} m`, ax, ay + 24);
     }
     if (view === 'local' && hoverMouse && !modalOpen) {
-      const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${NPC_DEF[hoverNpc.type].n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
+      const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
@@ -2157,7 +2209,7 @@ $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } show('intro', false); show('title', false);
   if (fresh) {
-    st = newState(); st.name = pendingName; st.diff = pendingDiff; clearLots(); clearNpcs();
+    st = newState(); st.name = pendingName; st.diff = pendingDiff; clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear();
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -2201,7 +2253,7 @@ function bindSlots(b, mode, again) {
 function loadGame(data) {
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
-  clearLots(); clearNpcs(); keys = {}; path = null; action = null; place = null; env = null;
+  clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; place = null; env = null;
   st = JSON.parse(JSON.stringify(data));
   beginGame(false);
   log(`Partita caricata: giorno ${day()}, ore ${fmtTime()}.`, '#8fb36a');
@@ -2234,14 +2286,14 @@ function die() {
   view = 'dead'; hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
-  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Deportato' : 'Sei morto'}</h2><p class="k">${esc(heroName())}</p><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha fermato ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
+  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Portato via' : 'Sei morto'}</h2><p class="k">${esc(heroName())}</p><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha portato via ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
   document.body.append(d);
   $('again').onclick = () => { d.remove(); askName(); };
   if ($('dLoad')) $('dLoad').onclick = () => openLoadMenu();
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

@@ -295,7 +295,7 @@ Protezione dalle radiazioni all'interno: 60%.
 | Banconote | varie | 0.01 kg | Ormai buone solo per accendere il fuoco. |
 | Set di grimaldelli | attrezzo | 0.1 kg | Apre le serrature senza rumore, con pazienza. |
 | Cacciavite | attrezzo | 0.2 kg | Forza le serrature e smonta piccole cose. |
-| Biglietto della tua famiglia | varie | 0.01 kg | «Sono venuti i militari, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.» |
+| Biglietto della tua famiglia | varie | 0.01 kg | «Sono passati i carabinieri, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.» |
 | Pistola semiautomatica | difesa | 0.9 kg | Calibro 9. Serve munizioni 9 mm. |
 | Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |
 | Carabina | difesa | 3.6 kg | Precisa sulla distanza. Usa munizioni da carabina. |

@@ -86,6 +86,7 @@ export function updateNpcs(dt, api) {
       n.lost += dt;
       if (n.lost > (d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
     }
+    if (n.home && n.cp && n.state === 'chase' && Math.hypot(n.x - n.home[0], n.y - n.home[1]) > 40) { n.state = 'wander'; n.t = 0; n.calm = 8; api.onLose(n); } // non lasciano il posto di blocco
     if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
     // movimento
     let tx, ty, sp = d.speed;
@@ -100,7 +101,7 @@ export function updateNpcs(dt, api) {
       if (n.t <= 0 || Math.hypot(n.tx - n.x, n.ty - n.y) < 1) {
         // i membri di un branco restano vicini al capo
         const lead = npcs.find(m => m.group === n.group && m.hp > 0);
-        const cx = n.home ? n.home[0] : lead && lead !== n ? lead.x : n.x, cy = n.home ? n.home[1] : lead && lead !== n ? lead.y : n.y, rr = n.home ? 5 : lead && lead !== n ? 6 : d.dom ? 10 : 30;
+        const rr0 = n.cp ? 2.5 : 5, cx = n.home ? n.home[0] : lead && lead !== n ? lead.x : n.x, cy = n.home ? n.home[1] : lead && lead !== n ? lead.y : n.y, rr = n.home ? rr0 : lead && lead !== n ? 6 : d.dom ? 10 : 30;
         n.tx = cx + (Math.random() - 0.5) * rr; n.ty = cy + (Math.random() - 0.5) * rr; n.t = 4 + Math.random() * 6;
       }
       tx = n.tx; ty = n.ty; sp = d.speed * (n.chiuso ? 0.3 : d.dom ? 0.5 : 0.6);
@@ -118,7 +119,7 @@ export function updateNpcs(dt, api) {
     }
   }
   // rimuovi morti e lontani (il tuo cane resta con te)
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || (n.state !== 'friend' && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || (n.state !== 'friend' && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
 }
 function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);

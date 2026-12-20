@@ -299,3 +299,25 @@ export function realWaterIn(x0, y0, x1, y1) {
   return [...out];
 }
 export const roadHasWalk = cls => SIDEWALK.has(cls);
+// posti di blocco: sugli incroci fra le strade principali (provinciali), lontani tra loro,
+// non addosso al punto di partenza né a casa. Restituisce [{x, y, ang, wd}] in caselle.
+export function realCheckpoints(avoid = []) {
+  if (!realReady()) return [];
+  const MAIN = new Set(['primary', 'secondary', 'tertiary']), SKIP = new Set(['path', 'footway', 'cycleway', 'steps', 'rail', 'track']);
+  const ends = new Map(), key = p => Math.round(p[0]) + ',' + Math.round(p[1]);
+  D.roads.forEach((r, i) => { if (SKIP.has(r[0])) return; for (const [p, nx] of [[r[2][0], r[2][1]], [r[2][r[2].length - 1], r[2][r[2].length - 2]]]) {
+    const k = key(p); let e = ends.get(k); if (!e) ends.set(k, e = { p, n: 0, main: [] }); e.n++; if (MAIN.has(r[0])) e.main.push([r, p === r[2][0]]); } });
+  const cand = [...ends.values()].filter(e => e.main.length >= 2 && e.n >= 3).sort((a, b) => b.n - a.n || a.p[0] - b.p[0] || a.p[1] - b.p[1]);
+  const out = [];
+  for (const e of cand) {
+    if (avoid.some(([x, y, r]) => Math.hypot(e.p[0] - x, e.p[1] - y) < r) || out.some(o => Math.hypot(e.p[0] - o.nx, e.p[1] - o.ny) < 450)) continue;
+    // l'auto si ferma su uno dei rami, a una dozzina di metri dall'incrocio
+    const [r, fromStart] = e.main[0], pts = fromStart ? r[2] : [...r[2]].reverse();
+    let left = 12, x = pts[0][0], y = pts[0][1], ang = 0;
+    for (let k = 1; k < pts.length; k++) { const dx = pts[k][0] - pts[k - 1][0], dy = pts[k][1] - pts[k - 1][1], l = Math.hypot(dx, dy); ang = Math.atan2(dy, dx);
+      if (l >= left) { x = pts[k - 1][0] + dx / l * left; y = pts[k - 1][1] + dy / l * left; left = 0; break; } left -= l; x = pts[k][0]; y = pts[k][1]; }
+    out.push({ x, y, ang, wd: r[1], nx: e.p[0], ny: e.p[1] });
+    if (out.length >= 8) break;
+  }
+  return out;
+}

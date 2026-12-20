@@ -1,9 +1,9 @@
-// Personaggi ostili: pattuglie dell'esercito (catturano) e bande di predoni (attaccano e derubano).
+// Personaggi ostili: carabinieri e polizia (fermano) e bande di predoni (attaccano e derubano).
 import { G, groundBlocks, blocks, tileAt, buildingAt } from './local.js';
 import { drawCharacter, npcLook } from './character.js';
 
 export const NPC_DEF = {
-  soldato: { n: 'Soldato', p: 'soldati', hp: 90, speed: 3.4, run: 5.2, sight: 15, body: '#4d5a3a', head: '#3b4430' },
+  agente: { n: 'Agente', p: 'agenti', hp: 80, speed: 3.3, run: 5.2, sight: 15, body: '#1d2333', head: '#151821' },
   bandito: { n: 'Predone', p: 'predoni', hp: 60, speed: 3.2, run: 5.6, sight: 13, flee: 0.3, body: '#4a2a26', head: '#1d1a19' },
   // animali: non aprono le porte chiuse, sentono l'odore (vedono meglio al buio), corrono più di te
   cane: { n: 'Cane randagio', p: 'cani randagi', animal: true, hp: 35, speed: 2.6, run: 7, sight: 11, flee: 0.35, dmg: [4, 8], size: .8 },
@@ -19,7 +19,7 @@ export const NPC_DEF = {
   orso: { n: 'Orso', p: 'orsi', animal: true, hp: 220, speed: 2.2, run: 8, sight: 9, flee: 0.45, dmg: [22, 38], size: 1.7 },
 };
 export const DROPS = {
-  soldato: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
+  agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
   cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
   bandito: [['coltello', .4, 1, 1], ['mazza', .25, 1, 1], ['sigarette', .3, 1, 1], ['cracker', .3, 1, 2], ['fagioli', .3, 1, 2], ['acqua_sporca', .3, 1, 1], ['cartucce', .2, 2, 8], ['oro', .15, 1, 2], ['stoffa', .4, 1, 3], ['benzina', .15, 1, 2]],
 };
@@ -31,11 +31,11 @@ function free(x, y, soldier, mods, animal) {
   const tx = Math.floor(x), ty = Math.floor(y), t = tileAt(tx, ty, mods);
   if (groundBlocks(t.g)) return false;
   if (blocks(t.o) && !(t.o === 3 && !soldier && !animal)) return false; // i predoni aprono le porte non chiuse a chiave, gli animali no
-  if (soldier && buildingAt(tx, ty, mods)) return false; // i soldati non entrano negli edifici
+  if (soldier && buildingAt(tx, ty, mods)) return false; // gli agenti non entrano negli edifici
   return true;
 }
 function collideN(n, x, y, mods) {
-  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'soldato', an = NPC_DEF[n.type].animal;
+  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'agente', an = NPC_DEF[n.type].animal;
   for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods, an)) return true;
   return false;
 }
@@ -109,7 +109,7 @@ export function updateNpcs(dt, api) {
     // contatto
     if (n.state === 'chase' && dist < (n.type === 'orso' ? 1.35 : 1.05)) {
       if (api.onContact) { api.onContact(n); return; } // il contatto apre il combattimento a turni
-      if (n.type === 'soldato') { api.onCapture(n); return; }
+      if (n.type === 'agente') { api.onCapture(n); return; }
       if (n.cd <= 0) {
         n.cd = n.type === 'orso' ? 1.8 : d.animal ? 1.5 : 1.3; n.swingT = performance.now(); api.onHit(n);
         // l'orso non caccia l'uomo: dopo una o due zampate se ne va
@@ -152,7 +152,7 @@ function reaction(n, d, dist, api) {
 function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];
   // cerca un nemico vicino
-  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'soldato' && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
+  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
   const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && Math.hypot(m.x - st.x, m.y - st.y) < 22);
   if (near && near.group !== n.warned) { n.warned = near.group; api.onFriendWarn?.(n, near); }
@@ -175,10 +175,10 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB) {
     n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);
     const swing = n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0;
     if (NPC_DEF[n.type].animal) { n.walk += n.moving ? 0.05 * (n.speedNow || 3) / 3 : 0; drawAnimal(c, x, y, s, n, swing); }
-    else { n.look = n.look || npcLook(n.type, n.id); drawCharacter(c, x, y, s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
+    else { n.look = n.look || npcLook(n.type, n.id, n.corps); drawCharacter(c, x, y, s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
     if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
     if (n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
-    if (n.state === 'chase') { c.fillStyle = n.type === 'soldato' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
+    if (n.state === 'chase') { c.fillStyle = n.type === 'agente' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
     if (n.hp < n.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - 12, y + s * .55, 24, 4); c.fillStyle = '#c9524a'; c.fillRect(x - 12, y + s * .55, 24 * n.hp / n.max, 4); }
   }
 }
@@ -273,6 +273,6 @@ export function clearNpcs() { npcs.length = 0; }
 export function drawNpcPortrait(c, n, x, y, s, swing = 0) {
   const fake = { ...n, x: 0, y: 0, dir: Math.PI / 2, moving: false };
   if (NPC_DEF[n.type].animal) drawAnimal(c, x, y, s, fake, swing);
-  else drawCharacter(c, x, y, s, Math.PI / 2, n.look || (n.look = npcLook(n.type, n.id)), { swing });
+  else drawCharacter(c, x, y, s, Math.PI / 2, n.look || (n.look = npcLook(n.type, n.id, n.corps)), { swing });
 }
 export { G };

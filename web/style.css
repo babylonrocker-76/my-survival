@@ -239,7 +239,7 @@ div.cmd{cursor:default}
 .eqwrap{display:grid;grid-template-columns:1fr 220px 1fr;gap:14px;align-items:start}
 .eqcol{display:flex;flex-direction:column;gap:8px}
 .eqfig{background:radial-gradient(circle at 50% 40%,#2d3230,#181b1c 70%);border:1px solid var(--line);border-radius:12px;display:grid;place-items:center;padding:8px}
-.eqfig canvas{width:200px;height:260px}
+.eqfig canvas{width:240px;height:312px}
 .slot2{background:#202325;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px}
 .slot2 h6{margin:0 0 4px;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--rust)}
 .slot2 .opts{display:flex;flex-wrap:wrap;gap:4px}

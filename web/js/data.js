@@ -252,7 +252,7 @@ export const RADIO = [
 Object.assign(ITEMS, {
   grimaldello: { n: 'Set di grimaldelli', cat: 'attrezzo', w: 0.1, d: 'Apre le serrature senza rumore, con pazienza.' },
   cacciavite: { n: 'Cacciavite', cat: 'attrezzo', w: 0.2, d: 'Forza le serrature e smonta piccole cose.' },
-  biglietto: { n: 'Biglietto della tua famiglia', cat: 'varie', w: 0.01, d: '«Sono venuti i militari, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c\'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.»' },
+  biglietto: { n: 'Biglietto della tua famiglia', cat: 'varie', w: 0.01, d: '«Sono passati i carabinieri, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c\'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.»' },
   // difesa (il combattimento verrà definito più avanti)
   pistola: { n: 'Pistola semiautomatica', cat: 'difesa', w: 0.9, d: 'Calibro 9. Serve munizioni 9 mm.' },
   fucile: { n: 'Fucile da caccia', cat: 'difesa', w: 3.2, d: 'Doppietta calibro 12. Usa cartucce.' },

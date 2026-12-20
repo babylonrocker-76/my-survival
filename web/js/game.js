@@ -1,4 +1,5 @@
 // Dopo Sansone: logica principale.
+import { drawFigure } from './figure.js';
 import { playScene } from './intro.js';
 import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
@@ -454,7 +455,7 @@ let ctxSig = '';
 function contextActions() {
   const A = [], e = env || computeEnv();
   const foe = npcs.find(n => n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 9);
-  if (foe) A.push(['warn', `${ndef(foe).n}: ti sta addosso`, foe.type === 'soldato' ? 'Scappa: se ti prendono ti catturano' : 'F per attaccare, oppure scappa', 'F', 'f', true]);
+  if (foe) A.push(['warn', `${ndef(foe).n}: ti sta addosso`, foe.type === 'agente' ? 'Scappa: se ti prendono ti catturano' : 'F per attaccare, oppure scappa', 'F', 'f', true]);
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg) A.push(['use', tg.replace(/^E: /, ''), 'Davanti a te', 'E', 'e']);
@@ -559,41 +560,8 @@ function openEquip() {
 }
 // figura del personaggio vista di fronte, con ciò che indossa zona per zona
 function drawFront(c, W, H) {
-  const q = k => equippedIn(k), cx = W / 2, u = H / 100, skin = '#d2ad8c';
-  const rr = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
-  const jacket = { giacca: '#55603f', tuta: '#c9b23a', tuta_ignifuga: '#a8874a', poncho: '#3e4a36' }[q('esterno')];
-  const shirt = q('vestiti') ? '#4a4f5c' : q('intimo') ? '#5d6a7a' : '#6b7280', legs = q('vestiti') ? '#2f3440' : '#38404d';
-  if (q('schiena')) rr(cx - 17 * u, 22 * u, 34 * u, 36 * u, 4 * u, '#3f4a2e'); // zaino dietro
-  // gambe e scarpe
-  rr(cx - 11 * u, 58 * u, 9.5 * u, 32 * u, 2 * u, (q('esterno') === 'tuta' || q('esterno') === 'tuta_ignifuga') ? jacket : legs);
-  rr(cx + 1.5 * u, 58 * u, 9.5 * u, 32 * u, 2 * u, (q('esterno') === 'tuta' || q('esterno') === 'tuta_ignifuga') ? jacket : legs);
-  const boot = q('piedi') === 'scarponi' ? '#4a3626' : q('piedi') === 'scarpe_trek' ? '#6a5a40' : '#1e1c1b';
-  rr(cx - 12 * u, 87 * u, 11 * u, 6 * u, 2 * u, boot); rr(cx + 1 * u, 87 * u, 11 * u, 6 * u, 2 * u, boot);
-  // busto e braccia
-  const torso = jacket || shirt;
-  rr(cx - 15 * u, 24 * u, 30 * u, 36 * u, 6 * u, torso);
-  rr(cx - 22 * u, 26 * u, 8 * u, 30 * u, 4 * u, torso); rr(cx + 14 * u, 26 * u, 8 * u, 30 * u, 4 * u, torso);
-  if (jacket && q('esterno') === 'giacca') { c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = u * .6; c.beginPath(); c.moveTo(cx, 26 * u); c.lineTo(cx, 59 * u); c.stroke(); }
-  if (!jacket && q('intimo') && !q('vestiti')) { c.strokeStyle = 'rgba(255,255,255,.12)'; for (let y = 30; y < 58; y += 4) { c.beginPath(); c.moveTo(cx - 14 * u, y * u); c.lineTo(cx + 14 * u, y * u); c.stroke(); } }
-  if (q('corazza')) rr(cx - 13 * u, 27 * u, 26 * u, 26 * u, 3 * u, '#3b4030');
-  if (q('schiena')) { c.strokeStyle = '#2b3320'; c.lineWidth = 2.2 * u; c.beginPath(); c.moveTo(cx - 9 * u, 25 * u); c.lineTo(cx - 9 * u, 46 * u); c.moveTo(cx + 9 * u, 25 * u); c.lineTo(cx + 9 * u, 46 * u); c.stroke(); }
-  // mani
-  const hand = q('mani') ? '#2a2a2c' : skin; c.fillStyle = hand; c.beginPath(); c.arc(cx - 18 * u, 58 * u, 3.6 * u, 0, 7); c.arc(cx + 18 * u, 58 * u, 3.6 * u, 0, 7); c.fill();
-  // testa
-  rr(cx - 3 * u, 19 * u, 6 * u, 6 * u, u, skin);
-  c.fillStyle = skin; c.beginPath(); c.ellipse(cx, 13 * u, 7.5 * u, 9 * u, 0, 0, 7); c.fill();
-  c.fillStyle = '#3a2a1f'; c.beginPath(); c.ellipse(cx, 7.5 * u, 7.6 * u, 4.5 * u, 0, Math.PI, 0); c.fill();
-  c.fillStyle = '#222'; c.beginPath(); c.arc(cx - 2.6 * u, 12.5 * u, .8 * u, 0, 7); c.arc(cx + 2.6 * u, 12.5 * u, .8 * u, 0, 7); c.fill();
-  const head = q('testa');
-  if (head === 'elmetto') { c.fillStyle = '#4f5a3c'; c.beginPath(); c.ellipse(cx, 8 * u, 10 * u, 7 * u, 0, Math.PI, 0); c.fill(); rr(cx - 10.5 * u, 7.5 * u, 21 * u, 2 * u, u, '#434d32'); }
-  else if (head === 'berretto') { c.fillStyle = '#7a2d26'; c.beginPath(); c.ellipse(cx, 7.5 * u, 8.2 * u, 6 * u, 0, Math.PI, 0); c.fill(); rr(cx - 8.2 * u, 6.5 * u, 16.4 * u, 2.6 * u, u, '#6a241f'); }
-  else if (head === 'cappello') { rr(cx - 11 * u, 5.8 * u, 22 * u, 2 * u, u, '#6b5a3c'); c.fillStyle = '#7a6748'; c.beginPath(); c.ellipse(cx, 6 * u, 6.5 * u, 4.5 * u, 0, Math.PI, 0); c.fill(); }
-  const face = q('viso');
-  if (face === 'maschera' || face === 'autorespiratore') { rr(cx - 7 * u, 9.5 * u, 14 * u, 11 * u, 4 * u, '#2d2f2b'); c.fillStyle = '#7fa3b8'; c.beginPath(); c.arc(cx - 3 * u, 12.5 * u, 2 * u, 0, 7); c.arc(cx + 3 * u, 12.5 * u, 2 * u, 0, 7); c.fill(); c.fillStyle = '#1b1c1a'; c.beginPath(); c.arc(cx, 19 * u, 3 * u, 0, 7); c.fill(); }
-  else if (face === 'maschera_impro') rr(cx - 6.5 * u, 14.5 * u, 13 * u, 6 * u, 2 * u, '#b8ad96');
-  // arma in mano
-  const w = wielded();
-  if (w !== 'pugni') { c.strokeStyle = ['pistola', 'fucile', 'carabina', 'balestra'].includes(w) ? '#222' : '#8a8f95'; c.lineWidth = 2 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx + 18 * u, 58 * u); c.lineTo(cx + 26 * u, 44 * u); c.stroke(); }
+  const eq = {}; for (const [sl] of EQ_SLOTS) eq[sl] = equippedIn(sl);
+  drawFigure(c, W, H, eq, wielded());
 }
 // ---------- armi: quella in mano e quelle a disposizione ----------
 function openWeapons() {
@@ -681,7 +649,7 @@ function flyDrone() {
   const parts = Object.entries(groups).map(([key, ds]) => { const [t, dir] = key.split('|'); return `${ds.length} ${ds.length > 1 ? NPC_DEF[t].p : NPC_DEF[t].n.toLowerCase()} a ${dir} (${Math.round(Math.min(...ds))} m)`; });
   log(`Il drone sale sopra i tetti. ${parts.length ? 'Vede: ' + parts.join(', ') + '.' : 'Nessuno nel raggio di 200 m.'} (batteria: ${st.droneCh} voli)`, '#e8d27a');
   // il ronzio può farsi notare
-  for (const n of seen) if (n.type === 'soldato' && Math.hypot(n.x - st.x, n.y - st.y) < 60 && Math.random() < 0.25) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Una pattuglia ha sentito il ronzio del drone.', '#d04a3a'); break; }
+  for (const n of seen) if (n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < 60 && Math.random() < 0.25) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Gli agenti hanno sentito il ronzio del drone.', '#d04a3a'); break; }
 }
 function homeMemory() {
   const where = { armadio: 'armadi delle camere', cassetto: 'cassetti', bagno: 'mobile del bagno', dispensa: 'dispensa in cucina', attrezzi: 'ripostiglio al piano terra, chiuso a chiave' };
@@ -697,7 +665,7 @@ const DOG_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatol
 const DOG_NAMES = ['Brio', 'Lampo', 'Zeus', 'Nebbia', 'Birba', 'Tobia', 'Fiamma', 'Ombra', 'Rocco', 'Luna'];
 function dogPanel(n) {
   if (n.state === 'friend') {
-    return openModal(st.dog?.name || 'Il tuo cane', `<p>${esc(st.dog?.name || 'Il cane')} ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro i soldati non può niente.</p><p class="need">Salute ${Math.max(0, Math.round(n.hp))}/${n.max}.</p><div class="row"><button id="dPet" class="pri">Accarezzalo</button><button id="dFree">Lascialo andare</button></div>`, b => {
+    return openModal(st.dog?.name || 'Il tuo cane', `<p>${esc(st.dog?.name || 'Il cane')} ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro carabinieri e polizia non può niente.</p><p class="need">Salute ${Math.max(0, Math.round(n.hp))}/${n.max}.</p><div class="row"><button id="dPet" class="pri">Accarezzalo</button><button id="dFree">Lascialo andare</button></div>`, b => {
       b.querySelector('#dPet').onclick = () => { closeModal(); st.hp = Math.min(100, st.hp + 1); log(`${st.dog?.name || 'Il cane'} ti appoggia il muso sulla mano. Per un attimo sembra tutto normale.`, '#8fb36a'); };
       b.querySelector('#dFree').onclick = () => { closeModal(); st.dog = null; n.state = 'wander'; n.calm = 600; log('Lo lasci andare. Si volta due volte, poi sparisce tra le case.'); };
     });
@@ -1194,10 +1162,10 @@ function openHelp() {
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
-  <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['soldato', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare soldati e predoni, ma non cani, lupi o orsi.</p>
+  <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso.</p>
-  <h4>Coprifuoco</h4><p>L'attacco ha distrutto le basi e gran parte dell'esercito: i pochi reparti rimasti presidiano soprattutto i capoluoghi, nei paesi passano di rado e nei campi e nei boschi quasi mai. Le pattuglie fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti catturano e ti sequestrano armi e provviste. Alla terza cattura vieni deportato. I soldati non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
+  <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
 }
 
@@ -1301,7 +1269,7 @@ function travelTo(tkx, tky, after) {
 let spawnT = 0;
 function visibility(n) {
   const e = env || computeEnv();
-  if (e.b) { if (n.type === 'soldato') return 0; const nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (!nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0) return 0.15; }
+  if (e.b) { if (n.type === 'agente') return 0; const nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (!nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0) return 0.15; }
   const dl = dayLight();
   let v = 0.45 + dl * 0.55;
   if (dl < 0.5 && lightOn()) v = 1.25;
@@ -1324,7 +1292,7 @@ function npcStep(dt) {
       for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
       if (!saidOnce('spot' + n.group)) return;
       const L = {
-        soldato: ['«Alt! Coprifuoco! Fermo dove sei!»', '«Mani in alto! Non muoverti!»', '«Ehi tu! A terra!»'],
+        agente: ['«Alt! Coprifuoco! Fermo dove sei!»', '«Mani in alto! Non muoverti!»', '«Ehi tu! A terra!»'],
         bandito: ['«Eccone uno! Prendiamogli lo zaino!»', '«Dove vai, amico? Lascia giù la roba.»', '«Fermalo! Ha da mangiare!»'],
         cane: ['Il cane abbassa la testa, ringhia e parte verso di te.', 'Un cane affamato ti punta: non ha più paura.'],
         branco: ['Un branco di cani inselvatichiti ti ha fiutato. Non hanno paura dell\'uomo.', 'Latrati da più parti: il branco si allarga per circondarti.'],
@@ -1332,7 +1300,7 @@ function npcStep(dt) {
         orso: ['L\'orso si gira di scatto, sbuffa e carica!', 'Sei troppo vicino all\'orso. Carica!'],
       }[n.type];
       const LT = { 1: ['«Ehi... hai da mangiare? Dammelo!»', 'Uno sbandato, gli occhi spiritati, ti viene incontro con un bastone.', '«Dammi lo zaino! Ho fame, capito?»'], 3: ['«Fianco sinistro! Non lasciatelo scappare!»', 'Un fischio, e gli uomini si aprono a ventaglio: sanno cosa fanno.', '«Quello lì. Prendetelo vivo, ha roba.»'] }[n.tier];
-      log((LT || L)[n.id % (LT || L).length], n.type === 'soldato' ? '#e8d27a' : '#d04a3a');
+      log((LT || L)[n.id % (LT || L).length], n.type === 'agente' ? '#e8d27a' : '#d04a3a');
       if (n.tier && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
     },
     onWary: n => { if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
@@ -1343,7 +1311,7 @@ function npcStep(dt) {
     friendBite: (dog, foe, dmg) => { foe.hp -= dmg; if (foe.state !== 'flee') { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (foe.type === 'bandito' && Math.random() < 0.35) { foe.state = 'flee'; } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log('Ti hanno perso di vista.'); },
     onCapture: capture,
-    onContact: n => { if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'soldato') capture(n); },
+    onContact: n => { if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'agente') capture(n); },
     onHit: n => {
       const D = NPC_DEF[n.type];
       // il tuo cane si mette in mezzo
@@ -1447,7 +1415,7 @@ function trySpawn() {
   // l'esercito è stato quasi annientato insieme alle basi: restano pochi reparti, quasi tutti a presidio dei capoluoghi.
   // Nei paesi passano di rado, nei campi e nei boschi quasi mai.
   const patrolK = urban ? (nearestTown(e.kx, e.ky, 7, 2) ? 0.8 : 0.22) : 0.03;
-  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('soldato') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK * Math.max(1, DF().foes)) type = 'soldato';
+  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('agente') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK * Math.max(1, DF().foes)) type = 'agente';
   else if (groups('bandito') < bandMax && R() < bandP * Math.max(1, DF().foes) * (0.6 + e.destr)) type = 'bandito';
   let count = 0, extra = {};
   if (type === 'bandito') { const T = BANDIT_TIER[tier]; count = T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0); extra = { tier, ov: T.ov, hp: T.ov.hp, max: T.ov.hp }; }
@@ -1457,8 +1425,8 @@ function trySpawn() {
     const x = Math.floor(st.x + Math.cos(a) * d), y = Math.floor(st.y + Math.sin(a) * d);
     if (!walkable(x, y) || buildingAt(x, y, st.mods)) continue;
     const g = tileAt(x, y, st.mods).g;
-    if (type === 'soldato' && g !== G.ROAD && g !== G.WALK) continue;
-    spawnGroup(type, x + 0.5, y + 0.5, count || (type === 'soldato' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0)), R, extra);
+    if (type === 'agente' && g !== G.ROAD && g !== G.WALK) continue;
+    spawnGroup(type, x + 0.5, y + 0.5, count || (type === 'agente' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0)), R, extra);
     if (type === 'lupo' && night && saidOnce('howl' + st.t)) log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a');
     return;
   }
@@ -1545,7 +1513,7 @@ const BANDIT_TIER = {
 };
 const ndef = n => n.ov ? { ...NPC_DEF[n.type], ...n.ov } : NPC_DEF[n.type];
 const CB_SPEC = { // statistiche di combattimento di persone e animali
-  soldato: { reach: 1.5, dmg: [8, 14], hit: .6, dodge: .06, armor: .3, gun: [12, 22, 14, .55] },
+  agente: { reach: 1.5, dmg: [8, 14], hit: .6, dodge: .06, armor: .3, gun: [12, 22, 14, .55] },
   bandito: { reach: 1.5, dmg: [6, 14], hit: .62, dodge: .1, armor: .05 },
   cane: { reach: 1.4, hit: .66, dodge: .16, armor: 0 }, branco: { reach: 1.4, hit: .68, dodge: .16, armor: 0 },
   lupo: { reach: 1.5, hit: .72, dodge: .2, armor: 0 }, orso: { reach: 1.9, hit: .76, dodge: .03, armor: .3 },
@@ -1647,7 +1615,7 @@ function cbAct(a, arg) {
     for (const k of food) { const q = Math.ceil(st.inv[k] / 2); add(k, -q); n += q; }
     if (Math.random() < .85 && n) { for (const f of live()) if (f.type === 'bandito') { f.gone = 'left'; f.state = 'leave'; f.calm = 600; } cbLog(`Consegni metà delle provviste (${n} pezzi). Se ne vanno ridendo.`, '#e8d27a'); }
     else cbLog(n ? 'Prendono le provviste... e restano. Non basta.' : 'Non hai niente da dargli.', '#d04a3a');
-  } else if (a === 'surrender') { const s = live().find(f => f.type === 'soldato'); endCombat('captured'); return capture(s); }
+  } else if (a === 'surrender') { const s = live().find(f => f.type === 'agente'); endCombat('captured'); return capture(s); }
   else if (a === 'flee') {
     if (Math.random() < fleeChance()) { st.stam = Math.max(0, st.stam - 25); return endCombat('fled'); }
     cbLog('Provi a scappare, ma ti tagliano la strada!', '#d04a3a');
@@ -1664,14 +1632,14 @@ function enemyTurn(opening) {
     if (f.burn) { f.burn--; cbDamage(f, 8, 'le fiamme', 'Brucia:'); if (f.hp <= 0) continue; if (Math.random() < .5) { cbLog(`${D.n} si rotola a terra per spegnere le fiamme.`, '#ffb070'); continue; } }
     if (D.flee && f.hp < f.max * D.flee) { f.gone = 'fled'; f.state = 'flee'; cbLog(`${D.n} è ferito e scappa.`, '#8fb36a'); continue; }
     if (f.type === 'orso' && (f.hits || 0) >= 1 + (f.id % 2)) { f.gone = 'left'; f.state = 'leave'; cbLog('L\'orso sbuffa, si gira e se ne va: non era te che cercava.', '#e8d27a'); continue; }
-    // soldati: vogliono arrestarti, sparano solo se li hai attaccati
-    if (f.type === 'soldato' && !combat.provoked) {
-      if (f.cd > sp.reach) { f.cd = Math.max(1, f.cd - D.run * .7); cbLog(`Il soldato avanza: «Fermo! A terra!» (${fmtM(f.cd)})`, '#e8d27a'); continue; }
-      if (Math.random() < (combat.defend ? .3 : .5)) { cbLog('Il soldato ti blocca il braccio dietro la schiena.', '#d04a3a'); renderCombat(); setTimeout(() => { endCombat('captured'); capture(f); }, 700); return; }
-      cbLog('Il soldato prova ad afferrarti, ma ti divincoli.'); continue;
+    // carabinieri e polizia: vogliono fermarti, sparano solo se li hai attaccati
+    if (f.type === 'agente' && !combat.provoked) {
+      if (f.cd > sp.reach) { f.cd = Math.max(1, f.cd - D.run * .7); cbLog(`${ndef(f).n} avanza: «Fermo! Mani in vista!» (${fmtM(f.cd)})`, '#e8d27a'); continue; }
+      if (Math.random() < (combat.defend ? .3 : .5)) { cbLog(`${ndef(f).n}: ti blocca il braccio dietro la schiena.`, '#d04a3a'); renderCombat(); setTimeout(() => { endCombat('captured'); capture(f); }, 700); return; }
+      cbLog(`${ndef(f).n}: prova ad afferrarti, ma ti divincoli.`); continue;
     }
     if (f.cd > sp.reach) {
-      if (sp.gun && f.cd <= sp.gun[2] && (f.type === 'soldato' || Math.random() < .6)) { // spara
+      if (sp.gun && f.cd <= sp.gun[2] && (f.type === 'agente' || Math.random() < .6)) { // spara
         noise(45, 'Uno sparo');
         if (Math.random() < sp.gun[3] * (combat.defend ? .7 : 1)) { const dmg = (sp.gun[0] + Math.random() * (sp.gun[1] - sp.gun[0])) * (1 - armor()) * DF().dmg; st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; cbLog(`${D.n} spara: ti prende! −${Math.round(dmg)}`, '#d04a3a'); if (Math.random() < .35) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini.', '#d04a3a'); } }
         else cbLog(`${D.n} spara e ti manca di poco.`);
@@ -1686,10 +1654,10 @@ function enemyTurn(opening) {
     if (Math.random() < foeChance(f)) {
       let dmg = (sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0])) * (1 - armor() * (D.animal ? .6 : 1)) * (combat.defend ? .5 : 1) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; if (f.type === 'orso') f.hits = (f.hits || 0) + 1;
-      cbLog({ cane: 'Il cane ti azzanna il braccio!', branco: 'Un morso alla gamba!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata ti scaraventa a terra!', soldato: 'Il soldato ti colpisce col calcio del fucile!', bandito: 'Il predone ti colpisce!' }[f.type] + ` −${Math.round(dmg)}`, '#d04a3a');
+      cbLog({ cane: 'Il cane ti azzanna il braccio!', branco: 'Un morso alla gamba!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata ti scaraventa a terra!', agente: 'L\'agente ti colpisce col manganello!', bandito: 'Il predone ti colpisce!' }[f.type] + ` −${Math.round(dmg)}`, '#d04a3a');
       if (D.animal && Math.random() < (f.type === 'orso' ? .6 : .15)) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini: ti servono bende.', '#d04a3a'); }
       if (f.type === 'bandito' && Math.random() < .2) { const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k)); if (pool.length) { const it = pool[Math.random() * pool.length | 0], q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); cbLog(`Ti strappa di mano: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); } }
-      if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso', soldato: 'una pattuglia', bandito: 'una banda di predoni' }[f.type];
+      if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso', agente: 'una pattuglia', bandito: 'una banda di predoni' }[f.type];
     } else if (combat.defend && meleeOf(wielded()) && Math.random() < .35 + .05 * skl('mischia')) { cbLog(`Pari e rispondi!`, '#8fb36a'); cbDamage(f, wInfo(wielded()).dmg * .7, ITEMS[wielded()]?.n.toLowerCase() || 'i pugni', 'Contrattacchi:'); }
     else cbLog(`${D.n} ti manca.`);
     if (st.hp <= 0) break;
@@ -1723,7 +1691,7 @@ function renderCombat() {
   const pct = p => Math.round(p * 100) + '%';
   const ammoOk = w.ranged && w.left > 0, tomR = 7 + (skl('tiro') >= 3 ? 2 : 0);
   const mw = w.ranged ? { reach: 1.5, dmg: w.melee || 10 } : w;
-  const soldier = L.some(f => f.type === 'soldato'), bandit = L.some(f => f.type === 'bandito'), beast = L.some(f => ndef(f).animal && f.type !== 'orso');
+  const soldier = L.some(f => f.type === 'agente'), bandit = L.some(f => f.type === 'bandito'), beast = L.some(f => ndef(f).animal && f.type !== 'orso');
   const meat = ['carne', 'carne_cotta', 'carne_essiccata'].some(x => has(x)), med = ['kit_medico', 'bende', 'antidolorifici'].find(x => has(x));
   const A = [
     ['melee', `Attacca ${w.ranged ? 'col calcio' : 'in mischia'}`, t && t.cd <= mw.reach ? `${pct(meleeChance(t))} · ${Math.round(mw.dmg * .85 * (1 + .1 * skl('mischia')))}–${Math.round(mw.dmg * 1.15 * (1 + .1 * skl('mischia')))} danni` : `serve stare a ${fmtM(mw.reach)}`, t && t.cd <= mw.reach],
@@ -1745,7 +1713,7 @@ function renderCombat() {
   const foeCard = f => {
     const D = ndef(f), sp = cbSpec(f), sel = f === t, tags = [];
     if (f.burn && !f.gone) tags.push('<em class="t-fire">in fiamme</em>'); if (f.gone === 'fled') tags.push('<em>fuggito</em>'); if (f.gone === 'left') tags.push('<em>se ne va</em>'); if (f.gone === 'dead') tags.push('<em class="t-dead">' + (D.animal ? 'morto' : 'a terra') + '</em>');
-    if (sp.gun && f.type !== 'soldato') tags.push('<em class="t-gun">armato di pistola</em>'); if (f.type === 'soldato') tags.push(combat.provoked ? '<em class="t-gun">spara</em>' : '<em>vuole arrestarti</em>');
+    if (sp.gun && f.type !== 'agente') tags.push('<em class="t-gun">armato di pistola</em>'); if (f.type === 'agente') tags.push(combat.provoked ? '<em class="t-gun">spara</em>' : '<em>vuole arrestarti</em>');
     if (!f.gone && D.flee && f.hp < f.max * (D.flee + .15)) tags.push('<em>esita</em>');
     return `<button class="cfoe${sel ? ' sel' : ''}${f.gone ? ' out' : ''}${shake(f.id)}" data-foe="${f.id}" ${f.gone ? 'disabled' : ''}>
       <canvas class="cport" data-port="${f.id}" width="120" height="120"></canvas>${hitFx(f.id)}
@@ -1803,7 +1771,7 @@ function capture(n) {
   if (st.hp <= 0) return die();
   openModal('Catturato', `<p>Ti sbattono contro un muro, ti legano i polsi con una fascetta. Un camion, una palestra piena di gente seduta per terra, il generatore che ronza.</p>
     <p>Ti interrogano per ore. Nome, indirizzo, dove stavi andando. Ti prendono ${esc(lost.length ? lost.join(', ') : 'quel poco che avevi')}.</p>
-    <p>Prima dell'alba un soldato giovane ti spinge fuori da una porta laterale. A bassa voce: <em>«Le famiglie le portano ai centri di raccolta, su verso le valli. Io non ti ho detto niente. E non farti prendere ancora: alla terza volta ti caricano sui camion.»</em></p>
+    <p>Prima dell'alba un appuntato con la barba di tre giorni ti apre la porta della caserma. A bassa voce: <em>«Le famiglie le portano ai centri di raccolta, su verso le valli. Io non ti ho detto niente. E non farti fermare ancora: alla terza volta ti mettono sul pullman per il centro di raccolta, e da lì non esci.»</em></p>
     <p class="need">Catture: ${st.captures} di 3.</p>`);
   log('Sei libero, ma lontano da dove ti hanno preso.', '#e8d27a');
 }
@@ -1979,7 +1947,7 @@ function stepLocal(dt) {
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
-    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
     log('Obiettivo: sopravvivere. E prima o poi ritrovare la tua famiglia: nessuno può dirti dove sono, dovrai scoprirlo da solo.', '#e8d27a');
   } }
 }
@@ -2030,7 +1998,7 @@ function render(dt) {
       ctx.lineWidth = 2; ctx.font = '600 11px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center';
       for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || Math.hypot(n.x - st.x, n.y - st.y) > 200) continue;
         let x = n.x * s - rox, y = n.y * s - roy; const off = x < 0 || y < 0 || x > W || y > H; x = Math.max(16, Math.min(W - 16, x)); y = Math.max(16, Math.min(H - 16, y));
-        if (n.state === 'friend') continue; ctx.strokeStyle = n.type === 'soldato' ? 'rgba(230,80,60,.9)' : NPC_DEF[n.type].animal ? 'rgba(200,150,240,.9)' : 'rgba(240,190,70,.9)'; ctx.beginPath(); ctx.arc(x, y, off ? 7 : 12 + Math.sin(performance.now() / 200) * 2, 0, 6.283); ctx.stroke();
+        if (n.state === 'friend') continue; ctx.strokeStyle = n.type === 'agente' ? 'rgba(230,80,60,.9)' : NPC_DEF[n.type].animal ? 'rgba(200,150,240,.9)' : 'rgba(240,190,70,.9)'; ctx.beginPath(); ctx.arc(x, y, off ? 7 : 12 + Math.sin(performance.now() / 200) * 2, 0, 6.283); ctx.stroke();
         if (!off) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(ndef(n).n.toLowerCase(), x, y - 18); } }
       ctx.fillStyle = 'rgba(232,210,122,.9)'; ctx.textAlign = 'left'; ctx.fillText(`DRONE IN VOLO · ${Math.ceil(st.droneUntil - st.t)} min`, W / 2 - 60, H - 90);
     }

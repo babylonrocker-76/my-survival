@@ -83,7 +83,7 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(u * .17, -u * .12); c.lineTo(u * .17, u * .12); c.stroke(); // cerniera
   if (look.pack === 'zaino') { c.fillStyle = '#3c4833'; c.fillRect(-u * .16, -u * .26, u * .3, u * .06); c.fillRect(-u * .16, u * .2, u * .3, u * .06); } // spallacci
   if (look.pack === 'borsa') { c.strokeStyle = '#1e1a18'; c.lineWidth = u * .04; c.beginPath(); c.moveTo(-u * .16, -u * .26); c.lineTo(u * .14, u * .24); c.stroke(); }
-  if (look.vest) { rr(c, -u * .12, -u * .22, u * .3, u * .44, u * .06, '#2f3328'); c.fillStyle = '#3d4234'; c.fillRect(u * .04, -u * .16, u * .1, u * .12); c.fillRect(u * .04, u * .04, u * .1, u * .12); }
+  if (look.vest) { rr(c, -u * .12, -u * .22, u * .3, u * .44, u * .06, look.vestCol || '#2f3328'); c.fillStyle = look.vestCol ? shade(look.vestCol, 1.2) : '#3d4234'; c.fillRect(u * .04, -u * .16, u * .1, u * .12); c.fillRect(u * .04, u * .04, u * .1, u * .12); }
   if (look.hood && !look.hat) rr(c, -u * .26, -u * .17, u * .14, u * .34, u * .07, shade(armCol, .8)); // cappuccio abbassato
   if (look.badge) { c.fillStyle = look.badge; c.fillRect(-u * .02, u * .2, u * .08, u * .06); }
   // mani
@@ -144,8 +144,11 @@ export function playerLook(inv, weapon, torchOn) {
     torch: has('torcia') || has('lampada') || has('telefono'), torchOn,
   };
 }
-export function npcLook(type, id) {
-  if (type === 'soldato') return { jacket: '#4d5a3a', skin: ['#d2ad8c', '#b98d6a', '#8a6248'][id % 3], hair: '#2a2420', hat: 'elmetto', vest: true, pack: 'borsa', packCol: '#3c4430', weapon: 'carabina', gloves: true, boots: '#1e1c1b', badge: '#b33', mask: id % 4 === 0 ? 'gas' : null };
+export function npcLook(type, id, corps) {
+  if (type === 'agente') { // carabinieri: nero e banda rossa; polizia: blu con il giubbotto azzurro
+    const cc = corps !== 'ps';
+    return { jacket: cc ? '#171a22' : '#22304a', skin: ['#d2ad8c', '#b98d6a', '#8a6248'][id % 3], hair: '#2a2420', hat: 'cap', hatCol: cc ? '#101218' : '#1b2436', vest: true, vestCol: cc ? '#22252e' : '#3d5f86', pack: null, weapon: id % 3 === 0 ? 'carabina' : 'pistola', gloves: true, boots: '#121212', badge: cc ? '#c8302c' : '#e8eef6' };
+  }
   const jackets = ['#3a2a26', '#2d3035', '#4a3b2a', '#3b3f2c', '#5a2f2b'];
   const weapons = ['mazza', 'machete', 'spranga', 'coltello', 'lancia', 'ascia'];
   return {

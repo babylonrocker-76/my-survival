@@ -276,3 +276,26 @@ export function realFill(lot) {
 export function roadDirAt(x, y) { const L = K.L, b = bucket.get(Math.floor(x / L) + ',' + Math.floor(y / L)); let best = null;
   for (const i of b?.r || []) { const p = D.roads[i][2]; for (let k = 1; k < p.length; k++) { const d = segDist(x, y, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0]; if (!best || d < best[0]) best = [d, p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]]; } }
   return best ? Math.abs(best[1]) >= Math.abs(best[2]) : true; }
+export function roadAngleAt(x, y) { const L = K.L, b = bucket.get(Math.floor(x / L) + ',' + Math.floor(y / L)); let best = null;
+  for (const i of b?.r || []) { const p = D.roads[i][2]; for (let k = 1; k < p.length; k++) { const d = segDist(x, y, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0]; if (!best || d < best[0]) best = [d, Math.atan2(p[k][1] - p[k - 1][1], p[k][0] - p[k - 1][0])]; } }
+  return best ? best[1] : 0; }
+// strade reali che toccano un rettangolo (in caselle), per disegnarle come linee continue
+export function realRoadsIn(x0, y0, x1, y1) {
+  if (!realReady()) return [];
+  const L = K.L, out = new Set();
+  for (let ly = Math.floor(y0 / L); ly <= Math.floor(y1 / L); ly++) for (let lx = Math.floor(x0 / L); lx <= Math.floor(x1 / L); lx++) {
+    if (!realCovers(lx, ly)) continue;
+    for (const i of bucket.get(lx + ',' + ly)?.r || []) out.add(D.roads[i]);
+  }
+  return [...out];
+}
+export function realWaterIn(x0, y0, x1, y1) {
+  if (!realReady()) return [];
+  const L = K.L, out = new Set();
+  for (let ly = Math.floor(y0 / L); ly <= Math.floor(y1 / L); ly++) for (let lx = Math.floor(x0 / L); lx <= Math.floor(x1 / L); lx++) {
+    if (!realCovers(lx, ly)) continue;
+    for (const i of bucket.get(lx + ',' + ly)?.w || []) out.add(D.water[i]);
+  }
+  return [...out];
+}
+export const roadHasWalk = cls => SIDEWALK.has(cls);

@@ -2,7 +2,7 @@
 // a partire dalla copertura del suolo reale nel punto.
 import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine, toKm } from './world.js';
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
-import { realInit, realCovers, realFill, realHome, roadDirAt } from './real.js';
+import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
 
 export const L = 30; // lato del lotto in caselle (m)
 
@@ -252,7 +252,7 @@ function genLot(lx, ly) {
         const cx = sx + dx - x0, cy = sy + dy - y0, w = horiz ? 4 : 2, h = horiz ? 2 : 4;
         if (cx < 0 || cy < 0 || cx + w > L || cy + h > L) continue;
         let ok = true; for (let j = 0; j < h && ok; j++) for (let i = 0; i < w && ok; i++) if (g[(cy + j) * L + cx + i] !== G.ROAD || o[(cy + j) * L + cx + i]) ok = false;
-        if (ok) { addCar(lot, cx, cy, horiz, R2); lot.cars[lot.cars.length - 1].mine = true; done = true; }
+        if (ok) { addCar(lot, cx, cy, horiz, R2); const car = lot.cars[lot.cars.length - 1]; car.mine = true; car.ang = roadAngleAt(x0 + cx + w / 2, y0 + cy + h / 2); done = true; }
       }
     }
   }

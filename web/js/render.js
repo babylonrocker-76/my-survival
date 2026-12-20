@@ -4,6 +4,7 @@ import { drawCharacter } from './character.js';
 import { drawBuildingTop, drawCanopy, shade } from './buildings.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
+import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 
 const GROUND = {
@@ -14,11 +15,25 @@ const GROUND = {
   [G.SEA]: ['#1f3646', '#223a4b', '#1c3342'], [G.DIRT]: ['#6a5539', '#5f4c33', '#735e40'], [G.CARPET]: ['#6e3434', '#743838', '#683131'],
 };
 let T = 24, sprites = {};
+const NAT = new Set([G.GRASS, G.FIELD, G.DIRT, G.MARSH, G.ASH, G.SNOW, G.GRAVEL]), DX4 = [0, 1, 0, -1], DY4 = [-1, 0, 1, 0];
+// sfumatura del colore del vicino lungo un lato della casella (0 nord, 1 est, 2 sud, 3 ovest), con un margine irregolare
+function edgeSprites(g, cols) {
+  return [0, 1, 2, 3].map(d => [0, 1, 2].map(v => mk(T, (c, s) => {
+    for (let i = 0; i < s; i++) {
+      const depth = s * (.28 + .22 * Math.sin(i * .7 + v * 2.1 + g) * Math.sin(i * .23 + v));
+      for (let j = 0; j < depth; j++) { const a = .62 * (1 - j / depth) ** 1.4; if (a < .03) break;
+        c.fillStyle = cols[(i + j + v) % 3]; c.globalAlpha = a;
+        const x = d === 1 ? s - 1 - j : d === 3 ? j : i, y = d === 0 ? j : d === 2 ? s - 1 - j : i; c.fillRect(x, y, 1, 1); }
+    }
+    c.globalAlpha = 1;
+  })));
+}
 
 function mk(size, fn) { const c = document.createElement('canvas'); c.width = c.height = size; fn(c.getContext('2d'), size); return c; }
 
 export function buildSprites(size) {
   T = size; sprites = {};
+  for (const g of NAT) sprites['e' + g] = edgeSprites(g, GROUND[g]);
   for (const [g, cols] of Object.entries(GROUND)) {
     sprites['g' + g] = [0, 1, 2, 3].map(v => mk(T, (c, s) => {
       c.fillStyle = cols[0]; c.fillRect(0, 0, s, s);
@@ -207,7 +222,7 @@ export function drawStruct(c, id, px, py, s) {
 
 function drawCar(c, car, px, py, s) {
   const W = car.w * s, H = car.h * s, horiz = car.w > car.h;
-  c.save(); c.translate(px + W / 2, py + H / 2); if (!horiz) c.rotate(Math.PI / 2);
+  c.save(); c.translate(px + W / 2, py + H / 2); c.rotate(car.ang ?? (horiz ? 0 : Math.PI / 2));
   const L2 = (horiz ? W : H) - s * .3, B = (horiz ? H : W) - s * .55, x = -L2 / 2, y = -B / 2, van = car.type === 'ambulanza' || car.type === 'pompieri';
   c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.roundRect(x + s * .15, y + s * .2, L2, B, s * .3); c.fill();
   c.fillStyle = '#151515'; for (const [a, b] of [[.18, 0], [.18, 1], [.78, 0], [.78, 1]]) c.fillRect(x + L2 * a - s * .3, y + (b ? B - s * .08 : -s * .08), s * .6, s * .16); // ruote
@@ -310,8 +325,15 @@ export function drawLocal(c, W, H, st, mods, extra) {
         if (nb(-1, 0) === G.GRASS) c.fillRect(px, py, 1.5, s); if (nb(1, 0) === G.GRASS) c.fillRect(px + s - 1.5, py, 1.5, s);
       }
     }
+    // bordi morbidi tra prato, campo, sterrato, neve...: niente scalini netti fra le caselle
+    for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
+      const g = lot.g[(y - by) * L + (x - bx)]; if (!NAT.has(g)) continue;
+      for (let d = 0; d < 4; d++) { const xx = x + DX4[d], yy = y + DY4[d], inl = xx >= bx && yy >= by && xx < bx + L && yy < by + L, n = inl ? lot.g[(yy - by) * L + (xx - bx)] : groundAt(xx, yy, mods);
+        if (n !== g && NAT.has(n) && sprites['e' + n]) c.drawImage(sprites['e' + n][d][hash(x, y, 9 + d) * 3 | 0], x * s - ox, y * s - oy); }
+    }
     if (lot.roads) roadMarks(c, lot, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   }
+  drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   // bordo dell'esagono secondario (1 km)
   drawSubHexEdges(c, ox, oy, W, H, s);
   // oggetti
@@ -368,6 +390,68 @@ function vnoise(x, y) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function groundAt(x, y, mods) { const lx = Math.floor(x / L), ly = Math.floor(y / L), lot = getLot(lx, ly, mods); return lot.g[(y - ly * L) * L + (x - lx * L)]; }
+// strade reali disegnate come linee continue sopra le caselle: niente più gradini sulle strade oblique.
+// Le caselle restano quelle del gioco (dove si cammina); il disegno copre i loro bordi a scaletta.
+const pats = {};
+function pat(c, g, ox, oy) {
+  const k = 'p' + g + '_' + T; if (!pats[k]) pats[k] = c.createPattern(sprites['g' + g][0], 'repeat');
+  pats[k].setTransform(new DOMMatrix().translate(-ox, -oy)); return pats[k];
+}
+function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
+  const roads = realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8); if (!roads.length) return;
+  const vis = roads.filter(r => r.box[2] + 12 > tx0 && r.box[0] - 12 < tx1 && r.box[3] + 12 > ty0 && r.box[1] - 12 < ty1);
+  const path = p => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); };
+  const seg = (a, b) => { c.beginPath(); c.moveTo(a[0] * s - ox, a[1] * s - oy); c.lineTo(b[0] * s - ox, b[1] * s - oy); };
+  const gAt = (x, y) => groundAt(Math.floor(x), Math.floor(y), mods);
+  c.save();
+  // gli edifici restano fuori dal disegno delle strade
+  c.beginPath(); c.rect(0, 0, c.canvas.width, c.canvas.height);
+  const seenB = new Set();
+  for (const lot of lotsV) for (const b of lot.blds) if (b.poly && !seenB.has(b)) { seenB.add(b); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); }
+  c.clip('evenodd');
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  // 0. acque: rogge, fossi e laghetti con le sponde morbide
+  for (const w of realWaterIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8)) {
+    if (w.box[2] + 10 < tx0 || w.box[0] - 10 > tx1 || w.box[3] + 10 < ty0 || w.box[1] - 10 > ty1) continue;
+    if (w[0] === 'area') { path(w[1]); c.closePath(); c.strokeStyle = 'rgba(70,60,40,.55)'; c.lineWidth = s * 1.6; c.stroke(); c.fillStyle = pat(c, G.WATER, ox, oy); c.fill(); c.strokeStyle = pat(c, G.WATER, ox, oy); c.lineWidth = s * 1.1; c.stroke(); }
+    else { path(w[2]); c.strokeStyle = 'rgba(70,60,40,.55)'; c.lineWidth = (w[1] + 1.9) * s; c.stroke(); c.strokeStyle = pat(c, G.WATER, ox, oy); c.lineWidth = (w[1] + 1.4) * s; c.stroke();
+      c.strokeStyle = 'rgba(170,200,215,.12)'; c.lineWidth = s * .25; c.setLineDash([s * .8, s * 1.6]); c.stroke(); c.setLineDash([]); }
+  }
+  // 1. marciapiedi: solo dove il gioco li ha messi (centri abitati), tratto per tratto
+  const walkSegs = [];
+  for (const r of vis) { const [cls, wd, p] = r; if (!roadHasWalk(cls)) continue;
+    for (let k = 1; k < p.length; k++) { const a = p[k - 1], b = p[k], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, o = wd / 2 + 1;
+      if (gAt(mx + nx * o, my + ny * o) === G.WALK || gAt(mx - nx * o, my - ny * o) === G.WALK) walkSegs.push([a, b, wd]); } }
+  c.strokeStyle = 'rgba(0,0,0,.35)'; for (const [a, b, wd] of walkSegs) { seg(a, b); c.lineWidth = (wd + 2 * 1.6 + 1.7) * s; c.stroke(); }
+  c.strokeStyle = pat(c, G.WALK, ox, oy); for (const [a, b, wd] of walkSegs) { seg(a, b); c.lineWidth = (wd + 2 * 1.6 + 1.4) * s; c.stroke(); }
+  c.strokeStyle = '#b6b2a8'; for (const [a, b, wd] of walkSegs) { seg(a, b); c.lineWidth = (wd + 1.75) * s; c.stroke(); } // cordolo
+  // 2. sterrati e sentieri
+  for (const r of vis) { const [cls, wd, p] = r; if (cls !== 'track' && cls !== 'path' && cls !== 'bridleway' && cls !== 'footway' && cls !== 'cycleway') continue;
+    const dirt = cls === 'track' || cls === 'path' || cls === 'bridleway';
+    path(p); c.strokeStyle = pat(c, dirt ? G.DIRT : G.GRAVEL, ox, oy); c.lineWidth = (wd + 1) * s; c.stroke();
+    if (cls === 'track') { c.strokeStyle = 'rgba(40,28,18,.28)'; c.lineWidth = s * .35; c.setLineDash([s * 1.2, s * .5]);
+      for (const sg of [-1, 1]) { c.beginPath(); p.forEach(([x, y], i) => { const q = p[Math.min(p.length - 1, i + 1)], o = p[Math.max(0, i - 1)], dx = q[0] - o[0], dy = q[1] - o[1], l = Math.hypot(dx, dy) || 1, X = (x - dy / l * sg * wd * .28) * s - ox, Y = (y + dx / l * sg * wd * .28) * s - oy; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }); c.stroke(); }
+      c.setLineDash([]); } }
+  // 3. asfalto: prima un bordo scuro, poi la carreggiata, così gli incroci si fondono
+  const asph = vis.filter(r => !['track', 'path', 'bridleway', 'footway', 'cycleway', 'steps', 'rail'].includes(r[0]));
+  c.strokeStyle = 'rgba(20,20,22,.5)'; for (const [, wd, p] of asph) { path(p); c.lineWidth = (wd + 1.75) * s; c.stroke(); }
+  c.strokeStyle = pat(c, G.ROAD, ox, oy); for (const [, wd, p] of asph) { path(p); c.lineWidth = (wd + 1.45) * s; c.stroke(); }
+  // 4. segnaletica: mezzeria tratteggiata e linee di margine, interrotte vicino agli incroci (i tratti finiscono sempre a un incrocio)
+  const trim = (p, cut, off = 0) => { // polilinea accorciata di 'cut' metri ai due capi e spostata di 'off' a lato
+    let tot = 0; const Ls = []; for (let k = 1; k < p.length; k++) { const l = Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); Ls.push(l); tot += l; }
+    if (tot < cut * 2 + 2) return null;
+    const out = []; let acc = 0;
+    for (let k = 1; k < p.length; k++) { const l = Ls[k - 1], a = p[k - 1], b = p[k], ux = (b[0] - a[0]) / (l || 1), uy = (b[1] - a[1]) / (l || 1);
+      const t0 = Math.max(0, cut - acc), t1 = Math.min(l, tot - cut - acc);
+      if (t1 > t0) { if (!out.length) out.push([a[0] + ux * t0 - uy * off, a[1] + uy * t0 + ux * off]); out.push([a[0] + ux * t1 - uy * off, a[1] + uy * t1 + ux * off]); }
+      acc += l; }
+    return out.length > 1 ? out : null; };
+  c.strokeStyle = 'rgba(226,222,204,.75)'; c.lineCap = 'butt';
+  for (const [cls, wd, p] of asph) { if (wd < 5.5 || cls === 'service') continue;
+    const m = trim(p, wd * .9 + 2); if (m) { path(m); c.lineWidth = s * .12; c.setLineDash([s * 3, s * 3]); c.stroke(); c.setLineDash([]); }
+    if (cls === 'tertiary' || cls === 'secondary' || cls === 'primary') for (const sg of [-1, 1]) { const e = trim(p, wd * .9 + 4, sg * (wd / 2 + .2)); if (e) { path(e); c.lineWidth = s * .08; c.stroke(); } } }
+  c.restore();
+}
 // segnaletica orizzontale: mezzeria tratteggiata, linee di margine, strisce pedonali
 function roadMarks(c, lot, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
   const { rt, rl, dirt } = lot.roads; if (dirt) return;

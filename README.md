@@ -35,7 +35,8 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
 | E | Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
 | Q | Bevi da fiumi e laghi |
-| F | Attacca (a distanza se hai un'arma da fuoco o da lancio con munizioni, altrimenti corpo a corpo) |
+| F | Attacca: apre il combattimento a turni col nemico più vicino |
+| 1–9, 0 · Tab/frecce | In combattimento: scegli l'azione · cambia bersaglio |
 | T | Accendi o spegni la luce |
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | + / − | Zoom |
@@ -65,6 +66,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Colonna sonora generativa (Web Audio, nessun file): un tappeto d'archi scuro, vento, campane sparse che tornano come un tema; di notte si fa più cupa, al riparo vicino al fuoco più calda, quando qualcuno ti insegue entrano battito e tremolo dissonante. Brevi temi segnano la scoperta di terre nuove, il ritorno a casa, i progressi e la morte.
 - L'attacco: testate da 100 kt fatte esplodere in quota sulle 20 città italiane più popolose (da Roma e Milano a Taranto e Modena) e sulle basi americane e NATO (Aviano e Ghedi, dove erano le bombe nucleari, Vicenza, Camp Darby, Sigonella e i comandi di Solbiate Olona, Poggio Renatico e Lago Patria). Gran parte dell'esercito è andata distrutta.
 - Clima di panico: coprifuoco in vigore da subito, fino al giorno 12. I pochi reparti rimasti presidiano soprattutto i capoluoghi: nei paesi le pattuglie passano di rado, nei campi e nei boschi quasi mai. Le pattuglie dell'esercito ti inseguono se ti vedono in strada e, se ti raggiungono, ti catturano: sequestro di armi e metà delle provviste, 14 ore perse, rilascio lontano. Alla terza cattura vieni deportato (fine partita). I soldati non entrano negli edifici.
+- Combattimento a turni: quando un nemico (predoni, soldati, cani randagi, lupi, orso) ti raggiunge, o quando attacchi tu, si apre il pannello di combattimento. A sinistra ci sei tu (salute, fiato, arma in mano con danno, portata e munizioni, corazza, livelli di mischia e tiro, carico, emorragia, il cane se è con te) con le armi da impugnare; al centro una scheda per ogni nemico con ritratto, salute, distanza, portata, danno, probabilità di colpirti e di essere colpito, metri percorsi a turno, corazza, schivata e stato (in fiamme, armato, esita, fuggito, a terra); a destra il diario del combattimento. Azioni: attacco in mischia, sparo (o freccia), tomahawk, molotov (fuoco su più nemici vicini tra loro, che continuano a bruciare), carica esplosiva, difesa con contrattacco, avvicinarsi, arretrare, curarsi, fuggire; con i soldati puoi arrenderti, con i predoni consegnare le provviste, con cani e lupi gettare carne. Cambiare arma costa il turno. I soldati provano ad arrestarti e sparano solo se li attacchi; i nemici feriti possono scappare.
 - Bande di predoni: rare nei primi giorni, in aumento dal giorno 3 (più numerose di notte e nelle zone distrutte): entrano ovunque, attaccano e ti strappano oggetti. Puoi combattere; i caduti lasciano i loro effetti personali.
 - Furtività: di giorno ti vedono da lontano, di notte molto meno se tieni la luce spenta; correre ti rende più visibile, stare fermo meno.
 - La famiglia del protagonista è stata portata via dall'esercito: a casa trovi il loro biglietto, e radio e soldati lasciano indizi sui centri di raccolta.

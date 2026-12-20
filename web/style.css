@@ -159,3 +159,47 @@ div.cmd{cursor:default}
 .sdet ol{margin:4px 0 0;padding-left:20px;color:var(--dim)}
 .sdet li.got{color:var(--ink)}
 @media(max-width:820px){.stree{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* combattimento a turni */
+#combat{position:fixed;inset:0;z-index:28;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 50%,rgba(60,14,8,.55),rgba(0,0,0,.78));padding:2vh 1.5vw}
+.cbox{width:min(1240px,98vw);max-height:96vh;display:flex;flex-direction:column;background:#17191b;border:1px solid rgba(208,100,58,.45);border-radius:10px;box-shadow:0 24px 80px rgba(0,0,0,.75),0 0 60px rgba(208,100,58,.15);overflow:hidden}
+.cbox>header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(208,100,58,.18),transparent)}
+.cbox h3{font:700 28px "Barlow Condensed",sans-serif;margin:0;letter-spacing:.5px;color:#f3d3b8}
+.cbox h4{font:700 19px/1.1 "Barlow Condensed",sans-serif;margin:4px 0 6px}
+.cbox .k{color:var(--dim);font-size:13px}
+.cgrid{display:grid;grid-template-columns:260px 1fr 260px;gap:12px;padding:12px;min-height:0;flex:1;overflow:auto}
+.cme,.cfoe{position:relative;background:#202325;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:left}
+.cme{align-self:start}
+.cfoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start}
+.cfoe{font-size:13px;cursor:pointer;min-height:0;display:block;align-self:start}
+.cfoe.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 18px rgba(232,210,122,.2)}
+.cfoe.out{opacity:.45;filter:grayscale(.8)}
+.cport{display:block;width:96px;height:96px;margin:0 auto 2px;background:radial-gradient(circle,#3a3f3a 0%,#25292a 70%);border-radius:50%;border:1px solid var(--line)}
+.cbar{display:inline-block;width:100%;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;vertical-align:middle}
+.cbar i{display:block;height:100%;transition:width .35s}
+.cnum{font-size:12px;color:var(--dim);text-align:right;margin:2px 0 4px}
+.crow{display:grid;grid-template-columns:52px 1fr 32px;align-items:center;gap:6px;font-size:13px;margin:3px 0}
+.crow b{text-align:right}
+.cbox dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0;font-size:13px}
+.cbox dt{color:var(--dim)}.cbox dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.cbox dd.bad{color:var(--bad);font-weight:600}
+.ctags{display:flex;flex-wrap:wrap;gap:4px}
+.ctags em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--dim)}
+.ctags em.t-fire{background:rgba(232,120,40,.25);color:#ffb070}
+.ctags em.t-dead{background:rgba(208,74,58,.25);color:#ff9c90}
+.ctags em.t-gun{background:rgba(232,210,122,.18);color:var(--acc)}
+.clog{background:#0f1112;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;overflow:auto;max-height:62vh}
+.clog p{margin:0 0 5px;line-height:1.35}
+.cws{display:flex;flex-direction:column;gap:5px}
+.cw{text-align:left;padding:5px 9px;min-height:0;font-size:13px}
+.cw small{display:block;color:var(--dim);font-size:11px}
+.cw.on{border-color:var(--acc);background:#33311f}
+.cacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 12px;border-top:1px solid var(--line);background:#141617}
+.cact{text-align:left;padding:6px 10px;min-height:52px;font-weight:600;font-size:14px;position:relative}
+.cact kbd{float:right;margin:0}
+.cact small{display:block;font-weight:400;color:var(--dim);font-size:11.5px;line-height:1.25;margin-top:2px}
+.hit{animation:cshake .42s}
+@keyframes cshake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.cdmg{position:absolute;top:30px;left:50%;transform:translateX(-50%);font:800 30px "Barlow Condensed",sans-serif;color:#ff6b55;text-shadow:0 2px 6px #000;pointer-events:none;animation:cfloat .9s forwards}
+@keyframes cfloat{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}
+@media (max-width:900px){.cgrid{grid-template-columns:1fr}.clog{max-height:22vh}}

@@ -108,6 +108,7 @@ export function updateNpcs(dt, api) {
     move(n, tx, ty, sp, dt, mods);
     // contatto
     if (n.state === 'chase' && dist < (n.type === 'orso' ? 1.35 : 1.05)) {
+      if (api.onContact) { api.onContact(n); return; } // il contatto apre il combattimento a turni
       if (n.type === 'soldato') { api.onCapture(n); return; }
       if (n.cd <= 0) {
         n.cd = n.type === 'orso' ? 1.8 : d.animal ? 1.5 : 1.3; n.swingT = performance.now(); api.onHit(n);
@@ -267,4 +268,10 @@ function drawDomestic(c, x, y, s, n, swing) {
 }
 function shadeA(hex, k) { const v = parseInt(hex.slice(1), 16), f = x => Math.max(0, Math.min(255, Math.round(x * k))); return `rgb(${f(v >> 16)},${f((v >> 8) & 255)},${f(v & 255)})`; }
 export function clearNpcs() { npcs.length = 0; }
+// ritratto per il pannello di combattimento
+export function drawNpcPortrait(c, n, x, y, s, swing = 0) {
+  const fake = { ...n, x: 0, y: 0, dir: Math.PI / 2, moving: false };
+  if (NPC_DEF[n.type].animal) drawAnimal(c, x, y, s, fake, swing);
+  else drawCharacter(c, x, y, s, Math.PI / 2, n.look || (n.look = npcLook(n.type, n.id)), { swing });
+}
 export { G };

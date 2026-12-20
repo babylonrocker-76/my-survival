@@ -1,7 +1,8 @@
 // Schermata di gioco: il mondo a caselle da 1 m, generato a "lotti" di 30x30 m
 // a partire dalla copertura del suolo reale nel punto.
-import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine } from './world.js';
-import { BUILDINGS } from './data.js';
+import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine, toKm } from './world.js';
+import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
+import { realInit, realCovers, realFill, realHome, roadDirAt } from './real.js';
 
 export const L = 30; // lato del lotto in caselle (m)
 
@@ -39,7 +40,7 @@ export const BTYPES = {
   ferramenta: { n: 'Ferramenta', sh: 0.5, roof: '#7b7263' }, bar: { n: 'Bar', sh: 0.5, roof: '#86564a' }, capannone: { n: 'Capannone', sh: 0.7, roof: '#8b8f93' },
   chiesa: { n: 'Chiesa', sh: 0.3, roof: '#a0603f' }, scuola: { n: 'Scuola', sh: 0.3, roof: '#7a6458' }, distributore: { n: 'Distributore', sh: 0.6, roof: '#a7a197' },
   municipio: { n: 'Municipio (rifugio antiatomico)', sh: 0.03, roof: '#5d5a55' }, cascina: { n: 'Cascina', sh: 0.45, roof: '#93533b' }, fienile: { n: 'Fienile', sh: 0.8, roof: '#7c5a3c' },
-  casa_tua: { n: 'Casa tua', sh: 0.25, roof: '#8a4a35' },
+  casa_tua: { n: 'Casa tua', sh: 0.25, roof: '#8a4a35' }, box: { n: 'Box e rimessa', sh: 0.5, roof: '#7a7772' }, maneggio: { n: 'Scuderia del maneggio', sh: 0.5, roof: '#7c5a3c' },
 };
 for (const [k, b] of Object.entries(BUILDINGS)) BTYPES[k] = { n: b.n, sh: b.sh, roof: b.roof };
 
@@ -101,13 +102,15 @@ const URBAN_W = { casa: .30, villa: .11, condominio: .13, alimentari: .012, supe
   cantiere: .012, posta: .002, banca: .003, parcheggio: .08 };
 const URBAN_CUM = (() => { let a = 0; return Object.entries(URBAN_W).map(([k, w]) => [a += w, k]); })();
 // Tipo di edificio di un lotto (funzione pura: usata anche dalla mappa secondaria per i punti d'interesse)
-// casa del giocatore: il lotto abitato più vicino al centro di Casatenovo
+// casa del giocatore: il lotto che contiene le coordinate GPS di casa
 let HOME = null;
+export const startTile = () => { const [x, y] = toKm(START_GPS.lon, START_GPS.lat); return [Math.floor(x / TILE), Math.floor(y / TILE)]; };
+export const homeTile = () => { const [x, y] = toKm(HOME_GPS.lon, HOME_GPS.lat); return [Math.floor(x / TILE), Math.floor(y / TILE)]; };
 export function homeLot() {
   if (HOME) return HOME;
-  for (let r = 0; r < 25 && !HOME; r++) for (let dy = -r; dy <= r && !HOME; dy++) for (let dx = -r; dx <= r && !HOME; dx++)
-    if (Math.max(Math.abs(dx), Math.abs(dy)) === r && lotLand(dx, dy) === 50 && lotLand(dx, dy - 1) === 50 && hash(dx, dy, 5) < 0.46) HOME = [dx, dy];
-  return HOME || (HOME = [0, 0]);
+  const rh = realHome(); if (rh) return (HOME = [Math.floor((rh.x0 + rh.x1) / 2 / L), Math.floor((rh.y0 + rh.y1) / 2 / L)]);
+  const [tx, ty] = homeTile();
+  return (HOME = [Math.floor(tx / L), Math.floor(ty / L)]);
 }
 export function lotKind(lx, ly) {
   const hl = homeLot();
@@ -131,7 +134,8 @@ export function lotKind(lx, ly) {
 
 // ---------- generazione di un lotto ----------
 const lots = new Map();
-export function clearLots() { lots.clear(); }
+export function clearLots() { lots.clear(); HOME = null; initReal(); }
+function initReal() { realInit({ O, G, L, BTYPES }); }
 export function getLot(lx, ly, mods) {
   const k = lx + ',' + ly;
   let lot = lots.get(k);
@@ -238,6 +242,20 @@ function genLot(lx, ly) {
     buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at);
   }
 
+  // zona di partenza: edifici, strade e terreno reali
+  if (realCovers(lx, ly)) {
+    realFill(lot);
+    const [sx, sy] = startTile(); // l'auto del protagonista, ferma sulla provinciale
+    if (sx >= x0 - 4 && sx < x0 + L + 4 && sy >= y0 - 4 && sy < y0 + L + 4) {
+      const horiz = roadDirAt(sx, sy), R2 = rng(7);
+      for (let r = 0, done = false; r < 6 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) {
+        const cx = sx + dx - x0, cy = sy + dy - y0, w = horiz ? 4 : 2, h = horiz ? 2 : 4;
+        if (cx < 0 || cy < 0 || cx + w > L || cy + h > L) continue;
+        let ok = true; for (let j = 0; j < h && ok; j++) for (let i = 0; i < w && ok; i++) if (g[(cy + j) * L + cx + i] !== G.ROAD || o[(cy + j) * L + cx + i]) ok = false;
+        if (ok) { addCar(lot, cx, cy, horiz, R2); lot.cars[lot.cars.length - 1].mine = true; done = true; }
+      }
+    }
+  }
   // danni dell'esplosione
   if (destr > 0.05) {
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
@@ -526,7 +544,7 @@ export const tkey = (tx, ty) => tx + ',' + ty;
 // edificio che contiene una casella (o null)
 export function buildingAt(tx, ty, mods) {
   const lot = getLot(Math.floor(tx / L), Math.floor(ty / L), mods);
-  for (const b of lot.blds) if (tx >= b.x0 && tx <= b.x1 && ty >= b.y0 && ty <= b.y1) return b;
+  for (const b of lot.blds) if (tx >= b.x0 && tx <= b.x1 && ty >= b.y0 && ty <= b.y1 && (!b.inside || b.inside(tx, ty))) return b;
   return null;
 }
 

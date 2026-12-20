@@ -33,6 +33,9 @@ export const STRIKES = [
 export const WIND_BEARING = 70;
 
 export const START = { n: 'Casatenovo', lat: 45.6979, lon: 9.3129 };
+// casa del protagonista e punto in cui l'auto si ferma il giorno 0 (GPS)
+export const HOME_GPS = { lat: 45.672141, lon: 9.35003 };
+export const START_GPS = { lat: 45.664488, lon: 9.355522 };
 
 export const TOWNS = [
   ['Milano', 45.4642, 9.19, 3], ['Torino', 45.0703, 7.6869, 3], ['Genova', 44.4056, 8.9463, 3], ['Venezia', 45.4408, 12.3155, 3],

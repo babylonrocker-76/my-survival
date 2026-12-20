@@ -1,0 +1,278 @@
+// Mappa di dettaglio reale della zona di partenza: edifici, strade, acque e uso del suolo
+// presi dai dati aperti Overture Maps / OpenStreetMap (vedi tools/build_real.py).
+// Fuori da quest'area la schermata di gioco resta generata dalla copertura del suolo satellitare.
+import { landAt, hash, rng, TILE } from './world.js';
+
+let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
+const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [] }
+const bufs = new Map();           // edificio -> interni generati
+let blds = [];                    // record degli edifici
+
+export async function loadReal() {
+  try { const r = await fetch('data/real_start.json'); if (r.ok) D = await r.json(); } catch { D = null; }
+  return !!D;
+}
+export function realInit(k) { K = k; if (D && !bucket.size) index(); }
+export const realReady = () => !!(D && K);
+
+const bb = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
+function put(kind, i, box, pad = 0) {
+  const L = K.L;
+  for (let ly = Math.floor((box[1] - pad) / L); ly <= Math.floor((box[3] + pad) / L); ly++) for (let lx = Math.floor((box[0] - pad) / L); lx <= Math.floor((box[2] + pad) / L); lx++) {
+    const k = lx + ',' + ly; let b = bucket.get(k); if (!b) bucket.set(k, b = { r: [], a: [], w: [], b: [] }); b[kind].push(i);
+  }
+}
+function index() {
+  D.roads.forEach((r, i) => { r.box = bb(r[2]); put('r', i, r.box, r[1] + 3); });
+  D.areas.forEach((a, i) => { a.box = bb(a[1]); put('a', i, a.box); });
+  D.water.forEach((w, i) => { const pts = w[0] === 'area' ? w[1] : w[2]; w.box = bb(pts); put('w', i, w.box, 3); });
+  blds = D.buildings.map(([kind, ring, area], i) => {
+    const [x0, y0, x1, y1] = bb(ring);
+    const b = { i, kind, ring, area, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1) - 1, y1: Math.ceil(y1) - 1, real: true, seed: hash(Math.floor(x0), Math.floor(y0), 41) };
+    Object.assign(b, K.BTYPES[kind] || K.BTYPES.casa);
+    b.kind = kind;
+    b.poly = ring;
+    b.inside = (tx, ty) => { const f = buf(b); if (!f) return false; const x = tx - f.x0, y = ty - f.y0; return x >= 0 && y >= 0 && x < f.w && y < f.h && f.m[y * f.w + x] > 0; };
+    put('b', i, [b.x0, b.y0, b.x1, b.y1]);
+    return b;
+  });
+}
+// l'area reale copre interamente questo lotto?
+export function realCovers(lx, ly) {
+  if (!realReady()) return false;
+  const L = K.L, [x0, y0, x1, y1] = D.bbox;
+  return lx * L >= x0 && ly * L >= y0 && (lx + 1) * L <= x1 && (ly + 1) * L <= y1;
+}
+export function realHome() { return realReady() ? blds.find(b => b.kind === 'casa_tua') : null; }
+
+function pip(ring, x, y) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
+  const qx = ax + t * dx, qy = ay + t * dy; return [Math.hypot(px - qx, py - qy), qx, qy];
+}
+// punto stradale più vicino (per orientare le porte)
+function nearestRoad(x, y, maxD = 80) {
+  const L = K.L; let best = null;
+  for (let ly = Math.floor((y - maxD) / L); ly <= Math.floor((y + maxD) / L); ly++) for (let lx = Math.floor((x - maxD) / L); lx <= Math.floor((x + maxD) / L); lx++) {
+    const b = bucket.get(lx + ',' + ly); if (!b) continue;
+    for (const i of b.r) {
+      const r = D.roads[i]; if (r[0] === 'rail' || r[0] === 'path' || r[0] === 'cycleway') continue;
+      const p = r[2]; for (let k = 1; k < p.length; k++) { const d = segDist(x, y, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]); if (!best || d[0] < best[0]) best = d; }
+    }
+  }
+  return best;
+}
+
+// ---------- interni di un edificio reale (generati una volta, coerenti tra i lotti) ----------
+const OPEN = new Set(['capannone', 'box', 'fienile', 'maneggio', 'chiesa', 'bar', 'ferramenta', 'officina', 'vivaio', 'alimentari', 'elettronica', 'agrario']);
+const LOCK_P = { capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, casa_tua: 0 };
+function buf(b) {
+  if (bufs.has(b.i)) return bufs.get(b.i);
+  const { O, G } = K;
+  const x0 = b.x0 - 1, y0 = b.y0 - 1, w = b.x1 - b.x0 + 3, h = b.y1 - b.y0 + 3;
+  const m = new Uint8Array(w * h), g = new Uint8Array(w * h), o = new Uint8Array(w * h);
+  let n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (pip(b.ring, x0 + x + .5, y0 + y + .5)) { m[y * w + x] = 1; n++; }
+  if (n < 6) { bufs.set(b.i, null); return null; }
+  const M = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] > 0;
+  const R = rng(Math.floor(b.seed * 4294967295));
+  const kind = b.kind;
+  const floor = { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, chiesa: G.TILES, bar: G.TILES, ferramenta: G.CONC, officina: G.CONC, vivaio: G.DIRT, alimentari: G.TILES, scuola: G.TILES }[kind] || G.WOOD;
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const wall = (x, y) => M(x, y) && N4.some(([a, c]) => !M(x + a, y + c));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M(x, y)) { g[y * w + x] = floor; o[y * w + x] = wall(x, y) ? O.WALL : 0; }
+  const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? o[y * w + x] : -1;
+  const set = (x, y, v) => { if (M(x, y)) o[y * w + x] = v; };
+  const inner = (x, y) => M(x, y) && at(x, y) !== O.WALL && !wall(x, y);
+  // finestre sui tratti di muro dritti
+  if (!['capannone', 'box', 'fienile', 'vivaio'].includes(kind)) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (at(x, y) !== O.WALL || (x * 7 + y * 13) % 3) continue;
+    const hz = at(x - 1, y) === O.WALL && at(x + 1, y) === O.WALL, vt = at(x, y - 1) === O.WALL && at(x, y + 1) === O.WALL;
+    if ((hz && !vt) || (vt && !hz)) set(x, y, O.WINDOW);
+  }
+  // porta verso la strada più vicina
+  const cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, nr = nearestRoad(cx, cy);
+  let dvx = 0, dvy = 1; if (nr) { const l = Math.hypot(nr[1] - cx, nr[2] - cy) || 1; dvx = (nr[1] - cx) / l; dvy = (nr[2] - cy) / l; }
+  const cands = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (at(x, y) !== O.WALL && at(x, y) !== O.WINDOW) continue;
+    const out = N4.find(([a, c]) => !M(x + a, y + c)), inn = N4.find(([a, c]) => inner(x + a, y + c));
+    if (!out || !inn || out[0] !== -inn[0] || out[1] !== -inn[1]) continue;
+    cands.push([(x0 + x + .5 - cx) * dvx + (y0 + y + .5 - cy) * dvy, x, y, out]);
+  }
+  cands.sort((a, c) => c[0] - a[0]);
+  const doorW = ['capannone', 'maneggio', 'fienile', 'chiesa'].includes(kind) || (kind === 'box' && b.area > 20) ? 2 : 1;
+  let door = null;
+  if (cands.length) {
+    const [, x, y, out] = cands[0]; set(x, y, O.DOOR);
+    if (doorW > 1) { const [a, c] = out[0] ? [0, 1] : [1, 0]; if (at(x + a, y + c) === O.WALL || at(x + a, y + c) === O.WINDOW) set(x + a, y + c, O.DOOR); }
+    door = [x0 + x, y0 + y, doorW];
+    b.facing = Math.abs(out[0]) > Math.abs(out[1]) ? (out[0] < 0 ? 'left' : 'right') : (out[1] < 0 ? 'top' : 'bottom');
+    if (['casa', 'villa', 'casa_tua', 'cascina', 'condominio', 'maneggio'].includes(kind) && cands.length > 8) { const [, bx, by] = cands[cands.length - 1]; set(bx, by, O.DOOR); }
+  }
+  b.door = door || [b.x0, b.y0, 1]; b.facing = b.facing || 'bottom';
+  // stanze (BSP sul rettangolo, muri solo dentro la sagoma)
+  const rooms = [];
+  const ROOMS = ['casa', 'villa', 'casa_tua', 'condominio', 'cascina', 'scuola', 'ambulatorio', 'banca'].includes(kind);
+  if (ROOMS) {
+    const split = (ax, ay, bx2, by2, d) => {
+      const rw = bx2 - ax + 1, rh = by2 - ay + 1;
+      if (d > 3 || (rw < 8 && rh < 8) || (d > 1 && R() < .25)) { rooms.push([ax, ay, bx2, by2]); return; }
+      const vert = rw >= rh;
+      const s = vert ? ax + 3 + (R() * (rw - 6) | 0) : ay + 3 + (R() * (rh - 6) | 0);
+      const line = [];
+      if (vert) { for (let y = ay; y <= by2; y++) if (inner(s, y)) line.push([s, y]); }
+      else for (let x = ax; x <= bx2; x++) if (inner(x, s)) line.push([x, s]);
+      if (line.length < 3) { rooms.push([ax, ay, bx2, by2]); return; }
+      for (const [x, y] of line) { o[y * w + x] = O.WALL; g[y * w + x] = G.WOOD; }
+      const ok = line.filter(([x, y]) => vert ? inner(x - 1, y) && inner(x + 1, y) && at(x - 1, y) === 0 && at(x + 1, y) === 0 : inner(x, y - 1) && inner(x, y + 1) && at(x, y - 1) === 0 && at(x, y + 1) === 0);
+      if (ok.length) { const [x, y] = ok[R() * ok.length | 0]; o[y * w + x] = O.DOOR; }
+      if (vert) { split(ax, ay, s - 1, by2, d + 1); split(s + 1, ay, bx2, by2, d + 1); } else { split(ax, ay, bx2, s - 1, d + 1); split(ax, s + 1, bx2, by2, d + 1); }
+    };
+    split(1, 1, w - 2, h - 2, 0);
+  }
+  const nearDoor = (x, y) => N4.some(([a, c]) => { const v = at(x + a, y + c); return v === O.DOOR || v === O.DOOR_OPEN || v === O.DOOR_LOCKED; });
+  const spots = rm => { const s = []; for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y) && at(x, y) === 0 && !nearDoor(x, y) && N4.some(([a, c]) => at(x + a, y + c) === O.WALL || at(x + a, y + c) === O.WINDOW)) s.push([x, y]); return s; };
+  const place = (rm, v, k = 1) => { const s = spots(rm); for (let t = 0; t < k && s.length; t++) { const [x, y] = s.splice(R() * s.length | 0, 1)[0]; o[y * w + x] = v; } };
+  const center = (rm, v) => { const x = (rm[0] + rm[2]) >> 1, y = (rm[1] + rm[3]) >> 1; if (inner(x, y) && at(x, y) === 0 && !nearDoor(x, y)) o[y * w + x] = v; };
+  const all = [1, 1, w - 2, h - 2];
+  const real = rm => { let c = 0; for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y)) c++; return c; };
+  if (ROOMS) {
+    const rs = rooms.filter(rm => real(rm) >= 4).sort((a, c) => real(c) - real(a));
+    const types = kind === 'scuola' ? ['aula', 'aula', 'ufficio', 'bagno', 'aula'] : kind === 'ambulatorio' ? ['ambulatorio', 'ufficio', 'bagno', 'ambulatorio'] : kind === 'banca' ? ['sportello', 'ufficio', 'caveau'] :
+      ['soggiorno', 'cucina', 'camera', 'bagno', 'camera', 'ripostiglio', 'camera', 'cucina', 'bagno'];
+    let rip = null;
+    if (kind === 'casa_tua' && rs.length > 2) rip = rs[rs.length - 1];
+    rs.forEach((rm, i) => {
+      const t = rm === rip ? 'ripostiglio' : types[i % types.length];
+      if (t === 'cucina') { place(rm, O.FRIGO); place(rm, O.DISPENSA, 2); place(rm, O.STOVE); place(rm, O.CASSETTO); center(rm, O.TABLE); for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y) && g[y * w + x] === G.WOOD) g[y * w + x] = G.TILES; }
+      else if (t === 'camera') { place(rm, O.BED); place(rm, O.ARMADIO); place(rm, O.CASSETTO); }
+      else if (t === 'bagno') { place(rm, O.BAGNO); place(rm, O.WC); for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y) && g[y * w + x] === G.WOOD) g[y * w + x] = G.TILES; }
+      else if (t === 'soggiorno') { place(rm, O.SOFA, 2); place(rm, O.CASSETTO); place(rm, O.ARMADIO); center(rm, O.TABLE); }
+      else if (t === 'ripostiglio') { place(rm, O.ATTREZZI); place(rm, kind === 'casa_tua' ? O.SCAFFALE : O.ARMADIO); place(rm, O.DISPENSA); }
+      else if (t === 'aula') { for (let y = rm[1] + 1; y < rm[3]; y += 2) for (let x = rm[0] + 1; x < rm[2]; x += 2) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.TABLE; place(rm, O.SCRIVANIA); place(rm, O.CASSETTO); }
+      else if (t === 'ufficio') { place(rm, O.SCRIVANIA, 2); place(rm, O.CASSETTO); place(rm, O.ARMADIO); }
+      else if (t === 'ambulatorio') { place(rm, O.BED); place(rm, O.ARMADIO, 2); place(rm, O.CASSETTO); }
+      else if (t === 'sportello') { place(rm, O.COUNTER, 3); place(rm, O.SCRIVANIA, 2); }
+      else if (t === 'caveau') { place(rm, O.ARMADIO, 4); }
+    });
+    if (rip) { // il ripostiglio di casa tua: porta chiusa a chiave
+      b.ripostiglio = [x0 + rip[0], y0 + rip[1], x0 + rip[2], y0 + rip[3]];
+      for (let y = rip[1] - 1; y <= rip[3] + 1; y++) for (let x = rip[0] - 1; x <= rip[2] + 1; x++) if (at(x, y) === O.DOOR && !wall(x, y)) { o[y * w + x] = O.DOOR_LOCKED; b.innerLocked = true; }
+    }
+    if (kind === 'casa_tua') for (const need of [O.ARMADIO, O.ATTREZZI, O.DISPENSA, O.BAGNO, O.CASSETTO]) if (!o.includes(need)) place(all, need);
+  } else {
+    // ambiente unico
+    if (kind === 'chiesa') { for (let y = 2; y < h - 3; y += 2) for (let x = 2; x < w - 2; x++) if (inner(x, y) && at(x, y) === 0 && x !== (w >> 1)) o[y * w + x] = O.PEW; place(all, O.ALTAR); place(all, O.SACRESTIA); }
+    else if (kind === 'bar') { place(all, O.COUNTER, 3); place(all, O.FRIGO); place(all, O.DISPENSA); for (let y = 2; y < h - 2; y += 3) for (let x = 2; x < w - 2; x += 3) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.TABLE; }
+    else if (kind === 'capannone' || kind === 'ferramenta' || kind === 'officina' || kind === 'elettronica' || kind === 'agrario') { for (let x = 3; x < w - 3; x += 4) for (let y = 3; y < h - 3; y++) if (inner(x, y) && at(x, y) === 0 && R() < .8) o[y * w + x] = O.SCAFFALE; place(all, O.ATTREZZI, 2); place(all, O.BANCALE, 3); place(all, O.SCRIVANIA); }
+    else if (kind === 'alimentari') { for (let x = 3; x < w - 3; x += 3) for (let y = 3; y < h - 3; y++) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.SCAFFALE; place(all, O.FRIGO, 2); place(all, O.COUNTER); }
+    else if (kind === 'box') { place(all, O.ATTREZZI); place(all, O.SCAFFALE, 1 + (R() * 2 | 0)); }
+    else if (kind === 'fienile') { for (let k = 0; k < 6; k++) { const s = spots(all); if (s.length) { const [x, y] = s[R() * s.length | 0]; o[y * w + x] = O.HAY; } } place(all, O.ATTREZZI); }
+    else if (kind === 'maneggio') { // scuderia: box dei cavalli lungo un lato, fieno, finimenti
+      for (let y = 2; y < h - 2; y += 4) for (let x = 1; x < w - 1; x++) if (inner(x, y) && at(x, y) === 0 && x % 6 !== 3) o[y * w + x] = O.FENCE;
+      place(all, O.HAY, 4); place(all, O.ARMADIO); place(all, O.ATTREZZI); place(all, O.DISPENSA);
+    }
+    else if (kind === 'vivaio') { for (let y = 2; y < h - 2; y += 3) for (let x = 2; x < w - 2; x++) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.TABLE; place(all, O.SCAFFALE, 2); }
+  }
+  // porte: chiuse, aperte o a chiave
+  const extLocked = R() < (LOCK_P[kind] ?? .45);
+  b.locked = extLocked;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (at(x, y) !== O.DOOR) continue;
+    if (wall(x, y)) { if (extLocked) o[y * w + x] = O.DOOR_LOCKED; continue; }
+    if (kind === 'casa_tua') { o[y * w + x] = O.DOOR_OPEN; continue; }
+    const r = R(); if (r < .08) { o[y * w + x] = O.DOOR_LOCKED; b.innerLocked = true; } else if (r > .45) o[y * w + x] = O.DOOR_OPEN;
+  }
+  const f = { x0, y0, w, h, m, g, o };
+  bufs.set(b.i, f);
+  return f;
+}
+
+// ---------- riempie un lotto dai dati reali ----------
+const AREA_G = { farmland: 'FIELD', meadow: 'GRASS', grass: 'GRASS', garden: 'GRASS', park: 'GRASS', pitch: 'GRASS', recreation_ground: 'GRASS', residential: null, industrial: 'CONC', farmyard: 'DIRT',
+  cemetery: 'GRAVEL', plaza: 'TILES', railway: 'GRAVEL', orchard: 'GRASS', school: 'GRASS', kindergarten: 'GRASS', clinic: 'GRASS', nature_reserve: null, protected_landscape_seascape: null };
+const SIDEWALK = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
+export function realFill(lot) {
+  const { O, G, L } = K, x0 = lot.lx * L, y0 = lot.ly * L, g = lot.g, o = lot.o;
+  const B = bucket.get(lot.lx + ',' + lot.ly) || { r: [], a: [], w: [], b: [] };
+  const H = (x, y, s) => hash(x, y, s);
+  // 1. copertura del suolo satellitare (10 m) come base
+  const cover = new Uint8Array(L * L);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    const i = y * L + x, c = cover[i] = landAt((x0 + x + .5) * TILE, (y0 + y + .5) * TILE);
+    g[i] = c === 40 ? G.FIELD : c === 60 ? G.GRAVEL : c === 80 || c === 0 ? G.WATER : c === 90 ? G.MARSH : G.GRASS; o[i] = 0;
+    const r = H(x0 + x, y0 + y, 7);
+    if (c === 10 && r < .13) o[i] = O.TREE; else if (c === 10 && r < .2) o[i] = O.BUSH;
+    else if (c === 20 && r < .08) o[i] = O.BUSH; else if (c === 50 && r < .012) o[i] = O.TREE; else if (c === 50 && r < .022) o[i] = O.BUSH;
+    else if (c === 30 && r < .006) o[i] = O.BUSH;
+  }
+  // 2. uso del suolo (prima le aree grandi, poi quelle piccole)
+  for (const ai of B.a.sort((a, c) => a - c)) {
+    const [cls, ring] = D.areas[ai], box = D.areas[ai].box, gv = AREA_G[cls];
+    for (let y = Math.max(0, Math.floor(box[1]) - y0); y < Math.min(L, Math.ceil(box[3]) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0]) - x0); x < Math.min(L, Math.ceil(box[2]) - x0 + 1); x++) {
+      if (!pip(ring, x0 + x + .5, y0 + y + .5)) continue;
+      const i = y * L + x, r = H(x0 + x, y0 + y, 9);
+      if (gv) { g[i] = G[gv]; if (cls === 'farmland' || cls === 'industrial' || cls === 'plaza' || cls === 'pitch' || cls === 'farmyard') o[i] = 0; }
+      if (cls === 'orchard') o[i] = (x0 + x) % 5 === 0 && (y0 + y) % 5 === 0 ? O.TREE : 0;
+      else if ((cls === 'garden' || cls === 'park') && !o[i]) o[i] = r < .03 ? O.TREE : r < .06 ? O.BUSH : 0;
+      else if (cls === 'cemetery') o[i] = (x0 + x) % 3 === 0 && (y0 + y) % 2 === 0 ? O.ROCK : 0;
+    }
+  }
+  // 3. acque
+  for (const wi of B.w) {
+    const wv = D.water[wi], box = wv.box;
+    for (let y = Math.max(0, Math.floor(box[1] - 3) - y0); y < Math.min(L, Math.ceil(box[3] + 3) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0] - 3) - x0); x < Math.min(L, Math.ceil(box[2] + 3) - x0 + 1); x++) {
+      const px = x0 + x + .5, py = y0 + y + .5; let inW = false;
+      if (wv[0] === 'area') inW = pip(wv[1], px, py);
+      else { const p = wv[2]; for (let k = 1; k < p.length && !inW; k++) if (segDist(px, py, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0] <= wv[1] / 2) inW = true; }
+      if (inW) { g[y * L + x] = G.WATER; o[y * L + x] = 0; }
+    }
+  }
+  // 4. strade: prima i marciapiedi nei centri abitati, poi la carreggiata
+  for (const pass of [0, 1]) for (const ri of B.r) {
+    const [cls, wd, p] = D.roads[ri], box = D.roads[ri].box;
+    if (pass === 0 && !SIDEWALK.has(cls)) continue;
+    const half = pass === 0 ? wd / 2 + 1.6 : wd / 2;
+    const gv = cls === 'rail' ? G.GRAVEL : cls === 'track' ? G.DIRT : cls === 'path' || cls === 'bridleway' ? G.DIRT : cls === 'footway' || cls === 'cycleway' ? G.GRAVEL : cls === 'steps' || cls === 'pedestrian' ? G.TILES : G.ROAD;
+    for (let y = Math.max(0, Math.floor(box[1] - half) - y0); y < Math.min(L, Math.ceil(box[3] + half) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0] - half) - x0); x < Math.min(L, Math.ceil(box[2] + half) - x0 + 1); x++) {
+      const px = x0 + x + .5, py = y0 + y + .5, i = y * L + x; let d = 1e9;
+      for (let k = 1; k < p.length; k++) { const s = segDist(px, py, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0]; if (s < d) d = s; }
+      if (d > half) continue;
+      if (pass === 0) { if (cover[i] === 50 && g[i] !== G.ROAD && g[i] !== G.WATER) { g[i] = G.WALK; o[i] = 0; } }
+      else if (g[i] !== G.WATER || cls !== 'path') { g[i] = gv; o[i] = 0; }
+    }
+  }
+  // 5. edifici
+  lot.blds = [];
+  for (const bi of B.b) {
+    const b = blds[bi], f = buf(b); if (!f) continue;
+    lot.blds.push(b);
+    for (let y = Math.max(0, f.y0 - y0); y < Math.min(L, f.y0 + f.h - y0); y++) for (let x = Math.max(0, f.x0 - x0); x < Math.min(L, f.x0 + f.w - x0); x++) {
+      const j = (y0 + y - f.y0) * f.w + (x0 + x - f.x0);
+      if (f.m[j]) { g[y * L + x] = f.g[j]; o[y * L + x] = f.o[j]; }
+      else if (o[y * L + x] === O.TREE) o[y * L + x] = 0; // niente alberi addossati ai muri
+    }
+  }
+  // 6. recinti del maneggio: paddock attorno alla scuderia
+  for (const b of lot.blds) if (b.kind === 'maneggio' && !b.noPad) {
+    const px0 = b.x0 - 14, py0 = b.y0 - 14, px1 = b.x1 + 14, py1 = b.y1 + 14;
+    for (let y = Math.max(0, py0 - y0); y <= Math.min(L - 1, py1 - y0); y++) for (let x = Math.max(0, px0 - x0); x <= Math.min(L - 1, px1 - x0); x++) {
+      const X = x0 + x, Y = y0 + y, i = y * L + x, edge = X === px0 || X === px1 || Y === py0 || Y === py1;
+      if (g[i] === G.ROAD || g[i] === G.WALK || g[i] === G.WATER || blds.some(c => c.inside(X, Y))) continue;
+      if (edge) o[i] = (X + Y) % 9 === 0 ? 0 : O.FENCE; else { if (o[i] === O.TREE || o[i] === O.BUSH) o[i] = 0; g[i] = H(X >> 3, Y >> 3, 3) < .6 ? G.DIRT : G.GRASS; }
+    }
+  }
+  lot.cars = []; lot.roads = null; lot.real = true;
+}
+// direzione della strada in un punto (per parcheggiare l'auto lungo la carreggiata)
+export function roadDirAt(x, y) { const L = K.L, b = bucket.get(Math.floor(x / L) + ',' + Math.floor(y / L)); let best = null;
+  for (const i of b?.r || []) { const p = D.roads[i][2]; for (let k = 1; k < p.length; k++) { const d = segDist(x, y, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0]; if (!best || d < best[0]) best = [d, p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]]; } }
+  return best ? Math.abs(best[1]) >= Math.abs(best[2]) : true; }

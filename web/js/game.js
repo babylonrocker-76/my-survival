@@ -1,14 +1,15 @@
 // Dopo Sansone: logica principale.
 import { playScene } from './intro.js';
-import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
+import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
-import { isDoor, homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
+import { isDoor, homeLot, homeTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter } from './character.js';
+import { loadReal } from './real.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText } from './maps.js';
 
 const $ = id => document.getElementById(id);
@@ -1242,7 +1243,7 @@ const PENS = { // [tipo, probabilità, min, max]
   fienile: [['mucca', .45, 1, 3], ['cavallo', .3, 1, 2], ['capra', .3, 1, 2], ['gallina', .3, 2, 5], ['gatto', .3, 1, 1]],
   casa: [['cane', .14, 1, 1], ['gatto', .2, 1, 1], ['gallina', .06, 2, 4]], villa: [['cane', .25, 1, 2], ['gatto', .2, 1, 1], ['cavallo', .05, 1, 1]],
   condominio: [['cane', .1, 1, 1], ['gatto', .18, 1, 2]], veterinario: [['cane', .5, 1, 2], ['gatto', .5, 1, 2]], vivaio: [['gallina', .2, 2, 4], ['gatto', .15, 1, 1]],
-  agrario: [['gallina', .25, 2, 5], ['gatto', .25, 1, 1]], capannone: [['cane', .1, 1, 1], ['gatto', .1, 1, 1]],
+  agrario: [['gallina', .25, 2, 5], ['gatto', .25, 1, 1]], maneggio: [['cavallo', 1, 3, 6], ['gatto', .4, 1, 2], ['cane', .2, 1, 1]], box: [['gatto', .05, 1, 1]], capannone: [['cane', .1, 1, 1], ['gatto', .1, 1, 1]],
 };
 function lockedAnimals(b) {
   st.animalChk = st.animalChk || {};
@@ -2041,14 +2042,15 @@ function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } show('intro', false); show('title', false);
   if (fresh) {
     st = newState(); st.name = pendingName; st.diff = pendingDiff; clearLots(); clearNpcs();
-    // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa
-    const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds[0];
+    // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
+    const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
     // dove è finita la tua roba: te lo ricordi, ma la casa è sottosopra
     st.homeStash = {};
     for (const [id, n, places] of HOME_GEAR) { const pl = places[Math.random() * places.length | 0]; (st.homeStash[pl] = st.homeStash[pl] || {})[id] = n; }
-    const ang = 3.6; // verso sud-ovest, la strada che arriva da Milano
-    let spot = findSpot(Math.round(st.homeAt[0] + Math.cos(ang) * 480), Math.round(st.homeAt[1] + Math.sin(ang) * 480));
+    // l'auto si ferma sulla provinciale, poco meno di un chilometro a sud-est di casa (coordinate GPS)
+    const [sx, sy] = toKm(START_GPS.lon, START_GPS.lat);
+    let spot = findSpot(Math.floor(sx / TILE), Math.floor(sy / TILE));
     st.x = spot[0] + 0.5; st.y = spot[1] + 0.5; st.visited['0,0'] = 1;
   }
   buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
@@ -2057,7 +2059,7 @@ function beginGame(fresh) {
   card.style.opacity = 1; show('daycard', true);
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
   if (fresh) {
-    setTimeout(() => log('L\'auto è morta. Casa è a mezzo chilometro: segui l\'indicatore. Doppio clic per correre.', '#e8d27a'), 2200);
+    setTimeout(() => log('L\'auto è morta. Casa è a meno di un chilometro: segui l\'indicatore. Doppio clic per correre.', '#e8d27a'), 2200);
     setTimeout(() => log('Fra mezz\'ora inizierà la ricaduta. Devi essere al chiuso.', '#d0643a'), 6000);
     setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
   }
@@ -2135,6 +2137,7 @@ window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (
       $('loadbar').firstElementChild.style.width = Math.min(100, mb / 1.4 * 100) + '%';
     });
     buildMainBitmap();
+    await loadReal(); clearLots();
     $('loadbar').firstElementChild.style.width = '100%';
     $('loadtxt').textContent = `Mappa pronta (${landName(50)}, boschi, fiumi e laghi dal satellite).`;
     show('tbtn', true);

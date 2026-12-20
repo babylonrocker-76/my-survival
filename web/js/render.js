@@ -336,16 +336,24 @@ export function drawLocal(c, W, H, st, mods, extra) {
   drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
+  const seenB = new Set();
   for (const lot of lotsV) for (const b of lot.blds) {
+    if (seenB.has(b)) continue; seenB.add(b);
     if (b.x1 + 4 < tx0 || b.x0 - 4 > tx1 || b.y1 + 4 < ty0 || b.y0 - 4 > ty1) continue;
     if (b.canopy) drawCanopy(c, b, ox, oy, s, [camX * s - ox, camY * s - oy]);
     if ((b.noRoof && b.kind !== 'cantiere') || b === inB || (inB && b.x0 === inB.x0 && b.y0 === inB.y0)) continue;
-    drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900);
+    if (b.poly) { // edifici reali: il tetto segue la sagoma vera
+      c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
+      drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900); c.restore();
+      c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
+    } else drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900);
   }
   if (inB) { // oscura l'esterno
     c.fillStyle = 'rgba(10,8,8,.45)';
+    if (inB.poly) { c.beginPath(); c.rect(0, 0, W, H); inB.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.fill('evenodd'); }
+    else {
     const x = inB.x0 * s - ox, y = inB.y0 * s - oy, w = (inB.x1 - inB.x0 + 1) * s, h = (inB.y1 - inB.y0 + 1) * s;
-    c.fillRect(0, 0, W, y); c.fillRect(0, y + h, W, H - y - h); c.fillRect(0, y, x, h); c.fillRect(x + w, y, W - x - w, h);
+    c.fillRect(0, 0, W, y); c.fillRect(0, y + h, W, H - y - h); c.fillRect(0, y, x, h); c.fillRect(x + w, y, W - x - w, h); }
   }
   if (extra.hover) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.strokeRect(extra.hover[0] * s - ox + 1, extra.hover[1] * s - oy + 1, s - 2, s - 2); c.lineWidth = 1; }
   // evidenzia la casella davanti

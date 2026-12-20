@@ -13,7 +13,7 @@ const K = {
   farmacia: { r: 'hip', sign: ['FARMACIA', '#1e7a46', '#fff'], pcross: '#27b35f', roofCross: '#27b35f' },
   ferramenta: { r: 'flat', col: '#8a857a', hvac: 1, sign: ['FERRAMENTA', '#2b4f7a', '#f2d14a'], aw: ['#2b4f7a', '#d9d4c8'] },
   bar: { r: 'hip', sign: ['BAR', '#5e231b', '#f3e3b5'], aw: ['#a8322a', '#efe6d2'], tables: 1 },
-  capannone: { r: 'metal' }, fienile: { r: 'gable', metal: 1, open: 1 }, cascina: { r: 'gable', old: 1, chim: 1 },
+  capannone: { r: 'metal' }, box: { r: 'flat' }, maneggio: { r: 'gable', metal: 1 }, fienile: { r: 'gable', metal: 1, open: 1 }, cascina: { r: 'gable', old: 1, chim: 1 },
   chiesa: { r: 'church' }, scuola: { r: 'flat', col: '#948d82', hvac: 2, sign: ['SCUOLA', '#6d4f3f', '#fff'], flag: 1, solar: .8 },
   distributore: { r: 'flat', col: '#a5a39c', sign: ['MARKET', '#1d5f8a', '#fff'] },
   municipio: { r: 'flat', col: '#8b867d', sign: ['MUNICIPIO', '#3d3a36', '#e9d9a8', '#b08d3a'], flag: 1, shelter: 1, hvac: 1 },

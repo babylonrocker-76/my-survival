@@ -45,6 +45,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 ## Contenuti
 
 - Protagonista disegnato in base all'equipaggiamento: giaccone, zaino con sacco a pelo, berretto o elmetto, maschera, guanti, giubbotto, arma in mano, torcia.
+- Partenza alle coordinate reali: l'auto si ferma sulla provinciale a circa un chilometro da casa. Nei dintorni (circa 3 × 3 km) la mappa di dettaglio usa edifici con la loro sagoma vera, strade, campi, giardini, corsi d'acqua e il maneggio con i cavalli nella scuderia; più lontano il terreno torna a essere generato dalla copertura del suolo satellitare.
 - Tre livelli di difficoltà, scelti a inizio partita: Semplice (fame, sete e freddo al 70%, danni dei nemici al 60%, meno incontri, radiazioni al 60%, +35% di provviste, guarigione più rapida), Normale, Sopravvivenza (bisogni al 130%, danni al 135%, 40% di nemici in più, radiazioni al 125%, provviste al 70%, guarigione più lenta).
 - All'inizio scegli il nome del personaggio: compare nel pannello laterale, nell'antefatto, nel biglietto della famiglia, nei salvataggi e alla morte.
 - Antefatto raccontato in 10 pannelli illustrati e animati (missili, isolamento, Sansone, lancio, la rete che crolla e gli allarmi pubblici, guerra totale, il lampo, coprifuoco, il bilancio delle prime 24 ore, il ritorno a casa). L'antefatto non nomina Stati, città, istituzioni o persone reali: le mappe animate sono senza scritte. Il protagonista resta isolato: niente telefono né internet, nessun modo di sapere dove sia la famiglia. Obiettivo: sopravvivere e, prima o poi, ritrovarla.
@@ -101,3 +102,5 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
 Mappa: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.
 
 Altimetria: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+Zona di partenza: edifici, strade, acque e uso del suolo reali da Overture Maps (dati © OpenStreetMap contributors, ODbL), preparati con `tools/build_real.py` in `web/data/real_start.json`.

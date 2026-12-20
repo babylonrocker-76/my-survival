@@ -394,7 +394,7 @@ export const SCENES = {
     c.fillRect(px + s * .2, py - s * 1.3, s * .1, s * .55); c.fillRect(px - s * .3, py - s * 1.3, s * .1, s * .55);
     ash(c, w, h, t, 220);
     vignette(c, w, h, .7);
-    if (t > 3.5) { c.font = `800 ${w * .055}px "Barlow Condensed", sans-serif`; c.textAlign = 'left'; c.fillStyle = `rgba(242,234,216,${clamp((t - 3.5) * .6) * .9})`; c.fillText('CASA È A MEZZO CHILOMETRO', w * .05, h * .16); }
+    if (t > 3.5) { c.font = `800 ${w * .055}px "Barlow Condensed", sans-serif`; c.textAlign = 'left'; c.fillStyle = `rgba(242,234,216,${clamp((t - 3.5) * .6) * .9})`; c.fillText('CASA È A UN CHILOMETRO', w * .05, h * .16); }
   },
 };
 

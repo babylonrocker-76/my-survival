@@ -1,5 +1,5 @@
 // Mappa principale (Nord Italia, esagoni da 20 km) e mappa secondaria (esagono suddiviso in esagoni da 1 km).
-import { map, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt } from './world.js';
+import { map, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt, elevAt } from './world.js';
 import { LAND } from './data.js';
 import { poiInArea, BTYPES } from './local.js';
 
@@ -13,9 +13,14 @@ export function buildMainBitmap() {
   const c = document.createElement('canvas'); c.width = Lr.W; c.height = Lr.H;
   const g = c.getContext('2d'), img = g.createImageData(Lr.W, Lr.H), d = img.data;
   const pal = {}; for (const k of Object.keys(LAND)) pal[k] = hexToRgb(LAND[k].c);
+  const D = map.dem.main && map.dem.main.W === Lr.W ? map.dem.main : null; // rilievo ombreggiato dalla quota reale
+  const cx = Lr.res * 111320 * Math.cos(45.5 * Math.PI / 180), cy = Lr.res * 110570;
   for (let i = 0; i < Lr.cls.length; i++) {
     const p = pal[Lr.cls[i]] || pal[0];
-    d[i * 4] = p[0]; d[i * 4 + 1] = p[1]; d[i * 4 + 2] = p[2]; d[i * 4 + 3] = 255;
+    let k = 1;
+    if (D) { const x = i % Lr.W, y = (i / Lr.W) | 0;
+      if (x > 0 && y > 0 && x < Lr.W - 1 && y < Lr.H - 1) { const z = D.z, gx = (z[i + 1] - z[i - 1]) / (2 * cx), gy = (z[i + Lr.W] - z[i - Lr.W]) / (2 * cy); k = Math.max(.45, Math.min(1.45, 1 + (-gx - gy) * 1.6)); } }
+    d[i * 4] = Math.min(255, p[0] * k); d[i * 4 + 1] = Math.min(255, p[1] * k); d[i * 4 + 2] = Math.min(255, p[2] * k * (k < 1 ? 1.08 : 1)); d[i * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   mainBmp = c;
@@ -76,7 +81,9 @@ export function drawMain(c, W, H, st, opts) {
       const [hx, hy] = hexCenter(q, r, BIG);
       const cs = hexCorners(hx, hy, BIG);
       c.beginPath(); cs.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath();
-      const k = key(q, r);
+      const k = key(q, r), kn = st.know ? st.know(q, r) : 3;
+      if (kn === 1) { c.fillStyle = 'rgba(22,24,28,.86)'; c.fill(); c.save(); c.clip(); c.strokeStyle = 'rgba(200,190,170,.05)'; c.beginPath(); for (let d = -BIG * 2; d < BIG * 2; d += 2.5) { c.moveTo(X(hx + d - BIG), Y(hy - BIG)); c.lineTo(X(hx + d + BIG), Y(hy + BIG)); } c.stroke(); c.restore(); }
+      else if (kn === 2) { c.fillStyle = 'rgba(22,24,28,.3)'; c.fill(); }
       if (st.visited[k]) { c.fillStyle = 'rgba(232,210,122,.08)'; c.fill(); }
       if (v.hover && v.hover[0] === q && v.hover[1] === r) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fill(); }
       c.strokeStyle = 'rgba(240,235,220,.28)'; c.stroke();
@@ -90,6 +97,7 @@ export function drawMain(c, W, H, st, opts) {
   for (const t of townsKm) {
     if (t.rank === 1 && v.sc < 6) continue;
     if (t.rank === 2 && v.sc < 1.5) continue;
+    if (t.rank < 3 && st.know && st.know(...pixToHex(t.xy[0], t.xy[1], BIG)) < 2) continue; // di un posto mai visto ricordi solo le grandi città
     const x = X(t.xy[0]), y = Y(t.xy[1]);
     if (x < -50 || y < -20 || x > W + 50 || y > H + 20) continue;
     const hit = strikesKm.find(s => s.n === t.n);
@@ -145,17 +153,24 @@ export function drawSub(c, W, H, st, big, opts) {
   const ph = pixToHex(st.kx, st.ky, SUB);
   for (const h of big.list) {
     const x = X(h.cx), y = Y(h.cy);
-    const cs = hexCorners(x, y, hs * 0.985);
+    const cs = hexCorners(x, y, hs * 0.985), kn = st.know ? st.know(h.q, h.r, h.cx, h.cy) : 3;
+    h.kn = kn;
     c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath();
+    if (kn === 0) { // mai visto: nebbia
+      c.fillStyle = '#1d2024'; c.fill(); c.fillStyle = 'rgba(200,190,170,.04)'; c.beginPath(); c.arc(x + hs * .2, y - hs * .1, hs * .5, 0, 7); c.fill();
+      const isP0 = h.q === ph[0] && h.r === ph[1], isS0 = subView.sel && subView.sel.q === h.q && subView.sel.r === h.r, isH0 = subView.hover && subView.hover.q === h.q && subView.hover.r === h.r;
+      c.strokeStyle = isS0 || isH0 ? '#fff' : 'rgba(240,235,220,.06)'; c.lineWidth = isS0 || isH0 ? 2 : 1; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.stroke(); c.lineWidth = 1;
+      continue;
+    }
     c.fillStyle = landColor(h.dom); c.fill();
     // seconda classe come mezza tinta
     const sec = h.comp.list[1];
     if (sec && sec[1] > 0.2) { c.save(); c.clip(); c.fillStyle = landColor(sec[0]); c.globalAlpha = 0.55; c.beginPath(); c.moveTo(x - hs, y + hs); c.lineTo(x + hs, y - hs); c.lineTo(x + hs, y + hs); c.closePath(); c.fill(); c.restore(); }
     // simboli
     if (h.built > 0.12) { const n = Math.min(6, Math.round(h.built * 7)); c.fillStyle = 'rgba(40,30,28,.75)'; for (let k = 0; k < n; k++) { const a = k * 2.4, rr = hs * 0.4 * (k ? 1 : 0); c.fillRect(x + Math.cos(a) * rr - hs * .13, y + Math.sin(a) * rr - hs * .13, hs * .26, hs * .26); } }
-    else if (h.forest > 0.4) { c.fillStyle = 'rgba(25,40,22,.7)'; for (let k = 0; k < 4; k++) { const a = k * 1.7; c.beginPath(); c.arc(x + Math.cos(a) * hs * .4, y + Math.sin(a) * hs * .4, hs * .16, 0, 7); c.fill(); } }
+    else if (h.forest > 0.4 && kn === 3) { c.fillStyle = 'rgba(25,40,22,.7)'; for (let k = 0; k < 4; k++) { const a = k * 1.7; c.beginPath(); c.arc(x + Math.cos(a) * hs * .4, y + Math.sin(a) * hs * .4, hs * .16, 0, 7); c.fill(); } }
     if (opts.showRad) { const rv = radBaseAt(h.cx, h.cy) * opts.decay; if (rv > 0.3) { c.fillStyle = `rgba(230,80,30,${Math.min(.5, Math.log10(rv + 1) * .25)})`; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); } }
-    if (!st.seenSub[key(h.q, h.r)]) { c.fillStyle = 'rgba(15,15,18,.28)'; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); }
+    if (kn === 2) { c.fillStyle = 'rgba(28,26,24,.42)'; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); }
     c.strokeStyle = 'rgba(240,235,220,.18)'; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.stroke();
     const isP = h.q === ph[0] && h.r === ph[1];
     const isH = subView.hover && subView.hover.q === h.q && subView.hover.r === h.r;
@@ -170,6 +185,7 @@ export function drawSub(c, W, H, st, big, opts) {
   for (const t of townsKm) {
     const [tq, tr] = pixToHex(t.xy[0], t.xy[1], BIG);
     if (tq !== big.q || tr !== big.r) continue;
+    if (st.know) { const [sq, sr] = pixToHex(t.xy[0], t.xy[1], SUB); if (st.know(sq, sr, t.xy[0], t.xy[1]) < 2 && t.rank < 3) continue; }
     const x = X(t.xy[0]), y = Y(t.xy[1]);
     c.font = `600 ${t.rank > 1 ? 15 : 12}px "IBM Plex Sans", sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(t.n, x, y); c.fillStyle = '#f2ead8'; c.fillText(t.n, x, y);
   }
@@ -189,7 +205,9 @@ export function subPick(W, H, big, mx, my) {
 export function subHexDetails(h) {
   const inside = (x, y) => { const [q, r] = pixToHex(x, y, SUB); return q === h.q && r === h.r; };
   const poi = poiInArea(h.cx, h.cy, SUB, inside);
-  return { poi: Object.entries(poi).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`), destr: destructionAt(h.cx, h.cy), rad: radBaseAt(h.cx, h.cy) };
+  let zmin = 1e9, zmax = 0; // quote minima e massima su una griglia di punti
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const x = h.cx + i * SUB * .22, y = h.cy + j * SUB * .22; if (!inside(x, y)) continue; const z = elevAt(x, y); zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
+  return { poiK: poi, poi: Object.entries(poi).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`), destr: destructionAt(h.cx, h.cy), rad: radBaseAt(h.cx, h.cy), zmin: zmin > 1e8 ? 0 : zmin, zmax };
 }
 export const compText = comp => comp.list.filter(([, f]) => f >= 0.05).slice(0, 4).map(([c, f]) => `${landName(c)} ${Math.round(f * 100)}%`).join(' · ');
 export { landAt };

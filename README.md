@@ -30,6 +30,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | Z / X / V | Furtivo / nasconditi / monta o smonta da cavallo |
 | Tab | Mostra o nascondi il pannello laterale |
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
+| N | Musica accesa o spenta |
 | Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |
 | WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
 | E | Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
@@ -56,6 +57,12 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Animali pericolosi: cani randagi sempre più affamati e aggressivi, branchi inselvatichiti dal giorno 2 che non hanno paura dell'uomo, lupi solitari o in branco che si avvicinano alle case con il passare dei giorni (soprattutto di notte), orsi in cerca di cibo che non cacciano l'uomo ma caricano se li sorprendi da vicino. I morsi e le zampate possono farti sanguinare: servono bende.
 - Porte che si aprono e si chiudono. Molte sono chiuse a chiave, soprattutto negli edifici che custodiscono gli oggetti migliori (armeria, banca, caserma, farmacia...): si scassinano (grimaldello, cacciavite) o si sfondano (piede di porco, ascia, spallate), facendo rumore. Dietro le porte chiuse il bottino è più ricco e quasi mai già saccheggiato.
 - Entrando in un edificio la visuale si avvicina e gli arredi si vedono nel dettaglio.
+- Edifici riconoscibili dall'alto: tetti in coppi a padiglione o a capanna con comignoli, lucernari e pannelli solari, tetti piani con parapetti e impianti, capannoni in lamiera, serre, campanili. Insegne sul lato strada; croce verde luminosa delle farmacie, eliporto e croce rossa dell'ospedale, bandiere su caserme, municipio e scuole, portoni a strisce dei Vigili del Fuoco, tende a strisce di bar e negozi, pensilina del distributore, gru nei cantieri, ambulanze, gazzelle e autopompe abbandonate davanti ai servizi.
+- Strade con mezzeria, linee di margine e strisce pedonali, cordoli, marciapiedi lastricati, crepe nell'asfalto; prati, siepi e alberi più naturali (latifoglie e conifere); muri continui e finestre con telaio e vetri.
+- Montagna con le quote reali (Copernicus DEM): rilievo ombreggiato, neve di dicembre sopra i 1100 m, ghiaioni e rocce sui pendii, niente alberi oltre il limite del bosco. La pendenza conta: in salita e in discesa ripida si rallenta (funzione di Tobler) e il fiato cala, sulla neve gelata e sui ghiaioni si può scivolare (ramponi, piccozza e scarponi aiutano, le ciaspole fanno camminare nella neve fresca), in quota fa più freddo e l'aria è più sottile, i cavalli rifiutano i pendii troppo ripidi. I viaggi sulle mappe tengono conto del dislivello.
+- Rifugi alpini (pietra, stufa, cuccette, dispensa invernale), bivacchi fissi in lamiera rossa sopra i 2000 m e baite: rari e difficili da raggiungere, ma i posti più sicuri e isolati che ci siano. La carta dei sentieri li mostra sulla mappa.
+- Mappe da scoprire: della mappa principale ricordi solo le grandi città e i dintorni di casa, il resto è nebbia. Si svela camminando (vedi l'esagono in cui sei e quelli accanto) o trovando carte: l'atlante stradale (auto, poste, caserme) mostra tutto il Nord Italia e paesi e strade, la carta topografica (caserme, poste, negozi di montagna, rifugi) fa conoscere in dettaglio la zona in cui l'hai trovata, con negozi e luoghi notevoli.
+- Colonna sonora generativa (Web Audio, nessun file): un tappeto d'archi scuro, vento, campane sparse che tornano come un tema; di notte si fa più cupa, al riparo vicino al fuoco più calda, quando qualcuno ti insegue entrano battito e tremolo dissonante. Brevi temi segnano la scoperta di terre nuove, il ritorno a casa, i progressi e la morte.
 - Clima di panico: coprifuoco in vigore da subito, fino al giorno 12, con pattuglie fin dai primi minuti. Le pattuglie dell'esercito ti inseguono se ti vedono in strada e, se ti raggiungono, ti catturano: sequestro di armi e metà delle provviste, 14 ore perse, rilascio lontano. Alla terza cattura vieni deportato (fine partita). I soldati non entrano negli edifici.
 - Bande di predoni: rare nei primi giorni, in aumento dal giorno 3 (più numerose di notte e nelle zone distrutte): entrano ovunque, attaccano e ti strappano oggetti. Puoi combattere; i caduti lasciano i loro effetti personali.
 - Furtività: di giorno ti vedono da lontano, di notte molto meno se tieni la luce spenta; correre ti rende più visibile, stare fermo meno.
@@ -70,13 +77,15 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 
 ```
 Dockerfile, docker-compose.yml
-server/build_map.py   scarica e mette in cache la mappa reale
+server/build_map.py   scarica e mette in cache la mappa reale e l'altimetria
 server/serve.py       server web del gioco
 web/                  il gioco (HTML + moduli JavaScript, nessuna build)
   js/data.js          storia, oggetti, ricette, edifici, bottino
   js/world.js         proiezione, esagoni, mappa reale, radiazioni
   js/local.js         generazione del mondo a caselle
   js/render.js        grafica della schermata di gioco
+  js/buildings.js     tetti, insegne e facciate degli edifici
+  js/music.js         colonna sonora generativa
   js/maps.js          mappa principale e secondaria
   js/game.js          logica, interfaccia, salvataggi
 ```
@@ -84,3 +93,5 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
 ## Crediti
 
 Mappa: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.
+
+Altimetria: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.

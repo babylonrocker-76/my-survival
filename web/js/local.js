@@ -1,6 +1,6 @@
 // Schermata di gioco: il mondo a caselle da 1 m, generato a "lotti" di 30x30 m
 // a partire dalla copertura del suolo reale nel punto.
-import { landAt, destructionAt, hash, rng, TILE, nearestTown } from './world.js';
+import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine } from './world.js';
 import { BUILDINGS } from './data.js';
 
 export const L = 30; // lato del lotto in caselle (m)
@@ -64,7 +64,20 @@ export function lotLand(lx, ly) {
   if (v === undefined) { v = landAt((lx + 0.5) * L * TILE, (ly + 0.5) * L * TILE); lotLandCache.set(k, v); }
   return v;
 }
+const lotElevCache = new Map();
+// quota (m) e pendenza (m/m) al centro del lotto
+export function lotElev(lx, ly) {
+  const k = lx * 100003 + ly;
+  let v = lotElevCache.get(k);
+  if (v === undefined) { const x = (lx + 0.5) * L * TILE, y = (ly + 0.5) * L * TILE, [sx, sy] = slopeAt(x, y); v = { z: elevAt(x, y), s: Math.hypot(sx, sy) }; lotElevCache.set(k, v); if (lotElevCache.size > 200000) lotElevCache.clear(); }
+  return v;
+}
 const isWet = c => c === 80 || c === 0;
+function vnoise2(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(xi, yi, 52), b = hash(xi + 1, yi, 52), c = hash(xi, yi + 1, 52), d = hash(xi + 1, yi + 1, 52);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
 const urbanish = c => c === 50;
 function roadTop(lx, ly) {
   const a = lotLand(lx, ly), b = lotLand(lx, ly - 1);
@@ -102,6 +115,16 @@ export function lotKind(lx, ly) {
   const c = lotLand(lx, ly), h = hash(lx, ly, 5);
   if (c === 50) { for (const [p, k] of URBAN_CUM) if (h < p) return k; return 'giardino'; }
   if (c === 40 && h < 0.04) { const v = hash(lx, ly, 6); return v < 0.55 ? 'cascina' : v < 0.85 ? 'fienile' : v < 0.93 ? 'agrario' : 'vivaio'; }
+  if (c === 0 || c === 80 || c === 90) return null;
+  // montagna: baite, rifugi e bivacchi, sempre più rari salendo
+  const e = h < 0.03 || h > 0.9998 ? lotElev(lx, ly) : null;
+  if (e && e.z > 1250) {
+    if (e.s > 0.9) return null; // pareti: niente si costruisce qui
+    if (h < 0.00013 && e.z > 1500 && e.z < 2900) return 'rifugio_alpino';
+    if (h > 0.99988 && e.z > 2000) return 'bivacco';
+    if (h < 0.004 && e.z < 2100 && c !== 70) return 'baita';
+    return null;
+  }
   if ((c === 30 || c === 20) && h < 0.02) return 'casa';
   return null;
 }
@@ -127,7 +150,7 @@ export function getLot(lx, ly, mods) {
 
 function genLot(lx, ly) {
   const g = new Uint8Array(L * L), o = new Uint8Array(L * L);
-  const lot = { lx, ly, g, o, blds: [], cars: [], cls: lotLand(lx, ly) };
+  const lot = { lx, ly, g, o, blds: [], cars: [], cls: lotLand(lx, ly), roads: null };
   const x0 = lx * L, y0 = ly * L;
   const R = rng(Math.floor(hash(lx, ly, 1) * 4294967295));
   const cls = lot.cls;
@@ -161,6 +184,25 @@ function genLot(lx, ly) {
     else if (cls === 90) { if (r < 0.15) o[i] = O.REED; else if (r < 0.3) g[i] = G.WATER; }
     if (scorched && g[i] === G.GRASS && r > 0.5) g[i] = G.ASH;
   }
+  // montagna: neve di dicembre, ghiaioni, rocce affioranti, limite del bosco
+  const ev = lotElev(lx, ly); lot.elev = ev.z; lot.slope = ev.s;
+  lot.alpine = ev.z > 1300; lot.snowy = ev.z > snowLine - 300;
+  if (ev.z > 250 || ev.s > 0.08) { // illuminazione del rilievo (da nord-ovest) su una griglia ogni 3 m, poi interpolata
+    const N = L / 3 + 1, sh = lot.shade = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const [gx, gy] = slopeAt((x0 + i * 3) * TILE, (y0 + j * 3) * TILE, 0.03); sh[j * N + i] = Math.max(-1, Math.min(1, (-gx - gy) * 1.1)); }
+  }
+  if (ev.z > 700) {
+    const pSnow = Math.min(1, Math.max(0, (ev.z - (snowLine - 300)) / 500)) * (ev.s > 0.9 ? 0.45 : 1); // sulle pareti la neve non tiene
+    for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+      const i = y * L + x, r = hash(x0 + x, y0 + y, 51), n = vnoise2((x0 + x) / 4.5, (y0 + y) / 4.5) * .8 + r * .2;
+      if (g[i] === G.WATER || g[i] === G.SEA) { if (ev.z > snowLine + 400 && r < .9) g[i] = G.SNOW; continue; } // laghetti gelati
+      if (ev.s > 0.55 && n < Math.min(.7, (ev.s - .45) * .9)) { g[i] = G.GRAVEL; if (r < (ev.s - .4) * .35 && !o[i]) o[i] = O.ROCK; }
+      else if (n < pSnow) g[i] = G.SNOW;
+      if (o[i] === O.TREE && ev.z > 2050) o[i] = r < .3 ? O.BUSH : 0; // sopra il bosco: solo mughi
+      if (ev.z > 2300 && o[i] === O.BUSH && r < .7) o[i] = 0;
+      if ((cls === 30 || cls === 100 || cls === 60) && ev.z > 1700 && !o[i] && r < .012 + ev.s * .02) o[i] = O.ROCK;
+    }
+  }
   // filari tra i campi
   if (cls === 40) {
     if (lotLand(lx, ly - 1) !== 40 || hash(lx, ly, 21) < 0.2) for (let x = 0; x < L; x++) if (hash(x0 + x, y0, 22) < 0.35) set(x, 0, G.GRASS, O.TREE);
@@ -169,6 +211,7 @@ function genLot(lx, ly) {
   // strade
   const rt = roadTop(lx, ly), rl = roadLeft(lx, ly);
   const rb = roadTop(lx, ly + 1), rr = roadLeft(lx + 1, ly);
+  lot.roads = { rt, rl, rb, rr, dirt: cls === 40 };
   const road = (x, y, kind) => { set(x, y, kind === 3 ? G.WALK : (cls === 40 && kind === 1 ? G.DIRT : G.ROAD), 0); };
   if (rt) for (let y = 0; y < 5; y++) for (let x = 0; x < L; x++) road(x, y, 1);
   if (rl) for (let y = 0; y < L; y++) for (let x = 0; x < 5; x++) road(x, y, 1);
@@ -209,12 +252,13 @@ function genLot(lx, ly) {
   return lot;
 }
 
-function addCar(lot, x, y, horiz, R) {
+function addCar(lot, x, y, horiz, R, type) {
   const w = horiz ? 4 : 2, h = horiz ? 2 : 4;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const xx = x + i, yy = y + j; if (xx >= L || yy >= L) return; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const xx = x + i, yy = y + j; if (xx < 0 || yy < 0 || xx >= L || yy >= L || lot.o[yy * L + xx]) return; }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lot.o[(y + j) * L + x + i] = O.CAR;
   const cols = ['#7b2d26', '#2f4b6e', '#c9c4b8', '#3c3c3c', '#56603f', '#8f7a3a', '#5b5f66'];
-  lot.cars.push({ x, y, w, h, c: cols[R() * cols.length | 0], burnt: lot.destr > 0.4 && R() < lot.destr });
+  const tc = { ambulanza: '#e9e6dc', carabinieri: '#1d2a44', pompieri: '#b3261e' }[type];
+  lot.cars.push({ x, y, w, h, c: tc || cols[R() * cols.length | 0], type, burnt: lot.destr > 0.4 && R() < lot.destr });
 }
 
 function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
@@ -263,8 +307,8 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   }
   const shop = ['alimentari', 'supermercato', 'farmacia', 'ferramenta', 'bar', 'distributore'].includes(kind) || BD?.layout === 'shop';
   // finestre
-  for (let x = bx + 2; x < bx1 - 1; x += 3) { if (kind !== 'capannone' && kind !== 'fienile') { set(x, by, null, O.WINDOW); set(x, by1, null, O.WINDOW); } }
-  for (let y = by + 2; y < by1 - 1; y += 3) { if (kind !== 'capannone' && kind !== 'fienile') { set(bx, y, null, O.WINDOW); set(bx1, y, null, O.WINDOW); } }
+  for (let x = bx + 2; x < bx1 - 1; x += 3) { if (kind !== 'capannone' && kind !== 'fienile' && kind !== 'bivacco') { set(x, by, null, O.WINDOW); set(x, by1, null, O.WINDOW); } }
+  for (let y = by + 2; y < by1 - 1; y += 3) { if (kind !== 'capannone' && kind !== 'fienile' && kind !== 'bivacco') { set(bx, y, null, O.WINDOW); set(bx1, y, null, O.WINDOW); } }
   if (shop) for (let x = bx + 1; x < bx1; x++) if (facing === 'top') set(x, by, null, O.WINDOW);
   // porta principale verso la strada
   const doorW = ['capannone', 'fienile', 'supermercato', 'chiesa'].includes(kind) || (BD && (BD.layout === 'garage' || BD.layout === 'site' || BD.dims[0] > 15)) ? (BD?.layout === 'garage' ? 3 : 2) : 1;
@@ -276,9 +320,15 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   if (facing === 'top') for (let y = ay0; y < by; y++) set(dx, y, G.GRAVEL, 0);
   if (facing === 'left') for (let x = ax0; x < bx; x++) set(x, dy, G.GRAVEL, 0);
   // porta sul retro
-  if (!shop && kind !== 'chiesa') { if (facing === 'top' || facing === 'bottom') set(bx + 2, facing === 'top' ? by1 : by, null, O.DOOR); else set(facing === 'left' ? bx1 : bx, by + 2, null, O.DOOR); }
+  if (!shop && kind !== 'chiesa' && kind !== 'bivacco') { if (facing === 'top' || facing === 'bottom') set(bx + 2, facing === 'top' ? by1 : by, null, O.DOOR); else set(facing === 'left' ? bx1 : bx, by + 2, null, O.DOOR); }
 
-  const bld = { x0: lot.lx * L + bx, y0: lot.ly * L + by, x1: lot.lx * L + bx1, y1: lot.ly * L + by1, kind, ...BTYPES[kind], noRoof: BD?.layout === 'site' };
+  const bld = { x0: lot.lx * L + bx, y0: lot.ly * L + by, x1: lot.lx * L + bx1, y1: lot.ly * L + by1, kind, ...BTYPES[kind], noRoof: BD?.layout === 'site',
+    facing, door: [lot.lx * L + dx, lot.ly * L + dy, doorW], seed: hash(lot.lx, lot.ly, 41) };
+  if (kind === 'distributore') bld.canopy = [lot.lx * L + ax0 + 2, lot.ly * L + ay0 + 2, lot.lx * L + ax0 + 11, lot.ly * L + ay0 + 6];
+  // mezzi di servizio abbandonati davanti a ospedali e caserme
+  const svc = { ospedale: 'ambulanza', ambulatorio: 'ambulanza', carabinieri: 'carabinieri', pompieri: 'pompieri' }[kind];
+  if (svc && rt) addCar(lot, Math.min(L - 5, Math.max(6, bx + 1)), 2, true, R, svc);
+  else if (svc && rl) addCar(lot, 2, Math.min(L - 5, Math.max(6, by + 1)), false, R, svc);
   lot.blds.push(bld);
 
   // interni
@@ -396,6 +446,9 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
     else if (t === 'magazzino') { place(O.SCAFFALE, Math.max(3, w + h - 2)); place(O.ARMADIO); }
     else if (t === 'armeria') { place(O.ARMADIO, 3 + (R() * 2 | 0)); place(O.CASSETTO); }
     else if (t === 'sportello') { for (let x = x0 + 1; x < x1; x++) putWall(x, y0 + 1, O.COUNTER); place(O.SCRIVANIA, 2); place(O.SCAFFALE, 2); }
+    else if (t === 'refettorio') { for (let y = y0 + 1; y < y1; y += 3) for (let x = x0 + 1; x < x1 - 1; x++) put(x, y, O.TABLE); place(O.STOVE); place(O.DISPENSA, 2); place(O.CASSETTO); place(O.STRUCT + STRUCT_IDS.indexOf('stufa')); }
+    else if (t === 'bivacco') { for (let x = x0; x <= x1; x++) putWall(x, y0, O.BED); place(O.ARMADIO); place(O.CASSETTO); }
+    else if (t === 'baita') { place(O.STRUCT + STRUCT_IDS.indexOf('stufa')); place(O.BED); place(O.ARMADIO); place(O.DISPENSA); put(x0 + (w >> 1), y0 + (h >> 1), O.TABLE); }
     else if (t === 'caveau') { for (let y = y0; y <= y1; y++) { putWall(x0, y, O.ARMADIO); putWall(x1, y, O.ARMADIO); } }
   }
 

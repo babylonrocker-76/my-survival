@@ -520,3 +520,36 @@ RECIPES.push(
   { out: { carica: 1 }, in: { composto: 1, tubo: 1, innesco: 1, nastro: 1 }, near: 'banco', skill: ['chimica', 3], cat: 'Armi improvvisate', label: 'Carica esplosiva' },
 );
 for (const [t, p] of [['brico', .35], ['agrario', .35], ['supermercato_extra', .15], ['officina', .25], ['ferramenta', .3]]) if (LOOT[t]) LOOT[t].push(['chimici', p, 1, 2]);
+// ---------- montagna: rifugi, bivacchi, baite, attrezzatura alpina ----------
+Object.assign(ITEMS, {
+  ramponi: { n: 'Ramponi', cat: 'attrezzo', w: 0.9, v: 1, d: 'Punte d\'acciaio sotto gli scarponi: sul ghiaccio e sui pendii innevati non scivoli quasi più.' },
+  piccozza: { n: 'Piccozza', cat: 'difesa', w: 0.5, v: 0.8, d: 'Ti tiene sui pendii ripidi e frena le scivolate. In mano a chi sa usarla è anche un\'arma.' },
+  ciaspole: { n: 'Ciaspole', cat: 'attrezzo', w: 1.8, v: 6, d: 'Racchette da neve: nella neve fresca affondi molto meno e cammini quasi al passo normale.' },
+  cartina_sentieri: { n: 'Carta dei sentieri', cat: 'attrezzo', w: 0.1, v: 0.1, d: 'Carta escursionistica 1:25.000 con rifugi e bivacchi. Nella mappa dell\'esagono li vedi anche se non ci sei stato.' },
+  farina_mais: { n: 'Farina di mais', cat: 'cibo', w: 1, v: 1, d: 'Va cotta in pentola con acqua, vicino al fuoco: polenta.' },
+  polenta: { n: 'Polenta', cat: 'cibo', w: 0.6, food: [50, -4, 10], d: 'Calda, densa, sazia per ore.' },
+  grappa: { n: 'Grappa', cat: 'cibo', w: 0.8, food: [0, -6, 4], d: 'Scalda per un attimo, ma fa disperdere il calore. Utile come disinfettante.' },
+});
+LOOT.rifugio_dispensa = [['farina_mais', .6, 1, 3], ['pasta', .5, 1, 3], ['fagioli', .5, 1, 4], ['tonno', .35, 1, 3], ['cioccolato', .3, 1, 3], ['barretta', .3, 1, 4], ['grappa', .35, 1, 2], ['acqua', .3, 1, 3], ['fiammiferi', .5, 1, 2], ['pentola', .4, 1, 1], ['sale', .5, 1, 2]];
+LOOT.rifugio_armadio = [['coperta', .7, 1, 3], ['sacco_pelo', .3, 1, 1], ['termico', .3, 1, 2], ['berretto', .3, 1, 2], ['guanti', .3, 1, 2], ['scarponi', .15, 1, 1], ['ramponi', .25, 1, 1], ['piccozza', .2, 1, 1], ['ciaspole', .2, 1, 1], ['corda', .3, 1, 2]];
+LOOT.rifugio_cassetto = [['cartina_sentieri', .5, 1, 1], ['bussola', .25, 1, 1], ['kit_medico', .25, 1, 1], ['bende', .5, 1, 3], ['torcia', .25, 1, 1], ['batteria', .4, 1, 4], ['radio', .12, 1, 1], ['carta', .5, 1, 3]];
+LOOT.bivacco = [['coperta', .7, 1, 2], ['fiammiferi', .5, 1, 1], ['barretta', .5, 1, 3], ['cioccolato', .3, 1, 2], ['bende', .35, 1, 2], ['cartina_sentieri', .35, 1, 1], ['acqua', .25, 1, 1]];
+LOOT.baita = [['legno', .6, 1, 3], ['ramo', .5, 2, 5], ['coperta', .4, 1, 1], ['farina_mais', .3, 1, 1], ['pentola', .3, 1, 1], ['ascia', .12, 1, 1], ['corda', .25, 1, 1], ['fiammiferi', .3, 1, 1], ['grappa', .2, 1, 1]];
+for (const [t, m, p] of [['sport', 'ramponi', .2], ['sport', 'piccozza', .15], ['sport', 'ciaspole', .2], ['sport', 'cartina_sentieri', .3], ['posta', 'cartina_sentieri', .05], ['dispensa', 'farina_mais', .12]]) if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
+Object.assign(BUILDINGS, {
+  rifugio_alpino: { n: 'Rifugio alpino', d: 'Muri di pietra spessi, una stufa, cuccette e una dispensa pensata per l\'inverno. Lontano da tutto: il posto più sicuro che ci sia, se riesci ad arrivarci.', sh: 0.3, roof: '#6d6a66', dims: [12, 15, 9, 12, 1], floor: 'WOOD', layout: 'rooms', rooms: ['refettorio', 'camerata', 'cucina', 'camerata', 'bagno'],
+    loot: { dispensa: ['rifugio_dispensa', 'Dispensa del rifugio'], armadio: ['rifugio_armadio', 'Armadio del rifugio'], cassetto: ['rifugio_cassetto', 'Cassetto'], frigo: ['rifugio_dispensa', 'Ghiacciaia'] } },
+  bivacco: { n: 'Bivacco fisso', d: 'Una botte di lamiera rossa ancorata alla roccia: qualche branda, coperte, un registro. Pochi metri quadri che possono salvarti la vita.', sh: 0.85, roof: '#c0392b', dims: [6, 7, 6, 6, 0], floor: 'WOOD', layout: 'rooms', rooms: ['bivacco'],
+    loot: { armadio: ['bivacco', 'Cassone del bivacco'], cassetto: ['bivacco', 'Cassetta'] } },
+  baita: { n: 'Baita', d: 'Pietra e legno, tetto in piode. Chiusa per l\'inverno.', sh: 0.4, roof: '#5f5d5a', dims: [7, 9, 6, 8, 1], floor: 'WOOD', layout: 'rooms', rooms: ['baita'],
+    loot: { armadio: ['baita', 'Cassapanca'], dispensa: ['baita', 'Credenza'], cassetto: ['cassetto', 'Cassetto'] } },
+});
+RECIPES.push({ out: { polenta: 2 }, in: { farina_mais: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', skill: ['cucina', 0], cat: 'Sopravvivenza', ret: { bottiglia: 1 }, label: 'Polenta' });
+// ---------- carte del territorio ----------
+Object.assign(ITEMS, {
+  carta_stradale: { n: 'Atlante stradale del Nord Italia', cat: 'attrezzo', w: 0.4, v: 0.5, d: 'Strade, paesi e confini. Sulla mappa principale vedi tutto il Nord Italia e in quella dell\'esagono le strade e i paesi, ma non cosa c\'è dentro.' },
+  carta_topografica: { n: 'Carta topografica 1:25.000', cat: 'attrezzo', w: 0.1, v: 0.1, d: 'Ogni casa, ogni sentiero, ogni fontana della zona in cui l\'hai trovata: conosci in dettaglio il suo esagono e quelli intorno.' },
+});
+for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'carta_stradale', .05], ['posta', 'carta_stradale', .2], ['posta', 'carta_topografica', .15],
+  ['carabinieri', 'carta_topografica', .5], ['carabinieri', 'carta_stradale', .3], ['sport', 'carta_topografica', .3], ['scrivania', 'carta_topografica', .03], ['cassetto', 'carta_topografica', .015], ['rifugio_cassetto', 'carta_topografica', .4], ['pompieri', 'carta_topografica', .35], ['agrario', 'carta_topografica', .15]])
+  if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);

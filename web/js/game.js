@@ -1,8 +1,9 @@
 // Dopo Sansone: logica principale.
 import { playScene } from './intro.js';
 import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
-import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
+import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
+import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -45,7 +46,45 @@ const fmtTime = () => { const h = Math.floor(hourOf()), m = Math.floor(st.t % 60
 const ALIAS = {}; for (const [k, it] of Object.entries(ITEMS)) for (const a of it.as || []) (ALIAS[a] = ALIAS[a] || []).push(k);
 const has = (id, n = 1) => (st.inv[id] || 0) >= n || (n === 1 && !!ALIAS[id]?.some(a => st.inv[a] > 0));
 const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
-function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; }
+function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; if (n > 0 && MAP_ITEMS[id]) mapFound(id); }
+// ================= CONOSCENZA DEL TERRITORIO =================
+// Le mappe sono nella memoria del protagonista solo a grandi linee: si svelano esplorando o trovando delle carte.
+// livelli: 0 ignoto, 1 sentito dire, 2 carta semplice (paesi e strade), 3 conosciuto (esplorato, carta accurata, la tua zona)
+const TOWN_BIG = new Set(townsKm.filter(t => t.rank === 3).map(t => t.n));
+const MAP_ITEMS = { carta_stradale: 1, carta_topografica: 1, cartina_sentieri: 1 };
+const homeKm = () => { const h = homeLot(); return [(h[0] + .5) * L * TILE, (h[1] + .5) * L * TILE]; };
+function mapFound(id) {
+  if (!st.maps) st.maps = {};
+  const [kx, ky] = km(), [q, r] = pixToHex(kx, ky, BIG), area = [[q, r], ...HEX_DIRS.map(([a, b]) => [q + a, r + b])];
+  if (id === 'carta_stradale' && !st.maps.stradale) { st.maps.stradale = 1; log('Un atlante stradale: ora sulla mappa (M) vedi tutto il Nord Italia, paesi e strade.', '#e8d27a'); }
+  if (id === 'carta_topografica') { const nw = area.filter(h => !st.maps['t' + key(...h)]); nw.forEach(h => st.maps['t' + key(...h)] = 1); if (nw.length) log('Una carta topografica di questa zona: ogni casa, sentiero e fontana per 30 km intorno. Guardala con M.', '#e8d27a'); }
+  if (id === 'cartina_sentieri') { area.forEach(h => st.maps['s' + key(...h)] = 1); log('Una carta dei sentieri: rifugi, bivacchi e baite della zona sono segnati. Guardala con M.', '#e8d27a'); }
+}
+function subKnow(q, r, cx, cy) {
+  const k = key(q, r), mp = st.maps || {};
+  if (st.seenSub[k]) return 3;
+  const bk = key(...pixToHex(cx, cy, BIG));
+  if (mp['t' + bk]) return 3;
+  if (mp['s' + bk] && elevAt(cx, cy) > 900) return 3;
+  const [hx, hy] = homeKm(), d = Math.hypot(cx - hx, cy - hy);
+  if (d < 3.5) return 3; // il tuo paese lo conosci a memoria
+  if (st.nearSub?.[k] || d < 10 || mp.stradale) return 2; // i dintorni li ricordi, o li vedi sull'atlante
+  return 0;
+}
+function bigKnow(q, r) {
+  const k = key(q, r), mp = st.maps || {};
+  if (st.visited[k] || mp['t' + k]) return 3;
+  if (mp.stradale) return 2;
+  return hexDist([q, r], pixToHex(...homeKm(), BIG)) <= 1 ? 2 : 1;
+}
+// cosa vedi intorno mentre cammini: l'esagono in cui sei e, da lontano, quelli accanto
+let lastSubK = '', dangerSting = 0;
+function exploreHere(sq, sr) {
+  const k = key(sq, sr); if (k === lastSubK) return; const first = !lastSubK; lastSubK = k;
+  if (!st.seenSub[k] && !first) { const [hx, hy] = hexCenter(sq, sr, SUB); if (subKnow(sq, sr, hx, hy) < 3) { sting('discover'); log('Terra nuova: non eri mai stato qui.', '#9fb3a0'); } }
+  st.seenSub[k] = 1; st.nearSub = st.nearSub || {};
+  for (const [a, b] of HEX_DIRS) st.nearSub[key(sq + a, sr + b)] = 1;
+}
 const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => a + (ITEMS[k]?.w || 0) * n, 0);
 // peso: una persona normale porta comodamente 15-16 kg in uno zaino da 45 L; oltre rallenta e si stanca, oltre il massimo non raccoglie più
 // ---------- abilità ----------
@@ -60,7 +99,7 @@ function train(id, amt, force) {
   const before = levelOf(st.skills[id] || 0);
   st.skills[id] = (st.skills[id] || 0) + amt;
   const after = levelOf(st.skills[id]);
-  if (after > before) { log(`${SKILLS[id].n}: livello ${after}, ${LEVEL_NAMES[after]}. ${SKILLS[id].fx[after]}.`, '#e8d27a'); skillFlash = performance.now(); }
+  if (after > before) { sting('level'); log(`${SKILLS[id].n}: livello ${after}, ${LEVEL_NAMES[after]}. ${SKILLS[id].fx[after]}.`, '#e8d27a'); skillFlash = performance.now(); }
   // sblocca le abilità collegate
   for (const [k, d] of Object.entries(SKILLS)) if (d.req && !st.learned[k] && skillReqOk(k)) { st.learned[k] = true; log(`Nuova abilità sbloccata: ${d.n}. Premi K per l'albero delle abilità.`, '#e8d27a'); skillFlash = performance.now(); }
 }
@@ -75,7 +114,23 @@ const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); re
 // ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
 const WALK = 3.8, RUN = 6.5;
 const maxStam = () => Math.min(100, 30 + st.energy * 0.7) + 6 * skl('resistenza');
-function terrainK(g) { return g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1; }
+function terrainK(g) { return g === G.MARSH ? 0.6 : g === G.SNOW ? (has('ciaspole') ? 0.88 : 0.6) : g === G.GRAVEL && slopeHere().m > .4 ? 0.75 : g === G.FIELD ? 0.85 : 1; }
+// quota e pendenza sotto i piedi (ricalcolate ogni pochi metri)
+let slopeC = { x: 1e9, y: 0, g: [0, 0], m: 0, z: 0 };
+function slopeHere() {
+  const [kx, ky] = km();
+  if (Math.abs(kx - slopeC.x) + Math.abs(ky - slopeC.y) > 0.004) { const g = slopeAt(kx, ky, 0.03); slopeC = { x: kx, y: ky, g, m: Math.hypot(g[0], g[1]), z: elevAt(kx, ky) }; }
+  return slopeC;
+}
+// funzione di Tobler: in salita e in discesa ripida si rallenta (1 = in piano)
+function slopeK() {
+  const t = slopeHere(), S = t.g[0] * Math.cos(st.dir) + t.g[1] * Math.sin(st.dir);
+  st.grade = S;
+  let k = Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175);
+  const steep = t.m > .35 && (tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g === G.SNOW);
+  if (steep && !has('ramponi')) k *= has('piccozza') ? 0.85 : 0.7;
+  return Math.max(0.2, Math.min(1.12, k));
+}
 function playerSpeed(g, wantRun) {
   const ls = loadSlow();
   if (st.stam === undefined) st.stam = maxStam();
@@ -83,11 +138,14 @@ function playerSpeed(g, wantRun) {
     const h = st.horse; if (h.stam === undefined) h.stam = 100;
     const gallop = wantRun && !h.winded;
     st.running = gallop; st.sneak = false;
-    return (gallop ? 11.5 : 5.6) * (g === G.MARSH || g === G.SNOW ? 0.5 : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1);
+    const sl = slopeHere().m, sk2 = sl > .45 ? 0.25 : slopeK();
+    if (sl > .45 && saidOnce('horseSteep')) log('Il cavallo punta gli zoccoli: troppo ripido. Meglio smontare e proseguire a piedi.');
+    return (gallop ? 11.5 : 5.6) * (g === G.MARSH || g === G.SNOW ? 0.5 : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2;
   }
-  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5;
+  const sk1 = slopeK();
+  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && st.grade < 0.35;
   let sp = st.sneak ? WALK / 2 : canRun ? RUN * Math.pow(ls, 0.5) : WALK; // di corsa il peso si sente di più
-  sp *= terrainK(g) * ls;
+  sp *= terrainK(g) * ls * sk1;
   if (st.energy < 10) sp *= 0.7;
   if (st.hp < 30) sp *= 0.85;
   if (has('scarpe_trek') || has('scarponi')) sp *= 1.04;
@@ -101,12 +159,28 @@ function stamStep(dt, isMoving) {
     if (h.stam <= 0 && !h.winded) { h.winded = true; log('Il cavallo schiuma e rallenta: non può più galoppare per ora.', '#d0643a'); } if (h.winded && h.stam >= 35) h.winded = false;
     st.stam = Math.min(maxStam(), st.stam + dt * 10); if (!isMoving) st.running = false; return; }
   const over = Math.max(0, weight() - comfortKg());
+  if (isMoving && st.grade > 0.06) st.stam -= dt * st.grade * 32 * (1 + over / 12) * (st.sneak ? 0.6 : 1); // in salita il fiato se ne va
+  if (isMoving && slopeHere().z > 2400) st.stam -= dt * 1.5; // aria sottile
+  if (isMoving) slipCheck(dt);
   if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 8) * (st.hp < 40 ? 1.3 : 1);
   else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1);
   st.stam = Math.max(0, Math.min(maxStam(), st.stam));
   if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
   if (st.winded && st.stam >= 30) st.winded = false;
   if (!isMoving) st.running = false;
+}
+// scivolare su neve dura o ghiaione ripido
+function slipCheck(dt) {
+  const t = slopeHere(); if (t.m < 0.5 || st.horse) return;
+  const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g; if (g !== G.SNOW && g !== G.GRAVEL) return;
+  let p = (t.m - 0.5) * 0.05 * (st.running ? 3 : 1) * (st.sneak ? 0.4 : 1) * (g === G.GRAVEL ? 0.6 : 1);
+  if (has('ramponi')) p *= g === G.SNOW ? 0.12 : 0.6; if (has('piccozza')) p *= 0.4; if (has('scarponi') || has('scarpe_trek')) p *= 0.75;
+  if (Math.random() > p * dt) return;
+  const dmg = 4 + Math.random() * 10 * t.m;
+  st.hp = Math.max(0, st.hp - dmg); st.stam = Math.max(0, st.stam - 25);
+  st.x -= t.g[0] / t.m * 1.5; st.y -= t.g[1] / t.m * 1.5; if (collide(st.x, st.y)) { st.x += t.g[0] / t.m * 1.5; st.y += t.g[1] / t.m * 1.5; }
+  log(g === G.SNOW ? (has('piccozza') ? 'Scivoli sulla neve dura: pianti la piccozza e ti fermi qualche metro più in basso.' : 'Il piede parte sulla neve gelata: scivoli per metri prima di fermarti contro una roccia.') : 'Il ghiaione cede sotto gli scarponi: cadi e rotoli tra i sassi.', '#d0643a');
+  if (st.hp <= 0) { st.cause = 'una caduta in montagna'; die(); }
 }
 const COVER = new Set([O.BUSH, O.HEDGE, O.TREE, O.HAY, O.REED, O.CAR, O.RUBBLE, O.ARMADIO, O.SCAFFALE, O.BED, O.SOFA, O.COUNTER, O.BANCALE, O.ALTAR, O.PEW, O.DEADTREE, O.STUMP, O.ATTREZZI, O.DISPENSA, O.FRIGO]);
 function coverHere() {
@@ -159,7 +233,7 @@ setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
 
 const trainAcc = { walk: 0, ride: 0, sneak: 0 };
-let riderInside = false; // salito in sella dentro una stalla: puoi uscire, ma non rientrare
+let riderInside = false, musicAcc = 0; // salito in sella dentro una stalla: puoi uscire, ma non rientrare
 function walkable(tx, ty) {
   const t = tileAt(tx, ty, st.mods);
   if (groundBlocks(t.g)) return false;
@@ -211,7 +285,7 @@ function computeEnv() {
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
   const rate = outside * shelter * (1 - protect) * iod;
-  return { b, lot, shelter, where, heat, nearBanco, nearFire, outside, rate, kx, ky, destr: lot.destr };
+  return { b, lot, shelter, where, heat, nearBanco, nearFire, outside, rate, kx, ky, destr: lot.destr, z: slopeHere().z };
 }
 
 // un minuto di gioco
@@ -226,6 +300,7 @@ function simMinute(sleeping = 0) {
   else st.energy = Math.max(0, st.energy - (moving && st.running ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
   // freddo
   let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear() / 60));
+  loss *= 1 + Math.max(0, (e.z || 0) - 500) / 1600; // -6,5 °C ogni 1000 m, più vento
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
   if (sleeping && !e.heat) loss *= 0.8;
   st.warm = Math.max(0, Math.min(100, st.warm + (e.heat - loss) / 60));
@@ -270,6 +345,7 @@ function togglePanel() { panelFolded = !panelFolded; hudVisible(true); }
 const cvX = e => e.clientX - cv.getBoundingClientRect().left;
 // ---------- pannello comandi ----------
 const ICO = {
+  music: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   walk: '<path d="M9 4.5a1.5 1.5 0 1 0 0 .01M8 21l2-6 3 3v3M10 15l1-6 3 2 3 1M11 9l-3 2-1 3"/>',
   run: '<path d="M13 4.5a1.5 1.5 0 1 0 0 .01M6 20l4-5 3 2 1 4M10 15l2-6-4 1-2 3M12 9l3 3h4"/>',
   keys: '<rect x="9" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="9" y="11" width="6" height="6" rx="1"/><rect x="15" y="11" width="6" height="6" rx="1"/>',
@@ -311,7 +387,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Esagono di dettaglio, poi Nord Italia', 'M', 'm'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details ${i < 4 ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -373,7 +449,8 @@ function updateHud() {
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
-  $('where').textContent = `${town} · ${e.where} · esagono ${bq},${br} / ${sq},${sr}`;
+  const sh = slopeHere();
+  $('where').textContent = `${town} · ${e.where} · ${Math.round(sh.z / 10) * 10} m s.l.m.${sh.m > .12 ? ` · pendenza ${Math.round(sh.m * 100)}%` : ''} · esagono ${bq},${br} / ${sq},${sr}`;
 }
 
 function openModal(title, html, onBind) {
@@ -977,13 +1054,19 @@ function updateSubSide() {
   let html = `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc(info.town || 'Territorio')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
   if (h) {
     const d = subHexDetails(h), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
-    const name = nearestTown(h.cx, h.cy, 2.2) || (h.built > 0.3 ? 'Periferia' : landName(h.dom));
-    st.seenSub[key(h.q, h.r)] = 1;
-    html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km</p><h3>${esc(name)}</h3><p>${esc(compText(h.comp))}</p>
-      <p>Distruzione: <strong>${d.destr > .6 ? 'devastato' : d.destr > .3 ? 'gravi danni' : d.destr > .08 ? 'danni leggeri' : 'intatto'}</strong></p>
-      <p>Radiazioni: <strong>${has('geiger') ? (d.rad * decay(hoursSinceBlast())).toFixed(1) + ' mSv/h' : (d.rad * decay(hoursSinceBlast()) > 5 ? 'alte (stima)' : 'non misurabili')}</strong></p>
-      ${d.poi.length ? `<p class="k">Luoghi notevoli</p><ul>${d.poi.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="k">Nessun luogo notevole.</p>'}
-      <div class="row">${here ? '<button class="pri" id="sEx">Esplora</button>' : `<button class="pri" id="sGo">Vai qui (${(dist / 3.5).toFixed(1)} h a piedi)</button>`}</div>`;
+    const kn = subKnow(h.q, h.r, h.cx, h.cy);
+    const name = kn === 0 ? 'Terreno sconosciuto' : nearestTown(h.cx, h.cy, 2.2) || (h.built > 0.3 ? 'Periferia' : landName(h.dom));
+    const quota = d.zmax > 300 ? `<p>Quota: <strong>${d.zmax - d.zmin < 60 ? Math.round(d.zmin / 10) * 10 + ' m' : Math.round(d.zmin / 10) * 10 + '–' + Math.round(d.zmax / 10) * 10 + ' m'}</strong>${d.zmax > snowLine - 300 ? ' · innevato' : ''}${d.zmax - d.zmin > 500 ? ' · terreno ripido' : ''}</p>` : '';
+    html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km · ${['mai visto', '', 'lo conosci a grandi linee', here ? 'sei qui' : st.seenSub[key(h.q, h.r)] ? 'esplorato' : 'conosciuto'][kn]}</p><h3>${esc(name)}</h3>`;
+    if (kn === 0) html += `<p>Non ci sei mai stato e non hai una carta di questa zona. Per sapere cosa c'è devi andarci, o trovare una carta: un atlante stradale in un'auto o in un ufficio postale, una carta topografica in caserma o in un negozio di montagna.</p>`;
+    else {
+      html += `<p>${esc(compText(h.comp))}</p>${quota}`;
+      if (kn === 3) html += `<p>Distruzione: <strong>${d.destr > .6 ? 'devastato' : d.destr > .3 ? 'gravi danni' : d.destr > .08 ? 'danni leggeri' : 'intatto'}</strong></p>
+        <p>Radiazioni: <strong>${has('geiger') && st.seenSub[key(h.q, h.r)] ? (d.rad * decay(hoursSinceBlast())).toFixed(1) + ' mSv/h' : (d.rad * decay(hoursSinceBlast()) > 5 ? 'alte (stima)' : 'non misurabili da qui')}</strong></p>
+        ${(() => { const list = Object.entries(d.poiK).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`); return list.length ? `<p class="k">Luoghi notevoli</p><ul>${list.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="k">Nessun luogo notevole.</p>'; })()}`;
+      else html += `<p class="k">Sai più o meno com'è fatto, ma non cosa c'è dentro: negozi, rifugi e pericoli li scopri solo andandoci o con una carta accurata.</p>`;
+    }
+    html += `<div class="row">${here ? '<button class="pri" id="sEx">Esplora</button>' : (() => { const tr = travelCost(kx, ky, h.cx, h.cy); return kn === 0 ? `<button class="pri" id="sGo">Vai qui (circa ${Math.max(1, Math.round(tr.h * 1.3))} h, strada ignota)</button>` : `<button class="pri" id="sGo">Vai qui (${tr.h.toFixed(1)} h a piedi${tr.up > 80 || tr.down > 80 ? `, +${Math.round(tr.up / 10) * 10} / −${Math.round(tr.down / 10) * 10} m` : ''})</button>`; })()}</div>`;
   } else html += '<p>Clicca su un esagono per vedere cosa contiene.</p>';
   html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}`;
   sideHtml(html);
@@ -996,12 +1079,15 @@ function updateMainSide() {
   let html = `<p class="k">Mappa principale · Nord Italia · esagoni da 20 km</p>`;
   if (s) {
     const info = bigHexInfo(s[0], s[1]), dist = hexDist(s, here);
-    html += `<h3>${esc(info.town || (info.sea ? 'Mare' : 'Territorio'))}</h3><p class="k">Esagono ${s[0]},${s[1]}${st.visited[key(...s)] ? ' · visitato' : ''}</p><p>${esc(compText(info.comp))}</p>
+    const bk = bigKnow(s[0], s[1]);
+    html += `<h3>${esc(bk >= 2 || (info.town && TOWN_BIG.has(info.town)) ? info.town || (info.sea ? 'Mare' : 'Territorio') : 'Territorio sconosciuto')}</h3><p class="k">Esagono ${s[0]},${s[1]} · ${st.visited[key(...s)] ? 'visitato' : ['', 'lo conosci solo per sentito dire', 'dall\'atlante o dai ricordi', 'conosciuto'][bk]}</p>`;
+    if (bk === 1) html += `<p>Ne sai poco o niente: com'è il territorio e come ci si arriva lo scoprirai camminando, o trovando un atlante stradale.</p><p>Ricaduta stimata (dalla radio): <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>`;
+    else html += `<p>${esc(compText(info.comp))}</p>
       <p>Distruzione: <strong>${info.destr > .6 ? 'devastato' : info.destr > .3 ? 'gravi danni' : info.destr > .08 ? 'danni leggeri' : 'apparentemente intatto'}</strong></p>
-      <p>Ricaduta stimata: <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>
-      <div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? `<button class="pri" id="mGo">Viaggia qui (~${Math.round(BIG * 1.73 / 3.5)} h a piedi)</button>` : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
+      <p>Ricaduta stimata: <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>`;
+    html += `<div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? (() => { const c = hexCenter(s[0], s[1], BIG), tr = travelCost(kx, ky, c[0], c[1]); return `<button class="pri" id="mGo">Viaggia qui (~${Math.round(tr.h)} h a piedi${tr.up > 200 ? `, +${Math.round(tr.up / 100) * 100} m di dislivello` : ''})</button>`; })() : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
   } else html += '<h3>Nord Italia</h3><p>Clicca su un esagono. Trascina per spostare la mappa, rotella per lo zoom.</p>';
-  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}<p class="k" style="margin-top:12px">Mappa reale: ESA WorldCover 2021 (satellite, 10 m), in cache.</p>`;
+  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza un atlante ricordi solo le grandi città e i dintorni di casa.'}</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
   sideHtml(html);
   $('mBack').onclick = backToLocal; $('mRad').onclick = () => { showRad = !showRad; updateMainSide(); };
   if ($('mIn')) $('mIn').onclick = openSubMap;
@@ -1011,9 +1097,23 @@ function updateMainSide() {
     travelTo(target.cx, target.cy, openSubMap);
   };
 }
+// tempo di cammino lungo la linea d'aria, con la funzione di Tobler sulla quota reale e la neve
+function travelCost(kx, ky, tkx, tky) {
+  const dist = Math.hypot(tkx - kx, tky - ky), n = Math.max(8, Math.min(200, Math.ceil(dist / 0.1)));
+  let hrs = 0, up = 0, down = 0, z0 = elevAt(kx, ky);
+  const snowK = has('ciaspole') ? 0.85 : 0.6;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n, z = elevAt(kx + (tkx - kx) * f, ky + (tky - ky) * f), d = dist / n, dz = z - z0;
+    const S = dz / (d * 1000), v = Math.max(0.5, 6 * Math.exp(-3.5 * Math.abs(S + 0.05))) * 0.83; // 5 km/h in piano su strada: meno su sentiero
+    hrs += d / (v * (z > snowLine - 200 ? snowK : 1) * loadSlow());
+    if (dz > 0) up += dz; else down -= dz; z0 = z;
+  }
+  return { h: Math.max(hrs, dist / 4.2), up, down };
+}
 function travelTo(tkx, tky, after) {
   clearNpcs(); path = null; action = null;
-  const [kx, ky] = km(), dist = Math.hypot(tkx - kx, tky - ky), mins = Math.round(dist / 3.5 * 60);
+  const [kx, ky] = km(), dist = Math.hypot(tkx - kx, tky - ky), tc = travelCost(kx, ky, tkx, tky), [tq, tr] = pixToHex(tkx, tky, SUB), blind = subKnow(tq, tr, tkx, tky) === 0, mins = Math.round(tc.h * 60 * (blind ? 1.3 : 1));
+  st.energy = Math.max(0, st.energy - tc.up / 1000 * 22);
   const d0 = st.dose;
   const pathEnv = f => {
     const x = kx + (tkx - kx) * f, y = ky + (tky - ky) * f;
@@ -1023,7 +1123,7 @@ function travelTo(tkx, tky, after) {
   const [sx, sy] = findSpot(Math.round(tkx / TILE), Math.round(tky / TILE));
   st.x = sx + 0.5; st.y = sy + 0.5;
   const [nq, nr] = pixToHex(tkx, tky, BIG); st.visited[key(nq, nr)] = 1;
-  log(`Hai camminato per ${(mins / 60).toFixed(1)} ore${st.dose - d0 > 1 ? ` e assorbito ${Math.round(st.dose - d0)} mSv` : ''}.`);
+  log(`Hai camminato per ${(mins / 60).toFixed(1)} ore${tc.up > 150 ? `, salendo ${Math.round(tc.up / 10) * 10} m` : ''}${st.dose - d0 > 1 ? ` e assorbito ${Math.round(st.dose - d0)} mSv` : ''}.`);
   save();
   if (st.hp <= 0) return die();
   after && after();
@@ -1052,6 +1152,7 @@ function npcStep(dt) {
   updateNpcs(dt, {
     st, mods: st.mods, visibility, smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
+      if (performance.now() - (dangerSting || 0) > 20000) { dangerSting = performance.now(); sting('danger'); }
       for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
       if (!saidOnce('spot' + n.group)) return;
       const L = {
@@ -1185,7 +1286,7 @@ function trySpawn() {
 }
 const WEAPONS = [ // [oggetto, danno, portata, munizione]
   ['tomahawk', 34, 7, 'tomahawk'], ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco', 30, 12, 'frecce'],
-  ['machete', 30, 1.6], ['pala_pieghevole', 24, 1.7], ['tomahawk', 22, 1.5], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
+  ['machete', 30, 1.6], ['piccozza', 26, 1.5], ['pala_pieghevole', 24, 1.7], ['tomahawk', 22, 1.5], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
 ];
 let atkCd = 0;
 function attack(target) {
@@ -1433,14 +1534,18 @@ function stepLocal(dt) {
   if (st.horse && moving) { trainAcc.ride += dt; if (trainAcc.ride > 30) { trainAcc.ride = 0; train('allevamento', 1); } }
   if ((st.sneak || st.hidden) && npcs.some(n => n.hp > 0 && !NPC_DEF[n.type].dom && n.state !== 'friend' && Math.hypot(n.x - st.x, n.y - st.y) < 25)) { trainAcc.sneak += dt; if (trainAcc.sneak > 10) { trainAcc.sneak = 0; train('furtivita', 1); } }
   riderInside = !!(st.horse && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods));
+  if ((musicAcc += dt) > 0.25) { musicAcc = 0;
+    let dz = 0; for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || n.state === 'friend') continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d > 40) continue; dz = Math.max(dz, n.state === 'chase' ? 1 - d / 80 : n.state === 'wary' ? .5 - d / 120 : d < 15 && !NPC_DEF[n.type].animal ? .25 : 0); }
+    const e = env || computeEnv();
+    musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp }); }
   npcStep(dt);
   if (view !== 'local') return;
   minuteAcc += dt;
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
-  st.seenSub[key(sq, sr)] = 1; st.visited[key(bq, br)] = 1;
+  exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
-    st.home = true; add('biglietto', 1); save();
+    st.home = true; add('biglietto', 1); save(); sting('home');
     openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
     log('Obiettivo: sopravvivere. Poi scoprire dove hanno portato la tua famiglia.', '#e8d27a');
   } }
@@ -1517,14 +1622,16 @@ function render(dt) {
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
-  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, seenSub: st.seenSub }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
-  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, visited: st.visited }, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, know: subKnow }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, visited: st.visited, know: bigKnow }, { showRad, decay: decay(hoursSinceBlast()) });
   if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
 }
 const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;
 
 // ================= INPUT =================
+addEventListener('pointerdown', () => initMusic());
 addEventListener('keydown', e => {
+  initMusic();
   const k = e.key.toLowerCase();
   if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
   if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (view === 'sub' || view === 'main') return backToLocal(); }
@@ -1539,6 +1646,7 @@ addEventListener('keydown', e => {
   if (k === 'k') openSkills();
   if (k === 'g') forage();
   if (k === 'v') toggleHorse();
+  if (k === 'n') log(toggleMusic() ? 'Musica accesa.' : 'Musica spenta.');
   if (k === 'tab') { e.preventDefault(); togglePanel(); }
   if (k === 'x') tryHide();
   if (k === 't') { st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
@@ -1641,6 +1749,7 @@ function beginGame(fresh) {
   save();
 }
 function die() {
+  sting('death'); musicUpdate({ danger: 0 });
   view = 'dead'; hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
@@ -1650,7 +1759,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n) };
+window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n) };
 
 // ================= AVVIO =================
 (async () => {

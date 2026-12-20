@@ -7,6 +7,6 @@ CACHE=${MAP_CACHE:-/cache}
 if ! python /app/server/build_map.py "$CACHE"; then
   echo "Download non riuscito: uso la mappa di riserva inclusa."
   mkdir -p "$CACHE"
-  cp /app/web/fallback/main.png /app/web/fallback/focus.png /app/web/fallback/meta.json "$CACHE"/
+  cp /app/web/fallback/*.png /app/web/fallback/meta.json "$CACHE"/
 fi
 exec python /app/server/serve.py

@@ -39,7 +39,7 @@ export function rng(seed) { // generatore semplice
 }
 
 // ---------- mappa reale: caricamento + cache ----------
-export const map = { layers: {}, meta: null };
+export const map = { layers: {}, dem: {}, meta: null };
 
 function idb() {
   return new Promise((res, rej) => {
@@ -66,7 +66,8 @@ export async function loadMap(onProgress) {
   let got = 0;
   const cached = await idbGet('meta');
   const fresh = cached && cached.built === meta.built;
-  for (const name of Object.keys(meta.layers)) {
+  const files = Object.keys(meta.layers).flatMap(n => meta.dem ? [n, n + '_dem'] : [n]);
+  for (const name of files) {
     let blob = fresh ? await idbGet(name) : null;
     if (blob) { got += blob.size; onProgress(got, true); }
     else {
@@ -77,8 +78,11 @@ export async function loadMap(onProgress) {
     const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d');
     g.drawImage(bmp, 0, 0);
     const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
-    const cls = new Uint8Array(bmp.width * bmp.height);
-    for (let i = 0; i < cls.length; i++) cls[i] = px[i * 4];
+    const isDem = name.endsWith('_dem');
+    const cls = isDem ? new Uint16Array(bmp.width * bmp.height) : new Uint8Array(bmp.width * bmp.height);
+    if (isDem) for (let i = 0; i < cls.length; i++) cls[i] = px[i * 4] * 256 + px[i * 4 + 1];
+    else for (let i = 0; i < cls.length; i++) cls[i] = px[i * 4];
+    if (name.endsWith('_dem')) { map.dem[name.slice(0, -4)] = { ...meta.layers[name.slice(0, -4)], z: cls, W: bmp.width, H: bmp.height }; continue; }
     map.layers[name] = { ...meta.layers[name], cls, W: bmp.width, H: bmp.height };
   }
   await idbPut('meta', meta);
@@ -89,6 +93,27 @@ function sampleLayer(L, lon, lat) {
   if (c < 0 || r < 0 || c >= L.W || r >= L.H) return -1;
   return L.cls[r * L.W + c];
 }
+// quota (m) interpolata in un punto (km); 0 se l'altimetria non è disponibile
+function sampleDem(D, lon, lat) {
+  const fc = (lon - D.w) / D.res - .5, fr = (D.n - lat) / D.res - .5;
+  const c = Math.floor(fc), r = Math.floor(fr);
+  if (c < 0 || r < 0 || c >= D.W - 1 || r >= D.H - 1) return -1;
+  const u = fc - c, v = fr - r, i = r * D.W + c, z = D.z;
+  return (z[i] * (1 - u) + z[i + 1] * u) * (1 - v) + (z[i + D.W] * (1 - u) + z[i + D.W + 1] * u) * v;
+}
+export function elevAt(x, y) {
+  const [lon, lat] = toLL(x, y);
+  let v = map.dem.focus ? sampleDem(map.dem.focus, lon, lat) : -1;
+  if (v < 0) v = map.dem.main ? sampleDem(map.dem.main, lon, lat) : -1;
+  return Math.max(0, v);
+}
+// pendenza (dz/dx, dz/dy in m/m) attorno a un punto (km)
+export function slopeAt(x, y, d = 0.03) {
+  return [(elevAt(x + d, y) - elevAt(x - d, y)) / (2000 * d), (elevAt(x, y + d) - elevAt(x, y - d)) / (2000 * d)];
+}
+// neve di dicembre (inverno nucleare): copre tutto sopra i ~1100 m, a chiazze già da 800 m
+export const snowLine = 1100;
+
 // classe di suolo in un punto (km). Usa il dettaglio della Brianza dove disponibile.
 export function landAt(x, y) {
   const [lon, lat] = toLL(x, y);

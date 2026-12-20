@@ -33,7 +33,8 @@ function newState() {
   return {
     v: 1, x: 0, y: 0, dir: 0, t: BLAST_MIN + 3,
     hp: 80, food: 55, water: 50, warm: 60, energy: 55, dose: 0, iodUntil: 0, home: false,
-    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1, sigarette: 14 }, eq: {},
+    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1, sigarette: 14, abiti_lavoro: 1, giacca_lavoro: 1, scarpe_citta: 1 },
+    eq: { vestiti: 'abiti_lavoro', esterno: 'giacca_lavoro', piedi: 'scarpe_citta' }, // vestito come al lavoro
     mods: {}, cont: {}, structs: {}, picked: {}, visited: {}, seenSub: {}, heard: {}, log: [], cause: '', stats: { looted: 0, built: 0 },
   };
 }
@@ -69,11 +70,14 @@ const ALIAS = {}; for (const [k, it] of Object.entries(ITEMS)) for (const a of i
 const has = (id, n = 1) => (st.inv[id] || 0) >= n || (n === 1 && !!ALIAS[id]?.some(a => st.inv[a] > 0));
 const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
 function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; if (n > 0 && MAP_ITEMS[id]) mapFound(id); if (n > 0 && (st.wield === 'pugni') && WEAPONS.some(w => w[0] === id)) st.wield = null;
-  if (n > 0 && SLOT_OF[id] && st.eq && !equippedIn(SLOT_OF[id])) { st.eq[SLOT_OF[id]] = id; if (view === 'local') log(`Indossi: ${ITEMS[id].n.toLowerCase()}.`, '#8fb36a'); } }
+  if (n > 0 && SLOT_OF[id] && st.eq) { const cur = equippedIn(SLOT_OF[id]); // indossa da solo se la zona e' libera o se e' meglio dei vestiti da lavoro
+    if (!cur || (WORK_CLOTHES.has(cur) && !WORK_CLOTHES.has(id))) { st.eq[SLOT_OF[id]] = id; if (view === 'local') log(cur ? `Ti cambi: ${ITEMS[id].n.toLowerCase()} al posto di ${ITEMS[cur].n.toLowerCase()}.` : `Indossi: ${ITEMS[id].n.toLowerCase()}.`, '#8fb36a'); } } }
+const WORK_CLOTHES = new Set(['abiti_lavoro', 'giacca_lavoro', 'scarpe_citta']);
 // ================= EQUIPAGGIAMENTO: cosa indossi, zona per zona =================
 const EQ_SLOTS = [['testa', 'Testa'], ['viso', 'Viso'], ['intimo', 'Strato base'], ['vestiti', 'Vestiti'], ['esterno', 'Strato esterno'], ['corazza', 'Protezione del busto'], ['mani', 'Mani'], ['piedi', 'Piedi'], ['schiena', 'Schiena']];
 const SLOT_OF = { elmetto: 'testa', cappello: 'testa', berretto: 'testa', maschera: 'viso', maschera_impro: 'viso', autorespiratore: 'viso', termico: 'intimo', vestiti_inv: 'vestiti',
-  giacca: 'esterno', tuta: 'esterno', tuta_ignifuga: 'esterno', poncho: 'esterno', giubbotto: 'corazza', guanti: 'mani', scarponi: 'piedi', scarpe_trek: 'piedi', zaino: 'schiena' };
+  giacca: 'esterno', tuta: 'esterno', tuta_ignifuga: 'esterno', poncho: 'esterno', giubbotto: 'corazza', guanti: 'mani', scarponi: 'piedi', scarpe_trek: 'piedi', zaino: 'schiena',
+  abiti_lavoro: 'vestiti', giacca_lavoro: 'esterno', scarpe_citta: 'piedi' };
 function equippedIn(slot) { const k = st.eq?.[slot]; if (k && !has(k)) { delete st.eq[slot]; return null; } return k || null; }
 function ensureEq() { // partite vecchie: indossa il meglio che hai
   if (st.eq) return; st.eq = {};

@@ -491,11 +491,14 @@ function drawSubHexEdges(c, ox, oy, W, H, s) {
 
 // buio + luci
 let darkC;
+let darkX = null;
 export function drawDarkness(c, W, H, dark, lights, view) {
   if (dark <= 0.01) return;
-  if (!darkC) darkC = document.createElement('canvas');
+  // tela del buio in memoria (willReadFrequently = disegnata dalla CPU): su alcune schede video le tele nascoste
+  // grandi come lo schermo arrivavano vuote e di notte la mappa restava in piena luce. Se il contesto si perde, la rifà.
+  if (!darkC || darkX.isContextLost?.()) { darkC = document.createElement('canvas'); darkX = darkC.getContext('2d', { willReadFrequently: true }); }
   if (darkC.width !== W || darkC.height !== H) { darkC.width = W; darkC.height = H; }
-  const d = darkC.getContext('2d');
+  const d = darkX;
   d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
   d.fillStyle = `rgba(6,8,14,${dark})`; d.fillRect(0, 0, W, H);
   d.globalCompositeOperation = 'destination-out';

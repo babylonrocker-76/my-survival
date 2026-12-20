@@ -26,8 +26,10 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 
 | Tasto | Azione |
 |---|---|
-| WASD / frecce | Muoviti (Maiusc per correre) |
-| E | Interagisci: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
+| Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (con Maiusc corri) |
+| Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |
+| WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
+| E | Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
 | Q | Bevi da fiumi e laghi |
 | F | Attacca (a distanza se hai un'arma da fuoco o da lancio con munizioni, altrimenti corpo a corpo) |
 | T | Accendi o spegni la luce |
@@ -36,8 +38,11 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 
 ## Contenuti
 
-- Clima di panico: coprifuoco fino al giorno 12. Le pattuglie dell'esercito ti inseguono se ti vedono in strada e, se ti raggiungono, ti catturano: sequestro di armi e metà delle provviste, 14 ore perse, rilascio lontano. Alla terza cattura vieni deportato (fine partita). I soldati non entrano negli edifici.
-- Bande di predoni (dal giorno 1, più numerose di notte e nelle zone distrutte): entrano ovunque, attaccano e ti strappano oggetti. Puoi combattere; i caduti lasciano i loro effetti personali.
+- Protagonista disegnato in base all'equipaggiamento: giaccone, zaino con sacco a pelo, berretto o elmetto, maschera, guanti, giubbotto, arma in mano, torcia.
+- Porte che si aprono e si chiudono. Molte sono chiuse a chiave, soprattutto negli edifici che custodiscono gli oggetti migliori (armeria, banca, caserma, farmacia...): si scassinano (grimaldello, cacciavite) o si sfondano (piede di porco, ascia, spallate), facendo rumore. Dietro le porte chiuse il bottino è più ricco e quasi mai già saccheggiato.
+- Entrando in un edificio la visuale si avvicina e gli arredi si vedono nel dettaglio.
+- Clima di panico: coprifuoco in vigore da subito, fino al giorno 12, con pattuglie fin dai primi minuti. Le pattuglie dell'esercito ti inseguono se ti vedono in strada e, se ti raggiungono, ti catturano: sequestro di armi e metà delle provviste, 14 ore perse, rilascio lontano. Alla terza cattura vieni deportato (fine partita). I soldati non entrano negli edifici.
+- Bande di predoni: rare nei primi giorni, in aumento dal giorno 3 (più numerose di notte e nelle zone distrutte): entrano ovunque, attaccano e ti strappano oggetti. Puoi combattere; i caduti lasciano i loro effetti personali.
 - Furtività: di giorno ti vedono da lontano, di notte molto meno se tieni la luce spenta; correre ti rende più visibile, stare fermo meno.
 - La famiglia del protagonista è stata portata via dall'esercito: a casa trovi il loro biglietto, e radio e soldati lasciano indizi sui centri di raccolta.
 

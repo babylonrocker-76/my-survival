@@ -25,9 +25,9 @@ Protezione dalle radiazioni all'interno: 60%.
 Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.
 Protezione dalle radiazioni all'interno: 35%.
 
-- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%)
+- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%)
 - **Bancale di materiali**: Asse di legno (70%, 3-10) · Mattoni (30%, 4-12) · Sacco di cemento (20%) · Lamiera ondulata (25%, 1-2) · Tondino di ferro (25%, 2-5) · Sacco di sabbia sfusa (30%, 1-3) · Pannello solare (5%)
-- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%)
+- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%)
 
 ### Articoli sportivi e outdoor
 
@@ -73,8 +73,8 @@ Uffici, camerate e un'armeria chiusa a chiave.
 Protezione dalle radiazioni all'interno: 80%.
 
 - **Armadio blindato**: Pistola semiautomatica (35%, 1-2) · Munizioni 9 mm (60%, 15-60) · Carabina (12%) · Giubbotto antiproiettile (35%) · Elmetto (25%) · Spray al peperoncino (30%, 1-2) · Coppia di walkie-talkie (30%) · Maschera antigas (30%)
-- **Scrivania**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%)
-- **Archivio**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%)
+- **Scrivania**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%)
+- **Archivio**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%)
 
 ### Caserma dei Vigili del Fuoco
 
@@ -90,9 +90,9 @@ Protezione dalle radiazioni all'interno: 55%.
 Ponti sollevatori, auto a metà riparazione, attrezzi ovunque.
 Protezione dalle radiazioni all'interno: 40%.
 
-- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%)
-- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%)
-- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%)
+- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2)
+- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2)
+- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2)
 
 ### Negozio di elettronica
 
@@ -175,16 +175,16 @@ Protezione dalle radiazioni all'interno: 85%.
 - **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da trekking (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%)
 - **frigo**: Bottiglia d'acqua (45%, 1-2) · Bottiglia di vino (20%) · Mela (20%, 1-2) · Carne cruda (15%)
 - **dispensa**: Scatoletta di fagioli (50%, 1-3) · Tonno in scatola (40%, 1-2) · Pasta secca (50%, 1-2) · Cracker (35%, 1-2) · Biscotti (30%) · Bottiglia d'acqua (30%, 1-2) · Fiammiferi (25%) · Pentola (20%) · Tavoletta di cioccolato (15%)
-- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6)
+- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%)
 - **bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
 - **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
 - **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%)
-- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%)
+- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%)
 - **bancale**: Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%)
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%)
 - **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2)
 - **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6)
-- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2)
+- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%)
 
 ## Oggetti
 
@@ -266,6 +266,8 @@ Protezione dalle radiazioni all'interno: 85%.
 | Cartina stradale | varie | 0.2 kg | Ricordo di un'altra epoca. |
 | Fotografia | varie | 0.01 kg | Una famiglia sorridente al mare. |
 | Banconote | varie | 0.01 kg | Ormai buone solo per accendere il fuoco. |
+| Set di grimaldelli | attrezzo | 0.1 kg | Apre le serrature senza rumore, con pazienza. |
+| Cacciavite | attrezzo | 0.2 kg | Forza le serrature e smonta piccole cose. |
 | Biglietto della tua famiglia | varie | 0.01 kg | «Sono venuti i militari, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.» |
 | Pistola semiautomatica | difesa | 0.9 kg | Calibro 9. Serve munizioni 9 mm. |
 | Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |

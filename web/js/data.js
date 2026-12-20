@@ -237,6 +237,8 @@ export const RADIO = [
 
 // ================= ESPANSIONE: oggetti specifici degli edifici =================
 Object.assign(ITEMS, {
+  grimaldello: { n: 'Set di grimaldelli', cat: 'attrezzo', w: 0.1, d: 'Apre le serrature senza rumore, con pazienza.' },
+  cacciavite: { n: 'Cacciavite', cat: 'attrezzo', w: 0.2, d: 'Forza le serrature e smonta piccole cose.' },
   biglietto: { n: 'Biglietto della tua famiglia', cat: 'varie', w: 0.01, d: '«Sono venuti i militari, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c\'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.»' },
   // difesa (il combattimento verrà definito più avanti)
   pistola: { n: 'Pistola semiautomatica', cat: 'difesa', w: 0.9, d: 'Calibro 9. Serve munizioni 9 mm.' },
@@ -362,6 +364,9 @@ Object.assign(LOOT, {
   // sorprese rare, ovunque
   raro: [['geiger', 1, 1, 1], ['radio', 1, 1, 1], ['kit_medico', 1, 1, 1], ['pistola', 1, 1, 1], ['sacco_pelo', 1, 1, 1], ['ioduro', 1, 2, 3], ['razione', 1, 1, 2], ['oro', 1, 1, 2], ['maschera', 1, 1, 1], ['fornello', 1, 1, 1]],
 });
+// grimaldelli e cacciaviti
+LOOT.attrezzi.push(['cacciavite', .4, 1, 1], ['grimaldello', .04, 1, 1]); LOOT.cassetto.push(['cacciavite', .15, 1, 1]); LOOT.brico.push(['cacciavite', .4, 1, 2], ['grimaldello', .05, 1, 1]);
+LOOT.officina.push(['cacciavite', .5, 1, 2]); LOOT.carabinieri.push(['grimaldello', .25, 1, 1]); LOOT.raro.push(['grimaldello', 1, 1, 1]); LOOT.cassa_auto.push(['cacciavite', .15, 1, 1]);
 // pulizia segnaposto
 LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri = LOOT.carabinieri.filter(r => ITEMS[r[0]]);
 

@@ -1,5 +1,6 @@
 // Personaggi ostili: pattuglie dell'esercito (catturano) e bande di predoni (attaccano e derubano).
 import { G, groundBlocks, blocks, tileAt, buildingAt } from './local.js';
+import { drawCharacter, npcLook } from './character.js';
 
 export const NPC_DEF = {
   soldato: { n: 'Soldato', hp: 90, speed: 3.4, run: 5.2, sight: 15, body: '#4d5a3a', head: '#3b4430' },
@@ -15,7 +16,8 @@ export const npcs = [];
 
 function free(x, y, soldier, mods) {
   const tx = Math.floor(x), ty = Math.floor(y), t = tileAt(tx, ty, mods);
-  if (groundBlocks(t.g) || blocks(t.o)) return false;
+  if (groundBlocks(t.g)) return false;
+  if (blocks(t.o) && !(t.o === 3 && !soldier)) return false; // i predoni aprono le porte non chiuse a chiave
   if (soldier && buildingAt(tx, ty, mods)) return false; // i soldati non entrano negli edifici
   return true;
 }
@@ -85,7 +87,7 @@ export function updateNpcs(dt, api) {
     // contatto
     if (n.state === 'chase' && dist < 1.05) {
       if (n.type === 'soldato') { api.onCapture(n); return; }
-      if (n.cd <= 0) { n.cd = 1.3; api.onHit(n); }
+      if (n.cd <= 0) { n.cd = 1.3; n.swingT = performance.now(); api.onHit(n); }
     }
   }
   // rimuovi morti e lontani
@@ -98,17 +100,9 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB) {
     if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40) continue;
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);
     if (b && (!inB || b.x0 !== inB.x0 || b.y0 !== inB.y0)) continue; // dentro un altro edificio: nascosto dal tetto
-    const d = NPC_DEF[n.type], t = performance.now() / 110, bob = n.moving ? Math.sin(t + n.id) * 2 : 0;
-    c.save(); c.translate(x, y); c.rotate(n.dir);
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(3, 4, s * .5, s * .42, 0, 0, 7); c.fill();
-    c.fillStyle = '#1e1c1a'; c.fillRect(-s * .1 + bob, -s * .32, s * .26, s * .18); c.fillRect(-s * .1 - bob, s * .14, s * .26, s * .18);
-    c.fillStyle = d.body; c.beginPath(); c.ellipse(0, 0, s * .3, s * .42, 0, 0, 7); c.fill();
-    if (n.type === 'soldato') { c.fillStyle = '#2b2b2b'; c.fillRect(s * .1, s * .12, s * .5, s * .08); } // fucile
-    else { c.fillStyle = '#6b5b4b'; c.fillRect(s * .15, -s * .3, s * .38, s * .07); } // spranga
-    c.fillStyle = d.head; c.beginPath(); c.arc(s * .04, 0, s * .2, 0, 7); c.fill();
-    if (n.type === 'soldato') { c.strokeStyle = '#5f6b48'; c.lineWidth = 2; c.beginPath(); c.arc(s * .04, 0, s * .2, 0, 7); c.stroke(); c.lineWidth = 1; }
-    else { c.fillStyle = '#8a2b22'; c.fillRect(-s * .05, -s * .2, s * .12, s * .4); } // bandana
-    c.restore();
+    n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);
+    n.look = n.look || npcLook(n.type, n.id);
+    drawCharacter(c, x, y, s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing: n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0 });
     if (n.state === 'chase') { c.fillStyle = n.type === 'soldato' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
     if (n.hp < n.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - 12, y + s * .55, 24, 4); c.fillStyle = '#c9524a'; c.fillRect(x - 12, y + s * .55, 24 * n.hp / n.max, 4); }
   }

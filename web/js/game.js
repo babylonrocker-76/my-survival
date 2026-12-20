@@ -1,9 +1,10 @@
 // Dopo Sansone: logica principale.
 import { LORE, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
-import { homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup } from './render.js';
+import { isDoor, homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS } from './npc.js';
+import { playerLook } from './character.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText } from './maps.js';
 
 const $ = id => document.getElementById(id);
@@ -67,6 +68,7 @@ function setTile(tx, ty, g, o) {
   if (g != null) lot.g[i] = g; if (o != null) lot.o[i] = o;
 }
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
+setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
 
 function walkable(tx, ty) {
@@ -255,7 +257,7 @@ function openCraft() {
 function craft(r) {
   const e = computeEnv();
   if (!canCraft(r, e)) return;
-  if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. E o clic per piazzare, Esc per annullare.`, '#e8d27a'); return; }
+  if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. Clic sinistro sul punto (o E davanti a te), Esc per annullare.`, '#e8d27a'); return; }
   for (const [k, n] of Object.entries(r.in)) add(k, -n);
   if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
   for (const [k, n] of Object.entries(r.out)) add(k, n);
@@ -290,10 +292,10 @@ function lootFor(k, type, kind, opt = {}) {
   const R = rng(Math.floor(hash(...k.split(',').map(Number), 99) * 4294967295));
   const out = {};
   // caratteristico ma non scontato: già saccheggiato, danni, oggetti fuori posto, rarità
-  const mult = (opt.looted ? 0.3 : 1) * (opt.destr > 0.6 ? 0.6 : 1) * (0.75 + R() * 0.5);
+  const mult = (opt.looted ? 0.3 : 1) * (opt.sealed ? 1.3 : 1) * (opt.destr > 0.6 ? 0.6 : 1) * (0.75 + R() * 0.5);
   for (const [id, p, a, b] of LOOT[type] || []) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
   if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
-  if (R() < 0.025) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
+  if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
   if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
   if (kind === 'casa_tua') { // casa tua: qualcosa di sicuro
     const bonus = {
@@ -338,6 +340,8 @@ function describeTarget() {
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   if (t.o === O.CAR) return 'E: perquisisci l\'auto';
   if (t.o === O.BAG) return 'E: fruga negli effetti personali';
+  if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : 'E: apri la porta';
+  if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta';
   if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, buildingAt(fx, fy, st.mods)?.kind)[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
   const names = { [O.TREE]: hasAxe() ? 'E: abbatti l\'albero' : st.picked[k] ? null : 'E: raccogli rami', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
@@ -346,11 +350,15 @@ function describeTarget() {
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'E: scava (terra)';
   return null;
 }
-function interact() {
-  if (place) { const [fx, fy] = frontTile(); return placeStruct(fx, fy); }
-  const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
+function interact(target) {
+  if (place) { const [fx, fy] = target || frontTile(); return placeStruct(fx, fy); }
+  const [fx, fy] = target || frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
   if (t.o === O.CAR) return carPanel(carAt(fx, fy, st.mods));
+  if (t.o === O.DOOR) { setTile(fx, fy, null, O.DOOR_OPEN); return; }
+  if (t.o === O.DOOR_OPEN) { if (Math.floor(st.x) === fx && Math.floor(st.y) === fy) return; setTile(fx, fy, null, O.DOOR); return; }
+  if (t.o === O.DOOR_BROKEN) return log('La porta è sfondata: non si chiude più. Puoi bloccare il passaggio con una barricata.');
+  if (t.o === O.DOOR_LOCKED) { st.knownLocked = st.knownLocked || {}; if (!st.knownLocked[k]) { st.knownLocked[k] = 1; log('È chiusa a chiave.'); } return doorPanel(fx, fy); }
   if (t.o === O.BAG) { const items = st.cont[k] || {}; if (!Object.keys(items).length) { setTile(fx, fy, null, 0); return log('Non c\'è più niente.'); } return openContainer(k, 'Effetti personali', items, false); }
   if (t.o >= O.STRUCT) return structPanel(fx, fy, STRUCT_IDS[t.o - O.STRUCT]);
   if (CONTAINER_LOOT[t.o]) {
@@ -359,8 +367,9 @@ function interact() {
     const R2 = hash(bld ? bld.x0 : fx, bld ? bld.y0 : fy, 55), destr = tileAt(fx, fy, st.mods).lot.destr;
     const fresh = !st.cont[k];
     passTime(2);
-    const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && R2 < 0.25, destr });
-    if (fresh && kind !== 'casa_tua' && R2 < 0.25 && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
+    const sealed = bld && (bld.locked || bld.innerLocked);
+    const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && R2 < 0.25 && !sealed, destr, sealed });
+    if (fresh && kind !== 'casa_tua' && R2 < 0.25 && !sealed && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
     return openContainer(k, name, items, false);
   }
   const gain = (list, mins, msg) => { const got = []; for (const [id, n] of list) if (n > 0) { add(id, n); got.push(`${n} ${ITEMS[id].n.toLowerCase()}`); } passTime(mins); log(`${msg}: ${got.join(', ') || 'niente'}.`); };
@@ -401,6 +410,35 @@ function drinkSource() {
   if (!nearWater()) return;
   st.water = Math.min(100, st.water + 25); st.dose += 30; st.hp = Math.max(0, st.hp - 6); passTime(3);
   log('Hai bevuto acqua contaminata. Sapore di terra e metallo.', '#d0643a');
+}
+function noise(radius, what) {
+  let alerted = false;
+  for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < radius) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; alerted = true; }
+  if (alerted) log(`${what} ha attirato attenzione.`, '#d04a3a');
+}
+function doorPanel(tx, ty) {
+  const k = tx + ',' + ty;
+  const opts = [
+    ['pick', 'Scassina la serratura con il grimaldello', 'grimaldello', '65%, 10 min, silenzioso. La porta resta integra e si può richiudere.'],
+    ['screw', 'Forza la serratura con il cacciavite', 'cacciavite', '35%, 10 min, poco rumore.'],
+    ['bar', 'Fai leva con il piede di porco', 'piede_porco', '85%, 5 min, rumoroso. La porta resta rotta.'],
+    ['axe', 'Sfonda con l\'ascia', 'ascia', '70%, 8 min, molto rumoroso. La porta resta rotta.'],
+    ['kick', 'Prendi la porta a spallate', null, '20%, stanca e fa male, molto rumoroso.'],
+  ];
+  const html = `<p class="need">Chiusa a chiave. Le porte chiuse spesso custodiscono le cose migliori.</p><div class="list">` +
+    opts.map(([id, d, tool, note]) => { const ok = !tool || has(tool) || (tool === 'ascia' && hasAxe()); return `<div class="it"><div>${d}<small>${note}${tool && !ok ? ` Ti serve: ${ITEMS[tool].n.toLowerCase()}.` : ''}</small></div><div class="row"><button data-a="${id}" ${ok ? '' : 'disabled'}>Prova</button></div></div>`; }).join('') + '</div>';
+  openModal('Porta chiusa a chiave', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
+    const a = x.dataset.a, R = Math.random();
+    const P = { pick: .65, screw: .35, bar: .85, axe: .7, kick: .2 }[a], mins = { pick: 10, screw: 10, bar: 5, axe: 8, kick: 2 }[a];
+    passTime(mins);
+    if (a === 'kick') { st.energy = Math.max(0, st.energy - 8); st.hp = Math.max(0, st.hp - 2); }
+    if (a === 'bar') noise(22, 'Il rumore del legno che cede'); if (a === 'axe') noise(35, 'Il rumore dei colpi d\'ascia'); if (a === 'kick') noise(30, 'Il rumore delle spallate'); if (a === 'screw') noise(8, 'Il rumore');
+    if (R < P) {
+      setTile(tx, ty, null, a === 'pick' || a === 'screw' ? O.DOOR_OPEN : O.DOOR_BROKEN);
+      if (st.knownLocked) delete st.knownLocked[k];
+      closeModal(); log(a === 'pick' ? 'Clic. La serratura cede.' : a === 'screw' ? 'Con un ultimo strappo la serratura salta.' : 'La porta si spalanca con uno schianto.', '#8fb36a');
+    } else { log({ pick: 'Il grimaldello scivola. Riprova.', screw: 'La serratura resiste.', bar: 'Il legno scricchiola ma tiene.', axe: 'Schegge ovunque, ma la porta regge ancora.', kick: 'Rimbalzi contro la porta. Ti fa male la spalla.' }[a]); if (st.hp <= 0) die(); }
+  }));
 }
 function carPanel(car) {
   if (!car) return;
@@ -482,8 +520,10 @@ function openRadio() {
 }
 function openHelp() {
   openModal('Come si gioca', `<table class="help">
-  <tr><td>WASD / frecce</td><td>Muoviti. Maiusc per correre.</td></tr>
-  <tr><td>E</td><td>Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
+  <tr><td>Clic sinistro</td><td>Vai in quel punto (il percorso aggira muri e ostacoli). Con Maiusc corri.</td></tr>
+  <tr><td>Clic destro</td><td>Interagisci con oggetti e persone: raggiungi il punto e agisci. Sugli ostili attacca.</td></tr>
+  <tr><td>WASD / frecce</td><td>Movimento da tastiera, se preferisci. Maiusc per correre.</td></tr>
+  <tr><td>E</td><td>Interagisci con ciò che hai davanti (alternativa al clic destro): apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>F</td><td>Attacca: con un'arma da fuoco o da lancio colpisci chi hai davanti a distanza, altrimenti corpo a corpo.</td></tr>
   <tr><td>T</td><td>Accendi o spegni la luce. Di notte la luce ti rende visibile da lontano.</td></tr>
@@ -551,7 +591,7 @@ function updateMainSide() {
   };
 }
 function travelTo(tkx, tky, after) {
-  clearNpcs();
+  clearNpcs(); path = null; action = null;
   const [kx, ky] = km(), dist = Math.hypot(tkx - kx, tky - ky), mins = Math.round(dist / 3.5 * 60);
   const d0 = st.dose;
   const pathEnv = f => {
@@ -613,8 +653,11 @@ function trySpawn() {
   const urban = e.lot.cls === 50;
   const R = Math.random;
   let type = null;
-  if (curfew() && sinceBlast > 45 && st.t > (st.graceUntil || 0) && urban && groups('soldato') < 1 && R() < 0.35 * (day() <= 5 ? 1 : 0.5)) type = 'soldato';
-  else if (day() >= 1 && groups('bandito') < (night ? 2 : 1) && R() < (night ? 0.25 : 0.1) * (0.6 + e.destr)) type = 'bandito';
+  // coprifuoco da subito: pattuglie fin dai primi minuti. Bande rare nei primi giorni, in aumento dal giorno 3
+  const d = day(), bandMax = d < 3 ? 1 : Math.min(4, 1 + Math.floor((d - 3) / 2)) + (night ? 1 : 0);
+  const bandP = d < 3 ? 0.025 : Math.min(0.45, (night ? 0.22 : 0.1) + (d - 3) * 0.03);
+  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && urban && groups('soldato') < (d <= 3 ? 2 : 1) && R() < (d <= 5 ? 0.4 : 0.2)) type = 'soldato';
+  else if (groups('bandito') < bandMax && R() < bandP * (0.6 + e.destr)) type = 'bandito';
   if (!type) return;
   for (let k = 0; k < 25; k++) {
     const a = R() * 6.283, d = 32 + R() * 18;
@@ -631,17 +674,17 @@ const WEAPONS = [ // [oggetto, danno, portata, munizione]
   ['machete', 30, 1.6], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
 ];
 let atkCd = 0;
-function attack() {
+function attack(target) {
   if (performance.now() < atkCd) return;
-  atkCd = performance.now() + 600;
-  const alive = npcs.filter(n => n.hp > 0);
+  atkCd = performance.now() + 600; swingT = performance.now();
+  const alive = target ? [target] : npcs.filter(n => n.hp > 0);
   const inFront = (n, range) => { const dx = n.x - st.x, dy = n.y - st.y, d = Math.hypot(dx, dy); if (d > range) return false; const a = Math.abs(((Math.atan2(dy, dx) - st.dir + 9.42) % 6.283) - 3.14); return a < (d < 1.8 ? 1.3 : 0.45) && lineOfSight(st.x, st.y, n.x, n.y, st.mods); };
   // arma da fuoco o da lancio, se c'è un bersaglio
   for (const [w, dmg, range, ammo] of WEAPONS) {
     if (!ammo || !has(w) || !has(ammo)) continue;
     const tgt = alive.filter(n => inFront(n, range)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     if (!tgt) break;
-    add(ammo, -1);
+    add(ammo, -1); flashT = w === 'balestra' || w === 'arco' ? 0 : performance.now();
     const silent = w === 'balestra' || w === 'arco';
     if (!silent) for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < 45) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; }
     if (Math.random() < 0.8) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
@@ -664,7 +707,7 @@ function hitNpc(n, dmg, what) {
 }
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
-  clearNpcs(); keys = {};
+  clearNpcs(); keys = {}; path = null; action = null;
   if (st.captures >= 3) { st.cause = 'la deportazione: alla terza cattura ti hanno caricato su un camion verso nord, e nessuno ti ha più visto'; st.hp = 0; return die(); }
   const lost = [];
   for (const k of Object.keys(st.inv)) {
@@ -686,8 +729,121 @@ function capture(n) {
   log('Sei libero, ma lontano da dove ti hanno preso.', '#e8d27a');
 }
 
+// ================= MOUSE: percorso e azioni =================
+let path = null, pathRun = false, action = null, dest = null, hoverTile = null, hoverNpc = null, lastView = null, repathT = 0, walkPhase = 0, swingT = 0, flashT = 0;
+// A* su caselle, 8 direzioni senza tagliare gli angoli. goalAdj: basta arrivare accanto al bersaglio
+function findPath(sx, sy, gx, gy, goalAdj) {
+  const LIM = 90, W2 = LIM * 2 + 1, bx = Math.round((sx + gx) / 2) - LIM, by = Math.round((sy + gy) / 2) - LIM;
+  if (Math.abs(gx - sx) > LIM * 1.8 || Math.abs(gy - sy) > LIM * 1.8) return null;
+  const id = (x, y) => (y - by) * W2 + (x - bx), inB = (x, y) => x >= bx && y >= by && x < bx + W2 && y < by + W2;
+  const g = new Float32Array(W2 * W2).fill(Infinity), from = new Int32Array(W2 * W2).fill(-1), closed = new Uint8Array(W2 * W2);
+  const wcache = new Map(), ok = (x, y) => { const k = id(x, y); let v = wcache.get(k); if (v === undefined) { v = walkable(x, y) || tileAt(x, y, st.mods).o === O.DOOR; wcache.set(k, v); } return v; };
+  const isGoal = (x, y) => goalAdj ? (Math.abs(x - gx) + Math.abs(y - gy) === 1 || (Math.abs(x - gx) === 1 && Math.abs(y - gy) === 1 && !ok(gx, gy))) : x === gx && y === gy;
+  const hfn = (x, y) => { const dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+  const heap = []; const push = (f, k) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (; ;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const s0 = id(sx, sy); g[s0] = 0; push(hfn(sx, sy), s0);
+  let n = 0;
+  while (heap.length && n++ < 9000) {
+    const [, k] = pop(); if (closed[k]) continue; closed[k] = 1;
+    const x = k % W2 + bx, y = (k / W2 | 0) + by;
+    if (isGoal(x, y) || (!goalAdj && x === gx && y === gy)) { const out = []; let c = k; while (c !== s0) { out.push([c % W2 + bx, (c / W2 | 0) + by]); c = from[c]; } return out.reverse(); }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (!inB(nx, ny) || !ok(nx, ny)) continue;
+      if (dx && dy && (!ok(x + dx, y) || !ok(x, y + dy))) continue;
+      const nk = id(nx, ny), ng = g[k] + (dx && dy ? 1.414 : 1);
+      if (ng < g[nk]) { g[nk] = ng; from[nk] = k; push(ng + hfn(nx, ny), nk); }
+    }
+  }
+  return null;
+}
+function screenToTile(mx, my) { if (!lastView) return null; return [(mx / lastView.k + lastView.ox) / lastView.s, (my / lastView.k + lastView.oy) / lastView.s]; }
+function npcAtPoint(wx, wy) { return npcs.filter(n => n.hp > 0 && Math.hypot(n.x - wx, n.y - wy) < 0.9).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0] || null; }
+function tileLabel(tx, ty) {
+  const t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
+  if (t.o === O.CAR) return 'Auto abbandonata';
+  if (t.o === O.BAG) return 'Effetti personali';
+  if (isDoor(t.o)) return t.o === O.DOOR_OPEN ? 'Porta aperta' : t.o === O.DOOR_BROKEN ? 'Porta sfondata' : st.knownLocked?.[k] ? 'Porta chiusa a chiave' : 'Porta chiusa';
+  if (t.o >= O.STRUCT) return STRUCTS[STRUCT_IDS[t.o - O.STRUCT]].n;
+  if (CONTAINER_LOOT[t.o]) { const name = containerInfo(t.o, buildingAt(tx, ty, st.mods)?.kind)[1]; return name + (st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''); }
+  if ([O.TREE, O.DEADTREE, O.BUSH, O.RUBBLE, O.ROCK, O.BED, O.PUMP, O.WC, O.HAY, O.STOVE].includes(t.o)) return OBJ_NAME[t.o];
+  if (t.g === G.WATER) return 'Acqua (contaminata)';
+  if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'Terreno (scava)';
+  return null;
+}
+function startPath(tx, ty, adj, run) {
+  const p = findPath(Math.floor(st.x), Math.floor(st.y), tx, ty, adj);
+  if (!p) { path = null; return false; }
+  path = p; pathRun = run; return true;
+}
+function faceTile(tx, ty) { st.dir = Math.atan2(ty + 0.5 - st.y, tx + 0.5 - st.x); }
+function adjacentTo(tx, ty) { const px = Math.floor(st.x), py = Math.floor(st.y); return Math.max(Math.abs(px - tx), Math.abs(py - ty)) <= 1 && !(px === tx && py === ty); }
+function bestWeapon(withAmmoOnly) {
+  for (const [w, , , ammo] of WEAPONS) if (has(w) && (!ammo || has(ammo) || !withAmmoOnly)) return [w, ammo];
+  return null;
+}
+function onLeftClick(mx, my, run) {
+  const p = screenToTile(mx, my); if (!p) return;
+  const tx = Math.floor(p[0]), ty = Math.floor(p[1]);
+  action = null;
+  if (place) { action = { type: 'place', tx, ty }; if (adjacentTo(tx, ty)) return doAction(); if (!startPath(tx, ty, true, run)) log('Non riesco ad arrivarci.'); return; }
+  dest = { x: tx, y: ty, t: performance.now() };
+  const adj = !walkable(tx, ty);
+  if (!startPath(tx, ty, adj, run)) log('Non riesco ad arrivarci.');
+}
+function onRightClick(mx, my, run) {
+  const p = screenToTile(mx, my); if (!p) return;
+  const n = npcAtPoint(p[0], p[1]);
+  if (n) { action = { type: 'npc', n }; path = null; repathT = 0; return; }
+  const tx = Math.floor(p[0]), ty = Math.floor(p[1]);
+  if (!tileLabel(tx, ty)) { if (tx === Math.floor(st.x) && ty === Math.floor(st.y)) return; return log('Non c\'è niente da fare lì.'); }
+  dest = { x: tx, y: ty, t: performance.now() };
+  action = { type: 'tile', tx, ty };
+  if (adjacentTo(tx, ty) || (tx === Math.floor(st.x) && ty === Math.floor(st.y)) || (tileAt(tx, ty, st.mods).g === G.WATER && nearWater())) return doAction();
+  if (!startPath(tx, ty, true, run)) { action = null; log('Non riesco ad arrivarci.'); }
+}
+function doAction() {
+  const a = action; if (!a) return;
+  if (a.type === 'tile' || a.type === 'place') {
+    action = null; path = null; faceTile(a.tx, a.ty);
+    if (a.type === 'place') return placeStruct(a.tx, a.ty);
+    return interact([a.tx, a.ty]);
+  }
+}
+// segue il percorso e le azioni in corso; ritorna true se si sta muovendo
+function followPath(dt) {
+  if (action && action.type === 'npc') {
+    const n = action.n;
+    if (n.hp <= 0 || !npcs.includes(n)) { action = null; path = null; return false; }
+    const d = Math.hypot(n.x - st.x, n.y - st.y), w = bestWeapon(true);
+    const range = w && w[1] ? WEAPONS.find(x => x[0] === w[0])[2] : 1.4;
+    if (d <= range && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) { path = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); attack(n); return false; }
+    repathT -= dt;
+    if (repathT <= 0) { repathT = 0.4; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, true)) { action = null; return false; } }
+  }
+  if (!path || !path.length) {
+    if (action && action.type !== 'npc') doAction();
+    return false;
+  }
+  const [nx, ny] = path[0], tx = nx + 0.5, ty = ny + 0.5;
+  const nt = tileAt(nx, ny, st.mods).o;
+  if (nt === O.DOOR) setTile(nx, ny, null, O.DOOR_OPEN); // apre le porte lungo il percorso
+  else if (nt === O.DOOR_LOCKED) { path = null; st.knownLocked = st.knownLocked || {}; st.knownLocked[nx + ',' + ny] = 1; log('Questa porta è chiusa a chiave. Clic destro per scassinarla o sfondarla.'); return false; }
+  const dx = tx - st.x, dy = ty - st.y, d = Math.hypot(dx, dy);
+  const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
+  let sp = (pathRun && st.energy > 5 ? 6.5 : 3.8) * (g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1);
+  if (weight() > capacity()) sp *= 0.45; if (st.energy < 10) sp *= 0.7;
+  keys.shift = pathRun;
+  if (d < 0.08 || d <= sp * dt) { st.x = tx; st.y = ty; path.shift(); walkPhase += d / 1.3; if (!path.length && action && action.type !== 'npc') doAction(); return true; }
+  st.dir = Math.atan2(dy, dx);
+  const mx = st.x + dx / d * sp * dt, my = st.y + dy / d * sp * dt;
+  if (!collide(mx, my)) { st.x = mx; st.y = my; } else if (!collide(mx, st.y)) st.x = mx; else if (!collide(st.x, my)) st.y = my; else { path = null; return false; }
+  walkPhase += sp * dt / 1.3;
+  return true;
+}
+
 // ================= CICLO DI GIOCO =================
-let zoom = 26;
+let zoom = 34, zoomK = 1;
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
   if (view === 'local') stepLocal(dt);
@@ -699,8 +855,11 @@ function stepLocal(dt) {
   let mx = 0, my = 0;
   if (keys.a || keys.arrowleft) mx--; if (keys.d || keys.arrowright) mx++;
   if (keys.w || keys.arrowup) my--; if (keys.s || keys.arrowdown) my++;
-  moving = !!(mx || my);
-  if (moving) {
+  const kb = !!(mx || my);
+  if (kb) { path = null; action = null; }
+  moving = kb;
+  if (!kb) moving = followPath(dt);
+  if (kb) {
     const len = Math.hypot(mx, my); mx /= len; my /= len;
     st.dir = Math.atan2(my, mx);
     const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
@@ -708,8 +867,11 @@ function stepLocal(dt) {
     if (weight() > capacity()) sp *= 0.45;
     if (st.energy < 10) sp *= 0.7;
     const nx = st.x + mx * sp * dt, ny = st.y + my * sp * dt;
-    if (!collide(nx, st.y)) st.x = nx;
-    if (!collide(st.x, ny)) st.y = ny;
+    const bx0 = collide(nx, st.y), by0 = collide(st.x, ny);
+    if (!bx0) st.x = nx;
+    if (!by0) st.y = ny;
+    if (bx0 || by0) { const [fx2, fy2] = frontTile(); if (tileAt(fx2, fy2, st.mods).o === O.DOOR) setTile(fx2, fy2, null, O.DOOR_OPEN); }
+    walkPhase += sp * dt / 1.3;
   }
   npcStep(dt);
   if (view !== 'local') return;
@@ -732,13 +894,21 @@ function render(dt) {
     const [fx, fy] = frontTile();
     let ghost = null;
     if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: !t.o && !groundBlocks(t.g) }; }
-    const r = drawLocal(ctx, W, H, st, st.mods, { inBuilding: e.b, moving, target: view === 'local' && describeTarget() ? [fx, fy] : null, ghost });
+    const bw = bestWeapon(false), now = performance.now();
+    const look = playerLook(st.inv, bw ? bw[0] : null, lightOn());
+    const anim = { walk: walkPhase, moving, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
+    // dentro gli edifici la visuale si avvicina
+    const zt = e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * 4);
+    ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, moving, look, anim, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    lastView = { ...r, k: zoomK };
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
     const dayL = dayLight();
     const dark = 0.74 - dayL * 0.6 + (e.b ? 0.08 : 0);
     const lights = [];
-    const s = r.s;
+    const s = r.s * zoomK, rox = r.ox * zoomK, roy = r.oy * zoomK;
     if (lightOn()) { const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')); lights.push({ x: W / 2 + Math.cos(st.dir) * s * (weak ? 2 : 3), y: H / 2 + Math.sin(st.dir) * s * (weak ? 2 : 3), r: s * (weak ? 4.5 : 7) }); }
     lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
     const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2;
@@ -746,7 +916,7 @@ function render(dt) {
       if (!(sv.until > st.t) || !STRUCTS[sv.id].light) continue;
       const [sx, sy] = k2.split(',').map(Number);
       if (Math.abs(sx - tx) > rad || Math.abs(sy - ty) > rad) continue;
-      lights.push({ x: (sx + .5) * s - r.ox, y: (sy + .5) * s - r.oy, r: s * STRUCTS[sv.id].light * (0.95 + Math.sin(performance.now() / 90) * 0.04), warm: sv.id !== 'generatore' });
+      lights.push({ x: (sx + .5) * s - rox, y: (sy + .5) * s - roy, r: s * STRUCTS[sv.id].light * (0.95 + Math.sin(performance.now() / 90) * 0.04), warm: sv.id !== 'generatore' });
     }
     // velo di polvere nucleare
     ctx.fillStyle = `rgba(70,55,40,${0.12 + Math.min(.18, e.outside / 60)})`; ctx.fillRect(0, 0, W, H);
@@ -762,9 +932,13 @@ function render(dt) {
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`Casa ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`Casa ${Math.round(d)} m`, ax, ay + 24);
     }
+    if (view === 'local' && hoverMouse && !modalOpen) {
+      const lab = hoverNpc ? `${NPC_DEF[hoverNpc.type].n} · clic destro: attacca` : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
+      if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
+    }
     if (view === 'local') {
       if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
-      const hint = place ? `E: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : describeTarget();
+      const hint = place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
@@ -819,8 +993,22 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 cv.addEventListener('click', e => {
   if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, e.clientX, e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
-  if (view === 'local' && place) interact();
 });
+let hoverMouse = null;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => {
+  if (view !== 'local' || modalOpen) return;
+  if (e.button === 0) onLeftClick(e.clientX, e.clientY, e.shiftKey);
+  if (e.button === 2) onRightClick(e.clientX, e.clientY, e.shiftKey);
+});
+cv.addEventListener('mousemove', e => {
+  if (view !== 'local') { hoverMouse = null; return; }
+  hoverMouse = [e.clientX, e.clientY];
+  const p = screenToTile(e.clientX, e.clientY);
+  hoverNpc = p ? npcAtPoint(p[0], p[1]) : null;
+  hoverTile = p ? [Math.floor(p[0]), Math.floor(p[1])] : null;
+});
+cv.addEventListener('mouseleave', () => { hoverMouse = null; hoverTile = null; hoverNpc = null; });
 
 // ================= SCHERMATE =================
 let introI = 0, typeTimer = null;

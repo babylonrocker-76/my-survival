@@ -9,7 +9,7 @@ export const L = 30; // lato del lotto in caselle (m)
 export const G = { GRASS: 1, FIELD: 2, ROAD: 3, WALK: 4, WOOD: 5, TILES: 6, CONC: 7, WATER: 8, SNOW: 9, GRAVEL: 10, MARSH: 11, ASH: 12, SEA: 13, DIRT: 14, CARPET: 15 };
 // oggetti
 export const O = {
-  WALL: 1, WINDOW: 2, DOOR: 3, TREE: 4, BUSH: 5, ROCK: 6, RUBBLE: 7, CAR: 8, FENCE: 9, HEDGE: 10, STUMP: 11, PUMP: 12, HAY: 13, DEADTREE: 14, REED: 15, BAG: 16,
+  WALL: 1, WINDOW: 2, DOOR: 3, TREE: 4, BUSH: 5, ROCK: 6, RUBBLE: 7, CAR: 8, FENCE: 9, HEDGE: 10, STUMP: 11, PUMP: 12, HAY: 13, DEADTREE: 14, REED: 15, BAG: 16, DOOR_OPEN: 17, DOOR_LOCKED: 18, DOOR_BROKEN: 19,
   // contenitori
   ARMADIO: 20, FRIGO: 21, DISPENSA: 22, CASSETTO: 23, BAGNO: 24, SCAFFALE: 25, FARMACIA: 26, ATTREZZI: 27, BANCALE: 28, SCRIVANIA: 29, SACRESTIA: 30, RIFUGIO: 31,
   // arredi
@@ -18,17 +18,18 @@ export const O = {
 };
 export const CONTAINER_LOOT = { 20: 'armadio', 21: 'frigo', 22: 'dispensa', 23: 'cassetto', 24: 'bagno', 25: 'scaffale', 26: 'farmacia', 27: 'attrezzi', 28: 'bancale', 29: 'scrivania', 30: 'sacrestia', 31: 'rifugio' };
 export const OBJ_NAME = {
-  1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Effetti personali',
+  1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Effetti personali', 17: 'Porta aperta', 18: 'Porta', 19: 'Porta sfondata',
   20: 'Armadio', 21: 'Frigorifero', 22: 'Dispensa', 23: 'Cassettiera', 24: 'Mobiletto del bagno', 25: 'Scaffale', 26: 'Scaffale della farmacia', 27: 'Banco attrezzi', 28: 'Bancale', 29: 'Scrivania', 30: 'Armadio della sacrestia', 31: 'Armadietto del rifugio',
   40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno',
 };
 export const STRUCT_IDS = ['fuoco', 'giaciglio', 'letto', 'banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'raccoglitore', 'stufa', 'trappola', 'orto', 'rifugio', 'generatore', 'tenda', 'muro_mattoni', 'filo', 'solare'];
 
-const BLOCK = new Set([1, 2, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 25, 26, 27, 30, 31, 41, 42, 43, 44, 45, 46]);
+const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 25, 26, 27, 30, 31, 41, 42, 43, 44, 45, 46]);
 export function blocks(o) {
   if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare'].includes(STRUCT_IDS[o - O.STRUCT]);
   return BLOCK.has(o);
 }
+export const isDoor = o => o === 3 || o === 17 || o === 18 || o === 19;
 export const groundBlocks = g => g === G.WATER || g === G.SEA;
 
 // tipi di edificio: nome, protezione dalle radiazioni (fattore), colore tetto
@@ -202,6 +203,7 @@ function genLot(lx, ly) {
       else if (o[i] === O.WINDOW && r < 0.3 + destr) o[i] = O.WINDOW; // vetri rotti (disegno)
       else if (o[i] === 0 && g[i] !== G.WATER && r < destr * 0.05) o[i] = O.RUBBLE;
       else if (o[i] === O.TREE && r < destr * 0.6) o[i] = O.DEADTREE;
+      else if ((o[i] === O.DOOR || o[i] === O.DOOR_LOCKED) && r < destr * 0.8) o[i] = O.DOOR_BROKEN;
     }
   }
   return lot;
@@ -325,6 +327,26 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   // porte non bloccate: libera la casella interna davanti alla porta
   for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) if (at(x, y) === O.DOOR) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const xx = x + a, yy = y + b; if (xx > bx && xx < bx1 && yy > by && yy < by1 && at(xx, yy) !== O.WALL && at(xx, yy) !== O.DOOR) set(xx, yy, null, 0);
+  }
+  // porte: chiuse, aperte o a chiave. Gli edifici che custodiscono gli oggetti migliori sono chiusi più spesso
+  const LOCK_P = { armeria: .95, banca: .95, carabinieri: .9, municipio: .9, farmacia: .85, elettronica: .75, ambulatorio: .7, veterinario: .7, sport: .7, ferramenta: .7, posta: .7,
+    ospedale: .6, brico: .6, officina: .6, agrario: .6, alimentari: .6, scuola: .6, villa: .55, capannone: .55, abbigliamento: .55, supermercato: .5, pompieri: .5, panetteria: .5,
+    macelleria: .5, bar: .5, condominio: .5, casa: .45, distributore: .4, vivaio: .4, cascina: .35, chiesa: .3, fienile: .15, cantiere: 0, casa_tua: 0 };
+  const VALUABLE = new Set([O.RIFUGIO, O.FARMACIA, O.ATTREZZI, O.SACRESTIA]);
+  const pLock = LOCK_P[kind] ?? 0.45;
+  const extLocked = R() < pLock;
+  bld.locked = extLocked;
+  for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) {
+    if (at(x, y) !== O.DOOR) continue;
+    const ext = x === bx || x === bx1 || y === by || y === by1;
+    if (ext) { if (extLocked) set(x, y, null, O.DOOR_LOCKED); continue; }
+    if (kind === 'casa_tua') { set(x, y, null, O.DOOR_OPEN); continue; }
+    let val = false;
+    for (let dy = -4; dy <= 4 && !val; dy++) for (let dx = -4; dx <= 4 && !val; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= L || yy >= L) continue; const v = at(xx, yy); if (VALUABLE.has(v) || (v === O.ARMADIO && ['carabinieri', 'banca', 'ospedale', 'armeria'].includes(kind))) val = true; }
+    const r = R();
+    if (r < (val ? 0.7 : 0.08)) { set(x, y, null, O.DOOR_LOCKED); bld.innerLocked = true; }
+    else if (r < (val ? 0.9 : 0.45)) {} // chiusa
+    else set(x, y, null, O.DOOR_OPEN);
   }
   // giardino / recinzione per le case
   if (['casa', 'villa', 'casa_tua'].includes(kind) && lot.cls === 50) {

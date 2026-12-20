@@ -2023,7 +2023,10 @@ function followPath(dt) {
 }
 
 // ================= CICLO DI GIOCO =================
-let zoom = 34, zoomK = 1;
+// vista più ampia di default (24 px per metro); la scelta del giocatore resta fra una partita e l'altra
+const ZMIN = 10, ZMAX = 60;
+let zoom = Math.max(ZMIN, Math.min(ZMAX, +localStorage.getItem(SAVE + '.zoom') || 24)), zoomK = 1;
+function setZoom(z) { z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z))); if (z === zoom) return false; zoom = z; localStorage.setItem(SAVE + '.zoom', z); buildSprites(zoom); return true; }
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
   if (view === 'local') stepLocal(dt);
@@ -2217,8 +2220,8 @@ addEventListener('keydown', e => {
   if (k === 'm') { keys = {}; openSubMap(); }
   if (k === 'r') openRadio();
   if (k === 'h' || k === '?') openHelp();
-  if (k === '+' || k === '=') { zoom = Math.min(60, zoom + 4); buildSprites(zoom); }
-  if (k === '-') { zoom = Math.max(14, zoom - 4); buildSprites(zoom); }
+  if (k === '+' || k === '=') setZoom(zoom + 4);
+  if (k === '-') setZoom(zoom - 4);
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
@@ -2242,7 +2245,7 @@ cv.addEventListener('wheel', e => {
   const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
   if (view === 'main') { e.preventDefault(); mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f)); }
   else if (view === 'sub') { e.preventDefault(); subZoomAt(W - sideW(), H, curBig, cvX(e), e.clientY, f); }
-  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); const z = Math.max(14, Math.min(60, Math.round(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)))); if (z !== zoom) { zoom = z; buildSprites(zoom); } }
+  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); setZoom(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
 }, { passive: false });
 cv.addEventListener('click', e => {
   if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, cvX(e), e.clientY); if (h) { subView.sel = h; updateSubSide(); } }

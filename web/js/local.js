@@ -289,6 +289,7 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   };
   const putWall = (x, y, v) => { if (x >= ix0 && x <= ix1 && y >= iy0 && y <= iy1 && at(x, y) === 0 && doorFree(x, y)) set(x, y, null, v); };
 
+  let ripRoom = null;
   if (['casa', 'villa', 'casa_tua', 'condominio', 'cascina', 'municipio', 'scuola'].includes(kind) || BD?.layout === 'rooms') {
     // divisione in stanze (BSP)
     const rooms = [];
@@ -313,6 +314,17 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
     const types = BD?.rooms ? BD.rooms : kind === 'scuola' ? ['aula', 'aula', 'aula', 'ufficio', 'bagno', 'aula'] : kind === 'municipio' ? ['rifugio', 'ufficio', 'ufficio', 'bagno', 'ufficio'] :
       ['soggiorno', 'cucina', 'camera', 'bagno', 'camera', 'ripostiglio', 'camera'];
     rooms.forEach((rm, i) => furnish(rm, types[i % types.length]));
+    if (kind === 'casa_tua' && rooms.length > 1) { // il ripostiglio al piano terra: la stanza più piccola, chiusa a chiave, con gli attrezzi
+      const extDoorOn = rm => { for (let y = rm[1] - 1; y <= rm[3] + 1; y++) for (let x = rm[0] - 1; x <= rm[2] + 1; x++) if ((x === bx || x === bx1 || y === by || y === by1) && at(x, y) === O.DOOR) return true; return false; };
+      const rip = [...rooms].reverse().find(rm => !extDoorOn(rm)) || rooms[rooms.length - 1]; ripRoom = rip;
+      for (let i = 0; i < L * L; i++) if (o[i] === O.ATTREZZI) o[i] = 0;
+      let placed = 0;
+      for (let y = rip[1]; y <= rip[3] && placed < 2; y++) for (let x = rip[0]; x <= rip[2] && placed < 2; x++) {
+        const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) === O.WALL);
+        if (at(x, y) === 0 && nearWall && doorFree(x, y)) { set(x, y, null, placed ? O.SCAFFALE : O.ATTREZZI); placed++; }
+      }
+      bld.ripostiglio = [lot.lx * L + rip[0], lot.ly * L + rip[1], lot.lx * L + rip[2], lot.ly * L + rip[3]];
+    }
     if (kind === 'casa_tua') for (const need of [O.ARMADIO, O.ATTREZZI, O.DISPENSA, O.BAGNO, O.CASSETTO]) {
       let found = false; for (let i = 0; i < L * L; i++) if (o[i] === need) found = true;
       for (let y = iy0; y <= iy1 && !found; y++) for (let x = ix0; x <= ix1 && !found; x++) {
@@ -339,6 +351,7 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) {
     if (at(x, y) !== O.DOOR) continue;
     const ext = x === bx || x === bx1 || y === by || y === by1;
+    if (ripRoom && x >= ripRoom[0] - 1 && x <= ripRoom[2] + 1 && y >= ripRoom[1] - 1 && y <= ripRoom[3] + 1) { set(x, y, null, O.DOOR_LOCKED); bld.innerLocked = true; continue; }
     if (ext) { if (extLocked) set(x, y, null, O.DOOR_LOCKED); continue; }
     if (kind === 'casa_tua') { set(x, y, null, O.DOOR_OPEN); continue; }
     let val = false;

@@ -1,6 +1,6 @@
 // Dopo Sansone: logica principale.
 import { playScene } from './intro.js';
-import { LORE, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
+import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, tileSize, setStructLookup, setDoorKnown } from './render.js';
@@ -40,11 +40,20 @@ const hoursSinceBlast = () => (st.t - BLAST_MIN) / 60;
 const day = () => Math.floor(st.t / 1440); // giorno 0 = 19 dicembre, giorno dell'attacco
 const hourOf = () => (st.t % 1440) / 60;
 const fmtTime = () => { const h = Math.floor(hourOf()), m = Math.floor(st.t % 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
-const has = (id, n = 1) => (st.inv[id] || 0) >= n;
+const ALIAS = {}; for (const [k, it] of Object.entries(ITEMS)) for (const a of it.as || []) (ALIAS[a] = ALIAS[a] || []).push(k);
+const has = (id, n = 1) => (st.inv[id] || 0) >= n || (n === 1 && !!ALIAS[id]?.some(a => st.inv[a] > 0));
 const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
 function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; }
 const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => a + (ITEMS[k]?.w || 0) * n, 0);
-const capacity = () => 18 + (has('zaino') ? ITEMS.zaino.cap : 0);
+// peso: una persona normale porta comodamente 15-16 kg in uno zaino da 45 L; oltre rallenta e si stanca, oltre il massimo non raccoglie più
+const comfortKg = () => has('zaino') ? 16 : 8;
+const capacity = () => has('zaino') ? 28 : 14;
+const isWorn = k => ITEMS[k]?.wear || (ITEMS[k]?.cat === 'vestito' && !ITEMS[k]?.noWear);
+const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
+const volume = () => Object.entries(st.inv).reduce((a, [k, n]) => a + volOf(k) * (isWorn(k) ? n - 1 : n), 0);
+const volCap = () => 6 + (has('zaino') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
+const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.4 : 1 - 0.6 * (w - c) / (m - c); };
+const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, max ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
 const warmGear = () => Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.warm || 0), 0);
 const protGear = () => { let m = 0, b = 0; for (const k of Object.keys(st.inv)) { const p = ITEMS[k]?.prot || 0; if (/maschera|autorespiratore/.test(k)) m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
 
@@ -133,7 +142,7 @@ function simMinute(sleeping = 0) {
   st.food = Math.max(0, st.food - 3.2 / 60 * (sleeping ? .6 : 1));
   st.water = Math.max(0, st.water - 4.6 / 60 * (sleeping ? .6 : 1));
   if (sleeping) st.energy = Math.min(100, st.energy + 13 * sleeping / 60);
-  else st.energy = Math.max(0, st.energy - (moving && keys.shift ? 6 : 2.6) / 60 - (st.dose > 500 ? 2 / 60 : 0));
+  else st.energy = Math.max(0, st.energy - (moving && keys.shift ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
   // freddo
   let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear() / 60));
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
@@ -176,7 +185,7 @@ function updateHud() {
   const e = env || computeEnv();
   const geiger = has('geiger');
   const rate = geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
-  $('rad').innerHTML = `${curfew() ? '<span style="color:#d0643a;font-weight:600">Coprifuoco in vigore</span><br>' : ''}${lightOn() ? 'Luce accesa (T)' : 'Luce spenta (T)'}${npcs.some(n => n.state === 'chase') ? ' · <strong style="color:#d04a3a">TI HANNO VISTO</strong>' : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>Carico: ${weight().toFixed(1)} / ${capacity()} kg`;
+  $('rad').innerHTML = `${curfew() ? '<span style="color:#d0643a;font-weight:600">Coprifuoco in vigore</span><br>' : ''}${lightOn() ? 'Luce accesa (T)' : 'Luce spenta (T)'}${npcs.some(n => n.state === 'chase') ? ' · <strong style="color:#d04a3a">TI HANNO VISTO</strong>' : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${weight() > comfortKg() ? ' · <span style="color:#d0643a">sovraccarico</span>' : ''}${homeTodo()}`;
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
@@ -196,16 +205,17 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function openInventory() {
   const cats = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
   const items = Object.entries(st.inv).filter(([, n]) => n > 0);
-  let html = `<p class="need">Carico ${weight().toFixed(1)} / ${capacity()} kg. I vestiti e le protezioni funzionano quando li porti con te.</p>`;
+  let html = `<p class="need">${loadTxt()}. I vestiti indossati pesano ma non occupano spazio nello zaino. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
   for (const [c, n] of Object.entries(cats)) {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || ['ioduro', 'blu_prussia'].includes(k);
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${esc(it.d || '')}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Getta</button></div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || ['ioduro', 'blu_prussia', 'drone', 'powerbank'].includes(k);
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Getta</button></div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
+  if (st.homeStash && day() <= 1 && HOME_GEAR.some(([id]) => !(st.inv[id] > 0))) html += `<h4>La tua roba di casa</h4>${homeMemory()}`;
   openModal('Zaino', html, b => {
     b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { add(x.dataset.drop, -1); log(`Hai gettato: ${ITEMS[x.dataset.drop].n}.`); openInventory(); });
@@ -214,6 +224,8 @@ function openInventory() {
 function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua bollita e fuoco.');
+  if (k === 'drone') return flyDrone();
+  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono non prende comunque.'); if ((st.droneCh ?? 2) >= 2) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; st.droneCh = 2; passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
   if (k === 'ioduro') { add(k, -1); st.iodUntil = st.t + 720; return log('Hai preso lo ioduro di potassio: per 12 ore assorbi metà della dose.'); }
   if (k === 'blu_prussia') { add(k, -1); st.dose = Math.max(0, st.dose - 200); return log('Il Blu di Prussia aiuta a espellere il cesio: dose -200 mSv.'); }
   add(k, -1);
@@ -225,6 +237,31 @@ function useItem(k) {
   log(`${it.cat === 'acqua' ? 'Hai bevuto' : it.cat === 'cibo' ? 'Hai mangiato' : 'Hai usato'}: ${it.n}.${it.rad ? ' (contaminato)' : ''}`);
 }
 
+function flyDrone() {
+  if (view !== 'local') return log('Il drone si fa volare sul posto.');
+  st.droneCh = st.droneCh ?? 2;
+  if (st.droneCh <= 0) return log('La batteria del drone è a terra. Ricaricala con la battery bank.');
+  st.droneCh--; closeModal(); passTime(10);
+  st.droneUntil = st.t + 30;
+  const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
+  const seen = npcs.filter(n => n.hp > 0 && Math.hypot(n.x - st.x, n.y - st.y) < 200);
+  const groups = {};
+  for (const n of seen) { const d = Math.hypot(n.x - st.x, n.y - st.y), a = Math.round(((Math.atan2(n.y - st.y, n.x - st.x) + 6.283) % 6.283) / 0.785) % 8, key = n.type + '|' + dirs[a]; (groups[key] = groups[key] || []).push(d); }
+  const parts = Object.entries(groups).map(([key, ds]) => { const [t, dir] = key.split('|'); return `${ds.length} ${ds.length > 1 ? (t === 'soldato' ? 'soldati' : 'predoni') : (t === 'soldato' ? 'soldato' : 'predone')} a ${dir} (${Math.round(Math.min(...ds))} m)`; });
+  log(`Il drone sale sopra i tetti. ${parts.length ? 'Vede: ' + parts.join(', ') + '.' : 'Nessuno nel raggio di 200 m.'} (batteria: ${st.droneCh} voli)`, '#e8d27a');
+  // il ronzio può farsi notare
+  for (const n of seen) if (n.type === 'soldato' && Math.hypot(n.x - st.x, n.y - st.y) < 60 && Math.random() < 0.25) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Una pattuglia ha sentito il ronzio del drone.', '#d04a3a'); break; }
+}
+function homeMemory() {
+  const where = { armadio: 'armadi delle camere', cassetto: 'cassetti', bagno: 'mobile del bagno', dispensa: 'dispensa in cucina', attrezzi: 'ripostiglio al piano terra, chiuso a chiave' };
+  const rows = HOME_GEAR.map(([id, n, places]) => `<li style="${st.inv[id] > 0 ? 'color:var(--ok)' : ''}">${st.inv[id] > 0 ? '✓ ' : ''}${esc(ITEMS[id].n)}${n > 1 ? ' ×' + n : ''} <small style="color:var(--dim)">· ${id === 'chiave_rip' ? 'da qualche parte in casa, chissà dove l\'hai messa' : places.map(p => where[p]).join(' o ')}</small></li>`);
+  return `<ul style="margin:6px 0 12px;padding-left:18px;columns:2;column-gap:28px;font-size:14px">${rows.join('')}</ul>`;
+}
+function homeTodo() {
+  if (!st.homeStash || day() > 1) return '';
+  const total = HOME_GEAR.length, got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
+  return got < total ? `<br>La tua roba di casa: ${got}/${total} (I per l'elenco)` : '';
+}
 // ---------- crafting ----------
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
 function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire : e.nearBanco); }
@@ -298,14 +335,14 @@ function lootFor(k, type, kind, opt = {}) {
   if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
   if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
   if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
-  if (kind === 'casa_tua') { // casa tua: qualcosa di sicuro
-    const bonus = {
-      cassetto: { torcia: 1, batteria: 4, radio: 1, fiammiferi: 1 }, bagno: { bende: 2, disinfettante: 1, antidolorifici: 1 },
-      dispensa: { fagioli: 2, pasta: 2, acqua: 3, tonno: 1 }, armadio: { zaino: 1, giacca: 1, coperta: 1, stoffa: 3 },
-      // la vecchia attrezzatura da bushcraft in cantina
-      attrezzi: { coltello: 1, acciarino: 1, ascia: 1, sega: 1, corda: 2, plastica: 1, pentola: 1, bottiglia: 2, martello: 1, chiodi: 8 },
-    }[type];
+  if (kind === 'casa_tua') { // casa tua: la tua roba, dove te la ricordi (più o meno)
+    const bonus = { cassetto: { batteria: 4, radio: 1, fiammiferi: 1 }, bagno: { bende: 2, disinfettante: 1, antidolorifici: 1 },
+      dispensa: { fagioli: 2, pasta: 2, acqua: 3, tonno: 1 }, armadio: { coperta: 1, stoffa: 2 },
+      attrezzi: { acciarino: 1, pentola: 1, bottiglia: 2, plastica: 1 } }[type];
     if (bonus) for (const [i, n] of Object.entries(bonus)) out[i] = Math.max(out[i] || 0, n);
+    if (st.homeStash?.[type]) { for (const [i, n] of Object.entries(st.homeStash[type])) out[i] = (out[i] || 0) + n; delete st.homeStash[type]; }
+    // nella tua casa non ci sono zaini o giacche "di troppo"
+    if (type === 'armadio' && !out.zaino) for (const i of ['zaino', 'giacca']) delete out[i];
   }
   st.cont[k] = out;
   return out;
@@ -313,21 +350,26 @@ function lootFor(k, type, kind, opt = {}) {
 function openContainer(k, name, items, canDeposit) {
   const list = Object.entries(items).filter(([, n]) => n > 0);
   let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
-    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(1)} kg</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
+    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
     `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
   if (canDeposit) html += `<div><h4>Il tuo zaino</h4><div class="list">` + Object.entries(st.inv).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}</div><div class="row"><button data-put="${id}">Deposita</button></div></div>`).join('') + '</div></div>';
-  else html += `<div><h4>Il tuo zaino</h4><p class="need">${weight().toFixed(1)} / ${capacity()} kg</p></div>`;
+  else html += `<div><h4>Il tuo carico</h4><p class="need">${loadTxt()}</p></div>`;
   html += '</div>';
   openModal(name, html, b => {
+    let warned = false;
     const take = id => {
       const n = items[id]; if (!n) return;
-      const free = capacity() - weight(), can = Math.min(n, Math.floor(free / (ITEMS[id].w || 0.01)));
-      if (can <= 0) { log('Lo zaino è troppo pesante.'); return false; }
+      const free = capacity() - weight(), vfree = volCap() - volume();
+      const unitV = isWorn(id) && !has(id) ? 0 : volOf(id);
+      let can = Math.min(n, Math.floor(free / (ITEMS[id].w || 0.01) + 1e-9));
+      if (ITEMS[id].vol) can = Math.min(can, 1); // lo zaino si indossa
+      else can = Math.min(can, unitV ? Math.max(isWorn(id) && !has(id) ? 1 : 0, Math.floor(vfree / unitV + 1e-9)) : can);
+      if (can <= 0) { if (warned) return false; warned = true; log(free < ITEMS[id].w ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); return false; }
       items[id] -= can; if (!items[id]) delete items[id]; add(id, can); st.stats.looted += can; return true;
     };
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); openContainer(k, name, items, canDeposit); });
     b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const id = x.dataset.put; add(id, -1); items[id] = (items[id] || 0) + 1; openContainer(k, name, items, canDeposit); });
-    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) if (take(id) === false) break; openContainer(k, name, items, canDeposit); };
+    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) take(id); openContainer(k, name, items, canDeposit); };
   });
 }
 
@@ -367,7 +409,7 @@ function interact(target) {
     const [table, name] = containerInfo(t.o, kind);
     const R2 = hash(bld ? bld.x0 : fx, bld ? bld.y0 : fy, 55), destr = tileAt(fx, fy, st.mods).lot.destr;
     const fresh = !st.cont[k];
-    passTime(2);
+    if (fresh && kind === 'casa_tua') { const m = 4 + (Math.random() * 6 | 0); passTime(m); log(`Rovisti ${name.toLowerCase()} al buio, tra cose buttate all'aria (${m} min).`); } else passTime(2);
     const sealed = bld && (bld.locked || bld.innerLocked);
     const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && R2 < 0.25 && !sealed, destr, sealed });
     if (fresh && kind !== 'casa_tua' && R2 < 0.25 && !sealed && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
@@ -426,18 +468,20 @@ function doorPanel(tx, ty) {
     ['axe', 'Sfonda con l\'ascia', 'ascia', '70%, 8 min, molto rumoroso. La porta resta rotta.'],
     ['kick', 'Prendi la porta a spallate', null, '20%, stanca e fa male, molto rumoroso.'],
   ];
+  const bk = buildingAt(tx, ty, st.mods);
+  if (bk?.kind === 'casa_tua') opts.unshift(['key', 'Apri con la chiave del ripostiglio', 'chiave_rip', 'Sicuro, silenzioso. La chiave è da qualche parte in casa.']);
   const html = `<p class="need">Chiusa a chiave. Le porte chiuse spesso custodiscono le cose migliori.</p><div class="list">` +
     opts.map(([id, d, tool, note]) => { const ok = !tool || has(tool) || (tool === 'ascia' && hasAxe()); return `<div class="it"><div>${d}<small>${note}${tool && !ok ? ` Ti serve: ${ITEMS[tool].n.toLowerCase()}.` : ''}</small></div><div class="row"><button data-a="${id}" ${ok ? '' : 'disabled'}>Prova</button></div></div>`; }).join('') + '</div>';
   openModal('Porta chiusa a chiave', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a, R = Math.random();
-    const P = { pick: .65, screw: .35, bar: .85, axe: .7, kick: .2 }[a], mins = { pick: 10, screw: 10, bar: 5, axe: 8, kick: 2 }[a];
+    const P = { key: 1, pick: .65, screw: .35, bar: .85, axe: .7, kick: .2 }[a], mins = { key: 1, pick: 10, screw: 10, bar: 5, axe: 8, kick: 2 }[a];
     passTime(mins);
     if (a === 'kick') { st.energy = Math.max(0, st.energy - 8); st.hp = Math.max(0, st.hp - 2); }
     if (a === 'bar') noise(22, 'Il rumore del legno che cede'); if (a === 'axe') noise(35, 'Il rumore dei colpi d\'ascia'); if (a === 'kick') noise(30, 'Il rumore delle spallate'); if (a === 'screw') noise(8, 'Il rumore');
     if (R < P) {
-      setTile(tx, ty, null, a === 'pick' || a === 'screw' ? O.DOOR_OPEN : O.DOOR_BROKEN);
+      setTile(tx, ty, null, a === 'pick' || a === 'screw' || a === 'key' ? O.DOOR_OPEN : O.DOOR_BROKEN);
       if (st.knownLocked) delete st.knownLocked[k];
-      closeModal(); log(a === 'pick' ? 'Clic. La serratura cede.' : a === 'screw' ? 'Con un ultimo strappo la serratura salta.' : 'La porta si spalanca con uno schianto.', '#8fb36a');
+      closeModal(); log(a === 'key' ? 'La chiave gira. Il ripostiglio odora di olio e di legno.' : a === 'pick' ? 'Clic. La serratura cede.' : a === 'screw' ? 'Con un ultimo strappo la serratura salta.' : 'La porta si spalanca con uno schianto.', '#8fb36a');
     } else { log({ pick: 'Il grimaldello scivola. Riprova.', screw: 'La serratura resiste.', bar: 'Il legno scricchiola ma tiene.', axe: 'Schegge ovunque, ma la porta regge ancora.', kick: 'Rimbalzi contro la porta. Ti fa male la spalla.' }[a]); if (st.hp <= 0) die(); }
   }));
 }
@@ -521,7 +565,7 @@ function openRadio() {
 }
 function openHelp() {
   openModal('Come si gioca', `<table class="help">
-  <tr><td>Clic sinistro</td><td>Vai in quel punto (il percorso aggira muri e ostacoli). Con Maiusc corri.</td></tr>
+  <tr><td>Clic sinistro</td><td>Vai in quel punto (il percorso aggira muri e ostacoli). Doppio clic (o Maiusc): corri.</td></tr>
   <tr><td>Clic destro</td><td>Interagisci con oggetti e persone: raggiungi il punto e agisci. Sugli ostili attacca.</td></tr>
   <tr><td>WASD / frecce</td><td>Movimento da tastiera, se preferisci. Maiusc per correre.</td></tr>
   <tr><td>E</td><td>Interagisci con ciò che hai davanti (alternativa al clic destro): apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
@@ -671,8 +715,8 @@ function trySpawn() {
   }
 }
 const WEAPONS = [ // [oggetto, danno, portata, munizione]
-  ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco', 30, 12, 'frecce'],
-  ['machete', 30, 1.6], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
+  ['tomahawk', 34, 7, 'tomahawk'], ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco', 30, 12, 'frecce'],
+  ['machete', 30, 1.6], ['pala_pieghevole', 24, 1.7], ['tomahawk', 22, 1.5], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
 ];
 let atkCd = 0;
 function attack(target) {
@@ -683,10 +727,11 @@ function attack(target) {
   // arma da fuoco o da lancio, se c'è un bersaglio
   for (const [w, dmg, range, ammo] of WEAPONS) {
     if (!ammo || !has(w) || !has(ammo)) continue;
-    const tgt = alive.filter(n => inFront(n, range)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+    const tgt = alive.filter(n => inFront(n, range) && (w !== 'tomahawk' || Math.hypot(n.x - st.x, n.y - st.y) > 2.2)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     if (!tgt) break;
-    add(ammo, -1); flashT = w === 'balestra' || w === 'arco' ? 0 : performance.now();
-    const silent = w === 'balestra' || w === 'arco';
+    add(ammo, -1); const thrown = w === 'tomahawk'; flashT = w === 'balestra' || w === 'arco' || thrown ? 0 : performance.now();
+    const silent = w === 'balestra' || w === 'arco' || thrown;
+    if (thrown) dropAt(tgt.x + (Math.random() - .5) * 2, tgt.y + (Math.random() - .5) * 2, 'tomahawk', 1);
     if (!silent) for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < 45) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; }
     if (Math.random() < 0.8) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
     return;
@@ -696,15 +741,18 @@ function attack(target) {
   if (!tgt) return log('Colpisci l\'aria.');
   hitNpc(tgt, dmg * (0.8 + Math.random() * 0.4), w === 'pugni' ? 'i pugni' : ITEMS[w].n);
 }
+function dropAt(x, y, id, n) { // un oggetto lanciato resta a terra
+  for (let r = 0; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy, t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
+    if (t.o === 0 || t.o === O.BAG) { const c = st.cont[k] = t.o === O.BAG ? (st.cont[k] || {}) : {}; c[id] = (c[id] || 0) + n; setTile(tx, ty, null, O.BAG); return; }
+  }
+}
 function hitNpc(n, dmg, what) {
   n.hp -= dmg; n.state = n.hp < n.max * 0.3 && n.type === 'bandito' ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y;
   if (n.hp > 0) return log(`Colpisci ${NPC_DEF[n.type].n.toLowerCase()} con ${what.toLowerCase()}.`);
   log(`${NPC_DEF[n.type].n} a terra.`, '#e8d27a');
   const tx = Math.floor(n.x), ty = Math.floor(n.y), k = tx + ',' + ty;
-  if (tileAt(tx, ty, st.mods).o === 0) {
-    const items = {}; for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) items[id] = a + Math.floor(Math.random() * (b - a + 1));
-    st.cont[k] = items; setTile(tx, ty, null, O.BAG);
-  }
+  for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)));
 }
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
@@ -833,7 +881,7 @@ function followPath(dt) {
   const dx = tx - st.x, dy = ty - st.y, d = Math.hypot(dx, dy);
   const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
   let sp = (pathRun && st.energy > 5 ? 6.5 : 3.8) * (g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1);
-  if (weight() > capacity()) sp *= 0.45; if (st.energy < 10) sp *= 0.7;
+  sp *= loadSlow(); if (st.energy < 10) sp *= 0.7;
   keys.shift = pathRun;
   if (d < 0.08 || d <= sp * dt) { st.x = tx; st.y = ty; path.shift(); walkPhase += d / 1.3; if (!path.length && action && action.type !== 'npc') doAction(); return true; }
   st.dir = Math.atan2(dy, dx);
@@ -865,7 +913,7 @@ function stepLocal(dt) {
     st.dir = Math.atan2(my, mx);
     const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
     let sp = (keys.shift && st.energy > 5 ? 6.5 : 3.8) * (g === G.MARSH || g === G.SNOW ? 0.6 : g === G.FIELD ? 0.85 : 1);
-    if (weight() > capacity()) sp *= 0.45;
+    sp *= loadSlow();
     if (st.energy < 10) sp *= 0.7;
     const nx = st.x + mx * sp * dt, ny = st.y + my * sp * dt;
     const bx0 = collide(nx, st.y), by0 = collide(st.x, ny);
@@ -882,7 +930,7 @@ function stepLocal(dt) {
   st.seenSub[key(sq, sr)] = 1; st.visited[key(bq, br)] = 1;
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save();
-    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p class="need">Prendi lo zaino e i vestiti nell'armadio, l'attrezzatura da bushcraft nel banco attrezzi in cantina. Fuori pattugliano i militari: non farti vedere.</p>`);
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
     log('Obiettivo: sopravvivere. Poi scoprire dove hanno portato la tua famiglia.', '#e8d27a');
   } }
 }
@@ -922,6 +970,14 @@ function render(dt) {
     // velo di polvere nucleare
     ctx.fillStyle = `rgba(70,55,40,${0.12 + Math.min(.18, e.outside / 60)})`; ctx.fillRect(0, 0, W, H);
     drawDarkness(ctx, W, H, Math.max(0, Math.min(0.92, dark)), lights);
+    if (st.droneUntil && st.t < st.droneUntil) { // il drone segnala chi c'è in giro, anche al buio e dietro i muri
+      ctx.lineWidth = 2; ctx.font = '600 11px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center';
+      for (const n of npcs) { if (n.hp <= 0 || Math.hypot(n.x - st.x, n.y - st.y) > 200) continue;
+        let x = n.x * s - rox, y = n.y * s - roy; const off = x < 0 || y < 0 || x > W || y > H; x = Math.max(16, Math.min(W - 16, x)); y = Math.max(16, Math.min(H - 16, y));
+        ctx.strokeStyle = n.type === 'soldato' ? 'rgba(230,80,60,.9)' : 'rgba(240,190,70,.9)'; ctx.beginPath(); ctx.arc(x, y, off ? 7 : 12 + Math.sin(performance.now() / 200) * 2, 0, 6.283); ctx.stroke();
+        if (!off) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(n.type === 'soldato' ? 'soldato' : 'predone', x, y - 18); } }
+      ctx.fillStyle = 'rgba(232,210,122,.9)'; ctx.textAlign = 'left'; ctx.fillText(`DRONE IN VOLO · ${Math.ceil(st.droneUntil - st.t)} min`, W / 2 - 60, H - 90);
+    }
     if (dayL < 1 && day() <= 2 && !e.b) { // a sud, il bagliore degli incendi di Milano
       const gr = ctx.createLinearGradient(0, H, 0, H * 0.3); gr.addColorStop(0, `rgba(190,70,25,${0.2 * (1 - dayL)})`); gr.addColorStop(1, 'rgba(190,70,25,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
@@ -999,7 +1055,7 @@ let hoverMouse = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
-  if (e.button === 0) onLeftClick(e.clientX, e.clientY, e.shiftKey);
+  if (e.button === 0) onLeftClick(e.clientX, e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
   if (e.button === 2) onRightClick(e.clientX, e.clientY, e.shiftKey);
 });
 cv.addEventListener('mousemove', e => {
@@ -1041,6 +1097,9 @@ function beginGame(fresh) {
     // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
+    // dove è finita la tua roba: te lo ricordi, ma la casa è sottosopra
+    st.homeStash = {};
+    for (const [id, n, places] of HOME_GEAR) { const pl = places[Math.random() * places.length | 0]; (st.homeStash[pl] = st.homeStash[pl] || {})[id] = n; }
     const ang = 3.6; // verso sud-ovest, la strada che arriva da Milano
     let spot = findSpot(Math.round(st.homeAt[0] + Math.cos(ang) * 480), Math.round(st.homeAt[1] + Math.sin(ang) * 480));
     st.x = spot[0] + 0.5; st.y = spot[1] + 0.5; st.visited['0,0'] = 1;
@@ -1051,7 +1110,7 @@ function beginGame(fresh) {
   card.style.opacity = 1; show('daycard', true);
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
   if (fresh) {
-    setTimeout(() => log('L\'auto è morta. Casa è a mezzo chilometro: segui l\'indicatore e corri (Maiusc).', '#e8d27a'), 2200);
+    setTimeout(() => log('L\'auto è morta. Casa è a mezzo chilometro: segui l\'indicatore. Doppio clic per correre.', '#e8d27a'), 2200);
     setTimeout(() => log('Fra mezz\'ora inizierà la ricaduta. Devi essere al chiuso.', '#d0643a'), 6000);
     setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
   }
@@ -1067,7 +1126,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, spawn: (t, dx, dy, n) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: () => interact() };
+window.dbg = { npcs, spawn: (t, dx, dy, n) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n) };
 
 // ================= AVVIO =================
 (async () => {

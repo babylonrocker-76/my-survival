@@ -26,7 +26,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 
 | Tasto | Azione |
 |---|---|
-| Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (con Maiusc corri) |
+| Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (doppio clic o Maiusc: corri) |
 | Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |
 | WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
 | E | Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
@@ -39,6 +39,10 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 ## Contenuti
 
 - Protagonista disegnato in base all'equipaggiamento: giaccone, zaino con sacco a pelo, berretto o elmetto, maschera, guanti, giubbotto, arma in mano, torcia.
+- Antefatto raccontato in 8 pannelli illustrati e animati (missili, isolamento, Sansone, lancio, guerra totale, il lampo, coprifuoco, Casatenovo).
+- Peso e ingombro reali: ogni oggetto ha peso (kg) e volume (litri). Senza zaino porti solo quello che sta in tasca e in mano (6 L); con lo zaino da 45 L un carico comodo arriva a 16 kg, oltre rallenti e ti stanchi, oltre 28 kg non raccogli più. I vestiti indossati pesano ma non occupano spazio.
+- La tua roba di casa: zaino, vestiti invernali, giacca, cappello, scarpe da trekking, torcia, battery bank, bussola, coltellino svizzero sparsi tra armadi, cassetti e bagno; machete, 3 tomahawk da lancio, pala pieghevole, drone, sacco a pelo, paracord e bussola da orienteering nel ripostiglio al piano terra, chiuso a chiave (la chiave è da qualche parte in casa, oppure scassini o sfondi). Rovistare costa minuti. Tutto insieme pesa 11 kg, di cui 4 indossati.
+- Tomahawk da lancio (fino a 7 m, silenziosi, da recuperare), pala pieghevole come arma, drone per la ricognizione (200 m, 2 voli per carica, si ricarica con la battery bank).
 - Porte che si aprono e si chiudono. Molte sono chiuse a chiave, soprattutto negli edifici che custodiscono gli oggetti migliori (armeria, banca, caserma, farmacia...): si scassinano (grimaldello, cacciavite) o si sfondano (piede di porco, ascia, spallate), facendo rumore. Dietro le porte chiuse il bottino è più ricco e quasi mai già saccheggiato.
 - Entrando in un edificio la visuale si avvicina e gli arredi si vedono nel dettaglio.
 - Clima di panico: coprifuoco in vigore da subito, fino al giorno 12, con pattuglie fin dai primi minuti. Le pattuglie dell'esercito ti inseguono se ti vedono in strada e, se ti raggiungono, ti catturano: sequestro di armi e metà delle provviste, 14 ore perse, rilascio lontano. Alla terza cattura vieni deportato (fine partita). I soldati non entrano negli edifici.

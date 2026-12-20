@@ -28,6 +28,13 @@ function drawWeapon(c, w, hx, hy, u) {
     case 'lancia': cap(c, hx - u * .35, hy, hx + u * .75, hy, u * .045, '#6b4a2c'); c.fillStyle = '#9aa0a4'; c.beginPath(); c.moveTo(hx + u * .72, hy - u * .05); c.lineTo(hx + u * .9, hy); c.lineTo(hx + u * .72, hy + u * .05); c.fill(); break;
     case 'arco': c.strokeStyle = '#6b4a2c'; c.lineWidth = u * .05; c.beginPath(); c.arc(hx - u * .05, hy, u * .32, -1.1, 1.1); c.stroke(); cap(c, hx + u * .09, hy - u * .29, hx + u * .09, hy + u * .29, 1, '#ddd'); break;
     case 'balestra': cap(c, hx - u * .15, hy, hx + u * .4, hy, u * .07, '#3b2f25'); c.strokeStyle = '#2a2a2a'; c.lineWidth = u * .05; c.beginPath(); c.arc(hx + u * .25, hy, u * .26, -1.2, 1.2); c.stroke(); break;
+    case 'tomahawk':
+      cap(c, hx - u * .08, hy, hx + u * .34, hy, u * .04, '#3a2a1e');
+      c.fillStyle = '#7f8589'; c.beginPath(); c.moveTo(hx + u * .26, hy - u * .02); c.lineTo(hx + u * .3, hy - u * .15); c.lineTo(hx + u * .38, hy - u * .14); c.lineTo(hx + u * .35, hy + u * .01); c.fill();
+      c.beginPath(); c.moveTo(hx + u * .3, hy + u * .01); c.lineTo(hx + u * .33, hy + u * .1); c.lineTo(hx + u * .35, hy + u * .01); c.fill(); break;
+    case 'pala_pieghevole':
+      cap(c, hx - u * .08, hy, hx + u * .42, hy, u * .04, '#2b2d2f');
+      c.fillStyle = '#4f5a46'; c.beginPath(); c.moveTo(hx + u * .4, hy - u * .1); c.lineTo(hx + u * .58, hy - u * .08); c.lineTo(hx + u * .62, hy); c.lineTo(hx + u * .58, hy + u * .08); c.lineTo(hx + u * .4, hy + u * .1); c.fill(); break;
     case 'spranga': cap(c, hx - u * .05, hy, hx + u * .5, hy, u * .05, '#6e6a64'); break;
   }
 }
@@ -108,6 +115,10 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   } else if (look.hat === 'bandana') {
     c.fillStyle = look.hair; c.beginPath(); c.arc(hx - u * .04, 0, u * .14, Math.PI * .5, Math.PI * 1.5); c.fill();
     c.fillStyle = '#8a2b22'; c.fillRect(hx - u * .03, -u * .15, u * .06, u * .3);
+  } else if (look.hat === 'tesa') { // cappello da trekking a tesa larga
+    c.fillStyle = shade(look.hatCol || '#6b5a3e', .8); c.beginPath(); c.arc(hx - u * .03, 0, u * .215, 0, 7); c.fill();
+    c.fillStyle = look.hatCol || '#6b5a3e'; c.beginPath(); c.arc(hx - u * .03, 0, u * .125, 0, 7); c.fill();
+    c.strokeStyle = '#2d241a'; c.lineWidth = u * .025; c.beginPath(); c.arc(hx - u * .03, 0, u * .125, 0, 7); c.stroke();
   } else if (look.hat === 'cap') {
     c.fillStyle = look.hatCol || '#2d2f33'; c.beginPath(); c.arc(hx - u * .02, 0, u * .155, 0, 7); c.fill(); rr(c, hx + u * .08, -u * .1, u * .12, u * .2, u * .05, shade(look.hatCol || '#2d2f33', .8));
   } else { c.fillStyle = look.hair; c.beginPath(); c.arc(hx - u * .03, 0, u * .14, Math.PI * .45, Math.PI * 1.55); c.fill(); }
@@ -121,14 +132,14 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
 // aspetto del protagonista ricavato dall'inventario
 export function playerLook(inv, weapon, torchOn) {
   const has = k => (inv[k] || 0) > 0;
-  const jacket = has('tuta') ? '#c9b23a' : has('tuta_ignifuga') ? '#a8874a' : has('giacca') ? '#55603f' : has('poncho') ? '#3e4a36' : '#3d4654';
+  const jacket = has('tuta') ? '#c9b23a' : has('tuta_ignifuga') ? '#a8874a' : has('giacca') ? '#55603f' : has('poncho') ? '#3e4a36' : has('vestiti_inv') ? '#4a4f5c' : '#3d4654';
   return {
     jacket, skin: '#d2ad8c', hair: '#3a2a1f',
-    hat: has('elmetto') ? 'elmetto' : has('berretto') ? 'berretto' : has('giacca') ? null : null,
+    hat: has('elmetto') ? 'elmetto' : has('cappello') ? 'tesa' : has('berretto') ? 'berretto' : null,
     hood: has('giacca') || has('poncho'),
     mask: has('autorespiratore') ? 'resp' : has('maschera') ? 'gas' : has('maschera_impro') ? 'cloth' : null,
-    vest: has('giubbotto'), pack: has('zaino') ? 'zaino' : 'borsa', roll: has('sacco_pelo') || has('coperta'),
-    weapon, gloves: has('guanti'), boots: has('scarponi') ? '#4a3626' : '#1e1c1b',
+    vest: has('giubbotto'), pack: has('zaino') ? 'zaino' : 'borsa', roll: has('sacco_pelo') || has('sacco_pelo_n') || has('coperta'),
+    weapon, gloves: has('guanti'), boots: has('scarponi') ? '#4a3626' : has('scarpe_trek') ? '#5a4a36' : '#1e1c1b',
     torch: has('torcia') || has('lampada') || has('telefono'), torchOn,
   };
 }

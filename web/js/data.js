@@ -411,3 +411,42 @@ export const BUILDINGS = {
   banca: { n: 'Banca', d: 'Il caveau è aperto. Il denaro non vale più nulla. L\'oro forse sì.', sh: 0.15, roof: '#6a6660', dims: [10, 13, 9, 12, 0], floor: 'TILES', layout: 'rooms', rooms: ['sportello', 'caveau', 'ufficio'],
     loot: { armadio: ['banca', 'Cassette di sicurezza'], scrivania: ['banca', 'Scrivania'], cassetto: ['banca', 'Cassetto'] } },
 };
+
+// ---------- attrezzatura di casa del protagonista, peso e ingombro reali ----------
+// v = volume in litri. I vestiti indossati non occupano spazio nello zaino (solo il primo capo di ogni tipo).
+Object.assign(ITEMS, {
+  zaino: { n: 'Zaino da trekking 45 L', cat: 'vestito', w: 1.6, vol: 45, v: 0, wear: true, d: 'Il tuo zaino. 45 litri: con un carico comodo fino a 15-16 kg.' },
+  machete: { n: 'Machete', cat: 'difesa', w: 0.6, v: 1, d: 'Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia.' },
+  tomahawk: { n: 'Tomahawk da lancio', cat: 'difesa', w: 1 / 3, v: 0.5, d: 'Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato.' },
+  bussola: { n: 'Bussola', cat: 'attrezzo', w: 0.05, v: 0.05, d: 'Indica il nord. Sulle mappe mostra la tua direzione.' },
+  bussola_or: { n: 'Bussola da orienteering', cat: 'attrezzo', w: 0.03, v: 0.05, d: 'Bussola a piastra per misurare rotte sulla carta.' },
+  pala_pieghevole: { n: 'Pala pieghevole multifunzione', cat: 'attrezzo', w: 1, v: 1.2, as: ['pala'], d: 'Pala, piccone e sega in un attrezzo. Scava, e all\'occorrenza è un\'arma.' },
+  torcia: { n: 'Torcia elettrica', cat: 'attrezzo', w: 0.2, v: 0.2, d: 'Illumina la notte (consuma batterie).' },
+  powerbank: { n: 'Battery bank', cat: 'risorsa', w: 0.4, v: 0.25, d: '20.000 mAh. Ricarica il drone tre volte (Usa).' },
+  drone: { n: 'Drone', cat: 'attrezzo', w: 0.5, v: 1.5, d: 'Mini drone pieghevole. Usa: ricognizione di 200 m attorno a te per 30 minuti. Batteria per 2 voli.' },
+  sacco_pelo_n: { n: 'Sacco a pelo', cat: 'vestito', w: 1.4, v: 10, warm: 8, noWear: true, d: 'Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre.' },
+  sacco_pelo: { n: 'Sacco a pelo invernale', cat: 'vestito', w: 1.6, v: 9, warm: 15, noWear: true, d: 'Comfort fino a -10 °C.' },
+  coperta: { n: 'Coperta', cat: 'vestito', w: 1.2, v: 6, warm: 10, noWear: true, d: 'Scalda, e serve per un giaciglio.' },
+  paracord: { n: 'Paracord 15 m', cat: 'risorsa', w: 0.1, v: 0.2, d: 'Cordino militare da 15 metri. Si taglia in spezzoni di corda.' },
+  coltellino: { n: 'Coltellino svizzero', cat: 'attrezzo', w: 0.1, v: 0.05, as: ['coltello', 'cacciavite'], d: 'Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite.' },
+  vestiti_inv: { n: 'Vestiti invernali', cat: 'vestito', w: 1.4, v: 4, warm: 14, wear: true, d: 'Pile, maglia termica e pantaloni imbottiti.' },
+  giacca: { n: 'Giaccone invernale', cat: 'vestito', w: 1.3, v: 5, warm: 25, wear: true, d: 'Riduce il freddo.' },
+  cappello: { n: 'Cappello da trekking', cat: 'vestito', w: 0.1, v: 0.3, warm: 4, wear: true, d: 'Tesa larga, paraorecchie: ripara da freddo e cenere.' },
+  scarpe_trek: { n: 'Scarpe da trekking', cat: 'vestito', w: 1.2, v: 3, warm: 4, wear: true, d: 'Impermeabili, suola Vibram. Camminare costa meno fatica.' },
+  chiave_rip: { n: 'Chiave del ripostiglio', cat: 'varie', w: 0.02, v: 0, d: 'La chiave della stanza degli attrezzi al piano terra.' },
+});
+// ingombri dei pezzi grandi già esistenti
+for (const [k, v] of Object.entries({ tenda: 6, fucile: 4, carabina: 4, balestra: 5, arco: 3, lancia: 4, ascia: 2, pala: 3, zappa: 3, mazza: 2.5, sega: 1.5, pentola: 3, tanica: 10, benzina: 1.2, acqua: 1.5, acqua_bollita: 1.5, estintore: 5, autorespiratore: 12, giubbotto: 4, elmetto: 3, tuta: 3, tuta_ignifuga: 5, lamiera: 8, asse: 4, mattoni: 2, legno: 2, ramo: 1.5, cemento: 18, rottame: 1, motore: 6, batt_auto: 8, pannello: 15, inverter: 3, cavi: 1, tubo: 1.5, plastica: 1, rete: 4, sabbia: 15, terra: 3, fornello: 1.5, bombola: 1, radio: 0.6, geiger: 0.5, binocolo: 0.7, kit_medico: 1, scarponi: 3, poncho: 0.8, termico: 1 }))
+  if (ITEMS[k]) ITEMS[k].v = v;
+for (const k of ['termico', 'scarponi', 'guanti', 'berretto', 'poncho', 'tuta', 'tuta_ignifuga', 'elmetto', 'giubbotto', 'maschera', 'maschera_impro', 'autorespiratore']) if (ITEMS[k]) ITEMS[k].wear = true;
+// cosa trovi in casa tua (il protagonista se lo ricorda, ma va cercato)
+export const HOME_GEAR = [
+  // [oggetto, quantità, dove può essere]
+  ['zaino', 1, ['armadio']], ['vestiti_inv', 1, ['armadio']], ['giacca', 1, ['armadio']], ['cappello', 1, ['armadio', 'cassetto']], ['scarpe_trek', 1, ['armadio']],
+  ['torcia', 1, ['cassetto', 'dispensa']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
+  ['chiave_rip', 1, ['cassetto', 'bagno', 'dispensa', 'armadio']],
+  // nel ripostiglio al piano terra, chiuso a chiave
+  ['machete', 1, ['attrezzi']], ['tomahawk', 3, ['attrezzi']], ['pala_pieghevole', 1, ['attrezzi']], ['drone', 1, ['attrezzi']], ['sacco_pelo_n', 1, ['attrezzi']],
+  ['paracord', 1, ['attrezzi']], ['bussola_or', 1, ['attrezzi']],
+];
+RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });

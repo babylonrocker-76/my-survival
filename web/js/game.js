@@ -50,7 +50,6 @@ function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 
 // ================= CONOSCENZA DEL TERRITORIO =================
 // Le mappe sono nella memoria del protagonista solo a grandi linee: si svelano esplorando o trovando delle carte.
 // livelli: 0 ignoto, 1 sentito dire, 2 carta semplice (paesi e strade), 3 conosciuto (esplorato, carta accurata, la tua zona)
-const TOWN_BIG = new Set(townsKm.filter(t => t.rank === 3).map(t => t.n));
 const MAP_ITEMS = { carta_stradale: 1, carta_topografica: 1, cartina_sentieri: 1 };
 const homeKm = () => { const h = homeLot(); return [(h[0] + .5) * L * TILE, (h[1] + .5) * L * TILE]; };
 function mapFound(id) {
@@ -71,6 +70,8 @@ function subKnow(q, r, cx, cy) {
   if (st.nearSub?.[k] || d < 10 || mp.stradale) return 2; // i dintorni li ricordi, o li vedi sull'atlante
   return 0;
 }
+// i nomi dei luoghi si leggono solo su una carta: l'atlante per tutto il Nord Italia, la topografica per la sua zona
+function namesAt(x, y) { const mp = st.maps || {}; return !!(mp.stradale || mp['t' + key(...pixToHex(x, y, BIG))]); }
 function bigKnow(q, r) {
   const k = key(q, r), mp = st.maps || {};
   if (st.visited[k] || mp['t' + k]) return 3;
@@ -1029,7 +1030,7 @@ function openHelp() {
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['soldato', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare soldati e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
-  <h4>Coprifuoco</h4><p>Le pattuglie dell'esercito fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti catturano e ti sequestrano armi e provviste. Alla terza cattura vieni deportato. I soldati non entrano negli edifici: entra e aspetta. Le bande di predoni invece entrano, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
+  <h4>Coprifuoco</h4><p>L'attacco ha distrutto le basi e gran parte dell'esercito: i pochi reparti rimasti presidiano soprattutto i capoluoghi, nei paesi passano di rado e nei campi e nei boschi quasi mai. Le pattuglie fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti catturano e ti sequestrano armi e provviste. Alla terza cattura vieni deportato. I soldati non entrano negli edifici: entra e aspetta. Le bande di predoni invece entrano, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
 }
 
@@ -1051,11 +1052,11 @@ let showRad = false;
 function updateSubSide() {
   const h = subView.sel, [kx, ky] = km(), [pq, pr] = pixToHex(kx, ky, SUB);
   const info = bigHexInfo(curBig.q, curBig.r);
-  let html = `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc(info.town || 'Territorio')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
+  let html = `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc((namesAt(curBig.cx, curBig.cy) && info.town) || 'Territorio senza nome')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
   if (h) {
     const d = subHexDetails(h), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
     const kn = subKnow(h.q, h.r, h.cx, h.cy);
-    const name = kn === 0 ? 'Terreno sconosciuto' : nearestTown(h.cx, h.cy, 2.2) || (h.built > 0.3 ? 'Periferia' : landName(h.dom));
+    const name = kn === 0 ? 'Terreno sconosciuto' : (namesAt(h.cx, h.cy) && nearestTown(h.cx, h.cy, 2.2)) || (h.built > 0.6 ? 'Centro abitato' : h.built > 0.3 ? 'Case sparse' : landName(h.dom));
     const quota = d.zmax > 300 ? `<p>Quota: <strong>${d.zmax - d.zmin < 60 ? Math.round(d.zmin / 10) * 10 + ' m' : Math.round(d.zmin / 10) * 10 + '–' + Math.round(d.zmax / 10) * 10 + ' m'}</strong>${d.zmax > snowLine - 300 ? ' · innevato' : ''}${d.zmax - d.zmin > 500 ? ' · terreno ripido' : ''}</p>` : '';
     html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km · ${['mai visto', '', 'lo conosci a grandi linee', here ? 'sei qui' : st.seenSub[key(h.q, h.r)] ? 'esplorato' : 'conosciuto'][kn]}</p><h3>${esc(name)}</h3>`;
     if (kn === 0) html += `<p>Non ci sei mai stato e non hai una carta di questa zona. Per sapere cosa c'è devi andarci, o trovare una carta: un atlante stradale in un'auto o in un ufficio postale, una carta topografica in caserma o in un negozio di montagna.</p>`;
@@ -1080,14 +1081,14 @@ function updateMainSide() {
   if (s) {
     const info = bigHexInfo(s[0], s[1]), dist = hexDist(s, here);
     const bk = bigKnow(s[0], s[1]);
-    html += `<h3>${esc(bk >= 2 || (info.town && TOWN_BIG.has(info.town)) ? info.town || (info.sea ? 'Mare' : 'Territorio') : 'Territorio sconosciuto')}</h3><p class="k">Esagono ${s[0]},${s[1]} · ${st.visited[key(...s)] ? 'visitato' : ['', 'lo conosci solo per sentito dire', 'dall\'atlante o dai ricordi', 'conosciuto'][bk]}</p>`;
+    html += `<h3>${esc(info.sea ? 'Mare' : namesAt(info.cx, info.cy) && info.town ? info.town : bk >= 2 ? 'Territorio senza nome' : 'Territorio sconosciuto')}</h3><p class="k">Esagono ${s[0]},${s[1]} · ${st.visited[key(...s)] ? 'visitato' : ['', 'lo conosci solo per sentito dire', 'dall\'atlante o dai ricordi', 'conosciuto'][bk]}</p>`;
     if (bk === 1) html += `<p>Ne sai poco o niente: com'è il territorio e come ci si arriva lo scoprirai camminando, o trovando un atlante stradale.</p><p>Ricaduta stimata (dalla radio): <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>`;
     else html += `<p>${esc(compText(info.comp))}</p>
       <p>Distruzione: <strong>${info.destr > .6 ? 'devastato' : info.destr > .3 ? 'gravi danni' : info.destr > .08 ? 'danni leggeri' : 'apparentemente intatto'}</strong></p>
       <p>Ricaduta stimata: <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>`;
     html += `<div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? (() => { const c = hexCenter(s[0], s[1], BIG), tr = travelCost(kx, ky, c[0], c[1]); return `<button class="pri" id="mGo">Viaggia qui (~${Math.round(tr.h)} h a piedi${tr.up > 200 ? `, +${Math.round(tr.up / 100) * 100} m di dislivello` : ''})</button>`; })() : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
   } else html += '<h3>Nord Italia</h3><p>Clicca su un esagono. Trascina per spostare la mappa, rotella per lo zoom.</p>';
-  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza un atlante ricordi solo le grandi città e i dintorni di casa.'}</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
+  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
   sideHtml(html);
   $('mBack').onclick = backToLocal; $('mRad').onclick = () => { showRad = !showRad; updateMainSide(); };
   if ($('mIn')) $('mIn').onclick = openSubMap;
@@ -1269,7 +1270,10 @@ function trySpawn() {
   // coprifuoco da subito: pattuglie fin dai primi minuti. Bande rare nei primi giorni, in aumento dal giorno 3
   const d = day(), bandMax = d < 3 ? 1 : Math.min(4, 1 + Math.floor((d - 3) / 2)) + (night ? 1 : 0);
   const bandP = d < 3 ? 0.025 : Math.min(0.45, (night ? 0.22 : 0.1) + (d - 3) * 0.03);
-  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && urban && groups('soldato') < (d <= 3 ? 2 : 1) && R() < (d <= 5 ? 0.4 : 0.2)) type = 'soldato';
+  // l'esercito è stato quasi annientato insieme alle basi: restano pochi reparti, quasi tutti a presidio dei capoluoghi.
+  // Nei paesi passano di rado, nei campi e nei boschi quasi mai.
+  const patrolK = urban ? (nearestTown(e.kx, e.ky, 7, 2) ? 0.8 : 0.22) : 0.03;
+  if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('soldato') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK) type = 'soldato';
   else if (groups('bandito') < bandMax && R() < bandP * (0.6 + e.destr)) type = 'bandito';
   let count = 0, extra = {};
   if (!type) { const a = trySpawnAnimal(e, R); if (!a) return; [type, count, extra] = a; }
@@ -1622,8 +1626,8 @@ function render(dt) {
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
-  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, know: subKnow }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
-  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, visited: st.visited, know: bigKnow }, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, know: subKnow, names: namesAt }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: st.x * TILE, ky: st.y * TILE, visited: st.visited, know: bigKnow, names: namesAt }, { showRad, decay: decay(hoursSinceBlast()) });
   if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
 }
 const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;

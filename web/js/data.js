@@ -4,23 +4,29 @@ export const LORE = [
   { scene: 'missili', date: '3 novembre 2026', text: 'Dopo mesi di escalation, l\'Iran lancia la prima ondata di missili ipersonici contro Israele. Le difese antimissile intercettano meno della metà dei vettori. Tel Aviv e Haifa bruciano per giorni.' },
   { scene: 'isolato', date: '19 novembre 2026', text: 'A Washington il Congresso blocca ogni ulteriore aiuto militare dopo la sentenza della Corte internazionale che riconosce a Israele gravi crimini contro i civili. Londra, Berlino e Parigi seguono. Per la prima volta in ottant\'anni, Israele combatte da solo.' },
   { scene: 'sansone', date: '18 dicembre 2026', text: 'Una terza ondata colpisce i centri di comando. Nelle trasmissioni cifrate intercettate ricorre una parola che nessuno avrebbe voluto sentire: Sansone. "Che io muoia insieme ai Filistei."' },
-  { scene: 'lancio', date: '19 dicembre 2026, 17:31', text: 'Dai sottomarini nel Mediterraneo e dalle basi nel Negev partono decine di testate. Non solo verso le capitali del Medio Oriente: anche verso l\'Europa che li ha abbandonati. Roma. Milano. Torino. Genova. Firenze. Venezia.' },
+  { scene: 'lancio', date: '19 dicembre 2026, 17:31', text: 'Dai sottomarini nel Mediterraneo e dalle basi nel Negev partono decine di testate. Non solo verso le capitali del Medio Oriente: anche verso l\'Europa che li ha abbandonati. In Italia, le venti città più grandi, da Roma a Milano, e tutte le basi americane e della NATO, a cominciare da Aviano e Ghedi dove erano custodite le bombe nucleari. Testate da 100 chilotoni, fatte esplodere in quota per distruggere il più possibile.' },
   { scene: 'guerra', date: '19 dicembre 2026, 17:38', text: 'I sistemi automatici delle altre potenze nucleari leggono l\'attacco come l\'inizio della guerra totale. Le risposte si incrociano sopra l\'Atlantico e gli Urali, mentre i primi missili sono ancora in volo. Nessuno saprà mai chi ha dato l\'ultimo ordine.' },
   { scene: 'flash', date: '19 dicembre 2026, 17:42', text: 'Stai tornando dal lavoro sulla provinciale, a pochi minuti da casa, a Casatenovo. La radio parla di "notizie non confermate". Poi, verso sud, il cielo diventa bianco. Il motore muore. Il cruscotto si spegne. Il boato arriva dopo, e frantuma il parabrezza.' },
   { scene: 'coprifuoco', date: '19 dicembre 2026, 17:44', text: 'La radio di un\'auto ferma accanto alla tua ripete in loop un comunicato del governo: coprifuoco immediato su tutto il territorio nazionale. Chiunque venga trovato in strada sarà fermato dalle forze armate. Intorno a te, gente che corre, clacson, urla.' },
+  { scene: 'bilancio', date: '20 dicembre 2026, le prime 24 ore', text: 'Nessuno saprà mai i numeri veri. Quelli che la radio ripeterà nei giorni seguenti sono questi: quasi sette milioni di morti in Italia in un solo giorno, più di undici milioni di feriti e ustionati. Roma, Milano e Napoli non esistono più: lì soltanto, oltre quattro milioni di vittime. Gli ospedali sono scomparsi insieme alle città, l\'esercito insieme alle sue basi. Poi verranno la ricaduta, le ferite senza cure, la fame e il freddo.' },
   { scene: 'casa', date: '19 dicembre 2026, 17:45', text: 'Sei vivo. Hai addosso solo quello che ti portavi al lavoro. Fra mezz\'ora comincerà a cadere la cenere: devi arrivare a casa, prendere lo zaino, i vestiti pesanti e la vecchia attrezzatura da bushcraft in cantina. Nessuno era preparato a questo. Nemmeno tu.' },
 ];
 
 // Bersagli (fittizi) dell'attacco. kt = potenza in kilotoni.
 export const STRIKES = [
-  { n: 'Milano', lat: 45.4642, lon: 9.1900, kt: 450 },
-  { n: 'Torino', lat: 45.0703, lon: 7.6869, kt: 300 },
-  { n: 'Genova', lat: 44.4056, lon: 8.9463, kt: 300 },
-  { n: 'Venezia', lat: 45.4408, lon: 12.3155, kt: 200 },
-  { n: 'Firenze', lat: 43.7696, lon: 11.2558, kt: 300 },
-  { n: 'Bologna', lat: 44.4949, lon: 11.3426, kt: 200 },
-  { n: 'Aviano (base)', lat: 46.0310, lon: 12.5960, kt: 150 },
-  { n: 'Ghedi (base)', lat: 45.4320, lon: 10.2680, kt: 150 },
+  // le 20 città italiane più popolose: testate da 100 kt fatte esplodere in quota per il massimo dei danni
+  { n: 'Roma', lat: 41.9028, lon: 12.4964, kt: 100 }, { n: 'Milano', lat: 45.4642, lon: 9.1900, kt: 100 }, { n: 'Napoli', lat: 40.8518, lon: 14.2681, kt: 100 },
+  { n: 'Torino', lat: 45.0703, lon: 7.6869, kt: 100 }, { n: 'Palermo', lat: 38.1157, lon: 13.3615, kt: 100 }, { n: 'Genova', lat: 44.4056, lon: 8.9463, kt: 100 },
+  { n: 'Bologna', lat: 44.4949, lon: 11.3426, kt: 100 }, { n: 'Firenze', lat: 43.7696, lon: 11.2558, kt: 100 }, { n: 'Bari', lat: 41.1171, lon: 16.8719, kt: 100 },
+  { n: 'Catania', lat: 37.5079, lon: 15.0830, kt: 100 }, { n: 'Verona', lat: 45.4384, lon: 10.9916, kt: 100 }, { n: 'Venezia', lat: 45.4408, lon: 12.3155, kt: 100 },
+  { n: 'Messina', lat: 38.1938, lon: 15.5540, kt: 100 }, { n: 'Padova', lat: 45.4064, lon: 11.8768, kt: 100 }, { n: 'Trieste', lat: 45.6495, lon: 13.7768, kt: 100 },
+  { n: 'Parma', lat: 44.8015, lon: 10.3279, kt: 100 }, { n: 'Brescia', lat: 45.5416, lon: 10.2118, kt: 100 }, { n: 'Prato', lat: 43.8777, lon: 11.1023, kt: 100 },
+  { n: 'Taranto', lat: 40.4644, lon: 17.2470, kt: 100 }, { n: 'Modena', lat: 44.6471, lon: 10.9252, kt: 100 },
+  // le basi americane e NATO: Aviano e Ghedi custodivano le bombe nucleari
+  { n: 'Aviano (base)', lat: 46.0310, lon: 12.5960, kt: 100, base: 1 }, { n: 'Ghedi (base)', lat: 45.4320, lon: 10.2680, kt: 100, base: 1 },
+  { n: 'Vicenza (base)', lat: 45.5330, lon: 11.5670, kt: 100, base: 1 }, { n: 'Camp Darby (base)', lat: 43.6340, lon: 10.3100, kt: 100, base: 1 },
+  { n: 'Sigonella (base)', lat: 37.4017, lon: 14.9222, kt: 100, base: 1 }, { n: 'Solbiate Olona (comando NATO)', lat: 45.6510, lon: 8.8800, kt: 100, base: 1 },
+  { n: 'Poggio Renatico (comando NATO)', lat: 44.7650, lon: 11.4870, kt: 100, base: 1 }, { n: 'Lago Patria (comando NATO)', lat: 40.9380, lon: 14.0430, kt: 100, base: 1 },
 ];
 // Il vento dopo l'attacco soffia verso est-nord-est (gradi, 0 = nord, 90 = est)
 export const WIND_BEARING = 70;
@@ -226,10 +232,13 @@ export const LOOT = {
 
 // Trasmissioni radio (si sbloccano coi giorni)
 export const RADIO = [
-  [0, '...allarme nazionale... esplosioni nucleari su Milano, Torino, Genova... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
+  [0, '...allarme nazionale... esplosioni nucleari su Roma, Milano, Napoli, Torino, Genova, Bologna... e su tutte le maggiori città... colpite le basi di Aviano, Ghedi, Vicenza, Sigonella... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
+  [1, '...le prime stime parlano di milioni di vittime... Roma, Milano, Napoli... non ci sono più comunicazioni con le prefetture di venti province... gli ospedali ancora in funzione sono pochissimi...'],
+  [1, '...lo Stato maggiore comunica... gran parte dei reparti e delle installazioni militari è andata distrutta... le unità superstiti presidiano i capoluoghi... nei centri minori i cittadini si organizzino da soli...'],
   [1, '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
   [1, '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
   [2, '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
+  [2, '...qui Varese... del comando NATO di Solbiate Olona non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
   [3, '...centro di raccolta presso... ripeto... centro di raccolta... Valsassina... portate solo l\'essenziale...'],
   [5, '...chiunque riceva questo messaggio... il ponte di Brivio è ancora in piedi... l\'Adda si può attraversare...'],
   [8, '...siamo un gruppo di sopravvissuti a Erba... abbiamo medicine... cerchiamo carburante e semi...'],

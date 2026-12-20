@@ -97,7 +97,7 @@ export function drawMain(c, W, H, st, opts) {
   for (const t of townsKm) {
     if (t.rank === 1 && v.sc < 6) continue;
     if (t.rank === 2 && v.sc < 1.5) continue;
-    if (t.rank < 3 && st.know && st.know(...pixToHex(t.xy[0], t.xy[1], BIG)) < 2) continue; // di un posto mai visto ricordi solo le grandi città
+    if (st.names && !st.names(t.xy[0], t.xy[1])) continue; // i nomi si leggono solo su una carta
     const x = X(t.xy[0]), y = Y(t.xy[1]);
     if (x < -50 || y < -20 || x > W + 50 || y > H + 20) continue;
     const hit = strikesKm.find(s => s.n === t.n);
@@ -109,6 +109,7 @@ export function drawMain(c, W, H, st, opts) {
     if (townsKm.some(t => t.n === s.n)) continue;
     const x = X(s.xy[0]), y = Y(s.xy[1]);
     c.fillStyle = '#ff8a4a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill();
+    if (st.names && !st.names(s.xy[0], s.xy[1])) continue;
     c.font = '500 12px "IBM Plex Sans", sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.8)'; c.strokeText(s.n, x, y - 12); c.fillStyle = '#ff8a4a'; c.fillText(s.n, x, y - 12);
   }
   // giocatore
@@ -185,7 +186,7 @@ export function drawSub(c, W, H, st, big, opts) {
   for (const t of townsKm) {
     const [tq, tr] = pixToHex(t.xy[0], t.xy[1], BIG);
     if (tq !== big.q || tr !== big.r) continue;
-    if (st.know) { const [sq, sr] = pixToHex(t.xy[0], t.xy[1], SUB); if (st.know(sq, sr, t.xy[0], t.xy[1]) < 2 && t.rank < 3) continue; }
+    if (st.names && !st.names(t.xy[0], t.xy[1])) continue;
     const x = X(t.xy[0]), y = Y(t.xy[1]);
     c.font = `600 ${t.rank > 1 ? 15 : 12}px "IBM Plex Sans", sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(t.n, x, y); c.fillStyle = '#f2ead8'; c.fillText(t.n, x, y);
   }

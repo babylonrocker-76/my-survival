@@ -1,4 +1,5 @@
 // Illustrazioni animate dell'antefatto. Ogni scena: (c, w, h, t) con t = secondi dall'inizio del pannello.
+import { STRIKES } from './data.js';
 const TAU = Math.PI * 2;
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 - (1 - x) ** 3;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -235,7 +236,7 @@ export const SCENES = {
   guerra(c, w, h, t) {
     const view = [-12, 26, 58, 64];
     const P = mapProj(view, w, h);
-    const targets = [['Roma', 12.5, 41.9], ['Milano', 9.19, 45.46], ['Torino', 7.69, 45.07], ['Genova', 8.95, 44.4], ['Firenze', 11.26, 43.77], ['Venezia', 12.32, 45.44], ['Teheran', 51.39, 35.69], ['Damasco', 36.29, 33.51], ['Baghdad', 44.36, 33.31],
+    const targets = [['Roma', 12.5, 41.9], ['Milano', 9.19, 45.46], ['Napoli', 14.27, 40.85], ['Torino', 7.69, 45.07], ['Palermo', 13.36, 38.12], ['Genova', 8.95, 44.4], ['Bologna', 11.34, 44.49], ['Firenze', 11.26, 43.77], ['Bari', 16.87, 41.12], ['Catania', 15.08, 37.51], ['Verona', 10.99, 45.44], ['Venezia', 12.32, 45.44], ['Aviano', 12.6, 46.03], ['Ghedi', 10.27, 45.43], ['Sigonella', 14.92, 37.4], ['Teheran', 51.39, 35.69], ['Damasco', 36.29, 33.51], ['Baghdad', 44.36, 33.31],
       ['Londra', -0.12, 51.5], ['Parigi', 2.35, 48.86], ['Berlino', 13.4, 52.52], ['Mosca', 37.62, 55.75], ['Kiev', 30.52, 50.45], ['Varsavia', 21.0, 52.23], ['Istanbul', 28.98, 41.0], ['Tel Aviv', 34.78, 32.08], ['Amburgo', 9.99, 53.55], ['Madrid', -3.7, 40.4], ['Il Cairo', 31.24, 30.04]];
     const hits = targets.map(([n, lon, lat], i) => { const [x, y] = P(lon, lat); return [x, y, 1.2 + i * .23, n]; });
     nightMap(c, w, h, view, 1, hits.filter(hh => t > hh[2] + .3).map(([x, y]) => [x, y, w * .035]));
@@ -282,6 +283,31 @@ export const SCENES = {
     vignette(c, w, h, .6);
   },
   // 7. Coprifuoco
+  // 8. Il bilancio delle prime 24 ore
+  bilancio(c, w, h, t) {
+    const latS = 36.3, latN = 47.4, span = (latN - latS) * (w / h) / 0.74, view = [12.3 - span / 2, latS, 12.3 + span / 2, latN];
+    const P = mapProj(view, w, h);
+    const pts = STRIKES.map((s, i) => { const [x, y] = P(s.lon, s.lat); return [x, y, .2 + i * .12, s]; });
+    nightMap(c, w, h, view, .9, pts.filter(p => t > p[2]).map(([x, y]) => [x, y, w * .03]));
+    c.globalCompositeOperation = 'lighter';
+    for (const [x, y, at, s] of pts) {
+      if (t < at) continue; const k = t - at;
+      flash(c, x, y, k, w * .006);
+      glow(c, x, y, w * (.012 + .004 * Math.sin(t * 3 + x)), 'rgba(255,90,30,A)', .45); // incendi
+    }
+    c.globalCompositeOperation = 'source-over';
+    for (const [x, y, at, s] of pts) if (t > at + .3 && !s.base) label(c, x, y, s.n, `rgba(255,190,150,${clamp((t - at - .3) * 1.5) * .75})`, Math.max(10, w * .011));
+    // contatori
+    const p = ease((t - 1.5) / 6), fmt = n => Math.round(n).toLocaleString('it-IT');
+    const x0 = w * .62, y0 = h * .5, big = Math.max(26, w * .045);
+    c.textAlign = 'left'; c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x0 - w * .02, y0 - big * 1.3, w * .36, big * 4.6);
+    c.font = `800 ${big * .38}px "Barlow Condensed", sans-serif`; c.fillStyle = '#c9b9a6'; c.fillText('MORTI NELLE PRIME 24 ORE', x0, y0 - big * .75);
+    c.font = `800 ${big}px "Barlow Condensed", sans-serif`; c.fillStyle = '#ff6a3a'; c.fillText(fmt(6800000 * p), x0, y0 + big * .2);
+    c.font = `800 ${big * .38}px "Barlow Condensed", sans-serif`; c.fillStyle = '#c9b9a6'; c.fillText('FERITI E USTIONATI', x0, y0 + big * 1.05);
+    c.font = `800 ${big * .7}px "Barlow Condensed", sans-serif`; c.fillStyle = '#e8d27a'; c.fillText(fmt(11500000 * ease((t - 2.5) / 6)), x0, y0 + big * 1.75);
+    c.font = `600 ${big * .3}px "IBM Plex Sans", sans-serif`; c.fillStyle = `rgba(220,210,195,${clamp(t - 8)})`; c.fillText('stime diffuse dalla radio nei giorni seguenti', x0, y0 + big * 2.35);
+    vignette(c, w, h, .5);
+  },
   coprifuoco(c, w, h, t) {
     const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#2a1810'); sky.addColorStop(.5, '#6a2c18'); sky.addColorStop(1, '#120c0a'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
     glow(c, w * .8, h * .55, w * .5, 'rgba(255,110,40,A)', .4);

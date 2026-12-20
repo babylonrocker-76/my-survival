@@ -584,7 +584,10 @@ function openInventory() {
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
-  if (st.homeStash && day() <= 1 && HOME_GEAR.some(([id]) => !(st.inv[id] > 0))) html += `<h4>La tua roba di casa</h4>${homeMemory()}`;
+  if (st.home && st.homeStash && day() <= 1 && HOME_GEAR.some(([id]) => !(st.inv[id] > 0))) { // solo dopo essere arrivato a casa, e solo quello che hai già trovato
+    const found = HOME_GEAR.filter(([id]) => st.inv[id] > 0), left = HOME_GEAR.length - found.length;
+    html += `<h4>La tua roba di casa</h4><p>${found.length ? 'Hai ritrovato: ' + found.map(([id]) => esc(ITEMS[id].n.toLowerCase())).join(', ') + '. ' : ''}Ti mancano ancora ${left} ${left === 1 ? 'cosa' : 'cose'}: fruga negli armadi, nei cassetti, in bagno, in dispensa e nel ripostiglio.</p>`;
+  }
   openModal('Zaino', html, b => {
     b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { add(x.dataset.drop, -1); log(`Hai gettato: ${ITEMS[x.dataset.drop].n}.`); openInventory(); });
@@ -731,9 +734,9 @@ function homeMemory() {
   return `<ul style="margin:6px 0 12px;padding-left:18px;columns:2;column-gap:28px;font-size:14px">${rows.join('')}</ul>`;
 }
 function homeTodo() {
-  if (!st.homeStash || day() > 1) return '';
+  if (!st.home || !st.homeStash || day() > 1) return '';
   const total = HOME_GEAR.length, got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
-  return got < total ? `<br>La tua roba di casa: ${got}/${total} (I per l'elenco)` : '';
+  return got < total ? `<br>La tua roba di casa: ritrovate ${got} cose su ${total}` : '';
 }
 const DOG_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola', 'cracker', 'biscotti', 'pane', 'razione', 'formaggio', 'salame'];
 const DOG_NAMES = ['Brio', 'Lampo', 'Zeus', 'Nebbia', 'Birba', 'Tobia', 'Fiamma', 'Ombra', 'Rocco', 'Luna'];

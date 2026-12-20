@@ -29,6 +29,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (doppio clic o Maiusc: corri) |
 | Z / X / V | Furtivo / nasconditi / monta o smonta da cavallo |
 | Tab | Mostra o nascondi il pannello laterale |
+| Rotellina del mouse | Zoom nella vista di gioco, nella mappa dell'esagono e nella mappa del Nord Italia |
 | P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, esci al menu |
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
 | N | Musica accesa o spenta |
@@ -46,6 +47,11 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 
 - Protagonista disegnato in base all'equipaggiamento: giaccone, zaino con sacco a pelo, berretto o elmetto, maschera, guanti, giubbotto, arma in mano, torcia.
 - Partenza alle coordinate reali: l'auto si ferma sulla provinciale a circa un chilometro da casa. Nei dintorni (circa 3 × 3 km) la mappa di dettaglio usa edifici con la loro sagoma vera, strade, campi, giardini, corsi d'acqua e il maneggio con i cavalli nella scuderia; più lontano il terreno torna a essere generato dalla copertura del suolo satellitare.
+- Luce del giorno calcolata dall'altezza reale del sole: a dicembre tramonta verso le 16:45 e alle 17:45 è notte fonda; albeggia verso le 7:30.
+- Calore corporeo: vestiti, riparo, fuoco e sonno fissano un equilibrio; al chiuso e vestito non si muore di freddo, all'aperto di notte senza vestiti sì.
+- Il protagonista fuma: parte con accendino e sigarette (si fumano dallo zaino). Tra la roba di casa c'è un fornello bushcraft a biomassa che sostituisce il fuoco per cucinare e bollire, consumando un ramo.
+- Rami da alberi (due raccolte per albero senza ascia; con l'ascia scegli se prendere i rami o abbatterlo), cespugli e siepi.
+- Nelle prime 48 ore si incontrano solo cani smarriti e spaventati, che scappano; poi arrivano i randagi e i branchi.
 - Tre livelli di difficoltà, scelti a inizio partita: Semplice (fame, sete e freddo al 70%, danni dei nemici al 60%, meno incontri, radiazioni al 60%, +35% di provviste, guarigione più rapida), Normale, Sopravvivenza (bisogni al 130%, danni al 135%, 40% di nemici in più, radiazioni al 125%, provviste al 70%, guarigione più lenta).
 - All'inizio scegli il nome del personaggio: compare nel pannello laterale, nell'antefatto, nel biglietto della famiglia, nei salvataggi e alla morte.
 - Antefatto raccontato in 10 pannelli illustrati e animati (missili, isolamento, Sansone, lancio, la rete che crolla e gli allarmi pubblici, guerra totale, il lampo, coprifuoco, il bilancio delle prime 24 ore, il ritorno a casa). L'antefatto non nomina Stati, città, istituzioni o persone reali: le mappe animate sono senza scritte. Il protagonista resta isolato: niente telefono né internet, nessun modo di sapere dove sia la famiglia. Obiettivo: sopravvivere e, prima o poi, ritrovarla.

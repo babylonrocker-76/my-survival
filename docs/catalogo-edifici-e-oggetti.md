@@ -313,6 +313,7 @@ Protezione dalle radiazioni all'interno: 60%.
 | Elmetto | vestito | 1.2 kg |  |
 | Tenda da campeggio | attrezzo | 2.5 kg | Si monta come struttura: riparo per dormire ovunque. |
 | Sacco a pelo invernale | vestito | 1.6 kg | Comfort fino a -10 °C. |
+| Fornello bushcraft a biomassa | attrezzo | 0.45 kg | Brucia rametti, pigne, cortecce: qualsiasi cosa che bruci. Ci cucini e ci bolli l'acqua senza accendere un fuoco a terra (consuma un ramo a cottura). |
 | Fornello da campo | attrezzo | 0.4 kg | Con una bombola cucina e bolle l'acqua anche senza fuoco. |
 | Bombola di gas | risorsa | 0.4 kg | Per il fornello da campo. |
 | Pastiglie potabilizzanti | medicina | 0.02 kg | Rendono bevibile l'acqua (non tolgono le radiazioni). |
@@ -360,7 +361,7 @@ Protezione dalle radiazioni all'interno: 60%.
 | Carne salata | cibo | 0.3 kg | Si conserva a lungo. |
 | Pesce crudo | cibo | 0.4 kg | Va cotto. |
 | Oggetti d'oro | varie | 0.05 kg | Fedi, catenine. Forse un giorno serviranno a barattare. |
-| Stecca di sigarette | varie | 0.2 kg | Moneta di scambio. |
+| Sigarette | varie | 0.005 kg | Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po' la fame). |
 | Alcol denaturato | risorsa | 0.5 kg | Disinfetta e brucia. |
 | Tomahawk da lancio | difesa | 0.3333333333333333 kg | Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato. |
 | Bussola da orienteering | attrezzo | 0.03 kg | Bussola a piastra per misurare rotte sulla carta. |

@@ -139,6 +139,7 @@ function reaction(n, d, dist, api) {
   if (!d.animal) return 'chase';
   if (d.dom) return d.shy && dist < d.shy && !n.tame ? 'flee' : 'none';
   const day = api.day, night = api.night, pack = groupSize(n);
+  if (n.lost) return dist < 5 ? 'flee' : 'wary'; // smarriti e spaventati: scappano se ti avvicini troppo in fretta
   if (n.type === 'cane') { // fame e paura: più passano i giorni, più sono aggressivi
     const aggr = (n.aggr ?? 0.2) + (api.hasMeatSmell ? 0.15 : 0);
     return dist < 3 && Math.random() < aggr ? 'chase' : aggr > 0.6 ? 'chase' : 'wary';

@@ -146,10 +146,13 @@ export function subHexes(q, r) {
 }
 
 export const subView = { hover: null, sel: null };
+// zoom e spostamento della mappa secondaria (rotellina del mouse)
+export const subCam = { z: 1, dx: 0, dy: 0 };
+function subTf(W, H, big) { const sc = Math.min(W / (BIG * 2.1), H / (BIG * S3 * 1.08)) * subCam.z; return { sc, cx: big.cx + subCam.dx, cy: big.cy + subCam.dy }; }
 export function drawSub(c, W, H, st, big, opts) {
   c.fillStyle = '#14191d'; c.fillRect(0, 0, W, H);
-  const sc = Math.min(W / (BIG * 2.1), H / (BIG * S3 * 1.08));
-  const X = x => (x - big.cx) * sc + W / 2, Y = y => (y - big.cy) * sc + H / 2;
+  const { sc, cx: ccx, cy: ccy } = subTf(W, H, big);
+  const X = x => (x - ccx) * sc + W / 2, Y = y => (y - ccy) * sc + H / 2;
   const hs = SUB * sc;
   const ph = pixToHex(st.kx, st.ky, SUB);
   for (const h of big.list) {
@@ -196,9 +199,15 @@ export function drawSub(c, W, H, st, big, opts) {
   c.fillStyle = '#e8d27a'; c.strokeStyle = '#14191d'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill(); c.stroke(); c.lineWidth = 1;
   return { X, Y, sc };
 }
+export function subZoomAt(W, H, big, mx, my, f) { // zoom verso il punto sotto il mouse
+  const a = subTf(W, H, big), px = (mx - W / 2) / a.sc + a.cx, py = (my - H / 2) / a.sc + a.cy;
+  subCam.z = Math.max(1, Math.min(6, subCam.z * f));
+  if (subCam.z === 1) { subCam.dx = subCam.dy = 0; return; }
+  const b = subTf(W, H, big); subCam.dx += px - ((mx - W / 2) / b.sc + b.cx); subCam.dy += py - ((my - H / 2) / b.sc + b.cy);
+}
 export function subPick(W, H, big, mx, my) {
-  const sc = Math.min(W / (BIG * 2.1), H / (BIG * S3 * 1.08));
-  const x = (mx - W / 2) / sc + big.cx, y = (my - H / 2) / sc + big.cy;
+  const { sc, cx, cy } = subTf(W, H, big);
+  const x = (mx - W / 2) / sc + cx, y = (my - H / 2) / sc + cy;
   const [q, r] = pixToHex(x, y, SUB);
   return big.list.find(h => h.q === q && h.r === r) || null;
 }

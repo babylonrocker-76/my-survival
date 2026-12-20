@@ -272,6 +272,7 @@ Object.assign(ITEMS, {
   // campeggio e outdoor
   tenda: { n: 'Tenda da campeggio', cat: 'attrezzo', w: 2.5, d: 'Si monta come struttura: riparo per dormire ovunque.' },
   sacco_pelo: { n: 'Sacco a pelo invernale', cat: 'vestito', w: 1.6, warm: 15, d: 'Comfort fino a -10 °C.' },
+  fornello_bio: { n: 'Fornello bushcraft a biomassa', cat: 'attrezzo', w: 0.45, d: 'Brucia rametti, pigne, cortecce: qualsiasi cosa che bruci. Ci cucini e ci bolli l\'acqua senza accendere un fuoco a terra (consuma un ramo a cottura).' },
   fornello: { n: 'Fornello da campo', cat: 'attrezzo', w: 0.4, d: 'Con una bombola cucina e bolle l\'acqua anche senza fuoco.' },
   bombola: { n: 'Bombola di gas', cat: 'risorsa', w: 0.4, d: 'Per il fornello da campo.' },
   pastiglie: { n: 'Pastiglie potabilizzanti', cat: 'medicina', w: 0.02, d: 'Rendono bevibile l\'acqua (non tolgono le radiazioni).' },
@@ -323,7 +324,7 @@ Object.assign(ITEMS, {
   pesce: { n: 'Pesce crudo', cat: 'cibo', w: 0.4, food: [8, 0, 0], rad: 12, heal: -6, d: 'Va cotto.' },
   // valori (baratto futuro)
   oro: { n: 'Oggetti d\'oro', cat: 'varie', w: 0.05, d: 'Fedi, catenine. Forse un giorno serviranno a barattare.' },
-  sigarette: { n: 'Stecca di sigarette', cat: 'varie', w: 0.2, d: 'Moneta di scambio.' },
+  sigarette: { n: 'Sigarette', cat: 'varie', w: 0.005, d: 'Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po\' la fame).' },
   alcol: { n: 'Alcol denaturato', cat: 'risorsa', w: 0.5, d: 'Disinfetta e brucia.' },
 });
 
@@ -457,6 +458,7 @@ export const HOME_GEAR = [
   // [oggetto, quantità, dove può essere]
   ['zaino', 1, ['armadio']], ['vestiti_inv', 1, ['armadio']], ['giacca', 1, ['armadio']], ['cappello', 1, ['armadio', 'cassetto']], ['scarpe_trek', 1, ['armadio']],
   ['torcia', 1, ['cassetto', 'dispensa']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
+  ['fornello_bio', 1, ['attrezzi']],
   ['chiave_rip', 1, ['cassetto', 'bagno', 'dispensa', 'armadio']],
   // nel ripostiglio al piano terra, chiuso a chiave
   ['machete', 1, ['attrezzi']], ['tomahawk', 3, ['attrezzi']], ['pala_pieghevole', 1, ['attrezzi']], ['drone', 1, ['attrezzi']], ['sacco_pelo_n', 1, ['attrezzi']],

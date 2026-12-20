@@ -10,7 +10,7 @@ import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skill
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter } from './character.js';
 import { loadReal } from './real.js';
-import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText } from './maps.js';
+import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -30,7 +30,7 @@ function newState() {
   return {
     v: 1, x: 0, y: 0, dir: 0, t: BLAST_MIN + 3,
     hp: 80, food: 55, water: 50, warm: 60, energy: 55, dose: 0, iodUntil: 0, home: false,
-    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1 },
+    inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1, sigarette: 14 },
     mods: {}, cont: {}, structs: {}, picked: {}, visited: {}, seenSub: {}, heard: {}, log: [], cause: '', stats: { looted: 0, built: 0 },
   };
 }
@@ -230,7 +230,17 @@ const protGear = () => { let m = 0, b = 0; for (const k of Object.keys(st.inv)) 
 
 const curfew = () => day() <= 12;
 const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria') || has('telefono') && st.t - BLAST_MIN < 36 * 60);
-const dayLight = () => { const h = hourOf(); return h < 7 || h > 17.6 ? 0 : h < 8.2 ? (h - 7) / 1.2 : h > 16.4 ? (17.6 - h) / 1.2 : 1; };
+// luce del giorno dall'altezza reale del sole (45,7° N, 9,35° E, ora solare italiana): a dicembre
+// il sole tramonta verso le 16:45 e alle 17:45 è già notte; sorge verso le 8
+function sunElev(t) {
+  const doy = 353 + t / 1440, h = (t % 1440) / 60 - 1; // ore UTC
+  const g = 2 * Math.PI / 365 * (doy - 1 + (h - 12) / 24);
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const tst = h * 60 + eqt + 4 * 9.35, ha = (tst / 4 - 180) * Math.PI / 180, lat = 45.67 * Math.PI / 180;
+  return Math.asin(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha)) * 180 / Math.PI;
+}
+const dayLight = () => { const e = sunElev(st.t); return e >= 5 ? 1 : e <= -9 ? 0 : (e + 9) / 14; };
 const armor = () => Math.min(0.6, (has('giubbotto') ? ITEMS.giubbotto.armor : 0) + (has('elmetto') ? ITEMS.elmetto.armor : 0));
 
 function log(msg, cls) {
@@ -324,7 +334,12 @@ function simMinute(sleeping = 0) {
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
   if (sleeping && !e.heat) loss *= 0.8;
   loss *= DF().needs;
-  st.warm = Math.max(0, Math.min(100, st.warm + (e.heat - loss) / 60));
+  // il corpo tende a un equilibrio: vestiti, riparo e fuoco decidono dove si ferma il calore
+  const target = Math.max(0, Math.min(100, 18 + warmGear() * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - (night ? 10 : 0)
+    - Math.max(0, (e.z || 0) - 500) / 40 - (DF().needs - 1) * 20));
+  if (st.warm > target) st.warm = Math.max(target, st.warm - loss / 60);
+  else st.warm = Math.min(target, st.warm + (4 + e.heat) / 60);
+  st.warm = Math.max(0, Math.min(100, st.warm));
   // radiazioni
   st.dose += e.rate / 60 * DF().rad;
   // salute
@@ -437,6 +452,7 @@ function contextActions() {
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
   if (has('drone') && !e.b) A.push(['drone', 'Fai volare il drone', `Ricognizione 200 m · ${st.droneCh ?? 2} voli`, 'Usa', () => useItem('drone')]);
   if (e.nearFire || e.nearBanco) A.push(['hammer', e.nearFire ? 'Cucina e scaldati al fuoco' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
+  else if (stoveOk() && st.home) A.push(['hammer', 'Cucina col fornello a biomassa', 'Bolli l\'acqua, cuoci il cibo: consuma un ramo', 'C', 'c']);
   if (!e.b && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (st.dog) A.push(['dog', `${st.dog.name} è con te`, 'Ti avverte e ti difende', '', null]);
   return A.slice(0, 7);
@@ -493,7 +509,7 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono'].includes(k);
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k);
       return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Getta</button></div></div>`;
     }).join('') + '</div>';
   }
@@ -508,6 +524,8 @@ function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua bollita e fuoco.');
   if (k === 'drone') return flyDrone();
+  if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
+    return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
     if (st.t - BLAST_MIN > 36 * 60) return log('Lo schermo resta nero: la batteria è morta. Lo tieni lo stesso, per le foto.');
     const M = ['Nessun servizio. Chiami lo stesso: «Rete non disponibile».', 'Scrivi a casa per l\'ennesima volta. Il messaggio resta con l\'orologino accanto.', 'Una tacca, per un secondo. Poi più niente.', 'Nessuna rete, nessun Wi-Fi. Solo l\'ultimo allarme pubblico: «Coprifuoco. Restate in casa.»'];
@@ -718,7 +736,9 @@ function drawSkillLinks() {
 }
 // ---------- crafting ----------
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
-function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire : e.nearBanco); }
+// il fornello a biomassa sostituisce il fuoco per cucinare e bollire: brucia rametti, pigne, cortecce
+const stoveOk = () => has('fornello_bio') && (has('ramo') || has('legno')) && (has('accendino') || has('acciarino') || has('fiammiferi'));
+function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire || stoveOk() : e.nearBanco); }
 function canCraft(r, e) {
   for (const [k, n] of Object.entries(r.in)) if (!has(k, n)) return false;
   for (const t of r.tools || []) if (!has(t) && !(t === 'ascia' && has('ascia_pietra'))) return false;
@@ -738,7 +758,7 @@ function openCraft() {
       .concat((r.tools || []).map(t => `<span class="${has(t) || (t === 'ascia' && has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
       .concat(r.any ? [`<span class="${r.any.some(has) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
       .concat(r.skill ? [`<span class="${sk(r.skill[0]) >= r.skill[1] ? 'ok' : 'no'}">abilità: ${SKILLS[r.skill[0]].n} ${r.skill[1]}</span>`] : [])
-      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? 'un fuoco acceso' : 'un banco da lavoro'}</span>`] : []).join(' · ');
+      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? 'un fuoco acceso (o il fornello a biomassa e un ramo)' : 'un banco da lavoro'}</span>`] : []).join(' · ');
     const desc = r.struct ? STRUCTS[r.struct].d : ITEMS[Object.keys(r.out)[0]].d;
     html += `<div class="it"><div>${esc(recipeName(r))}<small>${esc(desc)}</small><div class="need">${need}</div></div><div class="row"><button data-craft="${i}" ${ok ? '' : 'disabled'} class="${ok ? 'pri' : ''}">${r.struct ? 'Costruisci' : 'Crea'}</button></div></div>`;
   });
@@ -753,6 +773,7 @@ function craft(r) {
   if (!canCraft(r, e)) return;
   if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. Clic sinistro sul punto (o E davanti a te), Esc per annullare.`, '#e8d27a'); return; }
   for (const [k, n] of Object.entries(r.in)) add(k, -n);
+  if (r.near === 'fuoco' && !e.nearFire) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
   if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
   for (const [k, n] of Object.entries(r.out)) add(k, n);
   if (r.ret) for (const [k, n] of Object.entries(r.ret)) add(k, n);
@@ -857,13 +878,13 @@ function describeTarget() {
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta';
   if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, buildingAt(fx, fy, st.mods)?.kind)[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
-  const names = { [O.TREE]: hasAxe() ? 'E: abbatti l\'albero' : st.picked[k] ? null : 'E: raccogli rami', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
+  const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
   if (names[t.o]) return names[t.o];
   if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : 'Q: bevi dalla fonte (acqua contaminata)') + (has('canna_pesca') ? ' · Maiusc+E: pesca' : '');
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'E: scava (terra)';
   return null;
 }
-function interact(target) {
+function interact(target, opt = {}) {
   if (place) { const [fx, fy] = target || frontTile(); return placeStruct(fx, fy); }
   const [fx, fy] = target || frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
@@ -889,9 +910,16 @@ function interact(target) {
   const R = Math.random;
   switch (t.o) {
     case O.TREE:
-      if (hasAxe()) { setTile(fx, fy, null, O.STUMP); const L2 = skl('legna'); train('legna', 4); return gain([['legno', 2 + (R() * 2 | 0) + (L2 >= 4 ? 2 : L2 >= 2 ? 1 : 0)], ['ramo', 2 + (L2 >= 5 ? 3 : 0)]], Math.round(25 * (1 - [0, .1, .1, .25, .25, .3][L2])), 'Hai abbattuto l\'albero'); }
-      if (st.picked[k]) return log('Hai già preso i rami bassi. Ti serve un\'ascia.');
-      st.picked[k] = 1; train('legna', 1); return gain([['ramo', 1 + (R() * 2 | 0)]], 6, 'Hai spezzato dei rami');
+      if (hasAxe() && !opt.branches) {
+        return openModal('Albero', `<p>${(st.picked[k] || 0) >= 2 ? 'I rami bassi li hai già presi.' : 'Puoi spezzare i rami bassi, oppure abbatterlo con l\'ascia per avere legna da ardere e da costruzione.'}</p><div class="row"><button id="tBr" ${(st.picked[k] || 0) >= 2 ? 'disabled' : ''}>Raccogli rami (6 min)</button><button id="tCut" class="pri">Abbatti l'albero</button></div>`, b => {
+          b.querySelector('#tBr').onclick = () => { closeModal(); interact([fx, fy], { branches: true }); };
+          b.querySelector('#tCut').onclick = () => { closeModal(); interact([fx, fy], { chop: true }); };
+        });
+      }
+      if (hasAxe() && opt.chop) { setTile(fx, fy, null, O.STUMP); const L2 = skl('legna'); train('legna', 4); return gain([['legno', 2 + (R() * 2 | 0) + (L2 >= 4 ? 2 : L2 >= 2 ? 1 : 0)], ['ramo', 2 + (L2 >= 5 ? 3 : 0)]], Math.round(25 * (1 - [0, .1, .1, .25, .25, .3][L2])), 'Hai abbattuto l\'albero'); }
+      if ((st.picked[k] || 0) >= 2) return log('Hai già preso i rami bassi. Per il resto ti serve un\'ascia.');
+      st.picked[k] = (st.picked[k] || 0) + 1; train('legna', 1); return gain([['ramo', 2 + (R() * 2 | 0)]], 6, 'Hai spezzato dei rami');
+    case O.HEDGE: if ((st.picked[k] || 0) >= 1) return log('Da questo tratto di siepe hai già preso quello che si poteva.'); st.picked[k] = 1; train('legna', 1); return gain([['ramo', 1 + (R() * 2 | 0)]], 5, 'Rami dalla siepe');
     case O.DEADTREE: setTile(fx, fy, null, O.STUMP); train('legna', 2); return gain([['ramo', 3], ['legno', hasAxe() ? 2 : 0]], 15, 'Legna secca');
     case O.BUSH: setTile(fx, fy, null, 0); return gain([['ramo', 1 + (R() * 2 | 0)]], 5, 'Rami dal cespuglio');
     case O.ROCK: setTile(fx, fy, null, 0); return gain([['sasso', 2]], 5, 'Sassi');
@@ -1065,7 +1093,7 @@ function openHelp() {
 function sideHtml(html) { $('side').innerHTML = html; show('side', true); }
 function openSubMap() {
   const [kx, ky] = km(), [q, r] = pixToHex(kx, ky, BIG);
-  curBig = subHexes(q, r);
+  curBig = subHexes(q, r); subCam.z = 1; subCam.dx = subCam.dy = 0;
   st.visited[key(q, r)] = 1;
   view = 'sub'; subView.sel = null; hudVisible(false); show('topright', true); updateSubSide();
 }
@@ -1274,13 +1302,15 @@ function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]
 function trySpawnAnimal(e, R) {
   const d = day(), night = dayLight() < 0.5, cls = e.lot.cls, wild = cls === 10 || cls === 20 || cls === 30 || cls === 90 || cls === 100, urban = cls === 50;
   const groups = t => new Set(npcs.filter(n => n.type === t).map(n => n.group)).size;
-  // randagi da subito: fame e paura li rendono più aggressivi ogni giorno
-  if (urban || cls === 40) if (groups('cane') < 2 && R() < 0.06) return ['cane', 1 + (R() < 0.25 ? 1 : 0), { aggr: Math.min(0.85, 0.1 + d * 0.07 + (night ? 0.1 : 0) + R() * 0.2) }];
+  // nelle prime 48 ore solo animali smarriti e spaventati; poi i randagi, sempre più affamati e aggressivi
+  const hrs = (st.t - BLAST_MIN) / 60;
+  if (hrs < 48) { if ((urban || cls === 40) && groups('cane') < 2 && R() < 0.05) return ['cane', 1, { aggr: 0, lost: true, ov: { n: 'Cane smarrito', p: 'cani smarriti', flee: 1 } }]; }
+  else if (urban || cls === 40) if (groups('cane') < 2 && R() < 0.06) return ['cane', 1 + (R() < 0.25 ? 1 : 0), { aggr: Math.min(0.85, 0.1 + (hrs - 48) / 24 * 0.07 + (night ? 0.1 : 0) + R() * 0.2) }];
   // animali domestici scappati: gatti in paese, mucche, cavalli e capre nei campi
-  if (urban && groups('gatto') < 2 && R() < 0.04) return ['gatto', 1, {}];
+  if (urban && groups('gatto') < 2 && R() < (hrs < 48 ? 0.06 : 0.04)) return ['gatto', 1, {}];
   if ((cls === 30 || cls === 40) && d >= 1 && groups('mucca') + groups('cavallo') + groups('capra') < 2 && R() < 0.03) { const t = ['mucca', 'cavallo', 'capra'][R() * 3 | 0]; return [t, 1 + (R() * (t === 'capra' ? 4 : 3) | 0), {}]; }
   // branchi inselvatichiti dal giorno 2
-  if (d >= 2 && groups('branco') < (d >= 8 ? 2 : 1) && R() < Math.min(0.12, 0.02 + (d - 2) * 0.012) * (night ? 1.6 : 1) * (urban ? 1 : 0.7)) return ['branco', 3 + (R() * Math.min(5, 2 + d / 3) | 0), {}];
+  if (hrs >= 48 && groups('branco') < (d >= 8 ? 2 : 1) && R() < Math.min(0.12, 0.02 + (d - 2) * 0.012) * (night ? 1.6 : 1) * (urban ? 1 : 0.7)) return ['branco', 3 + (R() * Math.min(5, 2 + d / 3) | 0), {}];
   // lupi: più passano i giorni, più si avvicinano alle case, soprattutto di notte
   const wolfP = d < 1 ? 0 : Math.min(0.14, (d - 0.5) * 0.008) * (wild ? 1.6 : urban ? Math.min(1, 0.15 + d / 14) : 1) * (night ? 2.5 : 0.35);
   if (groups('lupo') < (night ? 2 : 1) && R() < wolfP) return ['lupo', R() < 0.35 ? 1 : 2 + (R() * (wild ? 5 : 3) | 0), {}];
@@ -1409,7 +1439,7 @@ const CB_SPEC = { // statistiche di combattimento di persone e animali
   lupo: { reach: 1.5, hit: .72, dodge: .2, armor: 0 }, orso: { reach: 1.9, hit: .76, dodge: .03, armor: .3 },
 };
 const cbSpec = n => { const b = CB_SPEC[n.type] || { reach: 1.4, hit: .5, dodge: .1, armor: 0 }; return { ...b, ...(n.ov?.cb || {}), dmg: n.ov?.dmg || ndef(n).dmg || b.dmg || [4, 8], gun: n.gun || b.gun }; };
-const isCombatant = n => n && n.hp > 0 && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
+const isCombatant = n => n && n.hp > 0 && !n.lost && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
 // armi: la mischia usa l'arma in mano, a distanza servono munizioni
 const meleeOf = id => WEAPONS.find(([w, , , a]) => w === id && !a);
 const rangedOf = id => WEAPONS.find(([w, , , a]) => w === id && a && w !== 'tomahawk');
@@ -1862,7 +1892,7 @@ function render(dt) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
     const dayL = dayLight();
-    const dark = 0.74 - dayL * 0.6 + (e.b ? 0.08 : 0);
+    const dark = 0.9 - dayL * 0.76 + (e.b ? 0.06 : 0);
     const lights = [];
     const s = r.s * zoomK, rox = r.ox * zoomK, roy = r.oy * zoomK;
     if (lightOn()) { const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')); lights.push({ x: W / 2 + Math.cos(st.dir) * s * (weak ? 2 : 3), y: H / 2 + Math.sin(st.dir) * s * (weak ? 2 : 3), r: s * (weak ? 4.5 : 7) }); }
@@ -1947,7 +1977,7 @@ addEventListener('keydown', e => {
   if (k === 'm') { keys = {}; openSubMap(); }
   if (k === 'r') openRadio();
   if (k === 'h' || k === '?') openHelp();
-  if (k === '+' || k === '=') { zoom = Math.min(44, zoom + 4); buildSprites(zoom); }
+  if (k === '+' || k === '=') { zoom = Math.min(60, zoom + 4); buildSprites(zoom); }
   if (k === '-') { zoom = Math.max(14, zoom - 4); buildSprites(zoom); }
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
 });
@@ -1969,8 +1999,10 @@ cv.addEventListener('mousemove', e => {
   if (view === 'sub') subView.hover = subPick(W - sideW(), H, curBig, cvX(e), e.clientY);
 });
 cv.addEventListener('wheel', e => {
-  if (view !== 'main') return; e.preventDefault();
-  const f = e.deltaY < 0 ? 1.15 : 1 / 1.15; mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f));
+  const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+  if (view === 'main') { e.preventDefault(); mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f)); }
+  else if (view === 'sub') { e.preventDefault(); subZoomAt(W - sideW(), H, curBig, cvX(e), e.clientY, f); }
+  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); const z = Math.max(14, Math.min(60, Math.round(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12)))); if (z !== zoom) { zoom = z; buildSprites(zoom); } }
 }, { passive: false });
 cv.addEventListener('click', e => {
   if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, cvX(e), e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
@@ -2125,7 +2157,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

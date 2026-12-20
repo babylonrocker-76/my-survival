@@ -202,7 +202,7 @@ export const SCENES = {
     const word = 'SANSONE', R = rnd((t * 12) | 0);
     const reveal = clamp((t - .5) / 2.2);
     let txt = ''; for (let i = 0; i < word.length; i++) txt += i / word.length < reveal && R() > (t < 3.5 || (t % 2.3) < .12 ? .1 : 0) ? word[i] : '#@%&$*0X'[(R() * 8) | 0];
-    c.font = `800 ${w * .13}px "Barlow Condensed", sans-serif`; c.textAlign = 'center';
+    c.font = `${w * .13}px "Black Ops One", "Barlow Condensed", sans-serif`; c.textAlign = 'center';
     const jx = (R() - .5) * 6 * (1 - reveal * .7);
     c.fillStyle = 'rgba(255,40,30,.5)'; c.fillText(txt, w / 2 + jx + 4, h * .56);
     c.fillStyle = 'rgba(40,220,255,.35)'; c.fillText(txt, w / 2 + jx - 4, h * .56);

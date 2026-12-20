@@ -150,6 +150,11 @@ const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasch
 const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.4 : 1 - 0.6 * (w - c) / (m - c); };
 // ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
 const WALK = 3.8, RUN = 6.5;
+// Velocita' reale: il passo (WALK) e' un buon passo da 7 km/h senza pesi, la corsa circa 12 km/h, il furtivo 3,5.
+// Sullo schermo il personaggio si muove di WALK caselle (metri) al secondo, quindi mentre cammini l'orologio
+// avanza di quanto ci vorrebbe davvero a percorrere quei metri (circa 2 secondi di gioco per secondo reale),
+// invece che di un minuto di gioco al secondo come da fermo. Prima 1 km a piedi costava piu' di 4 ore.
+const PACE_KMH = 7, MOVE_CLOCK = WALK / (PACE_KMH / 3.6); // secondi di gioco per secondo reale, in movimento
 const maxStam = () => Math.min(100, 30 + st.energy * 0.7) + 6 * skl('resistenza');
 function terrainK(g) { return g === G.MARSH ? 0.6 : g === G.SNOW ? (has('ciaspole') ? 0.88 : 0.6) : g === G.GRAVEL && slopeHere().m > .4 ? 0.75 : g === G.FIELD ? 0.85 : 1; }
 // quota e pendenza sotto i piedi (ricalcolate ogni pochi metri)
@@ -1245,11 +1250,11 @@ function travelCost(kx, ky, tkx, tky) {
   const snowK = has('ciaspole') ? 0.85 : 0.6;
   for (let i = 1; i <= n; i++) {
     const f = i / n, z = elevAt(kx + (tkx - kx) * f, ky + (tky - ky) * f), d = dist / n, dz = z - z0;
-    const S = dz / (d * 1000), v = Math.max(0.5, 6 * Math.exp(-3.5 * Math.abs(S + 0.05))) * 0.83; // 5 km/h in piano su strada: meno su sentiero
+    const S = dz / (d * 1000), v = Math.max(0.5, PACE_KMH * Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175)) * 0.9; // 7 km/h in piano su strada, in media 6,3 tra strade, campi e sentieri
     hrs += d / (v * (z > snowLine - 200 ? snowK : 1) * loadSlow());
     if (dz > 0) up += dz; else down -= dz; z0 = z;
   }
-  return { h: Math.max(hrs, dist / 4.2), up, down };
+  return { h: Math.max(hrs, dist / (PACE_KMH * 0.9)), up, down };
 }
 function travelTo(tkx, tky, after) {
   clearNpcs(); cpById.forEach(c => { c.spawned = false; }); path = null; action = null;
@@ -1977,7 +1982,7 @@ function stepLocal(dt) {
     musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp }); }
   npcStep(dt);
   if (view !== 'local') return;
-  minuteAcc += dt;
+  minuteAcc += moving ? dt * MOVE_CLOCK / 60 : dt;
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;

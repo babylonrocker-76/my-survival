@@ -2,6 +2,7 @@
 import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
+import { startTitleFx } from './titlefx.js';
 import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS } from './data.js';
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
@@ -2167,15 +2168,12 @@ const NAMES = ['Luca', 'Marta', 'Andrea', 'Giulia', 'Davide', 'Elena', 'Matteo',
 const heroName = () => (st && st.name) || pendingName;
 function askName() {
   try { const d = localStorage.getItem(SAVE + '.diff'); if (DIFF[d]) pendingDiff = d; } catch { }
-  const sug = [...NAMES].sort(() => Math.random() - .5).slice(0, 5);
   openModal('Chi sei?', `<p class="need">Scegli il nome del tuo personaggio.</p>
     <form id="nameForm" class="nameform"><input id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Il tuo nome" aria-label="Nome del personaggio" value="${esc(localStorage.getItem(SAVE + '.name') || '')}">
     <button class="pri" type="submit">Inizia</button></form>
-    <p class="k">Oppure: ${sug.map(n => `<button class="chipbtn" type="button" data-n="${n}">${n}</button>`).join(' ')}</p>
     <h4 class="dh">Difficoltà</h4><div class="diffs" role="radiogroup" aria-label="Difficoltà">${Object.entries(DIFF).map(([k, v]) => `<button type="button" role="radio" class="diff${k === pendingDiff ? ' on' : ''}" aria-checked="${k === pendingDiff}" data-d="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('')}</div>`, b => {
       b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { pendingDiff = x.dataset.d; b.querySelectorAll('[data-d]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-checked', y === x); }); b.querySelector('#nameIn').focus(); });
       const inp = b.querySelector('#nameIn'); setTimeout(() => inp.focus(), 30);
-      b.querySelectorAll('[data-n]').forEach(x => x.onclick = () => { inp.value = x.dataset.n; inp.focus(); });
       b.querySelector('#nameForm').onsubmit = e => {
         e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, ' ');
         if (!v) { inp.focus(); inp.classList.add('bad'); return; }
@@ -2299,6 +2297,7 @@ window.dbg = { npcs, cps: r => cpList(r || 3000), vis: n => visibility(n), light
 (async () => {
   requestAnimationFrame(frame);
   try {
+    startTitleFx($('tcv'), () => { const h = $('ttl'); h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); });
     await loadMap((bytes, cached) => {
       const mb = bytes / 1048576;
       $('loadtxt').textContent = cached ? `Mappa reale dalla cache: ${mb.toFixed(1)} MB` : `Scarico la mappa reale: ${mb.toFixed(1)} MB`;

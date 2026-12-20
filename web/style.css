@@ -16,6 +16,19 @@ kbd{font:600 11px "IBM Plex Sans",sans-serif;background:rgba(255,255,255,.1);bor
 #title{background:radial-gradient(ellipse at 50% 120%,#7a2e15 0%,#2a1610 35%,#101214 75%)}
 #title::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 2px,transparent 2px 4px);pointer-events:none}
 .tbox{width:min(620px,92vw);text-align:left}
+#title{place-items:end start;overflow:hidden}
+#tcv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#title .tbox{position:relative;z-index:1;margin:0 0 7vh 6vw;padding:26px 30px 22px;background:linear-gradient(100deg,rgba(7,8,10,.82),rgba(7,8,10,.55) 70%,rgba(7,8,10,.15));border-left:3px solid var(--rust);border-radius:0 10px 10px 0;backdrop-filter:blur(2px);animation:tIn 1.6s ease-out both}
+@keyframes tIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#title .over{letter-spacing:3px;text-transform:uppercase;font-size:13px}
+#title h1{text-shadow:0 0 30px rgba(208,100,58,.45),0 2px 0 rgba(0,0,0,.6)}
+#title h1.flash{animation:tFlash 1.4s ease-out}
+@keyframes tFlash{0%{color:#fff;text-shadow:0 0 60px #fff,0 0 120px rgba(255,200,140,.9);transform:translateX(-2px)}6%{transform:translateX(3px)}12%{transform:none}100%{color:#f3ead6;text-shadow:0 0 30px rgba(208,100,58,.45)}}
+#title .sub{color:#c9c1b2}
+#title #tbtn button{padding:12px 22px;font-size:16px}
+#title #tbtn button.pri{box-shadow:0 0 24px rgba(208,100,58,.35)}
+#title .credit{margin-top:22px}
+@media(max-width:620px){#title .tbox{margin:0 0 4vh 3vw;padding:18px 18px 16px}}
 .over{color:var(--rust);margin:0 0 6px;font-weight:600}
 h1{font:800 clamp(52px,11vw,104px)/.95 "Barlow Condensed",sans-serif;margin:0 0 14px;letter-spacing:.5px;color:#f3ead6;text-shadow:0 0 40px rgba(208,100,58,.35)}
 .sub{color:var(--dim);font-size:17px;margin:0 0 28px;max-width:46ch}

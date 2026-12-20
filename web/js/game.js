@@ -258,6 +258,9 @@ function sunElev(t) {
   return Math.asin(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha)) * 180 / Math.PI;
 }
 const dayLight = () => { const e = sunElev(st.t); return e >= 5 ? 1 : e <= -9 ? 0 : (e + 9) / 14; };
+// dopo il crepuscolo la notte si fa ancora piu' fonda, fino al buio pieno con il sole a -18° (verso le 18:15):
+// senza, alle 17:45 e alle 23 lo schermo era identico e la sera sembrava ancora chiara
+const nightDepth = () => { const e = sunElev(st.t); return e >= -9 ? 0 : e <= -18 ? 1 : (-9 - e) / 9; };
 const armor = () => Math.min(0.6, worn().reduce((a, k) => a + (ITEMS[k].armor || 0), 0));
 
 function log(msg, cls) {
@@ -2008,7 +2011,7 @@ function render(dt) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
     const dayL = dayLight();
-    const dark = 0.9 - dayL * 0.76 + (e.b ? 0.06 : 0);
+    const dark = 0.9 - dayL * 0.76 + nightDepth() * 0.06 + (e.b ? 0.04 : 0), darkMax = 0.96;
     const lights = [];
     const s = r.s * zoomK, rox = r.ox * zoomK, roy = r.oy * zoomK;
     if (lightOn()) { const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')); lights.push({ x: W / 2 + Math.cos(st.dir) * s * (weak ? 2 : 3), y: H / 2 + Math.sin(st.dir) * s * (weak ? 2 : 3), r: s * (weak ? 4.5 : 7) }); }
@@ -2023,13 +2026,13 @@ function render(dt) {
     for (const cp of cps) lights.push({ x: cp.x * s - rox, y: cp.y * s - roy, r: s * 11 }); // fari e lampeggianti illuminano la strada
     // velo di polvere nucleare
     ctx.fillStyle = `rgba(70,55,40,${0.12 + Math.min(.18, e.outside / 60)})`; ctx.fillRect(0, 0, W, H);
-    drawDarkness(ctx, W, H, Math.max(0, Math.min(0.92, dark)), lights);
+    drawDarkness(ctx, W, H, Math.max(0, Math.min(darkMax, dark)), lights);
     for (const cp of cps) { // lampeggianti: sopra il buio, e un segnale al bordo dello schermo quando sono lontani
       const x = cp.x * s - rox, y = cp.y * s - roy, d = Math.hypot(cp.x - st.x, cp.y - st.y);
-      if (x > -200 && y > -200 && x < W + 200 && y < H + 200) drawFlashGlow(ctx, cp, rox, roy, s, nowT, Math.max(0, Math.min(0.92, dark)));
+      if (x > -200 && y > -200 && x < W + 200 && y < H + 200) drawFlashGlow(ctx, cp, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark)));
       if (x < 20 || y < 20 || x > W - 20 || y > H - 20) {
         const a = Math.atan2(y - H / 2, x - W / 2), R2 = Math.min(W, H) * 0.44, ex = Math.max(24, Math.min(W - 24, W / 2 + Math.cos(a) * R2 * 1.3)), ey = Math.max(24, Math.min(H - 24, H / 2 + Math.sin(a) * R2));
-        const [fa, fb] = flashPhase(nowT, cp.id), dk = Math.max(0, Math.min(0.92, dark)), near = Math.max(0, 1 - d / 460);
+        const [fa, fb] = flashPhase(nowT, cp.id), dk = Math.max(0, Math.min(darkMax, dark)), near = Math.max(0, 1 - d / 460);
         if (fa || fb) { // il riflesso blu dei lampeggianti sul bordo dello schermo, più forte di notte e da vicino
           const gx = W / 2 + Math.cos(a) * Math.max(W, H) * .62, gy = H / 2 + Math.sin(a) * Math.max(W, H) * .62, rr = Math.max(W, H) * (.35 + near * .3);
           const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, rr); gr.addColorStop(0, `rgba(70,120,255,${(.15 + dk * .45) * (.4 + near * .6)})`); gr.addColorStop(1, 'rgba(40,80,220,0)');

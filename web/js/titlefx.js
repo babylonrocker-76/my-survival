@@ -76,7 +76,7 @@ function buildLayers(W, H, dpr) {
   // primo piano: il campo, la strada, il fosso
   const [fg, f] = mk();
   // campo con un velo di neve sporca di cenere: piu' chiaro del cielo notturno, cosi' le sagome si leggono
-  gr = f.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#3a3f47'); gr.addColorStop(.35, '#2a2f37'); gr.addColorStop(1, '#171b21');
+  gr = f.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, '#1f232a'); gr.addColorStop(.12, '#2e333b'); gr.addColorStop(.45, '#272c33'); gr.addColorStop(1, '#14171c');
   f.fillStyle = gr; f.fillRect(0, hz + 4, W, H);
   // solchi dei campi che convergono verso l'orizzonte
   f.lineWidth = 1;

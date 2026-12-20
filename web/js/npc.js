@@ -67,7 +67,7 @@ export function updateNpcs(dt, api) {
   const night = api.night;
   for (const n of npcs) {
     if (n.hp <= 0) continue;
-    const d = NPC_DEF[n.type];
+    const d = n.ov ? { ...NPC_DEF[n.type], ...n.ov } : NPC_DEF[n.type];
     const dx = st.x - n.x, dy = st.y - n.y, dist = Math.hypot(dx, dy);
     n.cd = Math.max(0, n.cd - dt);
     if (n.calm) n.calm = Math.max(0, n.calm - dt);

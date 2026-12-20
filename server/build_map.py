@@ -7,7 +7,7 @@ Produce due raster in scala di grigi dove il valore del pixel e' la classe World
 Per ogni layer produce anche l'altimetria (Copernicus DEM GLO-90) in "<layer>_dem.png":
 quota in metri a 16 bit: rosso = byte alto, verde = byte basso.
 """
-import json, math, os, sys, time, warnings
+import json, math, os, shutil, sys, time, warnings
 warnings.filterwarnings('ignore', category=DeprecationWarning)
 import numpy as np
 import rasterio
@@ -79,7 +79,7 @@ def main(dest):
     if os.path.exists(meta_path) and "--force" not in sys.argv:
         meta = json.load(open(meta_path))
         if not meta.get("dem") and "--no-dem" not in sys.argv:  # cache vecchia: aggiunge solo l'altimetria
-            add_dem(dest, meta); json.dump(meta, open(meta_path, "w"), indent=1)
+            add_dem_safe(dest, meta); json.dump(meta, open(meta_path, "w"), indent=1)
         print("Cache mappa gia' presente:", dest)
         return
     meta = {"source": "ESA WorldCover 10m 2021 v200 (CC BY 4.0)", "built": time.strftime("%Y-%m-%d %H:%M"), "layers": {}}
@@ -88,7 +88,7 @@ def main(dest):
         arr = read_layer(**b)
         Image.fromarray(arr, "L").save(os.path.join(dest, f"{name}.png"))
         meta["layers"][name] = dict(b, width=arr.shape[1], height=arr.shape[0])
-    add_dem(dest, meta)
+    add_dem_safe(dest, meta)
     with open(meta_path, "w") as f:
         json.dump(meta, f, indent=1)
     print("Cache mappa pronta.")
@@ -100,6 +100,31 @@ def add_dem(dest, meta):
         Image.fromarray(read_dem(**b), "RGB").save(os.path.join(dest, f"{name}_dem.png"))
     meta["built"] = str(meta.get("built", "")) + " +dem"
     meta["dem"] = {"source": "Copernicus DEM GLO-90 (ESA, licenza Copernicus)", "encoding": "rg16"}
+
+
+FALLBACK = os.environ.get("MAP_FALLBACK", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "fallback"))
+
+
+def add_dem_safe(dest, meta):
+    """Se l'altimetria non si scarica, la mappa satellitare gia' scaricata resta: si usa l'altimetria
+    di riserva inclusa nell'immagine (stessi riquadri), altrimenti si va avanti senza rilievo."""
+    try:
+        add_dem(dest, meta)
+        return
+    except Exception as ex:
+        print(f"Altimetria non scaricata ({type(ex).__name__}: {ex}): uso quella di riserva.", flush=True)
+    try:
+        fb = json.load(open(os.path.join(FALLBACK, "meta.json")))
+        for name in LAYERS:
+            a, b = fb["layers"][name], meta["layers"][name]
+            if (a["width"], a["height"]) != (b["width"], b["height"]):
+                raise ValueError(f"layer {name} con dimensioni diverse")
+        for name in LAYERS:
+            shutil.copyfile(os.path.join(FALLBACK, f"{name}_dem.png"), os.path.join(dest, f"{name}_dem.png"))
+        meta["built"] = str(meta.get("built", "")) + " +dem di riserva"
+        meta["dem"] = dict(fb["dem"], fallback=True)
+    except Exception as ex:
+        print(f"Altimetria di riserva non usabile ({ex}): mappa senza rilievo.", flush=True)
 
 
 if __name__ == "__main__":

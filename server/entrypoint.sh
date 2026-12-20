@@ -5,6 +5,11 @@
 set -e
 CACHE=${MAP_CACHE:-/cache}
 if ! python /app/server/build_map.py "$CACHE"; then
+  if [ -f "$CACHE/meta.json" ]; then
+    # non sovrascrivere una mappa reale gia' scaricata con quella di riserva
+    echo "Aggiornamento della cache non riuscito: tengo la mappa gia' presente."
+    exec python /app/server/serve.py
+  fi
   echo "Download non riuscito: uso la mappa di riserva inclusa."
   mkdir -p "$CACHE"
   cp /app/web/fallback/*.png /app/web/fallback/meta.json "$CACHE"/

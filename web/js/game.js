@@ -42,7 +42,7 @@ function saveSlot(i) {
   if (combat) return log('Non puoi salvare durante un combattimento.', '#d04a3a'), false;
   if (view === 'dead') return false;
   const where = ($('where').textContent || '').split(' · ').slice(0, 2).join(' · ');
-  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
+  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), name: heroName(), day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
   catch { log('Salvataggio non riuscito: spazio del browser esaurito. Sovrascrivi un altro slot.', '#d04a3a'); return false; }
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch { return null; } }
@@ -501,7 +501,7 @@ function useItem(k) {
   if (k === 'drone') return flyDrone();
   if (k === 'telefono') {
     if (st.t - BLAST_MIN > 36 * 60) return log('Lo schermo resta nero: la batteria è morta. Lo tieni lo stesso, per le foto.');
-    const M = ['Nessun servizio. Chiami lo stesso: «Rete non disponibile».', 'Scrivi a casa per l\'ennesima volta. Il messaggio resta con l\'orologino accanto.', 'Una tacca, per un secondo. Poi più niente.', 'Nessuna rete, nessun Wi-Fi. Solo l\'ultimo IT-alert: «Coprifuoco. Restate in casa.»'];
+    const M = ['Nessun servizio. Chiami lo stesso: «Rete non disponibile».', 'Scrivi a casa per l\'ennesima volta. Il messaggio resta con l\'orologino accanto.', 'Una tacca, per un secondo. Poi più niente.', 'Nessuna rete, nessun Wi-Fi. Solo l\'ultimo allarme pubblico: «Coprifuoco. Restate in casa.»'];
     passTime(2); return log(M[(st.t / 7 | 0) % M.length], '#a79f90');
   }
   if (k === 'molotov' || k === 'carica') return throwBomb(k);
@@ -1826,7 +1826,7 @@ function stepLocal(dt) {
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
-    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc(ITEMS.biglietto.d)}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><p>Respiri. Provi a ricordare dove tenevi la tua roba:</p>${homeMemory()}<p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori pattugliano i militari: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
     log('Obiettivo: sopravvivere. E prima o poi ritrovare la tua famiglia: nessuno può dirti dove sono, dovrai scoprirlo da solo.', '#e8d27a');
   } }
 }
@@ -1983,11 +1983,31 @@ cv.addEventListener('mouseleave', () => { hoverMouse = null; hoverTile = null; h
 
 // ================= SCHERMATE =================
 let introI = 0, typeTimer = null, stopScene = null;
+// il nome del personaggio, scelto prima dell'antefatto
+let pendingName = 'Il sopravvissuto';
+const NAMES = ['Luca', 'Marta', 'Andrea', 'Giulia', 'Davide', 'Elena', 'Matteo', 'Chiara', 'Stefano', 'Sara', 'Paolo', 'Anna', 'Fabio', 'Laura', 'Marco', 'Silvia'];
+const heroName = () => (st && st.name) || pendingName;
+function askName() {
+  const sug = [...NAMES].sort(() => Math.random() - .5).slice(0, 5);
+  openModal('Chi sei?', `<p class="need">Scegli il nome del tuo personaggio.</p>
+    <form id="nameForm" class="nameform"><input id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Il tuo nome" aria-label="Nome del personaggio" value="${esc(localStorage.getItem(SAVE + '.name') || '')}">
+    <button class="pri" type="submit">Inizia</button></form>
+    <p class="k">Oppure: ${sug.map(n => `<button class="chipbtn" type="button" data-n="${n}">${n}</button>`).join(' ')}</p>`, b => {
+      const inp = b.querySelector('#nameIn'); setTimeout(() => inp.focus(), 30);
+      b.querySelectorAll('[data-n]').forEach(x => x.onclick = () => { inp.value = x.dataset.n; inp.focus(); });
+      b.querySelector('#nameForm').onsubmit = e => {
+        e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, ' ');
+        if (!v) { inp.focus(); inp.classList.add('bad'); return; }
+        pendingName = v; try { localStorage.setItem(SAVE + '.name', v); } catch { }
+        closeModal(); startIntro();
+      };
+    });
+}
 function startIntro() {
   view = 'intro'; show('title', false); show('intro', true); introI = 0; showIntro();
 }
 function showIntro() {
-  const s = LORE[introI]; $('idate').textContent = s.date; $('itext').textContent = '';
+  const s = introText(introI); $('idate').textContent = s.date; $('itext').textContent = '';
   if (stopScene) stopScene();
   stopScene = playScene($('icv'), s.scene);
   const p = $('ipanel'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
@@ -1997,8 +2017,9 @@ function showIntro() {
   if (reduce) { $('itext').textContent = s.text; return; }
   typeTimer = setInterval(() => { n += 2; $('itext').textContent = s.text.slice(0, n); if (n >= s.text.length) clearInterval(typeTimer); }, 22);
 }
+function introText(i) { const s = LORE[i]; return { ...s, text: s.text.replaceAll('{nome}', pendingName) }; }
 function nextIntro() {
-  const s = LORE[introI];
+  const s = introText(introI);
   if ($('itext').textContent.length < s.text.length) { clearInterval(typeTimer); $('itext').textContent = s.text; return; }
   introI++; if (introI >= LORE.length) return beginGame(true); showIntro();
 }
@@ -2007,7 +2028,7 @@ $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } show('intro', false); show('title', false);
   if (fresh) {
-    st = newState(); clearLots(); clearNpcs();
+    st = newState(); st.name = pendingName; clearLots(); clearNpcs();
     // giorno 0: sei in auto sulla strada, a circa mezzo chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -2018,9 +2039,9 @@ function beginGame(fresh) {
     let spot = findSpot(Math.round(st.homeAt[0] + Math.cos(ang) * 480), Math.round(st.homeAt[1] + Math.sin(ang) * 480));
     st.x = spot[0] + 0.5; st.y = spot[1] + 0.5; st.visited['0,0'] = 1;
   }
-  buildSprites(zoom);
+  buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
   view = 'local'; hudVisible(true); updateHud();
-  const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? 'Casatenovo · 19 dicembre 2026, ore 17:45' : 'Bentornato';
+  const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? `${heroName()} · 19 dicembre 2026, ore 17:45` : `Bentornato, ${heroName()}`;
   card.style.opacity = 1; show('daycard', true);
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
   if (fresh) {
@@ -2037,7 +2058,7 @@ function slotsHtml(mode) {
   if (mode === 'load' && auto) h += `<div class="slot"><div><b>Salvataggio automatico</b><small>Giorno ${Math.floor(auto.t / 1440)} · ore ${String(Math.floor(auto.t % 1440 / 60)).padStart(2, '0')}:${String(Math.floor(auto.t % 60)).padStart(2, '0')} · salute ${Math.round(auto.hp)}</small></div><button data-load="0">Carica</button></div>`;
   for (let i = 1; i <= SLOTS; i++) {
     const r = slotInfo(i);
-    h += `<div class="slot${r ? '' : ' empty'}"><div><b>Slot ${i}</b><small>${r ? `Giorno ${r.day} · ore ${r.time} · salute ${r.hp}${r.where ? ' · ' + esc(r.where) : ''}<br>salvato il ${fmtAt(r.at)}` : 'vuoto'}</small></div>
+    h += `<div class="slot${r ? '' : ' empty'}"><div><b>Slot ${i}${r && r.name ? ' · ' + esc(r.name) : ''}</b><small>${r ? `Giorno ${r.day} · ore ${r.time} · salute ${r.hp}${r.where ? ' · ' + esc(r.where) : ''}<br>salvato il ${fmtAt(r.at)}` : 'vuoto'}</small></div>
       ${mode === 'save' ? `<button data-save="${i}" class="${r ? '' : 'pri'}">${r ? 'Sovrascrivi' : 'Salva qui'}</button>` : `<button data-load="${i}" ${r ? '' : 'disabled'}>Carica</button>`}${r ? `<button data-del="${i}" title="Elimina lo slot ${i}" aria-label="Elimina lo slot ${i}">✕</button>` : ''}</div>`;
   }
   return h + '</div>';
@@ -2083,9 +2104,9 @@ function die() {
   view = 'dead'; hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
-  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Deportato' : 'Sei morto'}</h2><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha fermato ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
+  d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Deportato' : 'Sei morto'}</h2><p class="k">${esc(heroName())}</p><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha fermato ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
   document.body.append(d);
-  $('again').onclick = () => { d.remove(); startIntro(); };
+  $('again').onclick = () => { d.remove(); askName(); };
   if ($('dLoad')) $('dLoad').onclick = () => openLoadMenu();
 }
 
@@ -2108,7 +2129,7 @@ window.dbg = { npcs, music: musicDebug, sting, back: () => backToLocal(), add: (
     const saved = load();
     $('bCont').hidden = !saved; $('bLoad').hidden = !anySaves();
     $('bLoad').onclick = () => openLoadMenu();
-    $('bNew').onclick = startIntro;
+    $('bNew').onclick = askName;
     $('bCont').onclick = () => { const s = load(); if (s) loadGame(s); };
   } catch (err) {
     $('loadtxt').textContent = 'Non riesco a caricare la mappa: ' + err.message;

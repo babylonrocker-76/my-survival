@@ -81,7 +81,7 @@ function flash(c, x, y, t, size) { // esplosione su mappa
   glow(c, x, y, size * (1.2 + t * 2.2), 'rgba(255,120,40,A)', 0.55 * Math.exp(-t * 0.5));
   c.strokeStyle = `rgba(255,200,150,${0.6 * Math.exp(-t * 1.2)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, size * (1 + t * 5), 0, TAU); c.stroke();
 }
-function label(c, x, y, text, col = 'rgba(240,230,210,.85)', size = 13) { c.font = `600 ${size}px "IBM Plex Sans", sans-serif`; c.fillStyle = col; c.textAlign = 'left'; c.fillText(text, x + 8, y - 6); }
+function label(c, x, y, text, col = 'rgba(240,230,210,.85)', size = 13) { if (!SHOW_NAMES) return; c.font = `600 ${size}px "IBM Plex Sans", sans-serif`; c.fillStyle = col; c.textAlign = 'left'; c.fillText(text, x + 8, y - 6); }
 function vignette(c, w, h, a = .65) { const g = c.createRadialGradient(w / 2, h / 2, h * .3, w / 2, h / 2, w * .75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); c.fillStyle = g; c.fillRect(0, 0, w, h); }
 let grainC;
 function grain(c, w, h, t) {
@@ -131,6 +131,7 @@ function person(c, x, y, s, ph, col = '#0b0b0c') { // sagoma che corre
 }
 
 // ================= SCENE =================
+const SHOW_NAMES = false; // l'antefatto non nomina luoghi né persone reali
 export const SCENES = {
   // 1. L'Iran attacca Israele
   missili(c, w, h, t) {
@@ -262,7 +263,7 @@ export const SCENES = {
     const ay = py - f * 7 + drop * f * 9.2, ah = f * 6.4;
     c.fillStyle = `rgba(190,30,30,.96)`; c.beginPath(); c.roundRect(px + f * .5, ay, pw - f, ah, f * .6); c.fill();
     c.strokeStyle = `rgba(255,200,180,${.4 + pulse * .5})`; c.lineWidth = 2; c.stroke();
-    c.fillStyle = '#fff'; c.font = `800 ${f * .8}px "IBM Plex Sans", sans-serif`; c.fillText('⚠ IT-alert · ALLARME PUBBLICO', px + f * 1.1, ay + f * 1.3);
+    c.fillStyle = '#fff'; c.font = `800 ${f * .8}px "IBM Plex Sans", sans-serif`; c.fillText('⚠ ALLARME PUBBLICO', px + f * 1.1, ay + f * 1.3);
     c.font = `500 ${f * .66}px "IBM Plex Sans", sans-serif`;
     ['Coprifuoco immediato su tutto il', 'territorio nazionale. Restate in casa,', 'lontano dalle finestre. Non uscite.', 'Messaggio ripetuto.'].forEach((l, i) => c.fillText(l, px + f * 1.1, ay + f * (2.5 + i * 1)));
     c.restore();
@@ -307,7 +308,7 @@ export const SCENES = {
     c.fillStyle = '#0a0a0b'; c.beginPath(); c.moveTo(0, h * .78); c.quadraticCurveTo(w / 2, h * .7, w, h * .78); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
     const dashOn = t < F;
     c.fillStyle = dashOn ? 'rgba(120,200,255,.7)' : 'rgba(40,40,45,1)'; c.beginPath(); c.arc(w * .38, h * .86, h * .045, 0, TAU); c.fill(); c.beginPath(); c.arc(w * .5, h * .86, h * .045, 0, TAU); c.fill();
-    c.fillStyle = dashOn ? 'rgba(255,170,80,.8)' : 'rgba(40,40,45,1)'; c.font = `600 ${h * .025}px "IBM Plex Sans", sans-serif`; c.textAlign = 'center'; c.fillText(dashOn ? 'RADIO 105 · 17:42' : '', w * .68, h * .87);
+    c.fillStyle = dashOn ? 'rgba(255,170,80,.8)' : 'rgba(40,40,45,1)'; c.font = `600 ${h * .025}px "IBM Plex Sans", sans-serif`; c.textAlign = 'center'; c.fillText(dashOn ? 'RADIO · 17:42' : '', w * .68, h * .87);
     // volante
     c.strokeStyle = '#050505'; c.lineWidth = h * .035; c.beginPath(); c.arc(w * .3, h * 1.02, h * .2, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
     // parabrezza che si crepa

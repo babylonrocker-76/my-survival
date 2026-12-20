@@ -266,7 +266,7 @@ Protezione dalle radiazioni all'interno: 60%.
 | Blu di Prussia | medicina | 0.05 kg | Aiuta l'organismo a espellere il cesio: riduce la dose accumulata. |
 | Kit di pronto soccorso | medicina | 0.8 kg |  |
 | Acciarino | attrezzo | 0.05 kg | Pietra focaia da bushcraft: accende fuochi per sempre. |
-| Smartphone | attrezzo | 0.2 kg | Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi IT-alert del coprifuoco. La torcia funziona ancora, per un po'. |
+| Smartphone | attrezzo | 0.2 kg | Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi pubblici del coprifuoco. La torcia funziona ancora, per un po'. |
 | Accendino | attrezzo | 0.05 kg | Accende fuochi. Non si consuma. |
 | Fiammiferi | attrezzo | 0.05 kg | Una scatola: se ne usa una per fuoco. |
 | Coltello | attrezzo | 0.2 kg | Taglia stoffa, corda e carne. |

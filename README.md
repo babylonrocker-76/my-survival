@@ -16,6 +16,8 @@ Al primo avvio il container scarica la **mappa reale** (ESA WorldCover 2021, cop
 
 Per rigenerare la cache: `docker compose run --rm game python /app/server/build_map.py /cache --force`.
 
+**Mappa di dettaglio reale ovunque.** Case con la loro sagoma vera, strade, carrarecce, sentieri, fiumi, rogge, laghi e uso del suolo vengono da Overture Maps (dati OpenStreetMap). I dintorni di casa sono già nel gioco; il resto il server lo scarica a pezzi da 2 × 2 km mentre ti sposti, sempre in anticipo di 2–3 km intorno a te, e li tiene nel volume `mapcache` (`osm/`). La prima volta serve un minuto per leggere l'indice dei dati; poi un pezzo nuovo arriva in 15–25 secondi, uno già visto subito. Se il pezzo sotto i tuoi piedi non è ancora arrivato (dopo un viaggio veloce, per esempio) il gioco si ferma con l'avviso "Carico la mappa reale di questa zona…". Senza rete, dopo un paio di minuti si rinuncia e lì il terreno resta generato dalla copertura satellitare.
+
 ## Le tre viste
 
 1. **Schermata di gioco** (si parte da qui): il personaggio visto dall'alto, caselle da 1 m. Il mondo è generato dalla mappa reale: dove il satellite vede case ci sono strade, case, negozi e capannoni; dove vede boschi ci sono alberi; campi, prati, fiumi e laghi nello stesso modo. Gli esagoni da 1 km sono tracciati sul terreno.
@@ -51,7 +53,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 ## Contenuti
 
 - Protagonista disegnato in base all'equipaggiamento: giaccone, zaino con sacco a pelo, berretto o elmetto, maschera, guanti, giubbotto, arma in mano, torcia.
-- Partenza alle coordinate reali: l'auto si ferma sulla provinciale a circa un chilometro da casa. Nei dintorni (circa 3 × 3 km) la mappa di dettaglio usa edifici con la loro sagoma vera, strade, campi, giardini, corsi d'acqua e il maneggio con i cavalli nei box della stalla, accanto agli steccati, con abbeveratoi, balle di fieno e l'armadio dei finimenti; più lontano il terreno torna a essere generato dalla copertura del suolo satellitare.
+- Partenza alle coordinate reali: l'auto si ferma sulla provinciale a circa un chilometro da casa. La mappa di dettaglio usa ovunque edifici con la loro sagoma vera, strade, sentieri, campi, giardini, fiumi e rogge (dintorni di casa già pronti, il resto scaricato a pezzi mentre esplori, vedi Avvio); vicino a casa c'è il maneggio con i cavalli nei box della stalla, accanto agli steccati, con abbeveratoi, balle di fieno e l'armadio dei finimenti. Solo se un pezzo non si riesce a scaricare il terreno torna a essere generato dalla copertura del suolo satellitare.
 - Luce del giorno calcolata dall'altezza reale del sole: a dicembre tramonta verso le 16:45 e alle 17:45 è notte fonda. La partita comincia alle 16:15, tre minuti dopo l'esplosione: l'auto è morta, sei a piedi e hai mezz'ora di luce prima del buio; albeggia verso le 7:30.
 - Interni degli edifici con la sagoma vera: muri perimetrali dritti lungo il contorno reale (anche negli edifici ruotati), tramezzi sottili, porte interne con il battente, finestre e porte orientate sulla parete. Pavimenti diversi per stanza (parquet a doghe, piastrelle in cucina e bagno, cemento in garage e cantina), ombre negli angoli, tappeti, sedie attorno ai tavoli, piante, tappetino del bagno e oggetti sparsi (carte, vestiti, scatoloni). Le finestre rotte mostrano il vetro incrinato.
 - Torcia realistica: un fascio a cono di circa 16 m che si ferma contro muri, porte chiuse, armadi, alberi e auto (le finestre lo lasciano passare), con i bordi in penombra e una luce leggermente calda. Al chiuso la luce rimbalza sulle pareti: tutta la stanza si vede, fioca, e dove il fascio colpisce il muro c'è una chiazza più chiara. All'aperto il riflesso è debole. Senza batterie, o con una torcia improvvisata, il fascio è più largo e corto; la lampada illumina tutto intorno.
@@ -141,7 +143,8 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 ```
 Dockerfile, docker-compose.yml
 server/build_map.py   scarica e mette in cache la mappa reale e l'altimetria
-server/serve.py       server web del gioco
+server/serve.py       server web del gioco (e /osm/: i pezzi della mappa di dettaglio)
+server/osm_tiles.py   scarica e converte a pezzi da 2 km la mappa di dettaglio reale (Overture Maps)
 web/                  il gioco (HTML + moduli JavaScript, nessuna build)
   js/data.js          storia, oggetti, ricette, edifici, bottino
   js/world.js         proiezione, esagoni, mappa reale, radiazioni
@@ -154,6 +157,8 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
 ```
 
 ## Crediti
+
+Mappa di dettaglio: Overture Maps Foundation, dati © OpenStreetMap contributors, ODbL.
 
 Mappa: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.
 

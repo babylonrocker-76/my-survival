@@ -2,3 +2,4 @@ node_modules/
 __pycache__/
 *.pyc
 .ca-test.crt
+web/fallback/osm/

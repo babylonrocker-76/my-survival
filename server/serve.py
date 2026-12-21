@@ -1,12 +1,29 @@
-"""Server statico del gioco: /  -> web/,  /cache/ -> cache della mappa."""
-import functools, http.server, os, socketserver
+"""Server statico del gioco: /  -> web/,  /cache/ -> cache della mappa,
+/osm/<tx>_<ty>.json -> un pezzo da 2 km della mappa di dettaglio reale (scaricato la prima volta, poi in cache)."""
+import functools, http.server, os, re, socketserver, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 WEB = os.environ.get("WEB_ROOT", "/app/web")
 CACHE = os.environ.get("MAP_CACHE", "/cache")
 PORT = int(os.environ.get("PORT", "8080"))
+OSM = os.environ.get("OSM_CACHE", CACHE)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        m = re.fullmatch(r"/osm/(-?\d+)_(-?\d+)\.json", self.path.split("?", 1)[0])
+        if not m:
+            return super().do_GET()
+        try:
+            import osm_tiles
+            p = osm_tiles.get_tile(OSM, int(m.group(1)), int(m.group(2)))
+        except Exception as e:  # senza pyarrow/shapely o senza rete: il gioco resta sulla mappa satellitare
+            print("osm:", e, flush=True); p = None
+        if not p:
+            self.send_error(404, "pezzo di mappa non disponibile"); return
+        data = open(p, "rb").read()
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+
     def translate_path(self, path):
         p = path.split("?", 1)[0].split("#", 1)[0]
         if p.startswith("/cache/"):
@@ -22,6 +39,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 socketserver.ThreadingTCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer.daemon_threads = True
 with socketserver.ThreadingTCPServer(("", PORT), functools.partial(Handler, directory=WEB)) as srv:
     print(f"My Survival in ascolto su http://localhost:{PORT}", flush=True)
     srv.serve_forever()

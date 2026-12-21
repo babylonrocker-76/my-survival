@@ -1,6 +1,7 @@
-// Mappa di dettaglio reale della zona di partenza: edifici, strade, acque e uso del suolo
-// presi dai dati aperti Overture Maps / OpenStreetMap (vedi tools/build_real.py).
-// Fuori da quest'area la schermata di gioco resta generata dalla copertura del suolo satellitare.
+// Mappa di dettaglio reale: edifici, strade, sentieri, acque e uso del suolo dai dati aperti Overture Maps /
+// OpenStreetMap. I dintorni di casa sono già pronti (tools/build_real.py); il resto arriva a pezzi da 2 km dal
+// server (server/osm_tiles.py) man mano che ti sposti. Solo dove un pezzo non si riesce a scaricare (senza rete)
+// la schermata resta generata dalla copertura del suolo satellitare.
 import { landAt, hash, rng, TILE } from './world.js';
 import { fixHome } from './homefix.js';
 
@@ -17,6 +18,21 @@ export async function loadReal() {
 export const realMapData = () => D && K ? { roads: D.roads, areas: D.areas, water: D.water, blds, bbox: D.bbox } : null;
 export const realBldsOf = kind => blds.filter(b => b.kind === kind);
 export function realInit(k) { K = k; if (D && !bucket.size) index(); }
+// ---------- i pezzi da 2 km ----------
+export const OSM_TILE = 2000;
+const tiles = new Set();          // "tx,ty" dei pezzi caricati
+export const tileLoaded = (tx, ty) => tiles.has(tx + ',' + ty);
+const inStart = (x, y) => { const b = D.bbox; return x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3]; };
+const boxInStart = bx => inStart(bx[0], bx[1]) && inStart(bx[2], bx[3]);
+// aggiunge un pezzo ai dati (gli oggetti già presenti nei dintorni di casa restano quelli di partenza)
+export function addTile(t) {
+  if (!D || !K) return false; const key = t.tile[0] + ',' + t.tile[1]; if (tiles.has(key)) return false;
+  for (const r of t.roads) { r.box = bb(r[2]); if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
+  for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
+  for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
+  for (const [kind, ring, area] of t.buildings) { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) continue; blds.push(mkBld(blds.length, kind, ring, area)); }
+  tiles.add(key); return true;
+}
 export const realReady = () => !!(D && K);
 
 const bb = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } return [x0, y0, x1, y1]; };
@@ -30,22 +46,26 @@ function index() {
   D.roads.forEach((r, i) => { r.box = bb(r[2]); put('r', i, r.box, r[1] + 3); });
   D.areas.forEach((a, i) => { a.box = bb(a[1]); put('a', i, a.box); });
   D.water.forEach((w, i) => { const pts = w[0] === 'area' ? w[1] : w[2]; w.box = bb(pts); put('w', i, w.box, 3); });
-  blds = D.buildings.map(([kind, ring, area], i) => {
-    const [x0, y0, x1, y1] = bb(ring);
-    const b = { i, kind, ring, area, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1) - 1, y1: Math.ceil(y1) - 1, real: true, seed: hash(Math.floor(x0), Math.floor(y0), 41) };
-    Object.assign(b, K.BTYPES[kind] || K.BTYPES.casa);
-    b.kind = kind;
-    b.poly = ring;
-    b.inside = (tx, ty) => { const f = buf(b); if (!f) return false; const x = tx - f.x0, y = ty - f.y0; return x >= 0 && y >= 0 && x < f.w && y < f.h && f.m[y * f.w + x] > 0; };
-    put('b', i, [b.x0, b.y0, b.x1, b.y1]);
-    return b;
-  });
+  blds = D.buildings.map(([kind, ring, area], i) => mkBld(i, kind, ring, area));
+}
+function mkBld(i, kind, ring, area) {
+  const [x0, y0, x1, y1] = bb(ring);
+  const b = { i, kind, ring, area, x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1) - 1, y1: Math.ceil(y1) - 1, real: true, seed: hash(Math.floor(x0), Math.floor(y0), 41) };
+  Object.assign(b, K.BTYPES[kind] || K.BTYPES.casa);
+  b.kind = kind;
+  b.poly = ring;
+  b.inside = (tx, ty) => { const f = buf(b); if (!f) return false; const x = tx - f.x0, y = ty - f.y0; return x >= 0 && y >= 0 && x < f.w && y < f.h && f.m[y * f.w + x] > 0; };
+  put('b', i, [b.x0, b.y0, b.x1, b.y1]);
+  return b;
 }
 // l'area reale copre interamente questo lotto?
 export function realCovers(lx, ly) {
   if (!realReady()) return false;
-  const L = K.L, [x0, y0, x1, y1] = D.bbox;
-  return lx * L >= x0 && ly * L >= y0 && (lx + 1) * L <= x1 && (ly + 1) * L <= y1;
+  const L = K.L, [x0, y0, x1, y1] = D.bbox, X0 = lx * L, Y0 = ly * L, X1 = X0 + L - 1, Y1 = Y0 + L - 1;
+  if (X0 >= x0 && Y0 >= y0 && X1 + 1 <= x1 && Y1 + 1 <= y1) return true;
+  // fuori dai dintorni di casa: tutti i pezzi che il lotto tocca devono essere arrivati
+  const T = OSM_TILE, ok = (x, y) => tiles.has(Math.floor(x / T) + ',' + Math.floor(y / T)) || inStart(x, y);
+  return ok(X0, Y0) && ok(X1, Y0) && ok(X0, Y1) && ok(X1, Y1);
 }
 export function realHome() { return realReady() ? blds.find(b => b.kind === 'casa_tua') : null; }
 

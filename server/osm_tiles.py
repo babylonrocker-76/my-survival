@@ -1,0 +1,238 @@
+"""La mappa di dettaglio reale ovunque: scarica a pezzi (quadrati di 2 km) edifici, strade e sentieri, acque,
+uso del suolo e attività dai dati aperti Overture Maps (derivati da OpenStreetMap, ODbL) e li converte nel
+formato del gioco (coordinate in metri, 1 casella = 1 m), come tools/build_real.py fa per i dintorni di casa.
+
+Overture pubblica file GeoParquet su S3, ordinati per zona: la prima volta si legge l'indice (il riquadro di ogni
+blocco di righe di ogni file, un paio di minuti, poi resta in cache); dopo, per ogni pezzo si scaricano solo i
+blocchi che lo toccano. Tutto finisce in <cache>/osm/ e non si scarica più.
+Uso da riga di comando, per provare: python3 server/osm_tiles.py <cache> <tx> <ty>
+"""
+import io, json, math, os, re, sys, threading, time
+import urllib.request, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+
+TILE = 2000                                   # lato del pezzo, in metri
+LAT0, LON0 = 45.6979, 9.3129                  # origine della proiezione (world.js)
+KX, KY = 111.32 * math.cos(math.radians(LAT0)) * 1000, 110.57 * 1000
+BASE = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
+TYPES = {  # nome: (tema, tipo, colonne)
+    'buildings': ('buildings', 'building', ['geometry', 'bbox', 'subtype', 'class', 'names']),
+    'segments': ('transportation', 'segment', ['geometry', 'bbox', 'subtype', 'class']),
+    'water': ('base', 'water', ['geometry', 'bbox', 'subtype', 'class']),
+    'landuse': ('base', 'land_use', ['geometry', 'bbox', 'subtype', 'class']),
+    'places': ('places', 'place', ['geometry', 'bbox', 'names', 'basic_category']),
+}
+P = lambda lon, lat: (round((lon - LON0) * KX, 1), round((LAT0 - lat) * KY, 1))
+LL = lambda x, y: (LON0 + x / KX, LAT0 - y / KY)
+_lock = threading.Lock()
+_busy = {}
+
+
+def _get(url, rng=None, timeout=90):
+    req = urllib.request.Request(url, headers={'Range': f'bytes={rng[0]}-{rng[1]}'} if rng else {})
+    for i in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception:
+            if i == 3: raise
+            time.sleep(1.5 * (i + 1))
+
+
+class _Remote(io.RawIOBase):  # un file su S3 letto a pezzi (HTTP range)
+    def __init__(s, url, size): s.url, s.size, s.pos = url, size, 0
+    def readable(s): return True
+    def seekable(s): return True
+    def tell(s): return s.pos
+    def seek(s, o, wh=0): s.pos = o if wh == 0 else s.pos + o if wh == 1 else s.size + o; return s.pos
+    def readinto(s, b):
+        n = min(len(b), s.size - s.pos)
+        if n <= 0: return 0
+        d = _get(s.url, (s.pos, s.pos + n - 1)); b[:len(d)] = d; s.pos += len(d); return len(d)
+
+
+def _pf(key, size):
+    import pyarrow.parquet as pq
+    return pq.ParquetFile(io.BufferedReader(_Remote(BASE + key, size), buffer_size=1 << 20))
+
+
+def _listing(prefix, delim=False):
+    out, tok = [], None
+    while True:
+        u = BASE + f'?list-type=2&prefix={prefix}' + ('&delimiter=/' if delim else '') + (f'&continuation-token={urllib.parse.quote(tok)}' if tok else '')
+        t = _get(u, timeout=60).decode()
+        out += re.findall('<Prefix>([^<]*)</Prefix>', t)[1:] if delim else list(zip(re.findall('<Key>([^<]*)</Key>', t), map(int, re.findall('<Size>([^<]*)</Size>', t))))
+        m = re.search('<NextContinuationToken>([^<]*)', t)
+        if not m: return out
+        tok = m.group(1)
+
+
+_idx, _idx_lock = None, threading.Lock()
+
+
+def _index(cache):
+    """Per ogni tipo: [file, dimensione, [[blocco, xmin, ymin, xmax, ymax], ...]]. Si fa una volta sola."""
+    global _idx
+    with _idx_lock:
+        if _idx is None: _idx = _make_index(cache)
+        return _idx
+
+
+def _make_index(cache):
+    p = os.path.join(cache, 'osm', 'index.json')
+    if os.path.exists(p) and time.time() - os.path.getmtime(p) < 45 * 86400:  # Overture cancella le versioni vecchie dopo un paio di mesi
+        return json.load(open(p))
+    try:
+        return _build_index(p)
+    except Exception:
+        if os.path.exists(p): return json.load(open(p))  # senza rete: l'indice vecchio, i pezzi già scaricati restano
+        raise
+
+
+def _build_index(p):
+    rels = sorted(r for r in _listing('release/', True) if re.match(r'release/\d{4}-\d\d-\d\d', r))
+    rel = rels[-1]
+    idx = {'release': rel}
+    for name, (theme, typ, _) in TYPES.items():
+        files = [(k, s) for k, s in _listing(f'{rel}theme={theme}/type={typ}/') if k.endswith('.parquet')]
+        def stats(ks):
+            md = _pf(*ks).metadata; sch = md.schema; col = {sch.column(i).path: i for i in range(md.num_columns)}; rgs = []
+            for r in range(md.num_row_groups):
+                rg = md.row_group(r); v = lambda c, f: getattr(rg.column(col[c]).statistics, f)
+                rgs.append([r, v('bbox.xmin', 'min'), v('bbox.ymin', 'min'), v('bbox.xmax', 'max'), v('bbox.ymax', 'max')])
+            return [ks[0], ks[1], rgs]
+        with ThreadPoolExecutor(12) as ex:
+            idx[name] = list(ex.map(stats, files))
+        print(f'osm: indice {name}: {len(files)} file', flush=True)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    json.dump(idx, open(p + '.tmp', 'w')); os.replace(p + '.tmp', p)
+    return idx
+
+
+def _rows(idx, name, W, S, E, N):
+    import pyarrow as pa
+    cols = TYPES[name][2]; jobs = []
+    for key, size, rgs in idx[name]:
+        sel = [r for r, x0, y0, x1, y1 in rgs if x0 <= E and x1 >= W and y0 <= N and y1 >= S]
+        if sel: jobs.append((key, size, sel))
+    def read(j):
+        f = _pf(j[0], j[1]); t = f.read_row_groups(j[2], columns=[c for c in cols if c in f.schema_arrow.names])
+        bb = t.column('bbox').to_pylist()
+        return t.take([i for i, b in enumerate(bb) if b['xmin'] <= E and b['xmax'] >= W and b['ymin'] <= N and b['ymax'] >= S])
+    with ThreadPoolExecutor(6) as ex:
+        ts = [t for t in ex.map(read, jobs) if t.num_rows]
+    return pa.concat_tables(ts, promote_options='default').to_pylist() if ts else []
+
+
+# ---------- conversione, come tools/build_real.py ----------
+WID = {'motorway': 9, 'trunk': 8, 'primary': 7, 'secondary': 7, 'tertiary': 6, 'residential': 5, 'unclassified': 5, 'living_street': 4, 'service': 3.5, 'unknown': 4,
+       'track': 3, 'path': 1.5, 'footway': 1.5, 'cycleway': 2, 'steps': 2, 'pedestrian': 4, 'bridleway': 2, 'standard_gauge': 4}
+PK = {'bar': 'bar', 'restaurant': 'bar', 'coffee_shop': 'bar', 'casual_eatery': 'bar', 'bank_or_credit_union': 'banca', 'primary_care_or_general_clinic': 'ambulatorio',
+      'dental_clinic': 'ambulatorio', 'outpatient_care_facility': 'ambulatorio', 'specialized_health_care': 'ambulatorio', 'automotive_service': 'officina', 'vehicle_service': 'officina',
+      'vehicle_dealer': 'officina', 'hardware_home_and_garden_store': 'ferramenta', 'food_and_beverage_store': 'alimentari', 'farm': 'cascina', 'agricultural_service': 'agrario',
+      'manufacturer': 'capannone', 'electronics_store': 'elettronica', 'pharmacy': 'farmacia', 'supermarket': 'supermercato', 'grocery_store': 'alimentari', 'gym': 'sport',
+      'animal_or_pet_service': 'veterinario', 'bakery': 'panetteria', 'butcher_shop': 'macelleria', 'post_office': 'posta', 'clothing_store': 'abbigliamento'}
+
+
+def build(cache, tx, ty):
+    from shapely import wkb
+    from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, box
+    from shapely.strtree import STRtree
+    x0, y0 = tx * TILE, ty * TILE
+    W, N = LL(x0, y0); E, S = LL(x0 + TILE, y0 + TILE)
+    pad = 0.0004
+    idx = _index(cache)
+    clip = box(W - pad, S - pad, E + pad, N + pad)
+    polys = lambda g: [g] if isinstance(g, Polygon) else list(g.geoms) if isinstance(g, MultiPolygon) else []
+    lines = lambda g: [g] if isinstance(g, LineString) else list(g.geoms) if isinstance(g, MultiLineString) else []
+    ring = lambda p: [P(x, y) for x, y in p.exterior.coords]
+    out = {'tile': [tx, ty], 'size': TILE, 'release': idx['release'], 'roads': [], 'water': [], 'areas': [], 'buildings': []}
+    for r in _rows(idx, 'segments', W - pad, S - pad, E + pad, N + pad):
+        g = wkb.loads(r['geometry']); c = r['class'] or 'unknown'
+        if r['subtype'] == 'rail': c = 'rail'
+        elif r['subtype'] == 'water': continue
+        for l in lines(g.simplify(0.000005)): out['roads'].append([c, WID.get(r['class'], 4), [P(x, y) for x, y in l.coords]])
+    for r in _rows(idx, 'water', W - pad, S - pad, E + pad, N + pad):
+        g = wkb.loads(r['geometry'])
+        for p in polys(g):
+            p = p.intersection(clip) if p.area > clip.area * 0.3 else p  # laghi e fiumi grandi: solo il pezzo che serve
+            for q in polys(p): out['water'].append(['area', ring(q.simplify(0.000005))])
+        for l in lines(g): out['water'].append([r['class'], 3 if r['class'] in ('stream', 'river') else 1.5, [P(x, y) for x, y in l.coords]])
+    lu = []
+    for r in _rows(idx, 'landuse', W - pad, S - pad, E + pad, N + pad):
+        g = wkb.loads(r['geometry'])
+        for p in polys(g):
+            if p.area > clip.area * 0.3: p = p.intersection(clip)
+            for q in polys(p):
+                lu.append((r['class'], q)); out['areas'].append([r['class'], ring(q.simplify(0.000005)), round(q.area * KX * KY)])
+    out['areas'].sort(key=lambda a: -a[2])
+    places = []
+    for r in _rows(idx, 'places', W, S, E, N):
+        n = ((r['names'] or {}).get('primary') or '').lower()
+        k = 'maneggio' if 'horse' in n or 'cavall' in n or 'maneggio' in n or 'equestr' in n else PK.get(r['basic_category'])
+        if k: places.append((k, wkb.loads(r['geometry'])))
+    lu_tree = STRtree([p for _, p in lu]) if lu else None
+    def landuse_at(pt):
+        if not lu_tree: return None
+        for i in lu_tree.query(pt):
+            if lu[i][1].contains(pt): return lu[i][0]
+        return None
+    for r in _rows(idx, 'buildings', W, S, E, N):
+        ps = polys(wkb.loads(r['geometry']))
+        if not ps: continue
+        p = max(ps, key=lambda q: q.area); a = p.area * KX * KY
+        c = p.representative_point()
+        if a < 6 or not (W <= c.x < E and S < c.y <= N): continue  # ogni edificio in un pezzo solo
+        cls, nm = r['class'], (((r['names'] or {}).get('primary')) or '').lower()
+        ctx = landuse_at(c); k = None
+        for pk, pg in places:
+            if p.buffer(0.00004).contains(pg): k = pk; break
+        if cls in ('church', 'chapel', 'cathedral') or r['subtype'] == 'religious' or 'chiesa' in nm: k = 'chiesa'
+        elif cls in ('school', 'kindergarten') or r['subtype'] == 'education': k = 'scuola'
+        elif cls == 'greenhouse': k = 'vivaio'
+        elif k: pass
+        elif cls in ('stable',) or 'maneggio' in nm: k = 'maneggio'
+        elif 'ristorante' in nm or 'osteria' in nm or 'trattoria' in nm: k = 'bar'
+        elif 'rifugio' in nm or cls in ('hut', 'cabin', 'alpine_hut'): k = 'rifugio'
+        elif 'cascina' in nm or 'mulino' in nm or cls in ('farm', 'farm_auxiliary', 'barn'): k = 'cascina' if a > 120 else 'fienile'
+        elif cls in ('industrial', 'warehouse') or r['subtype'] == 'industrial': k = 'capannone'
+        elif cls == 'apartments': k = 'condominio'
+        elif cls in ('garages', 'garage', 'shed', 'transformer_tower', 'roof'): k = 'box'
+        elif a < 30: k = 'box'
+        elif ctx in ('farmyard', 'farmland', 'meadow'): k = 'cascina' if a > 120 else 'fienile'
+        elif ctx == 'industrial': k = 'capannone'
+        elif a > 600: k = 'capannone' if ctx not in ('residential', 'garden') else 'condominio'
+        elif a > 330: k = 'condominio' if cls != 'house' else 'villa'
+        elif a > 150: k = 'villa'
+        else: k = 'casa'
+        out['buildings'].append([k, ring(p.simplify(0.000004)), round(a)])
+    return out
+
+
+def tile_path(cache, tx, ty): return os.path.join(cache, 'osm', f'{tx}_{ty}.json')
+
+
+def get_tile(cache, tx, ty):
+    """Il pezzo dalla cache, oppure lo scarica (una richiesta alla volta per pezzo). Restituisce il percorso o None."""
+    p = tile_path(cache, tx, ty)
+    if os.path.exists(p): return p
+    with _lock:
+        ev = _busy.get((tx, ty)); mine = ev is None
+        if mine: ev = _busy[(tx, ty)] = threading.Event()
+    if not mine:
+        ev.wait(600); return p if os.path.exists(p) else None
+    try:
+        t0 = time.time(); d = build(cache, tx, ty)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        json.dump(d, open(p + '.tmp', 'w'), separators=(',', ':')); os.replace(p + '.tmp', p)
+        print(f'osm: pezzo {tx},{ty}: {len(d["buildings"])} edifici, {len(d["roads"])} strade, {len(d["water"])} acque in {time.time() - t0:.0f} s', flush=True)
+        return p
+    except Exception as e:
+        print(f'osm: pezzo {tx},{ty} non riuscito: {e}', flush=True); return None
+    finally:
+        with _lock: _busy.pop((tx, ty), None)
+        ev.set()
+
+
+if __name__ == '__main__':
+    t0 = time.time(); print(get_tile(sys.argv[1], int(sys.argv[2]), int(sys.argv[3])), f'{time.time() - t0:.0f} s')

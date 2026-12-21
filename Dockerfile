@@ -1,6 +1,7 @@
 FROM python:3.12
 # rasterio include GDAL: serve a leggere la mappa satellitare a pezzi (HTTP range)
-RUN pip install --no-cache-dir rasterio==1.4.3 pillow numpy
+# pyarrow e shapely: la mappa di dettaglio reale scaricata a pezzi dove vai (Overture Maps / OpenStreetMap)
+RUN pip install --no-cache-dir rasterio==1.4.3 pillow numpy pyarrow==18.1.0 shapely==2.0.6
 WORKDIR /app
 COPY server/ /app/server/
 COPY web/ /app/web/

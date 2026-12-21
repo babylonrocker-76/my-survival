@@ -12,7 +12,7 @@ import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawPuddle, t
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
-import { playerLook, drawCharacter } from './character.js';
+import { playerLook, drawCharacter, npcLook } from './character.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realBldsOf } from './real.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
@@ -291,7 +291,7 @@ const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm ||
 const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
 // sotto la pioggia proteggono solo le cose impermeabili: poncho, tuta, tuta ignifuga
 const rainProt = () => Math.min(0.85, Math.max(isWorn('poncho') ? 0.4 : 0, isWorn('tuta') ? 0.55 : 0, isWorn('tuta_ignifuga') ? 0.45 : 0) + protGear() * 0.4);
-const rainRate = e => { const k = rainK(); if (!k) return 0; const sh = e.shelter ?? 1; return k * RAIN_RATE * (e.b ? sh * 0.25 : sh * (1 - rainProt())) * (st.t < st.iodUntil ? 0.5 : 1); };
+const rainRate = e => { const k = rainK(); if (!k) return 0; const sh = e.shelter ?? 1; return k * RAIN_RATE * (e.b ? sh : sh * (1 - rainProt())) * (st.t < st.iodUntil ? 0.5 : 1); };
 const PUDDLE_G = { [G.ROAD]: 0.016, [G.WALK]: 0.012, [G.FIELD]: 0.014, [G.GRASS]: 0.009, [G.DIRT]: 0.02, [G.GRAVEL]: 0.011, [G.CONC]: 0.01 };
 function puddleAt(x, y, pk = puddleK()) {
   if (pk <= 0) return false;
@@ -374,7 +374,7 @@ function computeEnv() {
   const b = buildingAt(tx, ty, st.mods);
   const lot = getLot(Math.floor(tx / L), Math.floor(ty / L), st.mods);
   let shelter = 1, where = 'all\'aperto';
-  if (b) { shelter = b.sh + lot.destr * (1 - b.sh) * 0.8; where = b.n; }
+  if (b) { shelter = lot.destr > .55 ? (lot.destr - .55) * .5 : 0; where = b.n; } // al coperto la ricaduta resta fuori; solo dove il tetto è crollato ne entra un po'
   let heat = 0, light = 0, bonusShield = 0, nearBanco = false, nearFire = false;
   for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
     const s = structAt(tx + dx, ty + dy); if (!s) continue;
@@ -580,7 +580,7 @@ function updateHud() {
   $('bars').innerHTML = BARS.map(([k, n, c]) => `<div class="bar"><span>${n}</span><b><i style="width:${st[k] ?? 0}%;background:${k === 'stam' && st.winded ? '#d0643a' : c}"></i></b><span>${Math.round(st[k] ?? 0)}</span></div>`).join('');
   const e = env || computeEnv();
   const geiger = has('geiger');
-  const rate = geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
+  const rate = e.b && e.rate < 0.01 ? '<strong>nessuna</strong> <span class="k">(sei al coperto)</span>' : geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
   $('rad').innerHTML = `Andatura ${Math.round(playerSpeedPreview() * 100)}% del passo${st.horse ? ` · cavallo ${Math.round(st.horse.stam ?? 100)}%` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${homeTodo()}`;
   renderChips(); renderCtx();
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
@@ -1405,6 +1405,12 @@ function travelTo(tkx, tky, after) {
 
 // ================= OSTILI: pattuglie e predoni =================
 let spawnT = 0;
+// dentro un edificio sei nascosto: chi sta fuori non ti vede. Chi si nasconde in casa, a sua volta, non guarda la strada
+function hiddenFrom(n) {
+  const e = env || computeEnv(), nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods);
+  if (e.b) return !nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0;
+  return !!nb && (n.type === 'civile' || !!n.chiuso);
+}
 function visibility(n) {
   const e = env || computeEnv();
   if (e.b) { if (n.type === 'agente') return 0; const nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (!nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0) return 0.15; }
@@ -1454,7 +1460,9 @@ function npcStep(dt) {
   ensureDog(); ensureHorse();
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   updateNpcs(dt, {
-    st, mods: st.mods, visibility, smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
+    st, mods: st.mods, visibility, raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, hiddenFrom,
+    onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti si chiudono nelle auto, la gente sparisce nei portoni, anche gli animali cercano un tetto. Fai lo stesso.', '#e8d27a'); },
+    smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
       if (performance.now() - (dangerSting || 0) > 20000) { dangerSting = performance.now(); sting('danger'); }
       for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
@@ -1548,6 +1556,85 @@ function lockedAnimals(b) {
   });
 }
 function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
+// ================= I MORTI =================
+// Dopo la pioggia radioattiva della prima notte, per strada e nei campi si trova chi è rimasto fuori: persone e animali.
+// E restano a terra anche i corpi di chi muore negli scontri.
+const bodyCache = new Map();
+const BODY_LOOT = [['sigarette', .35], ['accendino', .3], ['denaro', .4], ['foto', .3], ['bende', .15], ['acqua', .2], ['biscotti', .15], ['torcia', .08], ['batteria', .15], ['antidolorifici', .1], ['mappa_carta', .05], ['coltellino', .05]];
+function lotBodies(lx, ly) {
+  const k = lx + ',' + ly; if (bodyCache.has(k)) return bodyCache.get(k);
+  const out = [], lot = getLot(lx, ly, st.mods), cls = lot.cls, urban = cls === 50, field = cls === 30 || cls === 40 || cls === 20;
+  const p = urban ? .1 : field ? .07 : .03;
+  for (let j = 0; j < 2; j++) {
+    if (hash(lx, ly, 881 + j) > p * (j ? .35 : 1)) continue;
+    const r = hash(lx, ly, 883 + j), type = urban ? (r < .5 ? 'civile' : r < .78 ? 'cane' : 'gatto') : field ? (r < .22 ? 'civile' : r < .5 ? 'mucca' : r < .7 ? 'cane' : r < .82 ? 'cavallo' : 'capra') : (r < .3 ? 'civile' : 'cane');
+    for (let i = 0; i < 25; i++) {
+      const x = lx * L + Math.floor(hash(lx, ly, 900 + i * 2 + j * 60) * L), y = ly * L + Math.floor(hash(lx, ly, 901 + i * 2 + j * 60) * L);
+      const t = tileAt(x, y, st.mods); if (t.o || groundBlocks(t.g) || buildingAt(x, y, st.mods)) continue;
+      if (type === 'civile' && urban && t.g !== G.ROAD && t.g !== G.WALK && i < 18) continue; // in paese: sul marciapiede, sulla strada
+      out.push({ id: 'r' + k + ':' + j, x: x + .5, y: y + .5, type, rad: true, coat: hash(x, y, 7), ang: hash(x, y, 8) * 6.283, pid: (hash(x, y, 9) * 1e9) | 0 });
+      break;
+    }
+  }
+  bodyCache.set(k, out); return out;
+}
+function bodiesNear(r = 40) {
+  const out = st.t > RAIN1 ? [] : null, lx0 = Math.floor((st.x - r) / L), lx1 = Math.floor((st.x + r) / L), ly0 = Math.floor((st.y - r) / L), ly1 = Math.floor((st.y + r) / L), res = out || [];
+  if (out) for (let ly = ly0; ly <= ly1; ly++) for (let lx = lx0; lx <= lx1; lx++) for (const b of lotBodies(lx, ly)) res.push(b);
+  for (const b of st.bodies || []) if (Math.abs(b.x - st.x) < r && Math.abs(b.y - st.y) < r) res.push(b);
+  return res;
+}
+function addBody(n) { // chi muore in uno scontro resta lì
+  if (NPC_DEF[n.type].animal) return;
+  st.bodies = st.bodies || []; st.bodies.push({ id: 'k' + st.t + ':' + n.id, x: n.x, y: n.y, type: n.type, corps: n.corps, ang: n.dir + Math.PI, pid: n.person?.pid ?? n.id, fem: n.person?.fem, killed: true, look: n.look });
+  if (st.bodies.length > 60) st.bodies.shift();
+}
+function bodyLook(b) {
+  if (b.look) return b.look;
+  return (b.look = npcLook('civile', b.pid, null, { kind: 'onesto', pid: b.pid, role: '' }));
+}
+function drawBodies(c, ox, oy, s, inB) {
+  for (const b of bodiesNear(Math.max(40, c.canvas.width / s))) {
+    const x = b.x * s - ox, y = b.y * s - oy; if (x < -60 || y < -60 || x > c.canvas.width + 60 || y > c.canvas.height + 60) continue;
+    const bb = buildingAt(Math.floor(b.x), Math.floor(b.y), st.mods); if (bb && bb !== inB) continue;
+    const big = b.type === 'mucca' || b.type === 'cavallo';
+    c.fillStyle = b.killed ? 'rgba(90,20,16,.45)' : 'rgba(40,34,28,.35)'; c.beginPath(); c.ellipse(x, y, s * (big ? 1.3 : .75), s * (big ? .8 : .5), b.ang, 0, 6.283); c.fill();
+    c.save(); c.translate(x, y); c.rotate(b.ang); c.filter = b.rad ? 'grayscale(.55) brightness(.78)' : 'grayscale(.3) brightness(.85)';
+    const fake = { type: b.type, id: b.pid, coat: b.coat ?? .5, corps: b.corps, x: 0, y: 0, dir: 0, look: NPC_DEF[b.type].animal ? undefined : bodyLook(b) };
+    if (NPC_DEF[b.type].animal) { if (b.type !== 'gatto') c.scale(1, -1); drawNpcPortrait(c, fake, 0, 0, s); } // gli animali giacciono su un fianco
+    else { // disteso: le gambe allungate dietro, un braccio aperto
+      const u = s * 1.4, pc = b.type === 'agente' ? '#1b1e28' : '#2e2f35';
+      c.fillStyle = pc; c.fillRect(-u * .95, -u * .17, u * .62, u * .13); c.fillRect(-u * .9, u * .04, u * .6, u * .13);
+      c.fillStyle = '#1e1c1b'; c.fillRect(-u * 1.05, -u * .18, u * .14, u * .15); c.fillRect(-u * 1, u * .03, u * .14, u * .15);
+      c.fillStyle = fake.look.jacket; c.fillRect(-u * .1, u * .18, u * .42, u * .11);
+      drawCharacter(c, 0, 0, s, 0, fake.look, {}); }
+    c.restore();
+    if (b.rad && day() <= 4) { c.fillStyle = 'rgba(200,195,185,.35)'; for (let i = 0; i < 6; i++) c.fillRect(x + (hash(b.pid, i, 1) - .5) * s * 1.4, y + (hash(b.pid, i, 2) - .5) * s, 2, 2); } // cenere sopra
+  }
+}
+function bodyAt(wx, wy) { return bodiesNear(20).find(b => Math.hypot(b.x - wx, b.y - wy) < (b.type === 'mucca' || b.type === 'cavallo' ? 1.4 : .9)) || null; }
+function bodyPanel(b) {
+  st.bodyLoot = st.bodyLoot || {};
+  const animal = NPC_DEF[b.type].animal, looted = st.bodyLoot[b.id];
+  const AN = { cane: 'un cane', gatto: 'un gatto', mucca: 'una mucca', cavallo: 'un cavallo', capra: 'una capra' };
+  let desc;
+  if (animal) desc = `La carcassa di ${AN[b.type] || 'un animale'}, rigida, sotto un velo di cenere. ${b.rad ? 'È rimasto fuori sotto la pioggia della prima notte: il pelo cade a ciocche. La carne è contaminata: non toccarla.' : ''}`;
+  else if (b.killed) desc = b.type === 'agente' ? 'Un agente in divisa, a terra dove è caduto.' : 'È morto qui, dove l\'hai lasciato.';
+  else { const m = b.pid % 2; desc = `${m ? 'Un uomo' : 'Una donna'} a terra, ${m ? 'rannicchiato' : 'rannicchiata'}, le mani sul viso. È ${m ? 'rimasto' : 'rimasta'} fuori sotto la pioggia della prima notte: la pelle è coperta di vesciche, i capelli cadono a ciocche. Forse cercava di tornare a casa.`; }
+  let html = `<p>${desc}</p>`;
+  if (!animal && !b.killed) html += `<div class="row" style="margin-top:10px"><button id="bL" ${looted ? 'disabled' : ''}>${looted ? 'Già frugato' : 'Frugagli nelle tasche'}</button><button id="bG">Lascia stare</button></div>`;
+  else html += `<div class="row" style="margin-top:10px"><button id="bG">Lascia stare</button></div>`;
+  if (!animal && !b.killed && saidOnce('bodyRad')) log('Toccare i corpi rimasti sotto la pioggia è pericoloso: la ricaduta è su di loro. Meglio con i guanti.', '#a79f90');
+  openModal(animal ? 'Un animale morto' : 'Un corpo', html, el => {
+    el.querySelector('#bG').onclick = () => closeModal();
+    el.querySelector('#bL')?.addEventListener('click', () => {
+      st.bodyLoot[b.id] = 1; passTime(3); if (!isWorn('guanti')) st.dose += 2 * DF().rad;
+      const got = BODY_LOOT.filter(([, p]) => hash(b.pid, p * 100, 5) < p).map(([k]) => k).filter(k => ITEMS[k]);
+      for (const k of got) add(k, 1);
+      closeModal(); log(got.length ? `Nelle tasche: ${got.map(k => ITEMS[k].n.toLowerCase()).join(', ')}.${got.includes('foto') ? ' Nella foto, dei bambini che ridono.' : ''}` : 'Le tasche sono vuote. Qualcuno è passato prima di te.', '#e8d27a');
+    });
+  });
+}
 // ================= GLI ALTRI SOPRAVVISSUTI =================
 // Non sei l'unico rimasto. In alcune case vive ancora qualcuno: famiglie oneste chiuse in casa, solitari diffidenti,
 // disperati e, dopo il primo giorno, delinquenti nascosti che non vogliono farsi vedere dalle forze dell'ordine.
@@ -1774,6 +1861,7 @@ function trySpawnAnimal(e, R) {
 }
 function trySpawn() {
   if (view !== 'local' || modalOpen) return;
+  if (st.t >= RAIN0 - 25 && st.t <= RAIN1 + 30) return; // sotto la pioggia radioattiva non esce nessuno
   const sinceBlast = st.t - BLAST_MIN, night = dayLight() < 0.5;
   const groups = t => new Set(npcs.filter(n => n.type === t).map(n => n.group)).size;
   const e = env || computeEnv();
@@ -1875,6 +1963,7 @@ function hitNpc(n, dmg, what) {
   // tutto il gruppo reagisce (la gente onesta scappa, i bambini anche)
   for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { const run = m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
   if (n.person && n.hp <= 0) personDown(n);
+  if (n.hp <= 0) addBody(n);
   if (n.hp > 0) return log(`Colpisci ${D.n.toLowerCase()} con ${what.toLowerCase()}.`);
   log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.`, '#e8d27a'); animalGone(n);
   const tx = Math.floor(n.x), ty = Math.floor(n.y), k = tx + ',' + ty;
@@ -2229,6 +2318,8 @@ function onRightClick(mx, my, run) {
     if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
     action = { type: 'npc', n }; path = null; repathT = 0; return;
   }
+  const bd = bodyAt(p[0], p[1]);
+  if (bd) { if (Math.hypot(bd.x - st.x, bd.y - st.y) < 1.8) return bodyPanel(bd); action = { type: 'body', b: bd }; if (!startPath(Math.floor(bd.x), Math.floor(bd.y), true, run)) { action = null; log('Non riesco ad arrivarci.'); } return; }
   const tx = Math.floor(p[0]), ty = Math.floor(p[1]);
   if (!tileLabel(tx, ty)) { if (tx === Math.floor(st.x) && ty === Math.floor(st.y)) return; return log('Non c\'è niente da fare lì.'); }
   dest = { x: tx, y: ty, t: performance.now() };
@@ -2238,6 +2329,7 @@ function onRightClick(mx, my, run) {
 }
 function doAction() {
   const a = action; if (!a) return;
+  if (a.type === 'body') { action = null; path = null; return bodyPanel(a.b); }
   if (a.type === 'tile' || a.type === 'place') {
     action = null; path = null; faceTile(a.tx, a.ty);
     if (a.type === 'place') return placeStruct(a.tx, a.ty);
@@ -2370,6 +2462,7 @@ function render(dt) {
       const x0 = Math.floor(r.ox / r.s) - 1, y0 = Math.floor(r.oy / r.s) - 1, x1 = x0 + Math.ceil(W / zoomK / r.s) + 3, y1 = y0 + Math.ceil(H / zoomK / r.s) + 3;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (puddleAt(x, y, pk)) drawPuddle(ctx, (x + .5) * r.s - r.ox, (y + .5) * r.s - r.oy, r.s, hash(x, y, 77), pk);
     }
+    drawBodies(ctx, r.ox, r.oy, r.s, e.b);
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
@@ -2682,7 +2775,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

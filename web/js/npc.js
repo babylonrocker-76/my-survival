@@ -76,7 +76,13 @@ export function updateNpcs(dt, api) {
     // il tuo cane: ti segue, ringhia e difende
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
-    const vis = d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
+    // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
+    const hid = api.hiddenFrom?.(n);
+    // la pioggia radioattiva: gli agenti si chiudono nelle auto, tutti gli altri scappano a ripararsi
+    if (api.raining && (n.cp || (!n.home && !n.bldKey))) { if (n.cp) { n.inCar = true; n.state = 'wander'; continue; } if (n.state !== 'leave') { n.state = 'leave'; n.calm = 999; api.onShelter?.(n); } }
+    else if (n.inCar && !api.raining) { n.inCar = false; n.calm = 0; }
+    if (n.inCar) continue;
+    const vis = hid ? 0 : d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
     const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
       const mood = reaction(n, d, dist, api);
@@ -86,7 +92,7 @@ export function updateNpcs(dt, api) {
       n.lost = 0; n.lx = st.x; n.ly = st.y;
     } else if (n.state === 'chase' || n.state === 'wary') {
       n.lost += dt;
-      if (n.lost > (d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
+      if (n.lost > (hid ? 2 : d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
     }
     if (n.home && n.cp && n.state === 'chase' && Math.hypot(n.x - n.home[0], n.y - n.home[1]) > 40) { n.state = 'wander'; n.t = 0; n.calm = 8; api.onLose(n); } // non lasciano il posto di blocco
     if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
@@ -97,7 +103,7 @@ export function updateNpcs(dt, api) {
       tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;
       if ((n.fleeT = (n.fleeT || 0) + dt) > 6) { n.fleeT = 0; n.state = 'wander'; n.calm = 3; }
     }
-    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? d.speed * 1.3 : d.run; if (dist > (d.dom ? (n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
+    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? (api.raining ? d.run * .8 : d.speed * 1.3) : d.run; if (api.raining && n.state === 'leave' && dist > 28) n.sheltered = true; if (dist > (d.dom ? (n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
     else if (n.state === 'wary') { // tiene la distanza, gira attorno, abbaia o ringhia
       const keep = n.type === 'civile' ? (d.keep ?? 4) : n.type === 'orso' ? 6 : n.type === 'lupo' ? 9 : 5, k = dist < keep ? -1 : dist > keep + 3 ? 1 : 0, side = (n.id % 2 ? 1 : -1) * 0.6;
       tx = n.x + (dx / (dist || 1)) * k * 3 - (dy / (dist || 1)) * side * 3; ty = n.y + (dy / (dist || 1)) * k * 3 + (dx / (dist || 1)) * side * 3; sp = d.speed;
@@ -115,7 +121,7 @@ export function updateNpcs(dt, api) {
     }
     move(n, tx, ty, sp, dt, mods);
     // contatto
-    if (n.state === 'chase' && dist < (n.type === 'orso' ? 1.35 : 1.05)) {
+    if (n.state === 'chase' && !hid && dist < (n.type === 'orso' ? 1.35 : 1.05)) {
       if (api.onContact) { api.onContact(n); return; } // il contatto apre il combattimento a turni
       if (n.type === 'agente') { api.onCapture(n); return; }
       if (n.cd <= 0) {
@@ -126,7 +132,7 @@ export function updateNpcs(dt, api) {
     }
   }
   // rimuovi morti e lontani (il tuo cane resta con te)
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || (n.state !== 'friend' && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
 }
 function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
@@ -178,7 +184,7 @@ function friendStep(n, dt, api, dist) {
 export function drawNpcs(c, ox, oy, s, st, mods, inB) {
   for (const n of npcs) {
     const x = n.x * s - ox, y = n.y * s - oy;
-    if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40) continue;
+    if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40 || n.inCar) continue;
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);
     if (b && (!inB || b.x0 !== inB.x0 || b.y0 !== inB.y0)) continue; // dentro un altro edificio: nascosto dal tetto
     n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);

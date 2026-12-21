@@ -70,6 +70,8 @@ const hoursSinceBlast = () => (st.t - BLAST_MIN) / 60;
 // la prima notte, verso le 4:30, piove su tutta la Lombardia: la pioggia lava giù la ricaduta della nube
 // un'ora di temporale, dalle 4:30 alle 5:30 circa
 const RAIN0 = 1440 + 4 * 60 + 30, RAIN1 = 1440 + 5 * 60 + 30, RAIN_RATE = 8000; // mSv/h sotto la pioggia, senza riparo: chi resta fuori non sopravvive
+const CP_BACK = RAIN1 + 180; // agenti, gente e animali tornano in giro solo qualche ora dopo il temporale: nessuno vuole morire per fare l'eroe
+const stormOff = () => st.t >= RAIN0 - 25 && st.t < CP_BACK;
 const rainK = (t = st.t) => t < RAIN0 || t > RAIN1 ? 0 : Math.max(0, Math.min(1, (t - RAIN0) / 10, (RAIN1 - t) / 12));
 // pozzanghere radioattive: si formano durante la pioggia, poi si asciugano e gelano piano piano entro il giorno 6
 const PUDDLE_END = 6 * 1440;
@@ -1755,7 +1757,7 @@ let spawnT = 0;
 // riparo dalla pioggia: la porta più vicina di un edificio (davanti, dal lato di fuori)
 function findShelter(n) {
   const cx = Math.floor(n.x), cy = Math.floor(n.y); let best = null, bd = 1e9;
-  for (let y = cy - 35; y <= cy + 35; y++) for (let x = cx - 35; x <= cx + 35; x++) {
+  for (let y = cy - 60; y <= cy + 60; y++) for (let x = cx - 60; x <= cx + 60; x++) {
     const o = tileAt(x, y, st.mods).o; if (!isDoor(o)) continue;
     const d = Math.hypot(x - n.x, y - n.y); if (d >= bd) continue;
     for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (walkable(x + a, y + c) && !buildingAt(x + a, y + c, st.mods)) { best = [x + a + .5, y + c + .5]; bd = d; break; }
@@ -1787,7 +1789,7 @@ function visibility(n) {
 const cpById = new Map();
 const cpAvoid = () => { const [sx, sy] = startTile(), [hx, hy] = st.homeAt || homeTile(); return [[sx, sy, 250], [hx, hy, 200]]; };
 function cpList(r) { const L2 = checkpointsNear(st.x, st.y, r, cpAvoid(), st.mods); for (const c of L2) cpById.set(c.id, c); return L2; }
-const cpActive = cp => !st.cpGone?.[cp.id] && day() <= cp.days;
+const cpActive = cp => !st.cpGone?.[cp.id] && day() <= cp.days && !stormOff(); // durante il temporale l'auto resta lì, a luci spente
 function cpStep() {
   st.cpGone = st.cpGone || {};
   for (const cp of cpList(140)) {
@@ -1811,7 +1813,7 @@ function cpView(W, H, s, rox, roy) { // posti di blocco che si vedono: i lampegg
 }
 function npcStep(dt) {
   spawnT -= dt;
-  if (spawnT <= 0) { spawnT = 4; if (!(st.t >= RAIN0 - 25 && st.t <= RAIN1 + 30)) cpStep(); peopleStep(); trySpawn(); }
+  if (spawnT <= 0) { spawnT = 4; if (!stormOff()) cpStep(); peopleStep(); trySpawn(); }
   env = computeEnv();
   ensureDog(); ensureHorse(); petsTick();
   for (const n of npcs) n.born ??= st.t;
@@ -2225,7 +2227,7 @@ function trySpawnAnimal(e, R) {
 }
 function trySpawn() {
   if (view !== 'local' || modalOpen) return;
-  if (st.t >= RAIN0 - 25 && st.t <= RAIN1 + 30) return; // sotto la pioggia radioattiva non esce nessuno
+  if (stormOff()) return; // sotto la pioggia radioattiva, e per qualche ora dopo, non esce nessuno
   const sinceBlast = st.t - BLAST_MIN, night = dayLight() < 0.5;
   const groups = t => new Set(npcs.filter(n => n.type === t).map(n => n.group)).size;
   const e = env || computeEnv();

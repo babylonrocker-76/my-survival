@@ -88,7 +88,13 @@ export function updateNpcs(dt, api) {
     if (out && api.raining) {
       if (!n.shelter) { n.shelter = api.findShelter(n) || 'none'; n.state = 'shelter'; n.calm = 999; api.onShelter?.(n); }
       if (api.rainDeadly) { n.doomT ??= api.rain0 + 8 + Math.random() * 45; if (api.t >= n.doomT) { n.hp = 0; api.rainDeath?.(n); continue; } }
-      if (n.shelter !== 'none') { if (Math.hypot(n.shelter[0] - n.x, n.shelter[1] - n.y) < 1.4) { n.sheltered = true; api.onSheltered?.(n); continue; } move(n, n.shelter[0], n.shelter[1], d.run * .85, dt, mods); }
+      if (n.shelter !== 'none') {
+        const ds = Math.hypot(n.shelter[0] - n.x, n.shelter[1] - n.y);
+        if (ds < 1.4) { n.sheltered = true; api.onSheltered?.(n); continue; }
+        // bloccato (muri, auto, recinzioni): dopo qualche secondo trova comunque un modo di entrare da qualche parte
+        if (ds > (n.shBest ?? 1e9) - .05) { if ((n.shStuck = (n.shStuck || 0) + dt) > 6) { n.sheltered = true; api.onSheltered?.(n); continue; } } else { n.shBest = ds; n.shStuck = 0; }
+        move(n, n.shelter[0], n.shelter[1], d.run * .85, dt, mods);
+      }
       else move(n, n.x - dx, n.y - dy, d.run * .85, dt, mods);
       continue;
     }

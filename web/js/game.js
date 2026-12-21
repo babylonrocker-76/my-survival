@@ -9,7 +9,8 @@ import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slo
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
 import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
+import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
@@ -197,6 +198,9 @@ function slopeK() {
   if (steep && !has('ramponi')) k *= has('piccozza') ? 0.85 : 0.7;
   return Math.max(0.2, Math.min(1.12, k));
 }
+// all'aperto, sotto il cielo? (per neve e vento)
+let odC = { x: 1e9, y: 0, v: true };
+function outdoorsNow() { const x = Math.floor(st.x), y = Math.floor(st.y); if (x !== odC.x || y !== odC.y) odC = { x, y, v: !buildingAt(x, y, st.mods) }; return odC.v; }
 function playerSpeed(g, wantRun) {
   const ls = loadSlow();
   if (st.stam === undefined) st.stam = maxStam();
@@ -207,12 +211,14 @@ function playerSpeed(g, wantRun) {
     const sl = slopeHere().m, sk2 = sl > .45 ? 0.25 : slopeK();
     if (sl > .45 && saidOnce('horseSteep')) log('Il cavallo punta gli zoccoli: troppo ripido. Meglio smontare e proseguire a piedi.');
     const v = gallop ? 16.3 : trot ? 7.6 : 3.5; // in caselle al secondo di gioco
-    return v * (g === G.MARSH || g === G.SNOW ? (gallop ? 0.4 : 0.6) : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2;
+    const sd = outdoorsNow() ? snowDepth() : 0, sn = sd < 10 ? 1 : Math.max(0.4, 1 - sd / 120) * (gallop ? 0.8 : 1); // nella neve alta il cavallo affonda
+    return v * (g === G.MARSH || g === G.SNOW ? (gallop ? 0.4 : 0.6) : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2 * sn;
   }
   const sk1 = slopeK();
   const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && st.grade < 0.35 && weight() <= heavyKg();
   let sp = st.sneak ? WALK / 2 : canRun ? RUN * Math.pow(ls, 0.5) : WALK; // di corsa il peso si sente di più
   sp *= terrainK(g) * ls * sk1;
+  if (outdoorsNow()) { sp *= snowSlow(); const w = wx(); if (w.wind > .7) sp *= 0.85; } // neve alta e vento contro
   if (st.energy < 10) sp *= 0.7;
   if (st.hp < 30) sp *= 0.85;
   if (has('scarpe_trek') || has('scarponi')) sp *= 1.04;
@@ -254,6 +260,7 @@ function stamStep(dt, isMoving) {
   if (isMoving && st.grade > 0.06) st.stam -= dt * st.grade * 32 * (1 + over / 16) * (st.sneak ? 0.6 : 1); // in salita il fiato se ne va
   if (isMoving && slopeHere().z > 2400) st.stam -= dt * 1.5; // aria sottile
   if (isMoving) slipCheck(dt);
+  if (isMoving && outdoorsNow()) { const sd = snowDepth(); if (sd > 15 && !has('ciaspole') && !st.horse) st.stam -= dt * Math.min(8, sd / 8); iceCheck(dt); } // nella neve alta si fatica
   const xs = Math.max(0, weight() - heavyKg()); // carico eccessivo: si regge solo per poco
   if (isMoving && xs > 0) { st.stam -= dt * (1.5 + xs * 0.2); st.energy = Math.max(0, st.energy - dt * xs * 0.004); if (saidOnce('overload')) log(`Sei carico come un mulo: ${weight().toFixed(0)} kg. Riesci a muoverti, piano, ma il fiato se ne va in fretta. Per un tratto breve va bene; poi posa qualcosa, o lo zaino.`, '#d0643a'); }
   if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 12) * (st.hp < 40 ? 1.3 : 1);
@@ -263,6 +270,14 @@ function stamStep(dt, isMoving) {
   if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
   if (st.winded && st.stam >= 30) st.winded = false;
   if (!isMoving) st.running = false;
+}
+// sul ghiaccio: correndo si cade
+function iceCheck(dt) {
+  if (!st.running || st.horse || !icy()) return;
+  if (Math.random() > (has('ramponi') ? 0.005 : 0.05) * dt) return;
+  st.hp = Math.max(0, st.hp - (2 + Math.random() * 4)); st.stam = Math.max(0, st.stam - 20); st.running = false; path = null;
+  log(saidOnce('ice') ? 'I piedi partono sul ghiaccio: la pioggia di ieri è gelata in una lastra. Cadi di schiena. Con questo gelo, cammina, non correre.' : 'Scivoli sul ghiaccio e cadi.', '#d0643a');
+  if (st.hp <= 0) { st.cause = 'una caduta sul ghiaccio'; die(); }
 }
 // scivolare su neve dura o ghiaione ripido
 function slipCheck(dt) {
@@ -305,9 +320,82 @@ const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = I
 // sotto la pioggia proteggono solo le cose impermeabili: poncho, tuta, tuta ignifuga
 const rainProt = () => Math.min(0.85, Math.max(isWorn('poncho') ? 0.4 : 0, isWorn('tuta') ? 0.55 : 0, isWorn('tuta_ignifuga') ? 0.45 : 0) + protGear() * 0.4);
 const rainRate = e => { const k = rainK(); if (!k) return 0; const sh = e.shelter ?? 1; return k * RAIN_RATE * (e.b ? sh : sh * (1 - rainProt())) * (st.t < st.iodUntil ? 0.5 : 1); };
+// ---------- il tempo ----------
+const wxSeed = () => st.wxSeed ?? (st.wxSeed = Math.random() * 1e9 | 0);
+let wxC = { t: -1, z: 0, w: null };
+const hereZ = () => Math.round(elevAt(st.x * TILE, st.y * TILE) / 50) * 50;
+function wx(t = st.t, z = hereZ()) { // il tempo che fa qui, adesso
+  if (t === wxC.t && z === wxC.z) return wxC.w;
+  const w = wxAt(wxSeed(), t, z);
+  if (t < WX_T0 && rainK(t) > 0) { w.precip = rainK(t); w.phase = 'pioggia'; w.wind = Math.max(w.wind, .5); } // il temporale radioattivo
+  if (t === st.t) wxC = { t, z, w };
+  return w;
+}
+// la neve per terra: uno spessore (cm) per fasce di quota, aggiornato ogni ora
+const SNOW_BANDS = 14, BAND_M = 250;
+function snowTick() {
+  const b = st.snowB || (st.snowB = Array(SNOW_BANDS).fill(0));
+  for (let i = 0; i < SNOW_BANDS; i++) {
+    const w = wxAt(wxSeed(), st.t, i * BAND_M + 100);
+    if (w.precip > 0.05 && w.phase === 'neve') b[i] += 2.5 * w.precip;
+    else if (w.precip > 0.05 && w.phase === 'nevischio') b[i] += 0.6 * w.precip;
+    const melt = Math.max(0, w.T - 0.5) * (w.precip > .05 && w.phase === 'pioggia' ? 0.6 : 0.25) + (w.type === 'vento' ? 0.3 : 0);
+    b[i] = Math.max(0, Math.min(250, b[i] - melt));
+  }
+  // dove è piovuto e poi gela, strade e prati diventano una lastra
+  const w = wx();
+  if (w.precip > 0.1 && w.phase !== 'neve') st.wetGround = st.t;
+}
+function snowDepth(z = hereZ()) {
+  const b = st.snowB; if (!b) return 0;
+  const f = Math.max(0, Math.min(SNOW_BANDS - 1.001, (z - 100) / BAND_M)), i = Math.floor(f);
+  return b[i] + (b[i + 1] - b[i]) * (f - i);
+}
+const icy = () => { const w = wx(); return w.T < -0.5 && st.wetGround && st.t - st.wetGround < 24 * 60 && snowDepth() < 3; };
+// quanto la neve fresca rallenta il passo (sulle ciaspole molto meno)
+const snowSlow = () => { const d = snowDepth(); if (d < 5) return 1; return has('ciaspole') ? Math.max(0.8, 1 - d / 400) : Math.max(0.45, 1 - d / 90); };
+// ogni mezz'ora guardi il cielo: se il tempo sta per cambiare, lo capisci qualche ora prima
+const WX_OMEN = {
+  mista: ['Nuvole basse da sud-ovest e l\'aria che si raffredda ora dopo ora: fra qualche ora pioverà, e più tardi potrebbe girare in neve.'],
+  pioggia: ['Il cielo si copre da sud-ovest, nuvole basse e grigie. L\'aria si fa umida e ferma: fra qualche ora pioverà.', 'Un alone attorno al sole, poi un velo grigio che si ispessisce. Sta arrivando la pioggia.'],
+  nevischio: ['Nuvole basse e pesanti, l\'aria fredda e umida: fra qualche ora verrà giù pioggia mista a neve.'],
+  neve: ['Il cielo è bianco, lattiginoso, l\'aria fredda e immobile. Ha l\'odore della neve: ci sono le condizioni perché nevichi, fra qualche ora.', 'Fa sempre più freddo e il cielo si è fatto color piombo: sembra che stia per nevicare.'],
+  bufera: ['Il vento rinforza da nord e le nuvole corrono basse sopra le montagne: sta arrivando una bufera di neve. Trova un riparo per la notte.'],
+  vento: ['Le nuvole si sfilacciano sopra le montagne e l\'aria si muove: fra poco arriva il vento da nord.'],
+  gelo: ['Il cielo si pulisce e l\'aria diventa tagliente come vetro: arriva il gelo. Stanotte la temperatura scenderà parecchio sotto zero.'],
+  nebbia: ['L\'aria è ferma e umida e la pianura si fa lattiginosa: stanotte salirà la nebbia.'],
+  sereno: ['Verso ovest si apre uno squarcio di sereno: il tempo sta cambiando, in meglio.'],
+};
+const WX_NOW = {
+  pioggia: 'Comincia a piovere. Senza qualcosa di impermeabile ti bagni in fretta, e bagnato il freddo ti entra nelle ossa.',
+  nevischio: 'Comincia a cadere pioggia mista a neve, gelida. Ti inzuppa più della neve e quanto la pioggia.',
+  neve: 'Comincia a nevicare. Fiocchi grossi, lenti. Se continua, domani si cammina a fatica.',
+  bufera: 'La bufera è qui: neve di traverso, il vento che toglie il fiato. Non si vede a venti metri. Trova un riparo.',
+  vento: 'Si è alzato il vento da nord: secco, tagliente. Ti porta via il calore.',
+  gelo: 'È arrivato il gelo. Il fiato si condensa, le pozzanghere diventano lastre: attento a correre.',
+  nebbia: 'La nebbia è salita dalla pianura: oltre trenta metri non si vede niente. Nemmeno loro vedono te.',
+  sereno: 'Il cielo si è aperto.',
+};
+const omenKey = (w, type) => type === 'bufera' ? 'bufera' : type === 'perturbazione' ? w.phase || 'pioggia' : type;
+function wxWatch(e, sleeping) {
+  if (st.t < WX_T0 - 60) return;
+  const seed = wxSeed(), z = hereZ(), w = wx(), told = st.wxTold || (st.wxTold = {});
+  // il preavviso: 2-5 ore prima del cambio (più presto se sai leggere il cielo)
+  const nx = wxNext(seed, st.t);
+  if (nx && !told['o' + nx.i] && nx.t0 - st.t < 180 + 40 * skl('orientamento') && nx.t0 > st.t) {
+    const ph = new Set(); for (let dt = 60; dt <= 420; dt += 60) { const f = wxAt(seed, nx.t0 + dt, z); if (f.phase) ph.add(f.phase); }
+    const fut = { phase: ph.has('neve') && ph.has('pioggia') ? 'mista' : ph.has('neve') ? 'neve' : ph.has('nevischio') ? 'nevischio' : ph.size ? 'pioggia' : null }, k = omenKey(fut, nx.type), L2 = WX_OMEN[k];
+    told['o' + nx.i] = 1;
+    if (L2 && !(k === 'sereno' && !(w.precip > 0 || w.type === 'nebbia' || w.type === 'nuvoloso'))) { log((e.b ? 'Dalla finestra: ' : '') + L2[nx.i % L2.length], '#9ac3e0'); if (sleeping && !e.b && ['pioggia', 'nevischio', 'neve', 'bufera'].includes(k)) wakeUp = 'wx'; }
+  }
+  // quando comincia davvero
+  const now = w.precip > 0.08 ? (w.sit.type === 'bufera' ? 'bufera' : w.phase) : w.fog > .5 ? 'nebbia' : w.type === 'vento' || w.type === 'gelo' ? w.type : null;
+  if (now && st.wxNow !== now + w.sit.i) { st.wxNow = now + w.sit.i; if (WX_NOW[now] && (!e.b || now !== 'nebbia')) { log(e.b ? WX_NOW[now].split('.')[0].replace(/^Comincia/, 'Fuori comincia').replace(/^Si è/, 'Fuori si è') + '.' : WX_NOW[now], '#9ac3e0'); if (sleeping && !e.b && w.precip > 0.08) wakeUp = 'wx'; } }
+  if (!now && st.wxNow && w.precip <= 0.02) { if (/pioggia|neve|nevischio|bufera/.test(st.wxNow)) log(snowDepth() > 5 ? `Ha smesso di nevicare. Per terra ci sono ${Math.round(snowDepth())} cm di neve.` : 'Ha smesso.', '#9ac3e0'); st.wxNow = null; }
+}
 const PUDDLE_G = { [G.ROAD]: 0.016, [G.WALK]: 0.012, [G.FIELD]: 0.014, [G.GRASS]: 0.009, [G.DIRT]: 0.02, [G.GRAVEL]: 0.011, [G.CONC]: 0.01 };
 function puddleAt(x, y, pk = puddleK()) {
-  if (pk <= 0) return false;
+  if (pk <= 0 || snowDepth() > 5) return false; // sotto la neve le pozzanghere non si vedono (e non ci finisci dentro)
   const h = hash(x * 7 + 11, y * 13 + 5, 9071);
   if (h > 0.02 * pk) return false;
   const t = tileAt(x, y, st.mods), p = PUDDLE_G[t.g];
@@ -468,23 +556,31 @@ function simMinute(sleeping = 0) {
   st.water = Math.max(0, st.water - 4.6 / 60 * (sleeping ? .6 : 1) * DF().needs);
   if (sleeping) st.energy = Math.min(100, st.energy + 13 * sleeping / 60);
   else st.energy = Math.max(0, st.energy - (moving && st.running ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
+  // il tempo: temperatura, vento, pioggia e neve
+  const w = wx(), tent = sleeping && !e.b && structAt(Math.floor(st.x), Math.floor(st.y))?.id === 'tenda';
+  const out = !e.b && !tent, Tf = out ? feltT(w) : w.T; // al riparo il vento non c'è
+  // bagnato: la pioggia inzuppa, la neve meno (finché non si scioglie addosso); ci si asciuga al chiuso e accanto al fuoco
+  const pr = out ? w.precip * (w.phase === 'neve' ? (w.T < -2 ? 0.15 : 0.35) : w.phase === 'nevischio' ? 0.9 : 1) : 0;
+  if (pr > 0) st.wet = Math.min(100, (st.wet || 0) + pr * 1.6 * (1 - rainProt()));
+  else if (st.wet) st.wet = Math.max(0, st.wet - (e.heat ? 1.5 : e.b ? 0.35 : w.fog > .3 ? 0 : 0.08 * (1 + w.wind)));
+  const wet = (st.wet || 0) / 100;
   // freddo
   let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear(sleeping) / 60));
-  loss *= 1 + Math.max(0, (e.z || 0) - 500) / 1600; // -6,5 °C ogni 1000 m, più vento
+  loss *= 1 + Math.max(0, 3 - Tf) / 14; // sotto zero, e col vento, il calore se ne va più in fretta
   if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
   if (sleeping && !e.heat) loss *= 0.8;
-  const wet = !e.b ? rainK() * (1 - rainProt()) : 0; // la pioggia gelata di dicembre ti inzuppa
   loss *= 1 + wet;
   loss *= DF().needs;
   // il corpo tende a un equilibrio: vestiti, riparo e fuoco decidono dove si ferma il calore
-  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - (night ? 10 : 0) - wet * 18
-    - Math.max(0, (e.z || 0) - 500) / 40 - (DF().needs - 1) * 20));
+  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - wet * 22
+    + (Tf - 3) * (e.b ? 0.6 : 1.8) - (DF().needs - 1) * 20));
   if (st.warm > target) st.warm = Math.max(target, st.warm - loss / 60);
   else st.warm = Math.min(target, st.warm + (4 + e.heat) / 60);
   st.warm = Math.max(0, Math.min(100, st.warm));
   // radiazioni
   st.dose += (e.rate - (e.rain || 0) + rainRate(e)) / 60 * DF().rad; // la pioggia può cominciare a metà di un sonno o di un viaggio
   rainEvents(e, sleeping);
+  wxWatch(e, sleeping);
   // salute
   let dh = 0;
   if (st.food <= 0) dh -= 4; if (st.water <= 0) dh -= 8; if (st.warm < 20) dh -= 3; if (st.warm < 5) dh -= 6; if (st.energy <= 0) dh -= 2;
@@ -497,6 +593,8 @@ function simMinute(sleeping = 0) {
 }
 function onHour() {
   const d = day();
+  snowTick();
+  if ((st.wet || 0) > 60 && st.warm < 50) log('Sei fradicio e il freddo ti entra nelle ossa. Asciugati: al chiuso, meglio ancora vicino a un fuoco.', '#9ac3e0');
   if (st.food < 15 && st.food > 0) log('Hai molta fame.', '#e0a060');
   if (st.water < 15 && st.water > 0) log('Hai la gola secca: devi bere.', '#e0a060');
   if (st.warm < 25) log('Stai congelando. Cerca un riparo o accendi un fuoco.', '#9ac3e0');
@@ -645,6 +743,8 @@ function renderChips() {
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
   if (st.bleed) chips.push(['Sanguini', 'bad']);
   if (st.winded) chips.push(['Senza fiato', 'warn']);
+  if ((st.wet || 0) > 25) chips.push([st.wet > 70 ? 'Fradicio' : 'Bagnato', st.wet > 70 ? 'bad' : 'warn']);
+  if (icy() && outdoorsNow()) chips.push(['Ghiaccio', 'warn']);
   if (weight() > heavyKg()) chips.push(['Carico eccessivo: per poco', 'bad']); else if (weight() > comfortKg()) chips.push(['Carico pesante', 'warn']);
   if (st.horse) chips.push([`In sella: ${st.horse.name}`, 'on']);
   if (st.dog) chips.push([`Con te: ${st.dog.name}`, 'on']);
@@ -665,7 +765,8 @@ function updateHud() {
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
   const sh = slopeHere();
-  $('where').textContent = `${town} · ${e.where} · ${Math.round(sh.z / 10) * 10} m s.l.m.${sh.m > .12 ? ` · pendenza ${Math.round(sh.m * 100)}%` : ''} · esagono ${bq},${br} / ${sq},${sr}`;
+  const w = wx(), sd = snowDepth();
+  $('where').textContent = `${town} · ${e.where} · ${wxLabel(w)}${sd >= 2 ? ` · neve ${Math.round(sd)} cm` : ''} · ${Math.round(sh.z / 10) * 10} m s.l.m.${sh.m > .12 ? ` · pendenza ${Math.round(sh.m * 100)}%` : ''} · esagono ${bq},${br} / ${sq},${sr}`;
 }
 
 function openModal(title, html, onBind) {
@@ -1205,7 +1306,8 @@ function grazeAt(x, y) {
   const t = tileAt(tx, ty, st.mods); let g = GRAZE[landAt(x * TILE, y * TILE)];
   if (!g && (t.g === G.GRASS || t.g === G.FIELD)) g = [8, 60, 'erba dei giardini'];
   if (!g || t.g === G.SNOW || t.g === G.ROAD || t.g === G.WALK) return null;
-  const ash = day() <= 3 ? 0.6 : 1; return { rate: g[0] * ash, cap: g[1], what: g[2] };
+  const sd = snowDepth(elevAt(x * TILE, y * TILE)); if (sd > 40) return null; // sotto mezzo metro di neve non trova niente
+  const ash = day() <= 3 ? 0.6 : 1, sn = sd > 8 ? 0.4 : 1; return { rate: g[0] * ash * sn, cap: g[1], what: sn < 1 ? g[2] + ', scavando nella neve' : g[2] };
 }
 function petsTick() {
   const last = st.petT ?? st.t, hrs = (st.t - last) / 60; st.petT = st.t;
@@ -1686,6 +1788,7 @@ function drinkSource() {
 }
 function noise(radius, what) {
   let alerted = false;
+  { const w = wx(); radius *= Math.max(0.5, 1 - 0.35 * w.wind - 0.25 * w.precip); } // vento e pioggia coprono i rumori
   for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < radius) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; alerted = true; }
   if (alerted) log(`${what} ha attirato attenzione.`, '#d04a3a');
 }
@@ -1856,7 +1959,7 @@ function doSleep(q, mins) {
   const before = st.dose, t0 = st.t, risk = sleepRisk(); let why = null;
   for (let left = mins; left > 0 && st.hp > 0;) {
     const step = Math.min(60, left); passTime(step, q); left -= step;
-    if (wakeUp) { why = 'Ti svegli di soprassalto: ti piove addosso.'; break; }
+    if (wakeUp) { const w = wx(); why = wakeUp === 'wx' ? (w.precip > .05 ? (w.phase === 'pioggia' ? 'Ti svegli: comincia a piovere, e sei all\'aperto.' : 'Ti svegli con la neve sulla faccia.') : 'Ti svegli: il cielo sta cambiando, e sei all\'aperto.') : 'Ti svegli di soprassalto: ti piove addosso.'; break; }
     if (st.warm < 12) { why = 'Ti svegli tremando dal freddo: così non si dorme.'; break; }
     if (st.water < 5 || st.food < 3 || st.hp < 25) { why = st.water < 5 ? 'Ti svegli con la gola in fiamme: devi bere, subito.' : st.food < 3 ? 'I crampi della fame ti svegliano: devi mangiare qualcosa.' : 'Ti svegli che stai male: così non puoi continuare a dormire.'; break; }
     if (left > 0 && Math.random() < risk * step / 60) {
@@ -1875,11 +1978,26 @@ function doSleep(q, mins) {
 }
 
 // ---------- radio ----------
+// il bollettino dell'Aeronautica: le prossime 24 ore sulla Lombardia
+const WX_RADIO = { sereno: 'cielo sereno, gelate notturne', nuvoloso: 'cielo coperto', vento: 'venti forti da nord, cielo sgombro', nebbia: 'nebbie fitte in pianura, sereno in montagna', gelo: 'irruzione di aria artica, temperature molto basse', perturbazione: 'precipitazioni', bufera: 'bufera di neve con venti forti, fino in pianura', cenere: 'cielo coperto dal fumo' };
+function snowLevel(t) { for (let z = 100; z <= 3000; z += 100) if (wxAt(wxSeed(), t, z).phase === 'neve' || wxAt(wxSeed(), t, z).T <= 0.5) return z; return 3000; }
+function forecastText() {
+  const seed = wxSeed(), out = [];
+  for (let t = st.t; t < st.t + 24 * 60;) {
+    const s = wxSit(seed, t), end = Math.min(s.t1, st.t + 24 * 60);
+    let txt = WX_RADIO[s.type];
+    if (s.type === 'perturbazione') { const sl = snowLevel(Math.max(t, s.t0) + 120); txt = s.k > .75 ? 'precipitazioni intense' : 'precipitazioni'; txt += sl <= 300 ? ', nevose fino in pianura' : sl < 2500 ? `, nevose sopra i ${Math.round(sl / 100) * 100} metri` : ''; }
+    out.push(`${t === st.t ? 'Adesso' : 'Poi, ' + clockAt(s.t0)}: ${txt}${s.type === 'gelo' || s.type === 'sereno' ? `, minime fino a ${Math.round(wxAt(seed, Math.floor((Math.max(t, s.t0)) / 1440) * 1440 + 1440 + 6 * 60, 250).T)} gradi in pianura` : ''}`);
+    t = end;
+  }
+  return '...bollettino del servizio meteorologico dell\'Aeronautica, per la Lombardia e le Alpi centrali... ' + out.join('. ') + '... chi è all\'aperto cerchi un riparo asciutto per la notte...';
+}
 function openRadio() {
   if (!has('radio')) return log('Non hai una radio.');
   const msgs = RADIO.filter(([d]) => d <= day());
   msgs.forEach(([d]) => st.heard[d] = 1);
-  openModal('Radio', `<div class="radio">${msgs.map(([d, m]) => `<h4>Giorno ${d}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}</div>`);
+  const fc = st.t >= WX_T0 - 120 ? `<h4>Bollettino meteo, ${fmtTime()}</h4><p>${esc(forecastText())}</p>` : '';
+  openModal('Radio', `<div class="radio">${fc}${msgs.map(([d, m]) => `<h4>Giorno ${d}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}</div>`);
 }
 function openHelp() {
   openModal('Come si gioca', `<table class="help">
@@ -2037,6 +2155,7 @@ function visibility(n) {
   if (st.hidden) v *= 0.12; else if (st.sneak) v *= 0.55;
   v *= 1 - 0.07 * skl('furtivita');
   if (st.horse) v *= st.running ? 1.8 : 1.4; // a cavallo ti vedono da lontano
+  { const w = wx(); v *= Math.max(0.3, 1 - 0.65 * w.fog - 0.35 * w.precip * (w.phase === 'neve' ? 1.3 : 1)); } // nebbia, neve e pioggia nascondono
   return v;
 }
 // ---------- posti di blocco ----------
@@ -3153,7 +3272,7 @@ function stepLocal(dt) {
     let dz = 0; for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || n.state === 'friend') continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d > 40) continue; dz = Math.max(dz, n.state === 'chase' ? 1 - d / 80 : n.state === 'wary' ? .5 - d / 120 : d < 15 && !NPC_DEF[n.type].animal ? .25 : 0); }
     const e = env || computeEnv();
     musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp });
-    sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!e.b, rain: rainK(), day: day() }); }
+    const w = wx(); sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!e.b, rain: Math.max(rainK(), w.phase === 'pioggia' ? w.precip : w.phase === 'nevischio' ? w.precip * .5 : 0), wind: w.wind, day: day() }); }
   stormTick(dt);
   npcStep(dt);
   if (view !== 'local') return;
@@ -3198,7 +3317,8 @@ function render(dt) {
     // dentro gli edifici la visuale si avvicina
     const zt = e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * 4);
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const sdC = snowDepth(), snowA = sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, snow: snowA, moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of cpList(80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
@@ -3282,9 +3402,13 @@ function render(dt) {
       const gr = ctx.createLinearGradient(0, H, 0, H * 0.3); gr.addColorStop(0, `rgba(190,70,25,${0.2 * (1 - dayL)})`); gr.addColorStop(1, 'rgba(190,70,25,0)');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     }
-    const rk = rainK();
-    if (!e.b && day() <= 3 && !rk) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
-    if (rk) drawRain(ctx, W, H, dt, rk * (e.b ? 0.35 : 1));
+    const rk = rainK(), w = wx();
+    if (!e.b && day() <= 3 && !rk && !(w.precip > .05)) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
+    if (rk) drawRain(ctx, W, H, dt, rk * (e.b ? 0.35 : 1), .3);
+    else if (w.precip > 0.02) { const k = w.precip * (e.b ? 0.35 : 1);
+      if (w.phase !== 'neve') drawRain(ctx, W, H, dt, k * (w.phase === 'nevischio' ? .6 : 1), w.wind);
+      if (w.phase !== 'pioggia') drawSnow(ctx, W, H, dt, k * (w.phase === 'nevischio' ? .6 : 1), w.wind); }
+    if (!e.b && w.fog > 0) drawFog(ctx, W, H, w.fog, s, 1 - dayL);
     drawBolts(ctx, W, H, !!e.b);
     if (osmWaiting) { const t1 = 'Carico la mappa reale di questa zona…', t2 = osmWaitT > 20 ? 'La prima volta in una zona nuova ci vuole un po\': scarico case, strade, sentieri e fiumi veri.' : 'Case, strade, sentieri e fiumi veri.';
       ctx.font = '600 16px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; const w = Math.max(ctx.measureText(t1).width, (ctx.font = '13px "IBM Plex Sans", sans-serif', ctx.measureText(t2).width)) + 40;
@@ -3530,7 +3654,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); } };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy() };
 
 // ================= AVVIO =================
 (async () => {

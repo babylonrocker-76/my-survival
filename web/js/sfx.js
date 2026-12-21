@@ -193,7 +193,9 @@ function tick() {
   if (S.inside !== inside) { if (!insideAt) insideAt = now; else if (now - insideAt > .6) { inside = S.inside; insideAt = 0; } } else insideAt = 0;
   rainOut.gain.setTargetAtTime(S.rain * (inside ? 0 : .5), now, .9);
   rainInd.gain.setTargetAtTime(S.rain * (inside ? .55 : 0), now, .9);
-  windG.gain.setTargetAtTime(on ? (S.inside ? .03 : (S.wild ? .16 : .08) * (0.6 + S.night * 0.6)) : 0, now, 3);
+  const wk = S.wind || 0; // il vento del meteo: più forte, più acuto; da dentro si sente contro le imposte
+  windG.gain.setTargetAtTime(on ? (S.inside ? .03 + wk * .08 : (S.wild ? .16 : .08) * (0.6 + S.night * 0.6) + wk * wk * .45) : 0, now, 3);
+  windF.Q.setTargetAtTime(3 + wk * 4, now, 3);
   if (!on) return;
   for (const [k, p] of Object.entries(rates())) {
     if (!p || now < (nextT[k] || 0)) continue;

@@ -335,6 +335,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if (lot.roads) roadMarks(c, lot, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   }
   drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
+  if (extra.snow > 0) drawSnowCover(c, W, H, extra.snow, ox, oy, s); // la neve caduta copre prati, campi e strade
   // interni degli edifici reali: pavimenti continui, muri dritti lungo la sagoma vera, tramezzi sottili
   const vecB = extra.inBuilding && extra.inBuilding.poly ? extra.inBuilding : null;
   if (vecB) drawInterior(c, vecB, ox, oy, s, mods);
@@ -371,10 +372,10 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if ((b.noRoof && b.kind !== 'cantiere') || b === inB || (inB && b.x0 === inB.x0 && b.y0 === inB.y0)) continue;
     if (b.poly) { // edifici reali: il tetto segue la sagoma vera
       c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
-      drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900); c.restore();
+      drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2); c.restore();
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
       roofDoors(c, b, ox, oy, s, mods);
-    } else drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900);
+    } else drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2);
   }
   if (inB) { // oscura l'esterno
     c.fillStyle = 'rgba(10,8,8,.45)';
@@ -714,17 +715,17 @@ export function drawAsh(c, W, H, dt, amount) {
 }
 // pioggia: righe oblique grigio-azzurre, e un velo scuro
 const drops = [...Array(260)].map((_, i) => ({ x: hash(i, 11), y: hash(i, 12), z: 0.5 + hash(i, 13) * 0.9 }));
-export function drawRain(c, W, H, dt, k) {
+export function drawRain(c, W, H, dt, k, wind = 0) {
   if (k <= 0) return;
   c.fillStyle = `rgba(18,22,28,${0.22 * k})`; c.fillRect(0, 0, W, H);
   const n = Math.round(drops.length * k);
   c.lineWidth = 1.2; c.strokeStyle = `rgba(160,175,190,${0.18 + 0.3 * k})`; c.beginPath();
   for (let i = 0; i < n; i++) {
     const d = drops[i];
-    d.y += dt * 1.6 * d.z; d.x += dt * 0.25 * d.z;
+    d.y += dt * 1.6 * d.z; d.x += dt * (0.25 + wind * 0.9) * d.z;
     if (d.y > 1) { d.y -= 1; d.x = hash(i, d.x * 1000 | 0); }
     const x = ((d.x % 1) + 1) % 1 * W, y = d.y * H, L = 14 * d.z;
-    c.moveTo(x, y); c.lineTo(x - L * 0.16, y - L);
+    c.moveTo(x, y); c.lineTo(x - L * (0.16 + wind * 0.6), y - L);
   }
   c.stroke();
 }
@@ -740,3 +741,34 @@ export function drawPuddle(c, x, y, s, h, k) {
 }
 export const tileSize = () => T;
 export { blocks };
+
+// neve per terra: un velo bianco-azzurro, appena irregolare (cumuli e tracce)
+export function drawSnowCover(c, W, H, a, ox = 0, oy = 0, s = 16) {
+  c.fillStyle = `rgba(232,237,242,${a})`; c.fillRect(0, 0, W, H);
+  c.fillStyle = `rgba(190,202,215,${a * .35})`;
+  const g = 3 * s, x0 = Math.floor(ox / g), y0 = Math.floor(oy / g);
+  for (let y = y0; y <= y0 + H / g + 1; y++) for (let x = x0; x <= x0 + W / g + 1; x++) { const h = hash(x, y, 77); if (h > .35) continue; c.beginPath(); c.ellipse(x * g - ox + h * g, y * g - oy + hash(y, x, 78) * g, g * (.3 + h), g * (.12 + h * .3), h * 6, 0, 6.283); c.fill(); }
+}
+// neve che cade: fiocchi lenti, spinti dal vento
+const snowF = [...Array(420)].map((_, i) => ({ x: hash(i, 21), y: hash(i, 22), z: 0.4 + hash(i, 23) * 0.9 }));
+export function drawSnow(c, W, H, dt, k, wind = 0) {
+  if (k <= 0) return;
+  c.fillStyle = `rgba(200,206,214,${0.12 * k + wind * 0.12})`; c.fillRect(0, 0, W, H); // la neve fitta toglie luce e orizzonte
+  c.fillStyle = 'rgba(245,248,252,.85)';
+  const n = Math.round(snowF.length * Math.min(1, k * (1 + wind)));
+  for (let i = 0; i < n; i++) {
+    const f = snowF[i];
+    f.y += dt * (0.08 + 0.1 * wind) * f.z; f.x += dt * (0.02 * Math.sin(f.y * 9 + i) + wind * 0.5) * f.z;
+    if (f.y > 1) { f.y -= 1; f.x = hash(i, f.x * 1000 | 0); }
+    const r = 1 + 1.6 * f.z;
+    c.fillRect(((f.x % 1) + 1) % 1 * W, f.y * H, r, r);
+  }
+}
+// nebbia: chiara intorno a te, un muro lattiginoso oltre poche decine di metri
+export function drawFog(c, W, H, f, s, dark = 0) {
+  if (f <= 0) return;
+  const r0 = s * 6, r1 = s * (40 - 28 * f), col = dark > .5 ? '40,44,48' : '196,200,204';
+  const gr = c.createRadialGradient(W / 2, H / 2, r0, W / 2, H / 2, Math.max(r0 + 1, r1));
+  gr.addColorStop(0, `rgba(${col},${0.1 * f})`); gr.addColorStop(1, `rgba(${col},${0.88 * f})`);
+  c.fillStyle = gr; c.fillRect(0, 0, W, H);
+}

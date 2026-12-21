@@ -247,7 +247,7 @@ export const SCENES = {
     glow(c, w * .5, py + ph * .4, pw * 1.4, 'rgba(120,150,220,A)', .12);
     c.save(); c.beginPath(); c.roundRect(px, py, pw, ph, pw * .09); c.clip();
     const f = pw / 14; c.textAlign = 'left'; c.fillStyle = '#dfe4ee'; c.font = `600 ${f * .9}px "IBM Plex Sans", sans-serif`;
-    c.fillText('17:3' + Math.min(9, 4 + Math.floor(t / 4)), px + f, py + f * 1.4);
+    c.fillText('16:0' + Math.min(9, 4 + Math.floor(t / 4)), px + f, py + f * 1.4);
     c.textAlign = 'right'; c.fillStyle = '#ff6b5a'; c.fillText('Nessun servizio', px + pw - f, py + f * 1.4);
     // messaggi che non partono
     const msgs = ['Dove sei?? Rispondi', 'Sto arrivando, aspettami', 'Mamma stai bene?'];
@@ -308,7 +308,7 @@ export const SCENES = {
     c.fillStyle = '#0a0a0b'; c.beginPath(); c.moveTo(0, h * .78); c.quadraticCurveTo(w / 2, h * .7, w, h * .78); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fill();
     const dashOn = t < F;
     c.fillStyle = dashOn ? 'rgba(120,200,255,.7)' : 'rgba(40,40,45,1)'; c.beginPath(); c.arc(w * .38, h * .86, h * .045, 0, TAU); c.fill(); c.beginPath(); c.arc(w * .5, h * .86, h * .045, 0, TAU); c.fill();
-    c.fillStyle = dashOn ? 'rgba(255,170,80,.8)' : 'rgba(40,40,45,1)'; c.font = `600 ${h * .025}px "IBM Plex Sans", sans-serif`; c.textAlign = 'center'; c.fillText(dashOn ? 'RADIO · 17:42' : '', w * .68, h * .87);
+    c.fillStyle = dashOn ? 'rgba(255,170,80,.8)' : 'rgba(40,40,45,1)'; c.font = `600 ${h * .025}px "IBM Plex Sans", sans-serif`; c.textAlign = 'center'; c.fillText(dashOn ? 'RADIO · 16:12' : '', w * .68, h * .87);
     // volante
     c.strokeStyle = '#050505'; c.lineWidth = h * .035; c.beginPath(); c.arc(w * .3, h * 1.02, h * .2, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
     // parabrezza che si crepa
@@ -373,7 +373,7 @@ export const SCENES = {
     ash(c, w, h, t, 60);
     vignette(c, w, h, .6);
   },
-  // 8. Casatenovo, 17:45
+  // 8. Casatenovo, 16:15
   casa(c, w, h, t) {
     const sky = c.createLinearGradient(0, 0, 0, h * .7); sky.addColorStop(0, '#1a1518'); sky.addColorStop(.55, '#5a2a1e'); sky.addColorStop(1, '#b0502a'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
     mushroom(c, w * .74, h * .66, h * .5, 1 + t * .02, .55);

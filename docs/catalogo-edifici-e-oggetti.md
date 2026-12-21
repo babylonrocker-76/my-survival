@@ -34,9 +34,9 @@ Protezione dalle radiazioni all'interno: 35%.
 Campeggio, montagna, pesca: il paradiso del sopravvissuto.
 Protezione dalle radiazioni all'interno: 50%.
 
-- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da trekking 45 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
-- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da trekking 45 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
-- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da trekking 45 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
+- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
+- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
+- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
 
 ### Ospedale
 
@@ -107,8 +107,8 @@ Protezione dalle radiazioni all'interno: 50%.
 Giacche, maglioni, scarpe: il freddo si combatte qui.
 Protezione dalle radiazioni all'interno: 50%.
 
-- **Espositore**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da trekking 45 L (8%)
-- **Appendiabiti**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da trekking 45 L (8%)
+- **Espositore**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da sopravvivenza 60 L (8%)
+- **Appendiabiti**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da sopravvivenza 60 L (8%)
 
 ### Panetteria
 
@@ -199,7 +199,7 @@ Protezione dalle radiazioni all'interno: 60%.
 
 ## Edifici comuni
 
-- **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da trekking 45 L (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%)
+- **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza 60 L (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%)
 - **frigo**: Bottiglia d'acqua (45%, 1-2) · Bottiglia di vino (20%) · Mela (20%, 1-2) · Carne cruda (15%)
 - **dispensa**: Scatoletta di fagioli (50%, 1-3) · Tonno in scatola (40%, 1-2) · Pasta secca (50%, 1-2) · Cracker (35%, 1-2) · Biscotti (30%) · Bottiglia d'acqua (30%, 1-2) · Fiammiferi (25%) · Pentola (20%) · Tavoletta di cioccolato (15%) · Farina di mais (12%)
 - **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%)
@@ -255,6 +255,7 @@ Protezione dalle radiazioni all'interno: 60%.
 | Bottiglia d'acqua | acqua | 1 kg | Acqua minerale sigillata. |
 | Acqua contaminata | acqua | 1 kg | Da fiumi, laghi o pozzanghere. Va filtrata e bollita. |
 | Acqua filtrata | acqua | 1 kg | Meglio bollirla. |
+| Acqua radioattiva | acqua | 1 kg | Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte. |
 | Acqua bollita | acqua | 1 kg | Sicura da bere. |
 | Bottiglia vuota | varie | 0.1 kg | Si riempie alle fonti d'acqua (E vicino all'acqua). |
 | Bottiglia di vino | acqua | 1 kg | Scalda il cuore, non il corpo. |
@@ -264,7 +265,7 @@ Protezione dalle radiazioni all'interno: 60%.
 | Antibiotici | medicina | 0.05 kg | Curano le infezioni. |
 | Ioduro di potassio | medicina | 0.05 kg | Protegge la tiroide: dimezza la dose assorbita per 12 ore. |
 | Blu di Prussia | medicina | 0.05 kg | Aiuta l'organismo a espellere il cesio: riduce la dose accumulata. |
-| Kit di pronto soccorso | medicina | 0.8 kg |  |
+| Kit di pronto soccorso | medicina | 0.5 kg |  |
 | Acciarino | attrezzo | 0.05 kg | Pietra focaia da bushcraft: accende fuochi per sempre. |
 | Smartphone | attrezzo | 0.2 kg | Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi pubblici del coprifuoco. La torcia funziona ancora, per un po'. |
 | Accendino | attrezzo | 0.05 kg | Accende fuochi. Non si consuma. |
@@ -274,22 +275,22 @@ Protezione dalle radiazioni all'interno: 60%.
 | Ascia di pietra | attrezzo | 1.2 kg | Rozza, ma abbatte alberi. |
 | Martello | attrezzo | 0.6 kg | Per costruire con assi e chiodi. |
 | Sega | attrezzo | 0.6 kg | Trasforma i ciocchi in assi. |
-| Pala | attrezzo | 1.8 kg | Scava terra (E sul terreno). |
+| Pala | attrezzo | 1.5 kg | Scava terra (E sul terreno). |
 | Piede di porco | attrezzo | 1.5 kg | Forza porte, casse e auto. |
 | Chiave inglese | attrezzo | 0.5 kg | Smonta motori e batterie dalle auto. |
-| Pentola | attrezzo | 0.8 kg | Per cucinare e bollire l'acqua sul fuoco. |
+| Pentola | attrezzo | 0.5 kg | Per cucinare e bollire l'acqua sul fuoco. |
 | Torcia elettrica | attrezzo | 0.2 kg | Illumina la notte (consuma batterie). |
 | Torcia improvvisata | attrezzo | 0.4 kg | Ramo, stoffa e benzina. Illumina per alcune ore. |
 | Contatore Geiger | attrezzo | 0.4 kg | Mostra le radiazioni del luogo in cui ti trovi. |
-| Radio a manovella | attrezzo | 0.5 kg | Ascolta le trasmissioni (R). |
+| Radio a manovella | attrezzo | 0.4 kg | Ascolta le trasmissioni (R). |
 | Filtro per acqua | attrezzo | 0.3 kg | Trasforma l'acqua contaminata in filtrata. |
 | Lancia | attrezzo | 1 kg | Difesa e caccia. |
 | Giaccone invernale | vestito | 1.3 kg | Riduce il freddo. |
 | Coperta | vestito | 1.2 kg | Scalda, e serve per un giaciglio. |
-| Maschera antigas | vestito | 0.6 kg | Riduce la contaminazione all'aperto. |
+| Maschera antigas | vestito | 0.5 kg | Riduce la contaminazione all'aperto. |
 | Maschera improvvisata | vestito | 0.2 kg | Stoffa e carbone. |
 | Tuta protettiva | vestito | 2 kg | Tuta impermeabile da lavoro. |
-| Zaino da trekking 45 L | vestito | 1.6 kg | Il tuo zaino. 45 litri: con un carico comodo fino a 15-16 kg. |
+| Zaino da sopravvivenza 60 L | vestito | 2.1 kg | Il tuo zaino da sopravvivenza: 60 litri, schienale imbottito e cintura in vita. Porti comodo fino a 20 kg. |
 | Cartina stradale | varie | 0.2 kg | Ricordo di un'altra epoca. |
 | Fotografia | varie | 0.01 kg | Una famiglia sorridente al mare. |
 | Banconote | varie | 0.01 kg | Ormai buone solo per accendere il fuoco. |
@@ -307,21 +308,21 @@ Protezione dalle radiazioni all'interno: 60%.
 | Dardi per balestra | difesa | 0.03 kg |  |
 | Frecce | difesa | 0.03 kg | Si possono fabbricare con rami e piume... o rami e nastro. |
 | Machete | difesa | 0.6 kg | Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia. |
-| Mazza da baseball | difesa | 1 kg |  |
+| Mazza da baseball | difesa | 0.9 kg |  |
 | Spray al peperoncino | difesa | 0.1 kg |  |
 | Giubbotto antiproiettile | vestito | 3.5 kg | Protegge il torace. |
 | Elmetto | vestito | 1.2 kg |  |
-| Tenda da campeggio | attrezzo | 2.5 kg | Si monta come struttura: riparo per dormire ovunque. |
+| Tenda da campeggio | attrezzo | 2 kg | Si monta come struttura: riparo per dormire ovunque. |
 | Sacco a pelo invernale | vestito | 1.6 kg | Comfort fino a -10 °C. |
 | Fornello bushcraft a biomassa | attrezzo | 0.45 kg | Brucia rametti, pigne, cortecce: qualsiasi cosa che bruci. Ci cucini e ci bolli l'acqua senza accendere un fuoco a terra (consuma un ramo a cottura). |
 | Fornello da campo | attrezzo | 0.4 kg | Con una bombola cucina e bolle l'acqua anche senza fuoco. |
 | Bombola di gas | risorsa | 0.4 kg | Per il fornello da campo. |
 | Pastiglie potabilizzanti | medicina | 0.02 kg | Rendono bevibile l'acqua (non tolgono le radiazioni). |
-| Binocolo | attrezzo | 0.6 kg | Per osservare da lontano. |
+| Binocolo | attrezzo | 0.5 kg | Per osservare da lontano. |
 | Bussola | attrezzo | 0.05 kg | Indica il nord. Sulle mappe mostra la tua direzione. |
 | Razione militare | cibo | 0.6 kg | Pasto completo autoriscaldante. |
 | Barretta energetica | cibo | 0.06 kg |  |
-| Scarponi da montagna | vestito | 1.4 kg |  |
+| Scarponi da montagna | vestito | 1.2 kg |  |
 | Guanti imbottiti | vestito | 0.2 kg |  |
 | Berretto di lana | vestito | 0.1 kg |  |
 | Intimo termico | vestito | 0.3 kg |  |
@@ -367,10 +368,13 @@ Protezione dalle radiazioni all'interno: 60%.
 | Bussola da orienteering | attrezzo | 0.03 kg | Bussola a piastra per misurare rotte sulla carta. |
 | Pala pieghevole multifunzione | attrezzo | 1 kg | Pala, piccone e sega in un attrezzo. Scava, e all'occorrenza è un'arma. |
 | Drone | attrezzo | 0.5 kg | Mini drone pieghevole. Usa: ricognizione di 200 m attorno a te per 30 minuti. Batteria per 2 voli. |
-| Sacco a pelo | vestito | 1.4 kg | Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre. |
+| Sacco a pelo | vestito | 1.1 kg | Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre. |
 | Paracord 15 m | risorsa | 0.1 kg | Cordino militare da 15 metri. Si taglia in spezzoni di corda. |
 | Coltellino svizzero | attrezzo | 0.1 kg | Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite. |
-| Vestiti invernali | vestito | 1.4 kg | Pile, maglia termica e pantaloni imbottiti. |
+| Maglione e pantaloni | vestito | 1.1 kg | Quello che avevi addosso al lavoro: maglione di lana e pantaloni di tela. |
+| Giacca da mezza stagione | vestito | 0.9 kg | Va bene per la città, non per un inverno così. |
+| Scarpe da città | vestito | 0.8 kg | Comode in ufficio, scivolose sul ghiaccio. |
+| Vestiti invernali | vestito | 1.2 kg | Pile, maglia termica e pantaloni imbottiti. |
 | Cappello da trekking | vestito | 0.1 kg | Tesa larga, paraorecchie: ripara da freddo e cenere. |
 | Scarpe da trekking | vestito | 1.2 kg | Impermeabili, suola Vibram. Camminare costa meno fatica. |
 | Chiave del ripostiglio | varie | 0.02 kg | La chiave della stanza degli attrezzi al piano terra. |
@@ -436,6 +440,7 @@ Protezione dalle radiazioni all'interno: 60%.
 - **Filtro per acqua** (Sopravvivenza): 1 Bottiglia vuota, 2 Stoffa, 2 Carbone di legna; attrezzi: Coltello
 - **Maschera improvvisata** (Sopravvivenza): 2 Stoffa, 1 Carbone di legna, 1 Nastro adesivo
 - **Acqua filtrata** (Sopravvivenza): 1 Acqua contaminata; attrezzi: Filtro per acqua
+- **Prima filtrata dell'acqua radioattiva (resta contaminata)** (Sopravvivenza): 1 Acqua radioattiva; attrezzi: Filtro per acqua
 - **Acqua bollita** (Sopravvivenza): 1 Acqua filtrata; attrezzi: Pentola; vicino a: fuoco
 - **Acqua bollita (da contaminata, resta un po' radioattiva)** (Sopravvivenza): 1 Acqua contaminata; attrezzi: Pentola; vicino a: fuoco
 - **Piatto di pasta** (Sopravvivenza): 1 Pasta secca, 1 Acqua bollita; attrezzi: Pentola; vicino a: fuoco

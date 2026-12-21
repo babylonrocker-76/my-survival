@@ -23,7 +23,7 @@ function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth
 addEventListener('resize', resize); resize();
 
 const SAVE = 'dopo-sansone.save.v1';
-const BLAST_MIN = 17 * 60 + 42; // esplosione su Milano: 19 dicembre (giorno 0), ore 17:42
+const BLAST_MIN = 16 * 60 + 12; // esplosione su Milano: 19 dicembre (giorno 0), ore 16:12; si parte alle 16:15, mezz'ora prima del buio
 let st = null;          // stato di gioco (salvato)
 let view = 'title';     // title | intro | local | sub | main | dead
 let modalOpen = false, place = null, keys = {}, lastT = 0, minuteAcc = 0, moving = false, env = null;
@@ -135,7 +135,8 @@ function exploreHere(sq, sr) {
   st.seenSub[k] = 1; st.nearSub = st.nearSub || {};
   for (const [a, b] of HEX_DIRS) st.nearSub[key(sq + a, sr + b)] = 1;
 }
-const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => a + (ITEMS[k]?.w || 0) * n, 0);
+// peso portato: i vestiti indossati pesano poco sulle gambe (distribuiti sul corpo), lo zaino e il resto pesano per intero
+const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => { const w = ITEMS[k]?.w || 0; return a + (isWorn(k) && k !== 'zaino' ? w * 0.35 + w * (n - 1) : w * n); }, 0);
 // peso: una persona normale porta comodamente 15-16 kg in uno zaino da 45 L; oltre rallenta e si stanca, oltre il massimo non raccoglie più
 // ---------- abilità ----------
 const skillReqOk = id => (SKILLS[id].req || []).every(([r, l]) => sk(r) >= l);
@@ -154,13 +155,13 @@ function train(id, amt, force) {
   for (const [k, d] of Object.entries(SKILLS)) if (d.req && !st.learned[k] && skillReqOk(k)) { st.learned[k] = true; log(`Nuova abilità sbloccata: ${d.n}. Premi K per l'albero delle abilità.`, '#e8d27a'); skillFlash = performance.now(); }
 }
 let skillFlash = 0;
-const comfortKg = () => (equippedIn('schiena') ? 16 : 8) + skl('resistenza');
-const capacity = () => equippedIn('schiena') ? 28 : 14;
+const comfortKg = () => (equippedIn('schiena') ? 20 : 10) + skl('resistenza');
+const capacity = () => equippedIn('schiena') ? 32 : 16;
 const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
 const volume = () => Object.entries(st.inv).reduce((a, [k, n]) => a + volOf(k) * (isWorn(k) ? n - 1 : n), 0);
 const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
-const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.4 : 1 - 0.6 * (w - c) / (m - c); };
+const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.62 : 1 - 0.38 * (w - c) / (m - c); };
 // ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
 const WALK = 3.8, RUN = 6.5;
 // Velocita' reale: il passo (WALK) e' un buon passo da 7 km/h senza pesi, la corsa circa 12 km/h, il furtivo 3,5.
@@ -214,10 +215,10 @@ function stamStep(dt, isMoving) {
     if (h.stam <= 0 && !h.winded) { h.winded = true; log('Il cavallo schiuma e rallenta: non può più galoppare per ora.', '#d0643a'); } if (h.winded && h.stam >= 35) h.winded = false;
     st.stam = Math.min(maxStam(), st.stam + dt * 10); if (!isMoving) st.running = false; return; }
   const over = Math.max(0, weight() - comfortKg());
-  if (isMoving && st.grade > 0.06) st.stam -= dt * st.grade * 32 * (1 + over / 12) * (st.sneak ? 0.6 : 1); // in salita il fiato se ne va
+  if (isMoving && st.grade > 0.06) st.stam -= dt * st.grade * 32 * (1 + over / 16) * (st.sneak ? 0.6 : 1); // in salita il fiato se ne va
   if (isMoving && slopeHere().z > 2400) st.stam -= dt * 1.5; // aria sottile
   if (isMoving) slipCheck(dt);
-  if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 8) * (st.hp < 40 ? 1.3 : 1);
+  if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 12) * (st.hp < 40 ? 1.3 : 1);
   else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1);
   st.stam = Math.max(0, Math.min(maxStam(), st.stam));
   if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
@@ -600,7 +601,7 @@ function openEquip() {
   const slotBox = sl => {
     const name = EQ_SLOTS.find(x => x[0] === sl)[1], cur = equippedIn(sl);
     const opts = Object.keys(st.inv).filter(k => SLOT_OF[k] === sl);
-    const stat = k => { const it = ITEMS[k], p = []; if (it.warm) p.push(`calore +${it.warm}`); if (it.prot) p.push(`radiazioni −${Math.round(it.prot * 100)}%`); if (it.armor) p.push(`corazza ${Math.round(it.armor * 100)}%`); if (k === 'zaino') p.push('+22 L, porti più peso'); return p.join(' · '); };
+    const stat = k => { const it = ITEMS[k], p = []; if (it.warm) p.push(`calore +${it.warm}`); if (it.prot) p.push(`radiazioni −${Math.round(it.prot * 100)}%`); if (it.armor) p.push(`corazza ${Math.round(it.armor * 100)}%`); if (k === 'zaino') p.push(`+${ITEMS.zaino.vol} L, comodo fino a ${comfortKg()} kg`); return p.join(' · '); };
     return `<div class="slot2"><h6>${name}</h6>${opts.length ? `<div class="opts">${opts.map(k => `<button class="${k === cur ? 'on' : ''}" data-eq="${sl}:${k}" title="${esc(stat(k))}">${esc(ITEMS[k].n)}</button>`).join('')}${cur ? `<button data-eq="${sl}:" title="Togli">Togli</button>` : ''}</div>${cur ? `<div class="none">${esc(stat(cur)) || '&nbsp;'}</div>` : ''}` : '<div class="none">niente da indossare qui</div>'}</div>`;
   };
   const html = `<div class="eqwrap"><div class="eqcol">${L2[0].map(slotBox).join('')}${L2[2].map(slotBox).join('')}</div>
@@ -2343,13 +2344,13 @@ function beginGame(fresh) {
   }
   ensureEq(); buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
   view = 'local'; hudVisible(true); updateHud();
-  const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? `${heroName()} · 19 dicembre 2026, ore 17:45` : `Bentornato, ${heroName()}`;
+  const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? `${heroName()} · 19 dicembre 2026, ore 16:15` : `Bentornato, ${heroName()}`;
   card.style.opacity = 1; show('daycard', true);
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
   if (fresh) {
     setTimeout(() => { if (!modalOpen && st.t < BLAST_MIN + 30) openModal('Devi tornare a casa', `<p>Giri la chiave. Niente. Il cruscotto resta spento, il motore non dà nemmeno un colpo. L'auto non ripartirà più.</p>
       <p>Stamattina a casa c'erano tutti. Adesso non sai niente: se stanno bene, se sono riusciti a chiudersi dentro, se qualcuno li ha portati via. Il telefono è muto e non c'è nessuno a cui chiedere.</p>
-      <p>Casa è a meno di un chilometro, oltre i campi. È l'unico posto dove puoi scoprire cosa è successo alla tua famiglia. Devi arrivarci il prima possibile, prima che cominci a cadere la cenere.</p>
+      <p>Casa è a meno di un chilometro, oltre i campi. È l'unico posto dove puoi scoprire cosa è successo alla tua famiglia. Devi arrivarci il prima possibile: fra mezz'ora sarà buio, e poi comincerà a cadere la cenere. L'auto resta qui: da adesso sei a piedi.</p>
       <p class="need">Segui l'indicatore giallo. Clic per camminare, doppio clic per correre. Tieniti lontano dai lampeggianti dei posti di blocco.</p>`); }, 3300);
     setTimeout(() => log('L\'auto è morta. Casa è a meno di un chilometro: segui l\'indicatore. Doppio clic per correre.', '#e8d27a'), 2200);
     setTimeout(() => log('Fra mezz\'ora inizierà la ricaduta. Devi essere al chiuso.', '#d0643a'), 6000);

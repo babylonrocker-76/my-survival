@@ -67,11 +67,12 @@ const km = () => [st.x * TILE, st.y * TILE];
 const arrival = () => Math.max(0, Math.min(1, (st.t - BLAST_MIN - 25) / 45));
 const hoursSinceBlast = () => (st.t - BLAST_MIN) / 60;
 // la prima notte, verso le 4:30, piove su tutta la Lombardia: la pioggia lava giù la ricaduta della nube
-const RAIN0 = 1440 + 4 * 60 + 30, RAIN1 = 1440 + 9 * 60 + 40, RAIN_RATE = 2400; // mSv/h sotto la pioggia, senza riparo: chi resta fuori non sopravvive
-const rainK = (t = st.t) => t < RAIN0 || t > RAIN1 ? 0 : Math.max(0, Math.min(1, (t - RAIN0) / 20, (RAIN1 - t) / 50));
+// un'ora di temporale, dalle 4:30 alle 5:30 circa
+const RAIN0 = 1440 + 4 * 60 + 30, RAIN1 = 1440 + 5 * 60 + 30, RAIN_RATE = 8000; // mSv/h sotto la pioggia, senza riparo: chi resta fuori non sopravvive
+const rainK = (t = st.t) => t < RAIN0 || t > RAIN1 ? 0 : Math.max(0, Math.min(1, (t - RAIN0) / 10, (RAIN1 - t) / 12));
 // pozzanghere radioattive: si formano durante la pioggia, poi si asciugano e gelano piano piano entro il giorno 6
 const PUDDLE_END = 6 * 1440;
-const puddleK = (t = st.t) => t < RAIN0 + 40 ? 0 : t < RAIN1 ? (t - RAIN0 - 40) / (RAIN1 - RAIN0 - 40) : Math.max(0, 1 - (t - RAIN1) / (PUDDLE_END - RAIN1));
+const puddleK = (t = st.t) => t < RAIN0 + 20 ? 0 : t < RAIN1 ? (t - RAIN0 - 20) / (RAIN1 - RAIN0 - 20) : Math.max(0, 1 - (t - RAIN1) / (PUDDLE_END - RAIN1));
 // fiumi, laghi e rogge restano carichi di ricaduta per una settimana dopo la pioggia
 const waterK = (t = st.t) => t < RAIN0 + 30 ? 0 : t < RAIN1 ? 1 : Math.max(0, 1 - (t - RAIN1) / (7 * 1440));
 const day = () => Math.floor(st.t / 1440); // giorno 0 = 19 dicembre, giorno dell'attacco

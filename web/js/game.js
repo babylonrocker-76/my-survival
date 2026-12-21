@@ -605,7 +605,7 @@ function onHour() {
   if (st.warm < 25) log('Stai congelando. Cerca un riparo o accendi un fuoco.', '#9ac3e0');
   if (st.dose > 500 && !st.flagNausea) { st.flagNausea = 1; log('Senti nausea e un sapore metallico in bocca. Le radiazioni.', '#d0643a'); }
   if (st.dose > 1500 && !st.flagSick) { st.flagSick = 1; log('Ti cadono i capelli a ciuffi. Hai la malattia da radiazioni.', '#d04a3a'); }
-  if (!st.heard[d] && RADIO.some(([dd]) => dd === d) && has('radio')) log('La radio gracchia: c\'è una nuova trasmissione (R).', '#e8d27a');
+  if (has('radio') && RADIO.some((r, i) => !st.heard['r' + i] && radioT(r) <= st.t)) log('La radio gracchia: c\'è una nuova trasmissione (R).', '#e8d27a');
   save();
 }
 // gli avvisi della pioggia radioattiva
@@ -2054,12 +2054,14 @@ function forecastText() {
   }
   return '...bollettino del servizio meteorologico dell\'Aeronautica, per la Lombardia e le Alpi centrali... ' + out.join('. ') + '... chi è all\'aperto cerchi un riparo asciutto per la notte...';
 }
+// quando va in onda una trasmissione (minuti dall'inizio del giorno 0)
+const radioT = ([d, h]) => d * 1440 + (+h.slice(0, 2)) * 60 + (+h.slice(3));
 function openRadio() {
   if (!has('radio')) return log('Non hai una radio.');
-  const msgs = RADIO.filter(([d]) => d <= day());
-  msgs.forEach(([d]) => st.heard[d] = 1);
+  const msgs = RADIO.map((r, i) => [r, i]).filter(([r]) => radioT(r) <= st.t).sort((a, b) => radioT(a[0]) - radioT(b[0]));
+  msgs.forEach(([, i]) => st.heard['r' + i] = 1);
   const fc = st.t >= WX_T0 - 120 ? `<h4>Bollettino meteo, ${fmtTime()}</h4><p>${esc(forecastText())}</p>` : '';
-  openModal('Radio', `<div class="radio">${fc}${msgs.map(([d, m]) => `<h4>Giorno ${d}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}</div>`);
+  openModal('Radio', `<div class="radio">${msgs.map(([[d, h, m]]) => `<h4>Giorno ${d}, ore ${h}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}${fc}</div>`);
 }
 // ---------- la guida alla sopravvivenza: capitoli con percorsi a passi; in Semplice anche i consigli al momento giusto ----------
 function gev(k) { (st.gev ||= {})[k] = (st.gev[k] || 0) + 1; }

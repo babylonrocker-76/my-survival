@@ -249,19 +249,20 @@ export const LOOT = {
 };
 
 // Trasmissioni radio (si sbloccano coi giorni)
+// le trasmissioni radio in ordine di tempo: [giorno, ora, testo]. Si sentono solo dopo che sono andate in onda.
 export const RADIO = [
-  [0, '...allarme nazionale... esplosioni nucleari su Roma, Milano, Napoli, Torino, Genova, Bologna... e su tutte le maggiori città... colpite le basi di Aviano, Ghedi, Vicenza, Sigonella... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
-  [1, '...le prime stime parlano di milioni di vittime... Roma, Milano, Napoli... non ci sono più comunicazioni con le prefetture di venti province... gli ospedali ancora in funzione sono pochissimi...'],
-  [1, '...lo Stato maggiore comunica... gran parte dei reparti e delle installazioni militari è andata distrutta... le unità superstiti presidiano i capoluoghi... nei centri minori i cittadini si organizzino da soli...'],
-  [1, '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
-  [0, '...il servizio meteorologico dell\'Aeronautica... un fronte di pioggia raggiungerà la Lombardia nella notte... la pioggia porterà a terra la ricaduta della nube... non trovatevi all\'aperto per nessun motivo... nei giorni successivi non bevete acqua di fiumi, laghi e pozzi aperti...'],
-  [0, '...comunicato del ministero della Difesa... insieme alle testate sono stati fatti esplodere ordigni speciali a impulso elettromagnetico... entro circa quaranta chilometri dai punti colpiti veicoli, telefoni e apparecchi elettronici sono fuori uso... non tentate di avviare i veicoli... i mezzi militari schermati restano operativi...'],
-  [1, '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
-  [2, '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
-  [2, '...qui Varese... del comando NATO di Solbiate Olona non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
-  [3, '...centro di raccolta presso... ripeto... centro di raccolta... Valsassina... portate solo l\'essenziale...'],
-  [5, '...chiunque riceva questo messaggio... il ponte di Brivio è ancora in piedi... l\'Adda si può attraversare...'],
-  [8, '...siamo un gruppo di sopravvissuti a Erba... abbiamo medicine... cerchiamo carburante e semi...'],
+  [0, '16:20', '...allarme nazionale... esplosioni nucleari su Roma, Milano, Napoli, Torino, Genova, Bologna... e su tutte le maggiori città... colpite le basi di Aviano, Ghedi, Vicenza, Sigonella... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
+  [0, '17:05', '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
+  [0, '18:40', '...comunicato del ministero della Difesa... insieme alle testate sono stati fatti esplodere ordigni speciali a impulso elettromagnetico... entro circa quaranta chilometri dai punti colpiti veicoli, telefoni e apparecchi elettronici sono fuori uso... non tentate di avviare i veicoli... i mezzi militari schermati restano operativi...'],
+  [0, '21:30', '...il servizio meteorologico dell\'Aeronautica... un fronte di pioggia raggiungerà la Lombardia nella notte... la pioggia porterà a terra la ricaduta della nube... non trovatevi all\'aperto per nessun motivo... nei giorni successivi non bevete acqua di fiumi, laghi e pozzi aperti...'],
+  [1, '08:00', '...le prime stime parlano di milioni di vittime... Roma, Milano, Napoli... non ci sono più comunicazioni con le prefetture di venti province... gli ospedali ancora in funzione sono pochissimi...'],
+  [1, '12:30', '...lo Stato maggiore comunica... gran parte dei reparti e delle installazioni militari è andata distrutta... le unità superstiti presidiano i capoluoghi... nei centri minori i cittadini si organizzino da soli...'],
+  [1, '19:00', '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
+  [2, '09:15', '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
+  [2, '16:00', '...qui Varese... del comando NATO di Solbiate Olona non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
+  [3, '10:00', '...qui Prefettura di Lecco... per i civili rimasti nelle case apre un centro di raccolta in Valsassina... ripeto... centro di raccolta... portate solo l\'essenziale...'],
+  [5, '11:00', '...chiunque riceva questo messaggio... il ponte di Brivio è ancora in piedi... l\'Adda si può attraversare...'],
+  [8, '14:00', '...siamo un gruppo di sopravvissuti a Erba... abbiamo medicine... cerchiamo carburante e semi...'],
 ];
 
 // ================= ESPANSIONE: oggetti specifici degli edifici =================

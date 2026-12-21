@@ -1,6 +1,6 @@
 // Posti di blocco di carabinieri e polizia sulle strade principali.
-// Sono fissi: un'auto di servizio messa di traverso, i coni, due o tre agenti e i lampeggianti sempre accesi,
-// che di notte si vedono da centinaia di metri.
+// Un'auto di servizio messa di traverso, i coni, due o tre agenti e i lampeggianti sempre accesi,
+// che di notte si vedono da centinaia di metri. Ogni tanto si spostano, sempre sugli incroci delle strade principali.
 import { realCheckpoints, realCovers } from './real.js';
 import { L, getLot } from './local.js';
 import { hash } from './world.js';
@@ -9,22 +9,29 @@ export const CORPS = {
   cc: { n: 'Carabiniere', p: 'carabinieri', post: 'dei carabinieri', body: '#151b2b', stripe: '#b8282a', roof: '#151b2b', word: 'CARABINIERI' },
   ps: { n: 'Poliziotto', p: 'poliziotti', post: 'della polizia', body: '#e9edf1', stripe: '#1f4f97', roof: '#e9edf1', word: 'POLIZIA' },
 };
-let real = null;
+let sites = null, real = null, realP = null;
 const proc = new Map();
-export function resetCheckpoints() { real = null; proc.clear(); }
+export function resetCheckpoints() { sites = real = realP = null; proc.clear(); }
+// i posti di blocco attivi in un turno: fino a 8 tra tutti gli incroci adatti, ben distanziati, scelti a caso per turno
+function pickReal(avoid, period) {
+  if (!sites) sites = realCheckpoints(avoid, 250, 30).map((p, i) => ({ ...p, id: 'r' + i, corps: i % 3 === 1 ? 'ps' : 'cc', days: 7 + Math.floor(hash(i, 3, 515) * 9) }));
+  const order = sites.map((c, i) => [hash(i, period, 521), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]), out = [];
+  for (const c of order) { if (out.some(o => Math.hypot(o.nx - c.nx, o.ny - c.ny) < 450)) continue; out.push(c); if (out.length >= 8) break; }
+  return out;
+}
 
-// tutti i posti di blocco entro r metri da (x, y)
-export function checkpointsNear(x, y, r, avoid, mods) {
-  if (!real) real = realCheckpoints(avoid).map((p, i) => ({ ...p, id: 'r' + i, corps: i % 3 === 1 ? 'ps' : 'cc', days: 7 + Math.floor(hash(i, 3, 515) * 9) }));
+// tutti i posti di blocco entro r metri da (x, y), per il turno indicato
+export function checkpointsNear(x, y, r, avoid, mods, period = 0) {
+  if (!real || realP !== period) { real = pickReal(avoid, period); realP = period; }
   const out = real.filter(c => Math.hypot(c.x - x, c.y - y) < r);
   // fuori dalla zona reale: al massimo un posto di blocco ogni 600 m circa, sulla strada principale di un centro abitato
   const CELL = 20, cx0 = Math.floor((x - r) / L / CELL), cx1 = Math.floor((x + r) / L / CELL), cy0 = Math.floor((y - r) / L / CELL), cy1 = Math.floor((y + r) / L / CELL);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-    const k = cx + ',' + cy;
+    const k = cx + ',' + cy + ',' + period;
     if (!proc.has(k)) {
       let cp = null;
       if (hash(cx, cy, 513) < 0.55) {
-        const ox = cx * CELL + Math.floor(hash(cx, cy, 518) * CELL), oy = cy * CELL + Math.floor(hash(cx, cy, 519) * CELL);
+        const ox = cx * CELL + Math.floor(hash(cx + period * 7, cy, 518) * CELL), oy = cy * CELL + Math.floor(hash(cx, cy + period * 7, 519) * CELL);
         for (let t = 0; t < 25 && !cp; t++) {
           const lx = ox + (t % 5) - 2, ly = oy + Math.floor(t / 5) - 2;
           if (realCovers(lx, ly)) continue;
@@ -46,7 +53,7 @@ export function flashPhase(t, id) {
   return [a, b];
 }
 // auto di servizio di traverso sulla carreggiata, coni ai lati
-export function drawCheckpoint(c, cp, ox, oy, s, now, active) {
+export function drawCheckpoint(c, cp, ox, oy, s, now, active, carOff = 0) { // carOff: metri percorsi andando via (null: l'auto non c'è)
   const C = CORPS[cp.corps], X = cp.x * s - ox, Y = cp.y * s - oy;
   c.save(); c.translate(X, Y); c.rotate(cp.ang);
   // coni sulla carreggiata, prima e dopo l'auto
@@ -54,8 +61,9 @@ export function drawCheckpoint(c, cp, ox, oy, s, now, active) {
     const x = dx * s, y = dy * s * (cp.wd / 5);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(x + s * .06, y + s * .06, s * .2, 0, 6.283); c.fill();
     c.fillStyle = '#e2621b'; c.beginPath(); c.arc(x, y, s * .19, 0, 6.283); c.fill(); c.fillStyle = '#f1efe8'; c.beginPath(); c.arc(x, y, s * .11, 0, 6.283); c.fill(); c.fillStyle = '#e2621b'; c.beginPath(); c.arc(x, y, s * .05, 0, 6.283); c.fill(); }
-  // l'auto: di traverso, a sbarrare metà strada
-  c.rotate(Math.PI / 2 * 0.85);
+  // l'auto: di traverso, a sbarrare metà strada (o in partenza lungo la strada)
+  if (carOff === null) { c.restore(); return; }
+  if (carOff > 0) c.translate(carOff * s, 0); else c.rotate(Math.PI / 2 * 0.85);
   const Lc = 4.4 * s, B = 1.85 * s, x = -Lc / 2, y = -B / 2;
   c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.roundRect(x + s * .15, y + s * .2, Lc, B, s * .35); c.fill();
   c.fillStyle = '#121212'; for (const [a, b] of [[.18, 0], [.18, 1], [.78, 0], [.78, 1]]) c.fillRect(x + Lc * a - s * .3, y + (b ? B - s * .08 : -s * .08), s * .6, s * .16);

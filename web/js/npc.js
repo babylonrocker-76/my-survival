@@ -86,11 +86,11 @@ export function updateNpcs(dt, api) {
     if (out && !api.raining && api.t > api.rain1 && api.t < api.rain1 + 600 && (n.born ?? api.t) < api.rain0 + 30) { n.hp = 0; api.rainDeath?.(n); continue; } // era fuori durante il temporale (anche se tu dormivi)
     if (out && !api.raining && n.shelter) { n.shelter = null; n.state = 'wander'; n.calm = 0; }
     if (out && api.raining) {
-      if (!n.shelter) { n.shelter = api.findShelter(n) || 'none'; n.state = 'shelter'; n.calm = 999; api.onShelter?.(n); }
+      if (!n.shelter) { const car = n.cp && api.cpCar?.(n.cp); n.inCar = !!car; n.shelter = car || api.findShelter(n) || 'none'; n.state = 'shelter'; n.calm = 999; api.onShelter?.(n); } // gli agenti del posto di blocco scappano in macchina
       if (api.rainDeadly) { n.doomT ??= api.rain0 + 8 + Math.random() * 45; if (api.t >= n.doomT) { n.hp = 0; api.rainDeath?.(n); continue; } }
       if (n.shelter !== 'none') {
         const ds = Math.hypot(n.shelter[0] - n.x, n.shelter[1] - n.y);
-        if (ds < 1.4) { n.sheltered = true; api.onSheltered?.(n); continue; }
+        if (ds < (n.inCar ? 2.6 : 1.4)) { n.sheltered = true; api.onSheltered?.(n); continue; }
         // bloccato (muri, auto, recinzioni): dopo qualche secondo trova comunque un modo di entrare da qualche parte
         if (ds > (n.shBest ?? 1e9) - .05) { if ((n.shStuck = (n.shStuck || 0) + dt) > 6) { n.sheltered = true; api.onSheltered?.(n); continue; } } else { n.shBest = ds; n.shStuck = 0; }
         move(n, n.shelter[0], n.shelter[1], d.run * .85, dt, mods);

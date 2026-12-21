@@ -1624,7 +1624,7 @@ function interact(target, opt = {}) {
       const pool = [['sasso', .5], ['rottame', .45], ['asse', .3], ['chiodi', .25], ['vetro', .25], ['stoffa', .2], ['cavi', .12], ['viti', .15]];
       return gain(pool.filter(([, p]) => R() < p).map(([id]) => [id, 1 + (R() * 2 | 0)]), 10, 'Tra le macerie trovi');
     }
-    case O.BED: return sleep(0.85);
+    case O.BED: return sleep(0.85, 'ti stendi sul letto');
     case O.PUMP:
       if (st.picked[k]) return log('Il serbatoio è vuoto, o non arrivi più al carburante.');
       if (!has('tubo')) return log('Senza corrente la pompa è morta. Con un tubo potresti aspirare dal serbatoio interrato.');
@@ -1726,9 +1726,9 @@ function structPanel(tx, ty, id) {
   const k = tx + ',' + ty, s = structAt(tx, ty) || (st.structs[k] = { id, t: st.t });
   const def = STRUCTS[id];
   if (id === 'cassa') return openContainer(k, 'Cassa', st.cont[k] || (st.cont[k] = {}), true);
-  if (id === 'giaciglio') return sleep(STRUCTS.giaciglio.sleep);
-  if (id === 'letto') return sleep(1);
-  if (id === 'tenda') return sleep(STRUCTS.tenda.sleep);
+  if (id === 'giaciglio') return sleep(STRUCTS.giaciglio.sleep, 'ti sdrai sul giaciglio');
+  if (id === 'letto') return sleep(1, 'ti stendi sul letto');
+  if (id === 'tenda') return sleep(STRUCTS.tenda.sleep, 'ti infili nella tenda');
   let html = `<p>${esc(def.d)}</p>`; const btn = [];
   if (id === 'fuoco' || id === 'stufa' || id === 'generatore' || id === 'solare') {
     const burning = s.until > st.t;
@@ -1777,16 +1777,54 @@ function sleepHere() {
   if (t.g === G.WATER || t.g === G.MARSH) return log('Qui è tutto bagnato: cerca un posto asciutto.');
   if (npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.state === 'wary') && Math.hypot(n.x - st.x, n.y - st.y) < 40)) return log('Con qualcuno qui intorno non chiudi occhio.', '#d0643a');
   if (!e.b && (rainK() > 0 || stormOff() && st.t >= RAIN0 - 25 && st.t < RAIN1)) return log('Sta per piovere, o piove: la pioggia è radioattiva. Dormi al coperto.', '#d04a3a');
-  const k = sleepKit(); log(`Ti sistemi ${k.how}${e.b ? '' : ', all\'aperto'}.`, '#9ac3e0'); sleep(k.q * (e.b ? 1 : 0.92));
+  const k = sleepKit(); sleep(k.q * (e.b ? 1 : 0.92), `ti sistemi ${k.how}${e.b ? '' : ', all\'aperto'}`);
 }
-function sleep(q) {
-  const h = hourOf();
-  const mins = Math.min(9 * 60, Math.max(60, Math.ceil((100 - st.energy) / 13 * 60 / q)));
+// prima di dormire scegli quante ore: il gioco ti dice a che ora ti sveglierai e quanto sarai riposato.
+// Il sonno si può interrompere: la pioggia, il freddo, un rumore, qualcuno che si avvicina (il cane ti avverte prima)
+const clockAt = t => { const d = Math.floor(t / 1440) - Math.floor(st.t / 1440), h = Math.floor((t % 1440) / 60), m = Math.floor(t % 60); return `${d === 0 ? '' : d === 1 ? 'domani ' : `fra ${d} giorni `}alle ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+function sleepRisk() { // probabilità all'ora di essere svegliato da qualcosa
+  const e = env || computeEnv(), h = hourOf(), night = h < 6.5 || h > 20;
+  return (e.b ? (e.destr > .5 ? 0.04 : 0.015) : e.lot.cls === 50 ? 0.08 : 0.05) * (night ? 1.3 : 1) * (day() >= 2 ? 1.2 : 1);
+}
+function sleep(q, where = '') {
+  if (st.energy >= 97) return log('Non hai sonno: sei riposato.');
+  const auto = Math.min(10 * 60, Math.max(60, Math.ceil((100 - st.energy) / 13 * 60 / q))), e = env || computeEnv();
+  const opts = [[1, 60], [2, 120], [4, 240], [6, 360], [8, 480]].filter(([, m]) => m < auto - 20);
+  const row = (lab, m, key) => { const en = Math.min(100, Math.round(st.energy + 13 * q * m / 60)), rain = !e.b && st.t < RAIN0 && st.t + m > RAIN0 - 25;
+    return `<div class="it"><div>${lab} · ti svegli ${clockAt(st.t + m)}<small>Energia ${Math.round(st.energy)} → ${en}${rain ? ' · <strong style="color:#e07a5a">prima arriva la pioggia: ti sveglierà</strong>' : ''}</small></div><div class="row"><button data-sl="${m}"${key ? ' class="pri"' : ''}>Dormi</button></div></div>`; };
+  const risk = sleepRisk(), rTxt = risk < 0.02 ? 'Qui sei al sicuro, salvo imprevisti.' : risk < 0.06 ? 'Qualche rumore potrebbe svegliarti.' : 'All\'aperto e vicino alle case: è facile che qualcosa ti svegli.';
+  const html = `<p>${where ? where[0].toUpperCase() + where.slice(1) + '. ' : ''}Sono le ${fmtTime()}, energia ${Math.round(st.energy)}%. ${q >= .85 ? 'Riposi bene.' : q >= .72 ? 'Riposi quasi come a letto.' : q >= .55 ? 'Riposi abbastanza.' : 'Riposi male: ci vuole più tempo.'}</p>
+    <div class="list">${row('Finché sei riposato (' + fmtH(auto / 60) + ')', auto, true)}${opts.map(([h, m]) => row(h === 1 ? '1 ora' : h + ' ore', m)).join('')}</div>
+    <p class="need">${rTxt}${st.dog ? ` ${esc(st.dog.name)} veglia e ti sveglia se arriva qualcuno.` : ''}</p><div class="row"><button id="slNo">Non ora</button></div>`;
+  openModal('Dormire', html, b => {
+    b.querySelectorAll('[data-sl]').forEach(x => x.onclick = () => doSleep(q, +x.dataset.sl));
+    b.querySelector('#slNo').onclick = () => closeModal();
+  });
+}
+const WAKE = { wild: ['Un ramo si spezza, vicino. Ti svegli di colpo, il cuore in gola.', 'Un fruscio tra i cespugli, a pochi metri. Apri gli occhi e resti immobile.', 'Un ululato lontano ti strappa dal sonno.'],
+  town: ['Voci in strada, passi che si fermano e ripartono. Ti svegli di soprassalto.', 'Un vetro che va in frantumi, da qualche parte. Non riesci più a dormire.', 'Una lamiera sbatte nel vento. Ti svegli e non riprendi sonno.'],
+  inside: ['Lo scricchiolio di una trave. Poi silenzio. Ti svegli e tendi l\'orecchio.', 'Qualcosa raschia contro la porta. Apri gli occhi di scatto.'] };
+function doSleep(q, mins) {
   closeModal();
-  const before = st.dose, t0 = st.t;
-  passTime(mins, q);
-  if (wakeUp) log(`Ti svegli di soprassalto dopo ${Math.max(1, Math.round((st.t - t0) / 60))} ore: ti piove addosso.`, '#d04a3a');
-  else log(`Hai dormito ${Math.round(mins / 60)} ore${st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : ''}.`);
+  const before = st.dose, t0 = st.t, risk = sleepRisk(); let why = null;
+  for (let left = mins; left > 0 && st.hp > 0;) {
+    const step = Math.min(60, left); passTime(step, q); left -= step;
+    if (wakeUp) { why = 'Ti svegli di soprassalto: ti piove addosso.'; break; }
+    if (st.warm < 12) { why = 'Ti svegli tremando dal freddo: così non si dorme.'; break; }
+    if (st.water < 5 || st.food < 3 || st.hp < 25) { why = st.water < 5 ? 'Ti svegli con la gola in fiamme: devi bere, subito.' : st.food < 3 ? 'I crampi della fame ti svegliano: devi mangiare qualcosa.' : 'Ti svegli che stai male: così non puoi continuare a dormire.'; break; }
+    if (left > 0 && Math.random() < risk * step / 60) {
+      const e = env || computeEnv(), wild = !e.b && e.lot.cls !== 50;
+      if (!e.b && day() >= 2 && Math.random() < 0.4) { // qualcuno o qualcosa si avvicina davvero
+        const t = wild ? (day() >= 3 && Math.random() < 0.4 ? 'lupo' : 'cane') : Math.random() < 0.5 ? 'cane' : 'bandito', a = Math.random() * 6.283;
+        spawnGroup(t, st.x + Math.cos(a) * 26, st.y + Math.sin(a) * 26, 1, Math.random, {});
+        why = st.dog ? `${st.dog.name} ringhia basso e ti tocca col muso: c'è qualcuno là fuori.` : t === 'bandito' ? 'Passi sulla ghiaia, vicini. Ti svegli: qualcuno si aggira qui intorno.' : 'Un ringhio nel buio, poi passi leggeri che si avvicinano. Ti svegli di colpo.';
+      } else { const L2 = WAKE[e.b ? 'inside' : wild ? 'wild' : 'town']; why = L2[Math.random() * L2.length | 0]; }
+      break;
+    }
+  }
+  const slept = st.t - t0, dose = st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : '';
+  if (why) log(`${why} Hai dormito ${fmtH(slept / 60)}${dose}. Sono le ${fmtTime()}.`, '#d0643a');
+  else log(`Hai dormito ${fmtH(slept / 60)}${dose}. Ti svegli alle ${fmtTime()}, energia ${Math.round(st.energy)}%.`);
 }
 
 // ---------- radio ----------
@@ -3435,7 +3473,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
 
 // ================= AVVIO =================
 (async () => {

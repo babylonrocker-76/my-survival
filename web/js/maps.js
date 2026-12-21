@@ -1,6 +1,6 @@
 // Mappa principale (Nord Italia, esagoni da 20 km) e mappa secondaria (esagono suddiviso in esagoni da 1 km).
 import { map, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt, elevAt } from './world.js';
-import { LAND } from './data.js';
+import { LAND, EMP_KM } from './data.js';
 import { poiInArea, BTYPES } from './local.js';
 
 const S3 = Math.sqrt(3);
@@ -112,6 +112,10 @@ export function drawMain(c, W, H, st, opts) {
     if (st.names && !st.names(s.xy[0], s.xy[1])) continue;
     c.font = '500 12px "IBM Plex Sans", sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.8)'; c.strokeText(s.n, x, y - 12); c.fillStyle = '#ff8a4a'; c.fillText(s.n, x, y - 12);
   }
+  // raggio dell'impulso elettromagnetico (40 km): dentro, ogni chip è bruciato
+  c.save(); c.setLineDash([6, 6]); c.strokeStyle = 'rgba(140,190,255,.7)'; c.lineWidth = 1.5;
+  for (const s of strikesKm) { c.beginPath(); c.arc(X(s.xy[0]), Y(s.xy[1]), EMP_KM * v.sc, 0, 7); c.stroke(); }
+  c.restore();
   // giocatore
   const px = X(st.kx), py = Y(st.ky);
   c.fillStyle = '#e8d27a'; c.strokeStyle = '#14191d'; c.lineWidth = 2;

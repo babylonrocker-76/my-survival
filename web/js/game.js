@@ -4,8 +4,8 @@ import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
-import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS } from './data.js';
-import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
+import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, CHIP } from './data.js';
+import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
 import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
@@ -315,7 +315,7 @@ function puddleAt(x, y, pk = puddleK()) {
 }
 
 const curfew = () => day() <= 12;
-const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria') || has('telefono') && st.t - BLAST_MIN < 36 * 60);
+const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria'));
 // luce del giorno dall'altezza reale del sole (45,7° N, 9,35° E, ora solare italiana): a dicembre
 // il sole tramonta verso le 16:45 e alle 17:45 è già notte; sorge verso le 8
 function sunElev(t) {
@@ -773,8 +773,7 @@ function useItem(k) {
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
-    if (st.t - BLAST_MIN > 36 * 60) return log('Lo schermo resta nero: la batteria è morta. Lo tieni lo stesso, per le foto.');
-    const M = ['Nessun servizio. Chiami lo stesso: «Rete non disponibile».', 'Scrivi a casa per l\'ennesima volta. Il messaggio resta con l\'orologino accanto.', 'Una tacca, per un secondo. Poi più niente.', 'Nessuna rete, nessun Wi-Fi. Solo l\'ultimo allarme pubblico: «Coprifuoco. Restate in casa.»'];
+    const M = ['Tieni premuto il tasto di accensione. Niente: lo schermo resta nero. L\'impulso l\'ha bruciato.', 'Lo giri fra le mani. Le foto dei tuoi sono lì dentro, e non puoi vederle.', 'Provi a caricarlo con la power bank, per scrupolo. Niente: il chip è andato.', 'Lo schermo nero ti restituisce la tua faccia. Lo rimetti in tasca.'];
     passTime(2); return log(M[(st.t / 7 | 0) % M.length], '#a79f90');
   }
   if (k === 'molotov' || k === 'carica') return throwBomb(k);
@@ -785,7 +784,7 @@ function useItem(k) {
     for (const id of MANUALS[k] || []) train(id, 12, true);
     return log(`Leggi ${it.n.toLowerCase()} alla luce che hai. Ci vuole un'ora e mezza, ma ne vale la pena.`, '#8fb36a');
   }
-  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono non prende comunque.'); if ((st.droneCh ?? 2) >= 2) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; st.droneCh = 2; passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
+  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono l\'ha bruciato l\'impulso.'); if ((st.droneCh ?? 2) >= 2) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; st.droneCh = 2; passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
   if (k === 'ioduro') { add(k, -1); st.iodUntil = st.t + 720; return log('Hai preso lo ioduro di potassio: per 12 ore assorbi metà della dose.'); }
   if (k === 'blu_prussia') { add(k, -1); st.dose = Math.max(0, st.dose - 200); return log('Il Blu di Prussia aiuta a espellere il cesio: dose -200 mSv.'); }
   add(k, -1);
@@ -1525,8 +1524,24 @@ function lootFor(k, type, kind, opt = {}) {
     // nella tua casa non ci sono zaini o giacche "di troppo"
     if (type === 'armadio' && !out.zaino) for (const i of ['zaino', 'giacca']) delete out[i];
   }
+  empLoot(k, type, kind, out);
   st.cont[k] = out;
   return out;
+}
+// l'impulso elettromagnetico: entro 40 km dai punti colpiti ogni chip è bruciato.
+// Si salva solo ciò che era schermato: i bunker, e la scatola di latta e l'armadio di metallo di casa tua.
+const empHere = (tx = st.x, ty = st.y) => empAt(tx * TILE, ty * TILE);
+function empLoot(k, type, kind, out) {
+  const [tx, ty] = k.replace(/^car/, '').split(',').map(Number);
+  if (!Number.isFinite(tx) || !empHere(tx, ty)) return;
+  const chips = CHIP.filter(id => out[id] > 0);
+  if (!chips.length) return;
+  if (kind === 'casa_tua' || type === 'rifugio' || /bunker|rifugio/.test(kind || '')) {
+    if (kind === 'casa_tua' && saidOnce('empHome')) log('Una cosa l\'avevi fatta giusta: l\'elettronica di scorta la tenevi nella vecchia scatola di latta dei biscotti e nell\'armadio di metallo del ripostiglio. Una gabbia di Faraday fatta in casa. Funziona ancora.', '#8fb36a');
+    return;
+  }
+  for (const id of chips) { out[id + '_bruciato'] = (out[id + '_bruciato'] || 0) + out[id]; delete out[id]; }
+  if (saidOnce('empLoot')) log('Lo accendi: niente. Anche questo l\'ha bruciato l\'impulso. Qui, a meno di 40 km dalle esplosioni, l\'elettronica che trovi è tutta morta. Più a nord, fuori dal raggio, potrebbe funzionare.', '#e8d27a');
 }
 function openContainer(k, name, items, canDeposit) {
   sfxRummage();
@@ -1713,7 +1728,8 @@ function carPanel(car) {
     ['parts', 'Smonta batteria e motorino (serve una chiave inglese)', has('chiave_inglese'), 'Smonta'],
     ['scrap', 'Ricava lamiere (serve un piede di porco)', has('piede_porco'), 'Smonta'],
   ];
-  const html = `<p class="need">${car.burnt ? 'Carcassa bruciata.' : 'Un\'auto abbandonata, le portiere spalancate.'}</p><div class="list">` +
+  const dead = empHere(...car.key.split(',').map(Number));
+  const html = `<p class="need">${car.burnt ? 'Carcassa bruciata.' : 'Un\'auto abbandonata, le portiere spalancate.'}${!car.burnt && dead ? ' Il cruscotto è nero: l\'impulso elettromagnetico ha bruciato centralina e chiave elettronica. Non ripartirà più. Restano la benzina e i pezzi.' : ''}</p><div class="list">` +
     acts.map(([id, d, ok, b]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${id}" ${!ok || done[id] ? 'disabled' : ''}>${done[id] ? 'Fatto' : b}</button></div></div>`).join('') + '</div>';
   openModal('Auto abbandonata', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a; done[a] = 1; st.picked['car' + k] = done;
@@ -1883,7 +1899,7 @@ function openHelp() {
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso.</p>
-  <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
+  <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio (un vecchio fuoristrada senza elettronica, o un mezzo militare schermato: tutto il resto, qui, l'impulso l'ha bruciato) e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
 }
 
@@ -1945,7 +1961,7 @@ function updateMainSide() {
     html += `<div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? (() => { const c = hexCenter(s[0], s[1], BIG), tr = travelCost(kx, ky, c[0], c[1]); return `<button class="pri" id="mGo">Viaggia qui (~${Math.round(tr.h)} h a piedi${tr.up > 200 ? `, +${Math.round(tr.up / 100) * 100} m di dislivello` : ''})</button>`; })() : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
     if (dist > 0 && bk >= 2 && !info.sea) html += `<div class="row">${goalBtn('mGoal')}</div>`;
   } else html += '<h3>Nord Italia</h3><p>Clicca su un esagono. Trascina per spostare la mappa, rotella per lo zoom.</p>';
-  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${goalClear()}</div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
+  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${goalClear()}</div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Cerchi tratteggiati azzurri: il raggio dell'impulso elettromagnetico, 40 km dai punti colpiti. Dentro, auto ed elettronica sono bruciate.</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
   sideHtml(html);
   $('mBack').onclick = backToLocal; $('mRad').onclick = () => { showRad = !showRad; updateMainSide(); };
   if ($('mIn')) $('mIn').onclick = openSubMap;
@@ -3086,9 +3102,21 @@ function unstickPlayer() {
   if (st.horse) { const sp = horseSpot(st.x, st.y, 20); if (sp) { [st.x, st.y] = sp; path = null; } return; }
   for (let r = 0.5; r <= 20; r += 0.5) { const n = Math.ceil(r * 8); for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r; if (!collide(x, y)) { st.x = x; st.y = y; path = null; return; } } }
 }
+// quando esci dal raggio dell'impulso (o ci rientri) te ne accorgi: lampioni, un'insegna, un'auto che passa
+let empT = 0;
+function empTick(dt) {
+  if ((empT -= dt) > 0) return; empT = 2;
+  const inside = empHere();
+  if (st.empIn === undefined) { st.empIn = inside; return; }
+  if (inside === st.empIn) return;
+  st.empIn = inside;
+  if (!inside) log(saidOnce('empOut') ? 'Qualcosa è cambiato: la spia rossa di un allarme lampeggia su una facciata, un\'auto in un cortile ha ancora le luci di cortesia accese. Sei uscito dal raggio dell\'impulso, a 40 km dalle esplosioni. Da qui in avanti l\'elettronica che trovi può funzionare.' : 'Sei fuori dal raggio dell\'impulso: l\'elettronica che trovi qui può funzionare.', '#8fb36a');
+  else log('Rientri nel raggio dell\'impulso: qui ogni chip è bruciato.', '#a79f90');
+}
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
   if (view === 'local' && st) osmTick(dt);
+  if (view === 'local' && st) empTick(dt);
   if (view === 'local' && !osmWaiting) stepLocal(dt);
   render(dt);
   requestAnimationFrame(frame);
@@ -3150,7 +3178,7 @@ function stepLocal(dt) {
     else { log(`Sei arrivato all'obiettivo: ${st.goal.n}.`, '#e8d27a'); st.goal = null; } }
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
-    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><div class="row"><button class="pri" id="hNext">Avanti</button></div>`, b => { b.querySelector('#hNext').onclick = homeGearPanel; });
+    openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Tiri fuori il telefono per abitudine: è nero, morto come tutto il resto. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><div class="row"><button class="pri" id="hNext">Avanti</button></div>`, b => { b.querySelector('#hNext').onclick = homeGearPanel; });
     log('Obiettivo: sopravvivere. E prima o poi ritrovare la tua famiglia: nessuno può dirti dove sono, dovrai scoprirlo da solo.', '#e8d27a');
   } }
 }
@@ -3433,7 +3461,7 @@ function beginGame(fresh) {
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
   if (fresh) {
     setTimeout(() => { if (!modalOpen && st.t < BLAST_MIN + 30) openModal('Devi tornare a casa', `<p>Giri la chiave. Niente. Il cruscotto resta spento, il motore non dà nemmeno un colpo. L'auto non ripartirà più.</p>
-      <p>Stamattina a casa c'erano tutti. Adesso non sai niente: se stanno bene, se sono riusciti a chiudersi dentro, se qualcuno li ha portati via. Il telefono è muto e non c'è nessuno a cui chiedere.</p>
+      <p>Stamattina a casa c'erano tutti. Adesso non sai niente: se stanno bene, se sono riusciti a chiudersi dentro, se qualcuno li ha portati via. Il telefono è morto e non c'è nessuno a cui chiedere.</p>
       <p>Casa è a meno di un chilometro, oltre i campi. È l'unico posto dove puoi scoprire cosa è successo alla tua famiglia. Devi arrivarci il prima possibile: fra mezz'ora sarà buio, e poi comincerà a cadere la cenere. L'auto resta qui: da adesso sei a piedi.</p>
       <p class="need">Segui l'indicatore giallo. Clic per camminare, doppio clic per correre. Tieniti lontano dai lampeggianti dei posti di blocco.</p>`); }, 3300);
     setTimeout(() => log('L\'auto è morta. Casa è a meno di un chilometro: segui l\'indicatore. Doppio clic per correre.', '#e8d27a'), 2200);
@@ -3502,7 +3530,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); } };
 
 // ================= AVVIO =================
 (async () => {

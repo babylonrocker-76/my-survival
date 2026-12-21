@@ -267,7 +267,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Blu di Prussia | medicina | 0.02 kg | Aiuta l'organismo a espellere il cesio: riduce la dose accumulata. |
 | Kit di pronto soccorso | medicina | 0.5 kg |  |
 | Acciarino | attrezzo | 0.03 kg | Pietra focaia da bushcraft: accende fuochi per sempre. |
-| Smartphone | attrezzo | 0.18 kg | Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi pubblici del coprifuoco. La torcia funziona ancora, per un po'. |
+| Smartphone | attrezzo | 0.18 kg | Morto: l'impulso elettromagnetico l'ha bruciato insieme a ogni altro chip nel raggio di 40 km. Non si accende più, ma dentro ci sono le foto della tua famiglia. Lo tieni lo stesso. |
 | Accendino | attrezzo | 0.02 kg | Accende fuochi. Non si consuma. |
 | Fiammiferi | attrezzo | 0.02 kg | Una scatola: se ne usa una per fuoco. |
 | Coltello | attrezzo | 0.15 kg | Taglia stoffa, corda e carne. |
@@ -417,6 +417,13 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Grappa | cibo | 0.8 kg | Scalda per un attimo, ma fa disperdere il calore. Utile come disinfettante. |
 | Atlante stradale del Nord Italia | attrezzo | 0.4 kg | Strade, paesi e confini. Sulla mappa principale vedi tutto il Nord Italia e in quella dell'esagono le strade e i paesi, ma non cosa c'è dentro. |
 | Carta topografica 1:25.000 | attrezzo | 0.05 kg | Ogni casa, ogni sentiero, ogni fontana della zona in cui l'hai trovata: conosci in dettaglio il suo esagono e quelli intorno. |
+| Drone (bruciato) | risorsa | 0.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Contatore Geiger (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Battery bank (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Coppia di walkie-talkie (bruciato) | risorsa | 0.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Radio a manovella (bruciato) | risorsa | 0.35 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Lampada LED (bruciato) | risorsa | 0.2 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Inverter (bruciato) | risorsa | 1.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 
 ## Ricette
 
@@ -486,3 +493,10 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Composto instabile** (Armi improvvisate): 2 Concime, 1 Prodotti chimici; vicino a: banco
 - **Carica esplosiva** (Armi improvvisate): 1 Composto instabile, 1 Tubo di gomma, 1 Innesco elettrico, 1 Nastro adesivo; vicino a: banco
 - **Polenta** (Sopravvivenza): 1 Farina di mais, 1 Acqua bollita; attrezzi: Pentola; vicino a: fuoco
+- **Smonta: drone bruciato (cavi)** (Materiali): 1 Drone (bruciato)
+- **Smonta: contatore geiger bruciato (cavi)** (Materiali): 1 Contatore Geiger (bruciato)
+- **Smonta: battery bank bruciato (cavi)** (Materiali): 1 Battery bank (bruciato)
+- **Smonta: coppia di walkie-talkie bruciato (cavi)** (Materiali): 1 Coppia di walkie-talkie (bruciato)
+- **Smonta: radio a manovella bruciato (cavi)** (Materiali): 1 Radio a manovella (bruciato)
+- **Smonta: lampada led bruciato (cavi)** (Materiali): 1 Lampada LED (bruciato)
+- **Smonta: inverter bruciato (cavi)** (Materiali): 1 Inverter (bruciato)

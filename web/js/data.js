@@ -4,13 +4,13 @@ export const LORE = [
   { scene: 'missili', date: '3 novembre 2026', text: 'Dopo mesi di escalation, una potenza regionale lancia la prima ondata di missili ipersonici contro un piccolo Stato alleato dell\'Occidente. Le difese antimissile intercettano meno della metà dei vettori. Le sue città sulla costa bruciano per giorni.' },
   { scene: 'isolato', date: '19 novembre 2026', text: 'Oltreoceano il parlamento blocca ogni ulteriore aiuto militare, dopo una sentenza internazionale che accusa quello Stato di gravi crimini contro i civili. Le capitali europee seguono. Per la prima volta nella sua storia, combatte da solo.' },
   { scene: 'sansone', date: '18 dicembre 2026', text: 'Una terza ondata colpisce i centri di comando. Nelle trasmissioni cifrate intercettate ricorre una parola che nessuno avrebbe voluto sentire: Sansone. "Che io muoia insieme ai Filistei."' },
-  { scene: 'lancio', date: '19 dicembre 2026, 16:01', text: 'Dai sottomarini e dalle basi nel deserto partono decine di testate. Non solo verso i nemici vicini: anche verso l\'Europa che lo ha abbandonato. Qui da noi, le venti città più grandi del paese e tutte le basi alleate, a cominciare da quelle dove erano custodite le bombe nucleari. Testate da 100 chilotoni, fatte esplodere in quota per distruggere il più possibile.' },
+  { scene: 'lancio', date: '19 dicembre 2026, 16:01', text: 'Dai sottomarini e dalle basi nel deserto partono decine di testate. Non solo verso i nemici vicini: anche verso l\'Europa che lo ha abbandonato. Qui da noi, le venti città più grandi del paese e tutte le basi alleate, a cominciare da quelle dove erano custodite le bombe nucleari. Testate da 100 chilotoni, fatte esplodere in quota per distruggere il più possibile. Con loro, alcuni ordigni speciali che esplodono ancora più in alto: non per distruggere, ma per accecare.' },
   { scene: 'blackout', date: '19 dicembre 2026, 16:04', text: 'In pochi minuti la rete cellulare va in tilt. Le chiamate non partono, internet non carica, i messaggi restano con l\'orologino accanto. Nessuno riesce a parlare con nessuno. Sullo schermo arriva solo, a ripetizione, l\'allarme pubblico: coprifuoco immediato, restate in casa, lontano dalle finestre.' },
   { scene: 'guerra', date: '19 dicembre 2026, 16:08', text: 'I sistemi automatici delle altre potenze nucleari leggono l\'attacco come l\'inizio della guerra totale. Le risposte si incrociano sopra gli oceani, mentre i primi missili sono ancora in volo. Nessuno saprà mai chi ha dato l\'ultimo ordine.' },
-  { scene: 'flash', date: '19 dicembre 2026, 16:12', text: 'Stai tornando dal lavoro sulla provinciale, a pochi minuti da casa. La radio parla di "notizie non confermate". Poi, verso sud, il cielo diventa bianco. Il motore muore. Il cruscotto si spegne. Il boato arriva dopo, e frantuma il parabrezza.' },
-  { scene: 'coprifuoco', date: '19 dicembre 2026, 16:14', text: 'Il telefono è muto, la rete non torna. La radio di un\'auto ferma accanto alla tua ripete in loop un comunicato del governo: coprifuoco immediato su tutto il territorio nazionale. Chiunque venga trovato in strada sarà fermato dalle forze armate. Intorno a te, gente che corre, clacson, urla.' },
+  { scene: 'flash', date: '19 dicembre 2026, 16:12', text: 'Stai tornando dal lavoro sulla provinciale, a pochi minuti da casa. La radio parla di "notizie non confermate". Poi, verso sud, il cielo diventa bianco. Nello stesso istante il motore muore, il cruscotto si spegne, la radio tace. Il telefono, sul sedile, diventa nero. Il boato arriva dopo, e frantuma il parabrezza.' },
+  { scene: 'coprifuoco', date: '19 dicembre 2026, 16:14', text: 'Il telefono non si riaccende. Nessuna auto riparte: sono tutte ferme in mezzo alla strada, le portiere aperte, i semafori spenti. L\'impulso elettromagnetico degli ordigni speciali ha bruciato ogni circuito per decine di chilometri. Solo da una vecchia utilitaria degli anni Settanta, senza un chip a bordo, una radio ripete in loop il comunicato del governo: coprifuoco immediato su tutto il territorio nazionale. Chiunque venga trovato in strada sarà fermato dalle forze armate. Intorno a te, gente che corre a piedi, urla.' },
   { scene: 'bilancio', date: '20 dicembre 2026, le prime 24 ore', text: 'Nessuno saprà mai i numeri veri. Quelli che la radio ripeterà nei giorni seguenti sono questi: quasi sette milioni di morti nel paese in un solo giorno, più di undici milioni di feriti e ustionati. Le tre città più grandi non esistono più: lì soltanto, oltre quattro milioni di vittime. Gli ospedali sono scomparsi insieme alle città, l\'esercito insieme alle sue basi. Poi verranno la ricaduta, le ferite senza cure, la fame e il freddo.' },
-  { scene: 'casa', date: '19 dicembre 2026, 16:15', text: 'Sei vivo, {nome}, e sei solo. Il telefono non prende: non sai dove sia la tua famiglia, loro non sanno dove sei tu, e non c\'è nessuno a cui chiedere. Hai addosso solo quello che ti portavi al lavoro. Fra mezz\'ora comincerà a cadere la cenere: devi arrivare a casa. Nessuno era preparato a questo. Nemmeno tu.' },
+  { scene: 'casa', date: '19 dicembre 2026, 16:15', text: 'Sei vivo, {nome}, e sei solo. Il telefono è morto: non sai dove sia la tua famiglia, loro non sanno dove sei tu, e non c\'è nessuno a cui chiedere. Hai addosso solo quello che ti portavi al lavoro. Fra mezz\'ora comincerà a cadere la cenere: devi arrivare a casa. Nessuno era preparato a questo. Nemmeno tu.' },
 ];
 
 // Bersagli (fittizi) dell'attacco. kt = potenza in kilotoni.
@@ -128,7 +128,7 @@ export const ITEMS = {
   kit_medico: { n: 'Kit di pronto soccorso', cat: 'medicina', w: 0.5, heal: 45, d: '' },
   // attrezzi
   acciarino: { n: 'Acciarino', cat: 'attrezzo', w: 0.03, d: 'Pietra focaia da bushcraft: accende fuochi per sempre.' },
-  telefono: { n: 'Smartphone', cat: 'attrezzo', w: 0.18, d: 'Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi pubblici del coprifuoco. La torcia funziona ancora, per un po\'.' },
+  telefono: { n: 'Smartphone', cat: 'attrezzo', w: 0.18, d: 'Morto: l\'impulso elettromagnetico l\'ha bruciato insieme a ogni altro chip nel raggio di 40 km. Non si accende più, ma dentro ci sono le foto della tua famiglia. Lo tieni lo stesso.' },
   accendino: { n: 'Accendino', cat: 'attrezzo', w: 0.02, d: 'Accende fuochi. Non si consuma.' },
   fiammiferi: { n: 'Fiammiferi', cat: 'attrezzo', w: 0.02, d: 'Una scatola: se ne usa una per fuoco.' },
   coltello: { n: 'Coltello', cat: 'attrezzo', w: 0.15, d: 'Taglia stoffa, corda e carne.' },
@@ -244,6 +244,7 @@ export const RADIO = [
   [1, '...lo Stato maggiore comunica... gran parte dei reparti e delle installazioni militari è andata distrutta... le unità superstiti presidiano i capoluoghi... nei centri minori i cittadini si organizzino da soli...'],
   [1, '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
   [0, '...il servizio meteorologico dell\'Aeronautica... un fronte di pioggia raggiungerà la Lombardia nella notte... la pioggia porterà a terra la ricaduta della nube... non trovatevi all\'aperto per nessun motivo... nei giorni successivi non bevete acqua di fiumi, laghi e pozzi aperti...'],
+  [0, '...comunicato del ministero della Difesa... insieme alle testate sono stati fatti esplodere ordigni speciali a impulso elettromagnetico... entro circa quaranta chilometri dai punti colpiti veicoli, telefoni e apparecchi elettronici sono fuori uso... non tentate di avviare i veicoli... i mezzi militari schermati restano operativi...'],
   [1, '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
   [2, '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
   [2, '...qui Varese... del comando NATO di Solbiate Olona non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
@@ -581,3 +582,15 @@ Object.assign(ITEMS, {
 for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'carta_stradale', .05], ['posta', 'carta_stradale', .2], ['posta', 'carta_topografica', .15],
   ['carabinieri', 'carta_topografica', .5], ['carabinieri', 'carta_stradale', .3], ['sport', 'carta_topografica', .3], ['scrivania', 'carta_topografica', .03], ['cassetto', 'carta_topografica', .015], ['rifugio_cassetto', 'carta_topografica', .4], ['pompieri', 'carta_topografica', .35], ['agrario', 'carta_topografica', .15]])
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
+
+// ---------- impulso elettromagnetico ----------
+// Gli ordigni speciali esplosi in quota hanno bruciato ogni chip entro EMP_KM dai punti colpiti.
+// Quello che trovi lì dentro è fuori uso, a meno che non fosse schermato (bunker, la scatola di latta di casa tua).
+export const EMP_KM = 40;
+export const CHIP = ['drone', 'geiger', 'powerbank', 'walkie', 'radio', 'lampada', 'inverter'];
+for (const id of CHIP) {
+  const it = ITEMS[id];
+  ITEMS[id + '_bruciato'] = { n: it.n + ' (bruciato)', cat: 'risorsa', w: it.w, v: it.v, fried: id,
+    d: 'Fulminato dall\'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po\' di cavi.' };
+  RECIPES.push({ out: { cavi: 1 }, in: { [id + '_bruciato']: 1 }, cat: 'Materiali', label: `Smonta: ${it.n.toLowerCase()} bruciato (cavi)` });
+}

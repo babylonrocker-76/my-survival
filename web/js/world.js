@@ -1,5 +1,5 @@
 // Geografia, esagoni, mappa reale in cache, radiazioni.
-import { START, STRIKES, WIND_BEARING, TOWNS, LAND } from './data.js';
+import { START, STRIKES, WIND_BEARING, TOWNS, LAND, EMP_KM } from './data.js';
 
 // ---------- proiezione (km, origine Casatenovo, y verso sud) ----------
 export const LAT0 = START.lat, LON0 = START.lon;
@@ -137,6 +137,8 @@ export function hexComposition(cx, cy, s, step) {
 
 // ---------- attacco: distruzione e radiazioni ----------
 export const strikesKm = STRIKES.map(s => ({ ...s, xy: toKm(s.lon, s.lat) }));
+// dentro il raggio dell'impulso elettromagnetico? (x, y in km)
+export const empAt = (x, y) => strikesKm.some(s => Math.hypot(x - s.xy[0], y - s.xy[1]) < EMP_KM);
 const WB = WIND_BEARING * Math.PI / 180, WX = Math.sin(WB), WY = -Math.cos(WB);
 
 // 0..1: quanto è distrutta la zona

@@ -1,4 +1,5 @@
 // The Last Winter: logica principale.
+import './compat.js';
 import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';

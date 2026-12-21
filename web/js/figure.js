@@ -20,8 +20,8 @@ export function drawFigure(c, W, H, eq, wield) {
   const rrect = (x, y, w, h, r) => () => c.roundRect(X(x), Y(y), w * u, h * u, r * u);
   const line = (pts, col, w) => { c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (const [a, b] of pts.slice(1)) c.lineTo(X(a), Y(b)); c.strokeStyle = col; c.lineWidth = w * u; c.stroke(); };
 
-  const ext = eq.esterno, suit = ext === 'tuta' || ext === 'tuta_ignifuga';
-  const EXT = { giacca: '#56613f', tuta: '#c8ae34', tuta_ignifuga: '#a9874c', poncho: '#3f4b37' }[ext];
+  const ext0 = eq.esterno, ext = ext0 === 'giacca_lavoro' ? 'giacca' : ext0, suit = ext === 'tuta' || ext === 'tuta_ignifuga'; // la giacca da mezza stagione si disegna come il giaccone, in grigio
+  const EXT = { giacca: '#56613f', giacca_lavoro: '#4f5258', tuta: '#c8ae34', tuta_ignifuga: '#a9874c', poncho: '#3f4b37' }[ext0];
   const top = eq.vestiti ? '#4b5160' : eq.intimo ? '#5f6d7e' : '#8a8f96';
   const pants = suit ? EXT : eq.vestiti ? '#2e3442' : '#3d4b63';
   const sleeve = suit || ext === 'giacca' ? EXT : top;

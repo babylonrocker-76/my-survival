@@ -1069,11 +1069,14 @@ function dogPanel(n) {
   const html = `<p>${n.chiuso ? 'Magro da far paura, chiuso qui dentro da giorni. ' : ''}${n.aggr > 0.5 ? 'Ha gli occhi della fame: se ti avvicini troppo potrebbe attaccare.' : 'Ti guarda con diffidenza, la coda bassa.'}</p>` +
     (food.length ? `<p>Puoi provare a dargli qualcosa da mangiare:</p><div class="list">${food.map(k => `<div class="it"><div>${esc(ITEMS[k].n)} ×${st.inv[k]}</div><div class="row"><button data-feed="${k}">Dagli questo</button></div></div>`).join('')}</div>`
       : '<p class="need">Non hai niente da dargli: carne, scatolette, cracker o pane lo calmerebbero.</p>') +
-    `<div class="row" style="margin-top:10px"><button id="dAtk">Attacca</button><button id="dGo">Lascialo stare</button></div>`;
+    (waterOpts().length && !n.drank ? `<div class="row" style="margin-top:6px"><button id="dWat">Dagli da bere (${esc(ITEMS[waterOpts()[0]].n.toLowerCase())})</button></div>` : '') +
+    `<div class="row" style="margin-top:10px"><button id="dAtk">Attacca</button>${n.chiuso ? '<button id="dFree">Lascialo libero</button>' : ''}<button id="dGo">Lascialo stare</button></div>`;
   openModal(NPC_DEF[n.type].n, html, b => {
+    const dw = b.querySelector('#dWat'); if (dw) dw.onclick = () => { giveWater(n, waterOpts()[0]); n.aggr = Math.max(0, n.aggr - 0.3); dogPanel(n); };
+    const df = b.querySelector('#dFree'); if (df) df.onclick = () => { closeModal(); freeAnimal(n); };
     b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
       add(x.dataset.feed, -1); closeModal(); passTime(2);
-      const pFriend = (n.chiuso ? 0.75 : 0.35) * (st.dog ? 0 : 1) * (['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola'].includes(x.dataset.feed) ? 1.2 : 0.8);
+      const pFriend = (n.chiuso ? 0.75 : 0.35) * (n.watered ? 1.25 : 1) * (st.dog ? 0 : 1) * (['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola'].includes(x.dataset.feed) ? 1.2 : 0.8);
       if (Math.random() < pFriend) {
         const name = DOG_NAMES[n.id % DOG_NAMES.length];
         n.state = 'friend'; n.aggr = 0; n.chiuso = false; animalGone(n); n.bldKey = null; st.dog = { name, coat: n.coat, hp: n.hp, max: n.max, food: 45, drink: 35 };
@@ -1099,7 +1102,8 @@ function animalPanel(n) {
   if (t === 'mucca' || t === 'capra') html += `<div class="it"><div>Mungi<small>${st.farm[fk + 'm'] ? 'Già munta oggi.' : has('bottiglia') ? 'Riempie una bottiglia vuota di latte.' : 'Ti serve una bottiglia vuota.'}</small></div><div class="row"><button data-act="mungi" ${st.farm[fk + 'm'] || !has('bottiglia') ? 'disabled' : ''}>Mungi</button></div></div>`;
   if (t === 'cavallo') html += `<div class="it"><div>Monta in sella<small>${n.tame ? 'Ti conosce: si lascia montare. Al passo 1,5×, al galoppo 3× il tuo passo.' : 'Non si fida ancora: prima dagli da mangiare.'}</small></div><div class="row"><button data-act="monta" ${n.tame && !st.horse ? '' : 'disabled'}>Monta</button></div></div>`;
   if (t === 'cavallo') { const wn = petWaterNear(n.x, n.y); html += `<div class="it"><div>Fallo bere<small>${n.drank ? 'Ha già bevuto.' : wn ? `C'è ${wn} qui vicino.` : 'Niente acqua qui vicino.'}</small></div><div class="row"><button data-act="abbevera" ${wn && !n.drank ? '' : 'disabled'}>Bevi</button></div></div>`; }
-  if (n.chiuso) html += `<div class="it"><div>Liberalo<small>Apri il recinto: almeno avrà una possibilità. Non lo ritroverai più qui.</small></div><div class="row"><button data-act="libera">Libera</button></div></div>`;
+  if (t !== 'cavallo') { const wo = waterOpts(); html += `<div class="it"><div>Dagli da bere<small>${n.drank ? 'Ha già bevuto.' : wo.length ? `Dalla tua ${esc(ITEMS[wo[0]].n.toLowerCase())}, in una ciotola.` : 'Non hai acqua con te.'}</small></div><div class="row"><button data-act="acqua" ${wo.length && !n.drank ? '' : 'disabled'}>Dai acqua</button></div></div>`; }
+  if (n.chiuso) html += `<div class="it"><div>Lascialo libero<small>Non è più chiuso qui: se trova una porta aperta esce e se ne va per la sua strada. Non lo ritroverai più qui.</small></div><div class="row"><button data-act="libera">Libera</button></div></div>`;
   html += `</div><div class="row" style="margin-top:10px"><button id="aAtk">Abbattilo (carne)</button><button id="aGo">Lascialo stare</button></div>`;
   openModal(D.n, html, b => {
     b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
@@ -1117,7 +1121,8 @@ function animalPanel(n) {
       if (a === 'mungi') { train('allevamento', 3); add('bottiglia', -1); add('latte', 1); if (skl('allevamento') >= 4 && has('bottiglia')) { add('bottiglia', -1); add('latte', 1); } st.farm[fk + 'm'] = 1; passTime(10); log('Mungi a fatica, ma il latte esce. Una bottiglia piena, ancora tiepida.', '#8fb36a'); }
       if (a === 'monta') return mountHorse(n);
       if (a === 'abbevera') { n.drank = 90; passTime(5); log('Lo porti all\'acqua: beve a lungo, senza fermarsi.', '#8fb36a'); }
-      if (a === 'libera') { closeModal(); animalGone(n); n.chiuso = false; n.home = null; n.state = 'flee'; log('Apri il recinto. Esita, poi esce e si allontana nella cenere.'); return; }
+      if (a === 'libera') { closeModal(); freeAnimal(n); return; }
+      if (a === 'acqua') giveWater(n, waterOpts()[0]);
       animalPanel(n);
     });
     b.querySelector('#aAtk').onclick = () => { closeModal(); action = { type: 'npc', n }; };
@@ -1968,7 +1973,7 @@ function npcStep(dt) {
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - st.x, (b.y0 + b.y1) / 2 - st.y) < 40) lockedAnimals(b); // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
-    st, mods: st.mods, visibility, horseSpot: (x, y) => horseSpot(x, y), raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
+    st, mods: st.mods, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - st.x, n.y - st.y) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseSpot: (x, y) => horseSpot(x, y), raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
     onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti del posto di blocco salgono in macchina e se ne vanno, gli animali e i pochi che erano in giro corrono verso i portoni. Chi resta fuori sotto questa pioggia non arriva a domani. Entra in un edificio.', '#e8d27a'); },
     onSheltered: n => { if (n.cp) { const cp = cpById.get(n.cp); if (cp) cp.spawned = false;
       if (n.inCar && !npcs.some(m => m !== n && m.cp === n.cp && m.hp > 0 && !m.sheltered)) { cpDrive.set(n.cp, performance.now()); if (Math.hypot(n.x - st.x, n.y - st.y) < 90 && saidOnce('cpDrive')) log('Gli agenti salgono di corsa in macchina, sbattono le portiere e se ne vanno a tutta velocità. Nessuno vuole restare fuori sotto quella pioggia.', '#e8d27a'); } } },
@@ -2067,11 +2072,36 @@ function lockedAnimals(b) {
       const x = b.x0 + 1 + Math.floor(Math.random() * (b.x1 - b.x0 - 1)), y = b.y0 + 1 + Math.floor(Math.random() * (b.y1 - b.y0 - 1));
       if (!walkable(x, y) || buildingAt(x, y, st.mods) !== b || Math.hypot(x - st.x, y - st.y) < 3) continue; // dentro la stalla, non fuori
       if (r.t === 'cavallo' && k < 30 && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => tileAt(x + a, y + c, st.mods).o === O.FENCE)) continue; // i cavalli nei box, lungo le staccionate
-      spawnGroup(r.t, x + .5, y + .5, 1, Math.random, { chiuso: true, aggr: r.aggr, coat: r.coat, bldKey: key, rid: i, tame: r.tame, home: r.tame ? null : [x + .5, y + .5] });
+      spawnGroup(r.t, x + .5, y + .5, 1, Math.random, r.freed ? { freed: true, aggr: 0, coat: r.coat, bldKey: key, rid: i, tame: r.tame, calm: 30 } : { chiuso: true, aggr: r.aggr, coat: r.coat, bldKey: key, rid: i, tame: r.tame, home: r.tame ? null : [x + .5, y + .5] });
       return;
     }
   });
 }
+// la strada più breve da dentro l'edificio fino all'aperto, passando solo dalle porte aperte (gli animali non aprono)
+function exitRoute(n) {
+  const sx = Math.floor(n.x), sy = Math.floor(n.y), b0 = buildingAt(sx, sy, st.mods); if (!b0) return [];
+  const HARD = new Set([O.WALL, O.WINDOW, O.DOOR, O.DOOR_LOCKED, O.FENCE, O.HEDGE, O.CAR, O.TREE]); // i mobili li scavalca o ci passa sotto
+  const pass = (x, y) => { const t = tileAt(x, y, st.mods); return !groundBlocks(t.g) && !HARD.has(t.o); };
+  const prev = new Map([[sx + ',' + sy, null]]), q = [[sx, sy]];
+  for (let qi = 0; qi < q.length && qi < 6000; qi++) { const [x, y] = q[qi];
+    if (!buildingAt(x, y, st.mods)) { // fuori: ancora qualche passo per allontanarsi dalla soglia
+      const out = []; let k = x + ',' + y; while (k) { const [a, c] = k.split(',').map(Number); out.unshift([a + .5, c + .5]); k = prev.get(k); }
+      const [ex, ey] = out[out.length - 1], [px, py] = out.length > 1 ? out[out.length - 2] : [n.x, n.y]; out.push([ex + (ex - px) * 3, ey + (ey - py) * 3]); return out.slice(1); }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (prev.has(k) || !pass(nx, ny)) continue; prev.set(k, x + ',' + y); q.push([nx, ny]); }
+  }
+  return null;
+}
+// liberare un animale chiuso: esce da solo se trova una porta aperta, altrimenti aspetta che tu gliela apra
+function freeAnimal(n) {
+  const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.freed = true;
+  n.freed = true; n.chiuso = false; n.home = null; n.state = 'wander'; n.route = null; n.routeT = 0; n.calm = 30;
+  const can = exitRoute(n);
+  log(can ? 'Ti scosti dalla porta. Esita, annusa l\'aria, poi va verso l\'uscita.' : 'Adesso è libero di andarsene, ma le porte sono chiuse: apri una porta, o resterà qui dentro.', '#8fb36a');
+}
+// acqua per un animale chiuso da giorni: dalla tua bottiglia, in una ciotola
+function waterOpts() { return PET_WATER.filter(k => ITEMS[k] && has(k)); }
+function giveWater(n, k) { add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); n.drank = 90; n.watered = true; passTime(2); const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.water = st.t;
+  log({ cane: 'Versi l\'acqua in una ciotola: la beve tutta, senza respirare.', gatto: 'Il gatto beve a piccoli colpi di lingua, senza staccarti gli occhi di dosso.' }[n.type] || 'Beve avido dalla ciotola che gli riempi.', '#8fb36a'); }
 function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
 // ================= I MORTI =================
 // Dopo la pioggia radioattiva della prima notte, per strada e nei campi si trova chi è rimasto fuori: persone e animali.
@@ -3376,7 +3406,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
 
 // ================= AVVIO =================
 (async () => {

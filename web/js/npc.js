@@ -78,6 +78,8 @@ export function updateNpcs(dt, api) {
     if (n.follow) { followStep(n, dt, api, dist, d); continue; }
     // il tuo cane: ti segue, ringhia e difende
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
+    // un animale che hai liberato: esce dalla porta aperta e se ne va per la sua strada
+    if (n.freed) { freedStep(n, dt, api, d); continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
     // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
     const hid = api.hiddenFrom?.(n);
@@ -186,6 +188,20 @@ function followStep(n, dt, api, dist, d) {
   if (dist > 60) { const tx = st.x - Math.cos(st.dir) * 2, ty = st.y - Math.sin(st.dir) * 2, sp = n.type === 'cavallo' && api.horseSpot ? api.horseSpot(tx, ty) : null; n.x = sp ? sp[0] : tx; n.y = sp ? sp[1] : ty; return; } // mai dentro un muro
   if (dist > 3) move(n, st.x - Math.cos(st.dir) * 2, st.y - Math.sin(st.dir) * 2, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods);
   else n.moving = false;
+}
+function freedStep(n, dt, api, d) {
+  const { mods } = api;
+  if (!buildingAt(Math.floor(n.x), Math.floor(n.y), mods) && !n.route?.length) { // è fuori: d'ora in poi è un animale libero
+    api.onFreedOut?.(n); n.freed = false; n.chiuso = false; n.home = null; n.bldKey = null; n.state = 'leave'; n.calm = 20; return; }
+  if (!n.route?.length) { // cerca la strada verso una porta aperta; se è tutto chiuso aspetta e riprova
+    if ((n.routeT = (n.routeT || 0) - dt) > 0) { n.moving = false; return; }
+    n.routeT = 2; n.route = api.exitRoute?.(n) || null; n.stuckT = 0;
+    if (!n.route) { n.moving = false; return; }
+  }
+  // la strada è già stata scelta libera (porte aperte, sopra o sotto i mobili): la segue senza impuntarsi sugli spigoli
+  const [wx, wy] = n.route[0], dd = Math.hypot(wx - n.x, wy - n.y);
+  if (dd < 0.2) { n.route.shift(); return; }
+  const sp = Math.min(dd, d.speed * 1.1 * dt); n.dir = Math.atan2(wy - n.y, wx - n.x); n.x += Math.cos(n.dir) * sp; n.y += Math.sin(n.dir) * sp; n.moving = true; n.speedNow = d.speed * 1.1;
 }
 function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];

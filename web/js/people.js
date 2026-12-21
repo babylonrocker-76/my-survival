@@ -154,9 +154,9 @@ export const LIES = [
 export const FAMILY = [
   'La sera dell\'attacco i carabinieri sono passati casa per casa. Caricavano la gente sui pullman di linea, in piazza, con l\'elenco in mano.',
   'Quei pullman non sono andati verso la città. Hanno preso la provinciale verso nord, verso le colline, con una camionetta davanti.',
-  'Un vigile del fuoco diceva che c\'è un centro di raccolta della protezione civile: un capannone grande, con le tende nel piazzale e i generatori.',
-  'All\'ingresso del centro scrivono nome e cognome di tutti, su dei registri. Chi cerca qualcuno può chiedere, se riesce ad arrivarci senza farsi prendere.',
-  'Sui pullman c\'era una donna con dei ragazzi: somigliavano tanto alla foto che hai nel portafoglio. Stavano bene. Mi hanno chiesto di dirlo a chiunque li cercasse.',
+  'Un vigile del fuoco diceva che li hanno portati in un centro di accoglienza della protezione civile, su in collina verso nord: un capannone grande, le tende nel piazzale, i generatori. All\'ingresso scrivono i nomi di tutti su dei registri.',
+  'Al centro non restano: dopo qualche giorno li ricaricano sui pullman e li portano ancora più a nord, in Valtellina, sulle montagne sopra Sondrio verso il confine con la Svizzera. Dicono che lassù, da qualche parte, c\'è un bunker antiatomico scavato nella roccia, per le famiglie.',
+  'Sui pullman che salivano verso le montagne c\'era una donna con dei ragazzi: somigliavano tanto alla foto che hai nel portafoglio. Stavano bene. Mi hanno chiesto di dirlo a chiunque li cercasse.',
 ];
 // le richieste: in cambio, aiuto e fiducia
 export const REQUESTS = [

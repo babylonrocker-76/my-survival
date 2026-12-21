@@ -585,9 +585,16 @@ const CMDS = [
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
-  $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details ${i < 4 ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
+  $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
     `<${k ? 'button' : 'div'} class="cmd" data-c="${i}-${j}" ${k ? `data-key="${k}"` : ''}>${icon(ic)}<span class="lbl">${l}<small>${d}</small></span><span class="key">${key}</span></${k ? 'button' : 'div'}>`).join('')}</details>`).join('');
   $('cmds').querySelectorAll('[data-key]').forEach(b => b.onclick = () => pressKey(b.dataset.key));
+  bindDetails();
+}
+// le sezioni del pannello si aprono e chiudono, e se lo ricordano
+const pdet = (() => { try { return { ctx: true, ...JSON.parse(localStorage.getItem('pdet') || '{}') }; } catch { return { ctx: true }; } })();
+function bindDetails() {
+  document.querySelectorAll('#panel details[data-k]').forEach(d => { if (d.dataset.k in pdet) d.open = !!pdet[d.dataset.k];
+    d.ontoggle = () => { pdet[d.dataset.k] = d.open; localStorage.setItem('pdet', JSON.stringify(pdet)); }; });
 }
 function pressKey(k) { if (k === 'tab') return togglePanel(); dispatchEvent(new KeyboardEvent('keydown', { key: k })); keys = {}; }
 $('pfold').onclick = togglePanel; $('punfold').onclick = togglePanel;
@@ -603,7 +610,8 @@ function contextActions() {
   if (nearWater()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
   if (st.horse) A.push(['horse', `Smonta da ${st.horse.name}`, `Fiato del cavallo ${Math.round(st.horse.stam ?? 100)}%`, 'V', 'v']);
   else if (npcs.some(n => n.type === 'cavallo' && n.tame && Math.hypot(n.x - st.x, n.y - st.y) < 3)) A.push(['horse', 'Monta a cavallo', 'Il cavallo si fida di te', 'V', 'v']);
-  if (!st.horse && !moving && !st.hidden) { const c = coverHere(); if (c) A.push(['hide', 'Nasconditi ' + c, 'Resta fermo: ti vedranno solo da vicino', 'X', 'x']); }
+  const threat = curfew() || npcs.some(n => n.hp > 0 && n.state !== 'friend' && !NPC_DEF[n.type].dom && (n.type === 'agente' || n.state === 'chase' || n.state === 'wary' || !NPC_DEF[n.type].animal) && Math.hypot(n.x - st.x, n.y - st.y) < 45);
+  if (threat && !st.horse && !moving && !st.hidden) { const c = coverHere(); if (c) A.push(['hide', 'Nasconditi ' + c, 'Resta fermo: ti vedranno solo da vicino', 'X', 'x']); }
   if (st.hidden) A.push(['hide', 'Esci dal nascondiglio', 'Muoverti ti scopre', 'X', 'x']);
   if (dayLight() < 0.5 && lightOn() && curfew()) A.push(['light', 'Spegni la luce', 'Di notte ti vedono da lontano', 'T', 't']);
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
@@ -611,14 +619,14 @@ function contextActions() {
   if (has('drone') && !e.b) A.push(['drone', 'Fai volare il drone', `Ricognizione 200 m · ${st.droneCh ?? 2} voli`, 'Usa', () => useItem('drone')]);
   if (e.nearFire || e.nearBanco) A.push(['hammer', e.nearFire ? 'Cucina e scaldati al fuoco' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
   else if (stoveOk() && st.home) A.push(['hammer', 'Cucina col fornello a biomassa', 'Bolli l\'acqua, cuoci il cibo: consuma un ramo', 'C', 'c']);
-  if (!e.b && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
+  if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), d = Math.hypot(px + .5 - st.x, py + .5 - st.y); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(px - st.x, py - st.y)}`, '', d < 2.5 ? packUp : null, d > 60]); }
   else if (equippedIn('schiena') && !st.horse && weight() > comfortKg()) A.push(['pack', 'Posa lo zaino per un momento', 'Più leggero per frugare o prendere qualcosa di pesante', '', packDown]);
-  if (st.home && st.homeStash && (day() <= 1 || e.b?.kind === 'casa_tua')) { const got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length; if (got < HOME_GEAR.length) A.push(['pack', `La tua roba di casa: ${got} su ${HOME_GEAR.length}`, 'Cosa hai preso e cosa manca, e dove cercarlo', '', openHomeList]); }
+  if (homeChapter()) { const got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length; if (got < HOME_GEAR.length) A.push(['pack', `La tua roba di casa: ${got} su ${HOME_GEAR.length}`, 'Cosa hai preso e cosa manca, e dove cercarlo', '', openHomeList]); }
   if (st.horse) { const r = petFix(st.horse, 'cavallo'); A.push(['horse', `${r.name}: cure, sella e borse`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(null), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
   else if (st.parkedHorse) { const r = petFix(st.parkedHorse, 'cavallo'), n = horseNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: cure, sella e borse`, r.tied ? 'Legato qui' : 'Ti segue', '', () => horsePanel(n), r.food < 20 || r.drink < 20]); }
   if (st.dog) { const r = petFix(st.dog, 'cane'), n = dogNpc(); A.push(['dog', `${st.dog.name}${r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
-  return A.slice(0, 8);
+  return A.map((a, i) => [a, i]).sort((p, q) => (q[0][5] ? 1 : 0) - (p[0][5] ? 1 : 0) || p[1] - q[1]).map(p => p[0]).slice(0, 6); // prima le urgenti
 }
 function renderCtx() {
   const A = contextActions(), sig = A.map(a => a[1] + a[2] + a[3]).join('|');
@@ -630,6 +638,7 @@ function renderCtx() {
 function renderChips() {
   const chips = [[gaitTxt().replace(/<[^>]+>/g, ''), st.hidden || st.sneak ? 'on' : st.running ? 'warn' : ''], [lightOn() ? 'Luce accesa' : 'Luce spenta', lightOn() && dayLight() < 0.5 ? 'warn' : '']];
   if (curfew()) chips.push(['Coprifuoco', 'warn']);
+  { const e = env || computeEnv(); if (!(e.b && e.rate < 0.01) && e.rate > 1) chips.push([e.rate > 5 ? 'Radiazioni alte' : 'Radiazioni', e.rate > 5 ? 'bad' : 'warn']); }
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
   if (st.bleed) chips.push(['Sanguini', 'bad']);
   if (st.winded) chips.push(['Senza fiato', 'warn']);
@@ -646,6 +655,7 @@ function updateHud() {
   const e = env || computeEnv();
   const geiger = has('geiger');
   const rate = e.b && e.rate < 0.01 ? '<strong>nessuna</strong> <span class="k">(sei al coperto)</span>' : geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
+  $('radSum').textContent = `${Math.round(weight() * 10) / 10} kg · ${e.b && e.rate < 0.01 ? 'al coperto' : geiger ? (e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)) + ' mSv/h' : 'radiazioni ' + (e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse')}`;
   $('rad').innerHTML = `Andatura ${Math.round(playerSpeedPreview() * 100)}% del passo${st.horse ? ` · cavallo ${Math.round(st.horse.stam ?? 100)}%` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${homeTodo()}`;
   renderChips(); renderCtx();
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
@@ -678,7 +688,7 @@ function openInventory() {
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
-  if (st.home && st.homeStash && day() <= 1 && HOME_GEAR.some(([id]) => !(st.inv[id] > 0))) { // solo dopo essere arrivato a casa, e solo quello che hai già trovato
+  if (homeChapter() && HOME_GEAR.some(([id]) => !(st.inv[id] > 0))) { // solo dopo essere arrivato a casa, e solo quello che hai già trovato
     const found = HOME_GEAR.filter(([id]) => st.inv[id] > 0), left = HOME_GEAR.length - found.length;
     html += `<h4>La tua roba di casa</h4><p>${found.length ? 'Hai ritrovato: ' + found.map(([id]) => esc(ITEMS[id].n.toLowerCase())).join(', ') + '. ' : ''}Ti mancano ancora ${left} ${left === 1 ? 'cosa' : 'cose'}: fruga negli armadi, nei cassetti, in bagno, in dispensa e nel ripostiglio.</p>`;
   }
@@ -907,6 +917,8 @@ function openGoals(first) {
   });
 }
 // ---------- la carta della zona: strade, sentieri, case, fossi. Con la bussola sai anche dove guardi ----------
+// la parte della storia legata a casa: dal tuo arrivo fino a quando esci dopo la prima notte
+const homeChapter = () => !!(st.home && st.homeStash && !st.goalsTold && day() <= 1);
 const hasDetailMap = () => has('carta_topografica') || has('cartina_sentieri');
 const hasCompass = () => has('bussola') || has('bussola_or');
 const ZONE_AREA = { farmland: '#cfc79a', grass: '#b5c99a', meadow: '#b5c99a', garden: '#c2d0a2', park: '#a9c48e', residential: '#d8d0c4', industrial: '#c9c3cc', farmyard: '#d2c4a4', orchard: '#a8c48a', cemetery: '#b9c2ae', pitch: '#a9c995', school: '#dcc9b8', kindergarten: '#dcc9b8', plaza: '#ddd6cc' };
@@ -1045,7 +1057,7 @@ function openHomeList() {
   openModal('La tua roba di casa', `<p>${got < HOME_GEAR.length ? `Hai ritrovato ${got} cose su ${HOME_GEAR.length}. Quelle in verde le hai già con te; le altre sono ancora in casa, più o meno dove te le ricordi:` : 'Hai tutto quello che ti ricordavi di avere.'}</p>${homeMemory()}<p class="need">La chiave del ripostiglio è nello svuotatasche della prima stanza, appena entri dalla porta di casa. Tutta la roba da sopravvivenza è nel ripostiglio.</p>`);
 }
 function homeTodo() {
-  if (!st.home || !st.homeStash || day() > 1) return '';
+  if (!homeChapter()) return '';
   const total = HOME_GEAR.length, got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
   return got < total ? `<br>La tua roba di casa: ritrovate ${got} cose su ${total}` : '';
 }

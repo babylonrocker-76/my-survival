@@ -46,10 +46,12 @@
   <section class="pstats">
     <div id="bars"></div>
     <div id="chips"></div>
-    <div id="rad"></div>
   </section>
-  <section class="pctx"><h5>Qui e ora</h5><div id="ctx"></div></section>
-  <div id="cmds"></div>
+  <div id="pscroll">
+    <details class="psec pctx" data-k="ctx" open><summary>Qui e ora</summary><div id="ctx"></div></details>
+    <details class="psec" data-k="stato"><summary>Dettagli <span class="sum" id="radSum"></span></summary><div id="rad"></div></details>
+    <details class="psec" data-k="cmds"><summary>Comandi e tasti</summary><div id="cmds"></div></details>
+  </div>
 </aside>
 <button id="punfold" hidden title="Mostra il pannello (Tab)" aria-label="Mostra il pannello">&laquo;</button>
 <div id="topright" hidden>

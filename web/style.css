@@ -119,11 +119,21 @@ h4:first-child{margin-top:0}
 .chip.bad{color:#fff;border-color:#d04a3a;background:rgba(208,74,58,.45)}
 #rad{font-size:12.5px;color:var(--dim);line-height:1.5}
 #rad strong{color:var(--ink)}
-.pctx{padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(232,210,122,.03)}
+.pctx{background:rgba(232,210,122,.03)}
 #panel h5,#cmds summary{font:400 11px/1 var(--fh);letter-spacing:1.2px;text-transform:uppercase;color:var(--rust);margin:0 0 8px}
 #ctx{display:flex;flex-direction:column;gap:5px}
 #ctx .none{font-size:13px;color:var(--dim)}
-#cmds{flex:1;overflow:auto;padding:8px 8px 14px;scrollbar-width:thin}
+#pscroll{flex:1;overflow:auto;scrollbar-width:thin;padding-bottom:14px}
+.psec{border-bottom:1px solid var(--line);padding:0 14px}
+.psec>summary{font:400 11px/1 var(--fh);letter-spacing:1.2px;text-transform:uppercase;color:var(--rust);cursor:pointer;list-style:none;padding:11px 0 9px;display:flex;align-items:center;gap:6px}
+.psec>summary::-webkit-details-marker{display:none}
+.psec>summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:4px}
+.psec[open]>summary::before{transform:rotate(45deg)}
+.psec>summary .sum{margin-left:auto;font:500 11.5px/1 var(--fb,inherit);letter-spacing:0;text-transform:none;color:var(--dim)}
+.psec[open]>summary .sum{display:none}
+.psec>div{padding-bottom:10px}
+#cmds{padding:0 0 4px}
+#cmds details{margin:0 -6px}
 #cmds details{margin:2px 0 6px}
 #cmds summary{cursor:pointer;list-style:none;padding:8px 6px 6px;margin:0;display:flex;align-items:center;gap:6px}
 #cmds summary::-webkit-details-marker{display:none}

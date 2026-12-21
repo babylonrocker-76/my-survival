@@ -9,6 +9,7 @@ import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slo
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
+import { GUIDE, guideById } from './guide.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
@@ -685,7 +686,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -731,6 +732,7 @@ function contextActions() {
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (e.b && !foe && !moving && st.energy >= 45) A.push(['sleep', 'Aspetta qui, o dormi', 'Lascia passare qualche ora al riparo', '', openWait]);
   if (st.energy < 45 && !st.horse && !moving && !foe) { const k = sleepKit(); A.push(['sleep', 'Dormi qui', `${k.how[0].toUpperCase() + k.how.slice(1)}: ${k.q >= .8 ? 'riposi quasi come a letto' : k.q >= .6 ? 'riposi abbastanza' : 'riposi male'}`, '', sleepHere, st.energy < 15]); }
+  if (st.diff === 'semplice') { const c = guideFocus(), nx = c && nextStep(c); if (nx) A.push(['book', `Guida · ${c.t}`, nx, 'H', () => openGuide(c.id)]); }
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), d = Math.hypot(px + .5 - st.x, py + .5 - st.y); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(px - st.x, py - st.y)}`, '', d < 2.5 ? packUp : null, d > 60]); }
   else if (equippedIn('schiena') && !st.horse && weight() > comfortKg()) A.push(['pack', 'Posa lo zaino per un momento', 'Più leggero per frugare o prendere qualcosa di pesante', '', packDown]);
   if (homeChapter()) { const got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length; if (got < HOME_GEAR.length) A.push(['pack', `La tua roba di casa: ${got} su ${HOME_GEAR.length}`, 'Cosa hai preso e cosa manca, e dove cercarlo', '', openHomeList]); }
@@ -790,6 +792,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 
 // ---------- inventario ----------
 function openInventory() {
+  gev('inv');
   const cats = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
   const items = Object.entries(st.inv).filter(([, n]) => n > 0);
   let html = `<p class="need">${loadTxt()}. I vestiti indossati pesano ma non occupano spazio nello zaino. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
@@ -903,6 +906,7 @@ function useItem(k) {
   if (it.cat === 'medicina') train('soccorso', 3);
   if (it.poison && Math.random() < it.poison) { st.hp = Math.max(0, st.hp - 25); st.water = Math.max(0, st.water - 25); st.energy = Math.max(0, st.energy - 20); log('Crampi, sudore freddo, vomito: i funghi erano velenosi.', '#d04a3a'); if (st.hp <= 0) { st.cause = 'funghi velenosi'; return die(); } }
   if (k === 'erbe_med' && st.bleed && Math.random() < 0.5 + 0.1 * skl('soccorso')) { st.bleed = 0; log('Le erbe tamponano la ferita: il sangue si ferma.', '#8fb36a'); }
+  if (it.food) gev(it.cat === 'acqua' || !it.food[0] ? 'drank' : 'ate');
   if (it.food) { const f0 = it.food[0] * fk2; st.food = Math.min(100, st.food + f0); st.water = Math.max(0, Math.min(100, st.water + it.food[1])); st.energy = Math.max(0, Math.min(100, st.energy + it.food[2])); }
   if (it.heal) st.hp = Math.max(0, Math.min(100, st.hp + it.heal * (it.heal > 0 ? hk : 1)));
   if ((k === 'bende' || k === 'kit_medico') && st.bleed) { st.bleed = 0; log('Hai fasciato la ferita: l\'emorragia si è fermata.', '#8fb36a'); }
@@ -1476,7 +1480,7 @@ function forage() {
   const R = Math.random, L = skl('raccolta'), area = Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12);
   st.forage = st.forage || {};
   if (st.forage[area] && st.t - st.forage[area] < 2 * 1440) { passTime(10); return log('Qui hai già cercato: ci vorrà qualche giorno prima di trovare altro.'); }
-  st.forage[area] = st.t; passTime(25 - L * 2); train('raccolta', 3);
+  st.forage[area] = st.t; gev('forage'); passTime(25 - L * 2); train('raccolta', 3);
   const wood = cls === 10, field = cls === 30 || cls === 40 || cls === 20, more = L >= 4 ? 2 : L >= 2 ? 1 : 0, got = [];
   const g = (id, p, n) => { if (R() < p) { const q = n + (R() < 0.5 ? more : 0); add(id, q); got.push(`${q} ${ITEMS[id].n.toLowerCase()}`); } };
   // dicembre: poco o niente di fresco, ma chi conosce le piante trova sempre qualcosa
@@ -1572,6 +1576,7 @@ function craft(r) {
   for (const [k, n] of Object.entries(r.out)) add(k, n);
   if (r.ret) for (const [k, n] of Object.entries(r.ret)) add(k, n);
   const outK = Object.keys(r.out)[0], oc = ITEMS[outK]?.cat;
+  gev('c_' + outK); if (oc === 'cibo' && (r.near === 'fuoco' || (r.tools || []).includes('fornello'))) gev('cooked');
   if (outK === 'molotov' || outK === 'composto' || outK === 'carica') {
     train('chimica', { molotov: 3, composto: 6, carica: 8 }[outK]);
     if (outK !== 'molotov' && Math.random() < [0.12, 0.1, 0.08, 0.05, 0.02, 0.01][skl('chimica')]) { add(outK, -1); st.hp = Math.max(0, st.hp - 20); log('Una fiammata, un botto secco: il lavoro ti è esploso tra le mani.', '#d04a3a'); noise(40, 'Lo scoppio'); if (st.hp <= 0) { st.cause = 'un esperimento finito male'; return die(); } }
@@ -1602,7 +1607,7 @@ function placeStruct(tx, ty) {
   else train('ripari', 5);
   if (r.struct === 'stufa' || r.struct === 'generatore') s.until = st.t;
   st.structs[tx + ',' + ty] = s;
-  st.stats.built++;
+  st.stats.built++; gev('b_' + r.struct);
   passTime(r.struct === 'fuoco' ? 10 : Math.round(40 * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')])));
   log(`Hai costruito: ${STRUCTS[r.struct].n}.`, '#8fb36a');
   place = null;
@@ -1661,7 +1666,7 @@ function empLoot(k, type, kind, out) {
   if (saidOnce('empLoot')) log('Lo accendi: niente. Anche questo l\'ha bruciato l\'impulso. Qui, a meno di 40 km dalle esplosioni, l\'elettronica che trovi è tutta morta. Più a nord, fuori dal raggio, potrebbe funzionare.', '#e8d27a');
 }
 function openContainer(k, name, items, canDeposit) {
-  sfxRummage();
+  sfxRummage(); gev('loot');
   const list = Object.entries(items).filter(([id, n]) => n > 0 && !(k === st.packAt && id === 'zaino'));
   let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
     (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
@@ -1889,6 +1894,7 @@ function structPanel(tx, ty, id) {
   openModal(def.n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a;
     if (a === 'light') { add('ramo', -2); if (!has('acciarino') && !has('accendino') && has('fiammiferi')) add('fiammiferi', -1); s.until = st.t + 120 * fireK(); train('fuoco', 3); log(has('acciarino') || has('accendino') || has('fiammiferi') ? 'Il fuoco riprende vita.' : 'Con l\'archetto e un po\' di pazienza, la brace prende.'); }
+    if (a === 'ramo' || a === 'legno') gev('feed');
     if (a === 'ramo') { add('ramo', -1); s.until = Math.max(s.until || st.t, st.t) + 60 * fireK(); train('fuoco', 1); }
     if (a === 'legno') { add('legno', -1); s.until = Math.max(s.until || st.t, st.t) + 180 * fireK(); train('fuoco', 1); }
     if (a === 'charge') { passTime(90 - skl('elettricita') * 10); add('batteria', 4); st.pbCh = 3; if (has('drone')) st.droneCh = 2; train('elettricita', 3); log('Colleghi cavi e morsetti: batterie, power bank e drone ricaricati.', '#8fb36a'); }
@@ -1989,6 +1995,7 @@ function doSleep(q, mins) {
       break;
     }
   }
+  if (st.t - t0 >= 120) gev('slept');
   const slept = st.t - t0, dose = st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : '';
   if (why) log(`${why} Hai dormito ${fmtH(slept / 60)}${dose}. Sono le ${fmtTime()}.`, '#d0643a');
   else log(`Hai dormito ${fmtH(slept / 60)}${dose}. Ti svegli alle ${fmtTime()}, energia ${Math.round(st.energy)}%.`);
@@ -2016,8 +2023,66 @@ function openRadio() {
   const fc = st.t >= WX_T0 - 120 ? `<h4>Bollettino meteo, ${fmtTime()}</h4><p>${esc(forecastText())}</p>` : '';
   openModal('Radio', `<div class="radio">${fc}${msgs.map(([d, m]) => `<h4>Giorno ${d}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}</div>`);
 }
+// ---------- la guida alla sopravvivenza: capitoli con percorsi a passi; in Semplice anche i consigli al momento giusto ----------
+function gev(k) { (st.gev ||= {})[k] = (st.gev[k] || 0) + 1; }
+function guideState() {
+  const e = env || computeEnv(), inv = st.inv, worn = k => { const id = equippedIn(k); return id ? ITEMS[id] : null; };
+  return { inv, ev: { ...(st.gev || {}), goal: st.gev?.goal || !!st.goal }, home: true,
+    hasFood: Object.keys(inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food), food: st.food, water: st.water, warm: st.warm, energy: st.energy, hp: st.hp, dose: st.dose, bleed: st.bleed,
+    coat: (worn('esterno')?.warm || 0) >= 15, headHands: !!(worn('testa') && worn('mani')), light: has('torcia') || has('lampada') || has('torcia_impro'),
+    night: dayLight() < .3, chased: npcs.some(n => n.state === 'chase' && n.hp > 0), precip: wx().precip > .05, heavy: weight() > comfortKg(), day: day(),
+    nearFire: !!e.nearFire, nearVeh: [...vlive.values()].some(v => Math.hypot(v.x - st.x, v.y - st.y) < 8) };
+}
+const stepDone = (c, i) => !!st.gdone?.[c.id + i];
+const nextStep = c => (c.steps || []).find((_, i) => !stepDone(c, i))?.[0];
+const stepsLeft = c => (c.steps || []).filter((_, i) => !stepDone(c, i)).length;
+// il capitolo su cui la guida ti sta accompagnando adesso
+function guideFocus() {
+  const open = GUIDE.filter(c => st.gopen?.[c.id] && stepsLeft(c));
+  return open.find(c => c.id === st.gfocus) || open.sort((a, b) => st.gopen[b.id] - st.gopen[a.id])[0] || null;
+}
+let guideT = 0;
+function guideTick(force) {
+  if (!st || view !== 'local' || st.hp <= 0) return;
+  const now = performance.now(); if (!force && now - guideT < 1500) return; guideT = now;
+  const g = guideState(), done = (st.gdone ||= {}), easy = st.diff === 'semplice';
+  for (const c of GUIDE) (c.steps || []).forEach(([t, ok], i) => {
+    if (done[c.id + i] || !ok(g)) return;
+    done[c.id + i] = 1;
+    if (!easy || !st.gopen?.[c.id]) return;
+    const nx = nextStep(c);
+    log(`✓ ${c.t}: ${t[0].toLowerCase() + t.slice(1)}.` + (nx ? ` Prossimo passo: ${nx[0].toLowerCase() + nx.slice(1)}.` : ` Percorso «${c.t}» completato!`), '#8fb36a');
+    if (!nx && st.gfocus === c.id) st.gfocus = null;
+  });
+  if (!easy || modalOpen) return;
+  for (const c of GUIDE) {
+    if (st.gopen?.[c.id] || !c.when(g)) continue;
+    (st.gopen ||= {})[c.id] = st.t;
+    const nx = nextStep(c); if (!nx) continue;
+    st.gfocus = c.id;
+    log(`Guida · ${c.t}: ${nx[0].toLowerCase() + nx.slice(1)}. Tutti i passi e i consigli nella guida (H).`, '#e8d27a');
+    break;
+  }
+}
+function openGuide(id) {
+  const f = guideFocus(); id = id || st.gview || f?.id || GUIDE[0].id; st.gview = id;
+  const c = guideById(id) || GUIDE[0], easy = st.diff === 'semplice';
+  const nav = GUIDE.map(x => { const n = (x.steps || []).length, d = n - stepsLeft(x);
+    return `<button data-ch="${x.id}" class="${x.id === c.id ? 'pri' : ''}" style="display:flex;justify-content:space-between;gap:8px;width:100%;margin:0 0 4px;text-align:left">${esc(x.t)}<small style="opacity:.75">${n ? (d === n ? '✓' : `${d}/${n}`) : ''}</small></button>`; }).join('');
+  const steps = (c.steps || []).map(([t], i) => { const ok = stepDone(c, i), nx = !ok && i === (c.steps || []).findIndex((_, j) => !stepDone(c, j));
+    return `<div style="display:flex;gap:8px;margin:3px 0;${ok ? 'opacity:.6' : nx ? 'color:#e8d27a' : ''}"><span style="width:1.2em">${ok ? '✓' : nx ? '➜' : '○'}</span><span>${ok ? `<s>${esc(t)}</s>` : esc(t)}</span></div>`; }).join('');
+  const html = `<div style="display:grid;grid-template-columns:200px 1fr;gap:16px"><div style="max-height:62vh;overflow:auto">${nav}</div>
+    <div style="max-height:62vh;overflow:auto">${steps ? `<h4>Percorso</h4>${steps}` : ''}<h4>Come si fa</h4>${c.b}</div></div>
+    <div class="row" style="margin-top:10px">${easy ? '<span class="need" style="flex:1">Difficoltà Semplice: la guida ti segue e ti suggerisce il passo successivo nel registro e in «Qui e ora».</span>' : ''}<button id="gHelp">Comandi e regole</button><button id="gClose">Chiudi</button></div>`;
+  openModal('Guida di sopravvivenza', html, b => {
+    b.closest('.mbox').classList.add('wide');
+    b.querySelectorAll('[data-ch]').forEach(x => x.onclick = () => openGuide(x.dataset.ch));
+    b.querySelector('#gHelp').onclick = () => openHelp();
+    b.querySelector('#gClose').onclick = () => closeModal();
+  });
+}
 function openHelp() {
-  openModal('Come si gioca', `<table class="help">
+  openModal('Come si gioca', `<div class="row" style="margin:0 0 10px"><button class="pri" id="hGuide">Guida di sopravvivenza: cibo, acqua, fuoco, vestiti…</button></div><table class="help">
   <tr><td>Clic sinistro</td><td>Vai in quel punto (il percorso aggira muri e ostacoli). Doppio clic (o Maiusc): corri.</td></tr>
   <tr><td>Clic destro</td><td>Interagisci con oggetti e persone: raggiungi il punto e agisci. Sugli ostili attacca.</td></tr>
   <tr><td>WASD / frecce</td><td>Movimento da tastiera, se preferisci. Maiusc per correre.</td></tr>
@@ -2035,7 +2100,7 @@ function openHelp() {
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso.</p>
   <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio (un vecchio fuoristrada senza elettronica, o un mezzo militare schermato: tutto il resto, qui, l'impulso l'ha bruciato) e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
-  <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`);
+  <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`, b => { b.querySelector('#hGuide').onclick = () => openGuide(); });
 }
 
 // ================= MAPPE =================
@@ -3485,7 +3550,7 @@ function empTick(dt) {
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
   if (view === 'local' && st) osmTick(dt);
-  if (view === 'local' && st) empTick(dt);
+  if (view === 'local' && st) { empTick(dt); guideTick(); }
   if (view === 'local' && !osmWaiting) stepLocal(dt);
   render(dt);
   requestAnimationFrame(frame);
@@ -3717,7 +3782,7 @@ addEventListener('keydown', e => {
   if (k === 'y') log(toggleSfx() ? 'Effetti sonori accesi.' : 'Effetti sonori spenti.');
   if (k === 'tab') { e.preventDefault(); togglePanel(); }
   if (k === 'x') tryHide();
-  if (k === 't') { st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
+  if (k === 't') { gev('light'); st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
   if (k === 'i') openInventory();
   if (k === 'o') openAllInventory();
   if (k === 'u') openEquip();
@@ -3727,7 +3792,8 @@ addEventListener('keydown', e => {
   if (k === 'm') { keys = {}; if (hasDetailMap()) openZoneMap(); else openSubMap(); }
   if (k === 'l') openGoals();
   if (k === 'r') openRadio();
-  if (k === 'h' || k === '?') openHelp();
+  if (k === 'h' || k === '?') { if (st.diff === 'semplice') openGuide(); else openHelp(); }
+  if (k === 'guida') openGuide();
   if (k === '+' || k === '=') setZoom(zoom + 4);
   if (k === '-') setZoom(zoom - 4);
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
@@ -3909,7 +3975,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; } };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 
 // ================= AVVIO =================
 (async () => {

@@ -1,0 +1,106 @@
+// La guida alla sopravvivenza: un manuale a capitoli, sempre consultabile (H, poi "Guida"),
+// e in difficoltà Semplice i consigli al momento giusto (la prima volta che serve un capitolo).
+// steps: i passi del percorso, ognuno si spunta per sempre appena è fatto.
+// when(g) riceve lo stato del gioco già riassunto e dice se è il momento di quel capitolo.
+export const GUIDE = [
+  { id: 'inizio', steps: [['Fruga in casa tua: mobili, armadi, dispensa', g => g.ev.loot >= 5], ['Apri lo zaino e guarda cosa hai (I)', g => g.ev.inv], ['Scegli un obiettivo (L)', g => g.ev.goal]],
+    t: 'Le prime ore', when: g => g.home,
+    b: `<p>L'obiettivo dei primi giorni è semplice: <b>restare vivo</b>. Fame, sete, calore ed energia sono le barre nel pannello a destra: se una arriva a zero perdi salute.</p>
+    <ul><li>Nei primi giorni la ricaduta radioattiva è al massimo: <b>stai al chiuso</b> il più possibile, soprattutto durante la pioggia del giorno 1.</li>
+    <li>Casa tua è il posto migliore per cominciare: fruga dappertutto (clic destro su mobili, armadi, cassetti, dispensa).</li>
+    <li>Il pannello <b>Qui e ora</b> ti propone sempre le azioni utili nel punto in cui sei.</li>
+    <li>Con <b>L</b> vedi gli obiettivi, con <b>M</b> la mappa, con <b>H</b> i comandi e questa guida.</li></ul>` },
+  { id: 'cibo', steps: [['Trova del cibo in una dispensa o un frigorifero', g => g.hasFood], ['Mangia qualcosa dallo zaino (I)', g => g.ev.ate], ['Cerca erbe e bacche in un prato o in un bosco (G)', g => g.ev.forage]],
+    t: 'Cibo', when: g => g.food < 55,
+    b: `<p>La fame scende piano ma sempre. Sotto zero perdi salute.</p>
+    <ul><li><b>Dove trovarlo:</b> dispense, frigoriferi e scaffali di case, bar, alimentari e supermercati (clic destro sul mobile). Scatolette, pasta, biscotti, cracker.</li>
+    <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
+    <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
+    <li><b>Carne:</b> dagli animali (cacciandoli, o con una trappola: Crea, Strutture). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
+    <li>Pasta, riso e farina vanno cucinati: servono acqua bollita, una pentola e il fuoco.</li></ul>` },
+  { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
+    t: 'Acqua', when: g => g.water < 55,
+    b: `<p>La sete scende più in fretta della fame. Senz'acqua si muore in pochi giorni.</p>
+    <ul><li><b>Acqua sicura:</b> bottiglie d'acqua nelle case e nei negozi. È la prima cosa da cercare.</li>
+    <li><b>Acqua di fiumi, laghi e fontane:</b> davanti all'acqua premi <b>Q</b> per bere direttamente (ti fa male: contaminata), oppure <b>E</b> per riempire una <b>bottiglia vuota</b>: ottieni acqua contaminata, da rendere sicura.</li>
+    <li>Le bottiglie vuote restano nello zaino quando bevi: tienile.</li>
+    <li>Un <b>raccoglitore d'acqua piovana</b> (Crea, Strutture) riempie una bottiglia ogni tanto.</li>
+    <li>Dopo la pioggia radioattiva l'acqua di superficie è <b>radioattiva</b> per giorni: le pozzanghere vanno evitate.</li></ul>` },
+  { id: 'sterilizza', steps: [['Raccogli 2 pezzi di stoffa (o tagliali da una coperta)', g => g.inv.stoffa >= 2 || g.inv.filtro], ['Fai 2 carboni: un ciocco di legno vicino al fuoco', g => g.inv.carbone >= 2 || g.inv.filtro], ['Costruisci il filtro (bottiglia, stoffa, carbone, coltello)', g => g.inv.filtro], ['Filtra l\'acqua contaminata', g => g.inv.acqua_filtrata || g.ev.c_acqua_filtrata], ['Trova una pentola', g => g.inv.pentola], ['Bolli l\'acqua filtrata sul fuoco', g => g.inv.acqua_bollita && g.ev.c_acqua_bollita]],
+    t: 'Rendere l\'acqua sicura', when: g => g.inv.acqua_sporca || g.inv.acqua_radioattiva,
+    b: `<p>L'acqua contaminata va <b>filtrata</b> e poi <b>bollita</b>. Tutto si fa da Crea (<b>C</b>), scheda Sopravvivenza.</p>
+    <ol><li><b>Carbone:</b> un ciocco di legno vicino al fuoco dà 2 carboni (Materiali).</li>
+    <li><b>Filtro:</b> bottiglia + 2 stoffa + 2 carbone, con un coltello. Si usa più volte.</li>
+    <li><b>Filtrare:</b> acqua contaminata → acqua filtrata (serve il filtro).</li>
+    <li><b>Bollire:</b> acqua filtrata → acqua bollita, con una <b>pentola</b> vicino al fuoco (o col fornello). È quella sicura.</li></ol>
+    <p>In alternativa: <b>pastiglie</b> potabilizzanti (resta un po' radioattiva). L'acqua <b>radioattiva</b> va filtrata <b>due volte</b>: bollirla non toglie le radiazioni.</p>` },
+  { id: 'fuoco', steps: [['Raccogli 5 rami da alberi e siepi', g => g.inv.ramo >= 5 || g.ev.b_fuoco], ['Trova un accendino, dei fiammiferi o un acciarino', g => g.inv.accendino || g.inv.fiammiferi || g.inv.acciarino], ['Accendi il fuoco: Crea (C), Strutture, Fuoco', g => g.ev.b_fuoco], ['Tienilo vivo: aggiungi un ramo (clic destro sul fuoco)', g => g.ev.feed]],
+    t: 'Accendere un fuoco', when: g => g.inv.ramo >= 3 || g.inv.carne || g.inv.acqua_sporca,
+    b: `<p>Il fuoco scalda, cucina, bolle l'acqua e fa carbone.</p>
+    <ul><li><b>Rami:</b> clic destro (o <b>E</b>) su alberi e siepi. Con un'ascia abbatti gli alberi e hai ciocchi di legno.</li>
+    <li><b>Per accendere</b> servono <b>5 rami</b> e un <b>accendino</b>, dei <b>fiammiferi</b> o un <b>acciarino</b>.</li>
+    <li>Apri Crea (<b>C</b>), scheda <b>Strutture</b>, scegli Fuoco e clicca dove metterlo. Meglio all'aperto o in un posto riparato: il fumo e la luce si vedono di notte.</li>
+    <li>Il fuoco si spegne: clic destro per aggiungere un ramo (+1 h) o un ciocco (+3 h).</li>
+    <li>Senza fuoco, il <b>fornello a biomassa</b> o il <b>fornello da campo</b> cucinano e bollono lo stesso.</li></ul>` },
+  { id: 'cucina', steps: [['Procurati qualcosa da cuocere: carne, pesce, pasta, riso', g => g.inv.carne || g.inv.pesce || g.inv.pasta || g.inv.riso || g.ev.cooked], ['Accendi un fuoco', g => g.ev.b_fuoco], ['Cucina vicino al fuoco: Crea (C), Sopravvivenza', g => g.ev.cooked]],
+    t: 'Cucinare', when: g => g.inv.carne || g.inv.pasta || g.inv.riso || g.inv.farina || g.nearFire,
+    b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Sopravvivenza</b>: compaiono le ricette che puoi fare lì.</p>
+    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco.</li>
+    <li><b>Pasta, risotto, polenta, pane:</b> servono acqua bollita e (quasi sempre) una pentola.</li>
+    <li>Cucinare migliora con la pratica (abilità Cucina, <b>K</b>).</li>
+    <li>Il cibo cotto sazia di più e fa meno male del crudo.</li></ul>` },
+  { id: 'freddo', steps: [['Indossa un giaccone (armadi, negozi di abbigliamento e sport)', g => g.coat], ['Copri testa e mani: berretto e guanti', g => g.headHands], ['Trova un sacco a pelo o una coperta per le notti fuori', g => g.inv.sacco_pelo || g.inv.coperta], ['Scaldati vicino a un fuoco', g => g.ev.b_fuoco]],
+    t: 'Freddo e vestiti', when: g => g.warm < 50,
+    b: `<p>È dicembre, e ogni giorno fa un po' più freddo. La barra <b>Calore</b> scende all'aperto, di notte, col vento, in quota e se sei bagnato.</p>
+    <ul><li><b>Vestiti:</b> cercali negli armadi delle case e nei negozi di abbigliamento e sport. Si indossano da soli se sono meglio di quelli che hai; con <b>U</b> vedi e cambi cosa indossi.</li>
+    <li>I più caldi: giaccone invernale, maglia termica, berretto, guanti, scarponi. Il <b>poncho</b> e le tute impermeabili ti tengono asciutto.</li>
+    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta.</li>
+    <li><b>Bagnato</b> senti molto più freddo: asciugati al chiuso o, meglio, al fuoco.</li>
+    <li>Per dormire fuori servono un sacco a pelo o coperte.</li></ul>` },
+  { id: 'sonno', steps: [['Dormi qualche ora (in un letto, o Dormi qui)', g => g.ev.slept]],
+    t: 'Dormire e riposare', when: g => g.energy < 45,
+    b: `<p>Quando l'energia è bassa cammini piano e ti stanchi in fretta.</p>
+    <ul><li>Clic destro su un <b>letto</b> per dormire bene. Senza letto: <b>Dormi qui</b> nel pannello Qui e ora (meglio con sacco a pelo o coperte).</li>
+    <li>Scegli quante ore dormire: il gioco ti dice a che ora ti svegli. Fame, sete, freddo o qualcuno che arriva possono svegliarti prima.</li>
+    <li>Al chiuso e lontano dalle strade dormi più al sicuro. Puoi anche <b>aspettare</b> sveglio qualche ora.</li></ul>` },
+  { id: 'notte', steps: [['Trova una torcia o una lampada', g => g.light], ['Accendi e spegni la luce (T)', g => g.ev.light]],
+    t: 'La notte e la luce', when: g => g.night,
+    b: `<ul><li>Di notte si vede poco. Con <b>T</b> accendi e spegni la luce (torcia, lampada, torcia improvvisata).</li>
+    <li><b>La luce ti fa vedere da lontano</b>: con il coprifuoco gli agenti la notano. Spegnila quando ti muovi vicino a strade e posti di blocco.</li>
+    <li>I lampeggianti blu dei posti di blocco si vedono da centinaia di metri: girali al largo.</li></ul>` },
+  { id: 'agenti', t: 'Coprifuoco, agenti e predoni', when: g => g.chased,
+    b: `<ul><li>Gli <b>agenti</b> fermano chiunque sia in strada: se ti prendono ti sequestrano armi e provviste; alla terza volta finisce la partita.</li>
+    <li><b>Scappa</b> (doppio clic o Maiusc per correre) ed <b>entra in un edificio</b>: loro non entrano.</li>
+    <li><b>Nasconditi</b> con <b>X</b> vicino a cespugli, auto, siepi, mobili: ti vedono solo da vicino. <b>Z</b> per muoverti furtivo.</li>
+    <li>Dal giorno 3 compaiono i <b>predoni</b>: loro entrano negli edifici. <b>F</b> per combattere, se non puoi evitarli.</li></ul>` },
+  { id: 'ferite', steps: [['Fai delle bende con 2 stoffa (Crea, Sopravvivenza) o trovale', g => g.inv.bende || g.inv.kit_medico]],
+    t: 'Ferite e salute', when: g => g.bleed || g.hp < 60,
+    b: `<ul><li>Se <b>sanguini</b> perdi salute di continuo: usa le <b>bende</b> (si fanno con 2 stoffa, Crea, Sopravvivenza) o un kit medico.</li>
+    <li>La salute torna da sola se non hai fame, sete né freddo, e più in fretta dormendo.</li>
+    <li>Antidolorifici, antibiotici e kit medici si trovano nei bagni, nelle farmacie e negli ambulatori.</li></ul>` },
+  { id: 'radiazioni', steps: [['Trova lo ioduro di potassio (farmacie, bagni)', g => g.inv.ioduro], ['Procurati una maschera, anche improvvisata', g => g.inv.maschera || g.inv.maschera_impro]],
+    t: 'Radiazioni', when: g => g.dose > 80,
+    b: `<ul><li>La <b>dose assorbita</b> si accumula: oltre 500 mSv nausea, oltre 1500 la malattia da radiazioni, a 6000 si muore.</li>
+    <li>Al chiuso sei protetto, meglio negli edifici in muratura. Le prime giornate sono le peggiori, poi cala.</li>
+    <li>Evita le <b>pozzanghere</b> e l'acqua di superficie dopo la pioggia radioattiva.</li>
+    <li><b>Ioduro di potassio</b>: per 12 ore dimezza la dose. Il <b>Blu di Prussia</b> ne toglie una parte. La <b>maschera</b> e la tuta proteggono.</li>
+    <li>Col <b>contatore Geiger</b> vedi quanto è forte la radiazione dove sei.</li></ul>` },
+  { id: 'peso', t: 'Peso e zaino', when: g => g.heavy,
+    b: `<ul><li>Ogni oggetto pesa e occupa spazio. Oltre il peso <b>comodo</b> rallenti e ti stanchi; oltre il <b>pesante</b> regge solo per poco.</li>
+    <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
+    <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo.</li></ul>` },
+  { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (4 rami, 2 corde, coltello)', g => g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
+    t: 'Costruire e fabbricare', when: g => g.day >= 2,
+    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, trappola, raccoglitore d'acqua...), materiali, sopravvivenza, attrezzi e armi.</li>
+    <li>Le ricette mostrano cosa ti manca. Alcune vanno fatte vicino al fuoco o al banco da lavoro.</li>
+    <li>Fare le cose allena le <b>abilità</b> (<b>K</b>): con la pratica lavori più in fretta e meglio.</li></ul>` },
+  { id: 'meteo', t: 'Il tempo', when: g => g.precip,
+    b: `<ul><li>In alto vedi temperatura e tempo. Qualche ora prima di un cambio il gioco te lo dice; la <b>radio</b> (R) dà il bollettino.</li>
+    <li>Pioggia e neve ti bagnano: cerca un riparo o indossa un poncho. Nella neve alta si cammina piano (meglio con le ciaspole).</li>
+    <li>Col gelo, dove è piovuto le strade ghiacciano: non correre.</li></ul>` },
+  { id: 'veicoli', t: 'Veicoli', when: g => g.nearVeh,
+    b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
+    <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
+    <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li></ul>` },
+];
+export const guideById = id => GUIDE.find(c => c.id === id);

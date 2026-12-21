@@ -208,6 +208,31 @@ function playerSpeed(g, wantRun) {
   st.running = canRun;
   return sp;
 }
+// raggi di luce sulla griglia: si fermano contro muri, porte chiuse, alberi, siepi, auto e fieno (le finestre lasciano passare)
+const LIGHT_STOP = new Set([O.WALL, O.DOOR, O.DOOR_LOCKED, O.TREE, O.HEDGE, O.CAR, O.HAY, O.ARMADIO, O.FRIGO, O.SCAFFALE]);
+// dentro un edificio con la sagoma vera, i raggi si fermano sul muro perimetrale vero (non sui quadretti) e
+// i quadretti di muro a ridosso del perimetro non contano: così il bordo della luce segue la parete dritta
+function polyHit(P, x, y, ux, uy) { let best = Infinity;
+  for (let i = 0; i < P.length; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], ex = bx - ax, ey = by - ay, den = ux * ey - uy * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((ax - x) * ey - (ay - y) * ex) / den, u = ((ax - x) * uy - (ay - y) * ux) / den; if (t > 0 && u >= 0 && u <= 1 && t < best) best = t; }
+  return best; }
+function polyDist(P, x, y) { let bd = Infinity;
+  for (let i = 0; i < P.length; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2)); bd = Math.min(bd, Math.hypot(x - ax - ex * t, y - ay - ey * t)); }
+  return bd; }
+function lightRays(x, y, dir, half, range, n, b) {
+  const P = b?.poly, pts = half >= Math.PI ? [] : [[x, y]];
+  const perim = P ? (b.perimT ??= new Map()) : null;
+  for (let i = 0; i <= n; i++) {
+    const a = dir - half + (2 * half) * i / n, ux = Math.cos(a), uy = Math.sin(a);
+    let lim = range; if (P) lim = Math.min(range, polyHit(P, x, y, ux, uy) + 0.3);
+    let d = 0.3;
+    for (; d < lim; d += 0.2) { const tx = Math.floor(x + ux * d), ty = Math.floor(y + uy * d), o = tileAt(tx, ty, st.mods).o; if (!LIGHT_STOP.has(o)) continue;
+      if (P && o === O.WALL) { const k = tx + ',' + ty; let pm = perim.get(k); if (pm === undefined) perim.set(k, pm = polyDist(P, tx + .5, ty + .5) < 1.3); if (pm) continue; }
+      d += 0.3; break; }
+    d = Math.min(d, lim); pts.push([x + ux * d, y + uy * d]);
+  }
+  return pts;
+}
 function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, r = st.running; const v = playerSpeed(g, r) / WALK; st.running = r; return v; }
 function stamStep(dt, isMoving) {
   if (st.stam === undefined) st.stam = maxStam();
@@ -2134,7 +2159,20 @@ function render(dt) {
     const dark = 0.9 - dayL * 0.76 + nightDepth() * 0.06 + (e.b ? 0.04 : 0), darkMax = 0.96;
     const lights = [];
     const s = r.s * zoomK, rox = r.ox * zoomK, roy = r.oy * zoomK;
-    if (lightOn()) { const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')); lights.push({ x: W / 2 + Math.cos(st.dir) * s * (weak ? 2 : 3), y: H / 2 + Math.sin(st.dir) * s * (weak ? 2 : 3), r: s * (weak ? 4.5 : 7) }); }
+    if (lightOn()) { // la torcia: un fascio a cono che si ferma contro i muri; al chiuso la luce rimbalza sulle pareti
+      const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')), lamp = has('lampada') && has('batteria') && !has('torcia');
+      const pxp = (st.x * s - rox), pyp = (st.y * s - roy), range = weak ? 7 : 16, half = lamp ? Math.PI : weak ? 0.75 : 0.42;
+      const toS = ([x, y]) => [x * s - rox, y * s - roy];
+      const B = e.b?.poly ? e.b : null, beam = lightRays(st.x, st.y, st.dir, half, range, lamp ? 96 : 72, B);
+      lights.push({ x: pxp, y: pyp, r: range * s, poly: beam.map(toS), k: 1, tint: true, soft: s * .35 });
+      // luce riflessa: al chiuso le pareti rimandano indietro la luce e tutta la stanza si vede, fioca;
+      // dove il fascio colpisce il muro c'è una chiazza più chiara che illumina intorno
+      const around = lightRays(st.x, st.y, 0, Math.PI, e.b ? 12 : 4, 96, B).map(toS);
+      lights.push({ x: pxp, y: pyp, r: s * (e.b ? 11 : 3.5), poly: around, k: e.b ? .5 : .3, soft: s * .6 });
+      if (e.b && !lamp) { const mid = beam.slice(1 + Math.floor((beam.length - 1) * .35), 1 + Math.ceil((beam.length - 1) * .65)), hx = mid.reduce((a, p) => a + p[0], 0) / mid.length, hy = mid.reduce((a, p) => a + p[1], 0) / mid.length;
+        const hd = Math.hypot(hx - st.x, hy - st.y), hs = toS([st.x + (hx - st.x) * .9, st.y + (hy - st.y) * .9]);
+        lights.push({ x: hs[0], y: hs[1], r: s * Math.min(6, 2 + hd * .35), poly: around, k: .45, soft: s * .6 }); }
+    }
     lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
     const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2;
     for (const [k2, sv] of Object.entries(st.structs)) {

@@ -152,8 +152,10 @@ function buf(b) {
       ['soggiorno', 'cucina', 'camera', 'bagno', 'camera', 'ripostiglio', 'camera', 'cucina', 'bagno'];
     let rip = null;
     if (kind === 'casa_tua' && rs.length > 2) rip = rs[rs.length - 1];
+    b.rooms = [];
     rs.forEach((rm, i) => {
       const t = rm === rip ? 'ripostiglio' : types[i % types.length];
+      b.rooms.push({ t, x0: x0 + rm[0], y0: y0 + rm[1], x1: x0 + rm[2], y1: y0 + rm[3] });
       if (t === 'cucina') { place(rm, O.FRIGO); place(rm, O.DISPENSA, 2); place(rm, O.STOVE); place(rm, O.CASSETTO); center(rm, O.TABLE); for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y) && g[y * w + x] === G.WOOD) g[y * w + x] = G.TILES; }
       else if (t === 'camera') { place(rm, O.BED); place(rm, O.ARMADIO); place(rm, O.CASSETTO); }
       else if (t === 'bagno') { place(rm, O.BAGNO); place(rm, O.WC); for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y) && g[y * w + x] === G.WOOD) g[y * w + x] = G.TILES; }

@@ -334,6 +334,9 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if (lot.roads) roadMarks(c, lot, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   }
   drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
+  // interni degli edifici reali: pavimenti continui, muri dritti lungo la sagoma vera, tramezzi sottili
+  const vecB = extra.inBuilding && extra.inBuilding.poly ? extra.inBuilding : null;
+  if (vecB) drawInterior(c, vecB, ox, oy, s, mods);
   // bordo dell'esagono secondario (1 km)
   drawSubHexEdges(c, ox, oy, W, H, s);
   // oggetti
@@ -341,6 +344,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     const bx = lot.lx * L, by = lot.ly * L;
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const o = lot.o[(y - by) * L + (x - bx)];
+      if (o && vecB && (o === O.WALL || o === O.WINDOW || o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN) && vecB.inside(x, y)) continue; // disegnati come muri veri
       if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
     }
     for (const car of lot.cars) {
@@ -390,6 +394,152 @@ function vnoise(x, y) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function groundAt(x, y, mods) { const lx = Math.floor(x / L), ly = Math.floor(y / L), lot = getLot(lx, ly, mods); return lot.g[(y - ly * L) * L + (x - lx * L)]; }
+// ---------- interni realistici ----------
+// orientamento dell'edificio (lato più lungo) e lati con la normale verso l'interno
+function bgeom(b) {
+  if (b.geo) return b.geo;
+  const P = b.poly, E = []; let area = 0, best = 0, ang = 0;
+  for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; area += x1 * y2 - x2 * y1; }
+  const sg = area > 0 ? 1 : -1;
+  for (let i = 0; i < P.length; i++) { const [ax, ay] = P[i], [bx, by] = P[(i + 1) % P.length], l = Math.hypot(bx - ax, by - ay); if (l < .05) continue;
+    const ux = (bx - ax) / l, uy = (by - ay) / l; E.push({ ax, ay, bx, by, ux, uy, nx: -uy * sg, ny: ux * sg, l }); if (l > best) { best = l; ang = Math.atan2(uy, ux); } }
+  return (b.geo = { E, ang });
+}
+function nearestEdge(E, x, y) { let best = null, bd = 1e9;
+  for (const e of E) { const t = Math.max(0, Math.min(e.l, (x - e.ax) * e.ux + (y - e.ay) * e.uy)), px = e.ax + e.ux * t, py = e.ay + e.uy * t, d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { e, px, py, t }; } }
+  return best; }
+// motivi dei pavimenti, in metri: parquet a doghe sfalsate, piastrelle con fughe, cemento
+const floorPats = {};
+function floorPat(c, g) {
+  const k = g + '_' + T; if (floorPats[k] !== undefined) return floorPats[k];
+  const s = T, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  if (g === G.WOOD) { cv.width = s * 2.4; cv.height = s * 1.2; const pw = s * .2;
+    for (let r = 0; r * pw < cv.height; r++) { const off = (r * 0.37 % 1) * cv.width;
+      for (let k2 = -1; k2 < 3; k2++) { const x0 = off + k2 * s * 1.2, hh = hash(r, k2 + 9, 77); x.fillStyle = `rgb(${120 + hh * 26 | 0},${84 + hh * 18 | 0},${52 + hh * 12 | 0})`; x.fillRect(((x0 % cv.width) + cv.width) % cv.width, r * pw, s * 1.2, pw); x.fillRect(((x0 % cv.width) + cv.width) % cv.width - cv.width, r * pw, s * 1.2, pw);
+        x.fillStyle = 'rgba(40,24,12,.5)'; x.fillRect(((x0 % cv.width) + cv.width) % cv.width, r * pw, 1, pw); }
+      x.fillStyle = 'rgba(40,24,12,.45)'; x.fillRect(0, r * pw, cv.width, 1);
+      x.fillStyle = 'rgba(255,230,190,.06)'; x.fillRect(0, r * pw + 1, cv.width, 1); }
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(60,35,18,${.05 + hash(i, 2, 78) * .08})`; x.fillRect(hash(i, 3, 78) * cv.width, hash(i, 4, 78) * cv.height, s * (.2 + hash(i, 5, 78) * .5), 1); } }
+  else if (g === G.TILES) { cv.width = cv.height = s; const n = 2, q = s / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const hh = hash(i, j, 79); x.fillStyle = `rgb(${196 + hh * 14 | 0},${192 + hh * 12 | 0},${182 + hh * 10 | 0})`; x.fillRect(i * q, j * q, q, q); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(i * q + 1, j * q + 1, q - 2, 1); }
+    x.fillStyle = 'rgba(90,85,78,.55)'; for (let i = 0; i <= n; i++) { x.fillRect(i * q - .5, 0, 1, s); x.fillRect(0, i * q - .5, s, 1); } }
+  else if (g === G.CONC) { cv.width = cv.height = s * 3; x.fillStyle = '#7a7a7c'; x.fillRect(0, 0, cv.width, cv.height);
+    for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(${hash(i, 1, 80) > .5 ? '255,255,255' : '0,0,0'},${.03 + hash(i, 2, 80) * .05})`; x.beginPath(); x.arc(hash(i, 3, 80) * cv.width, hash(i, 4, 80) * cv.height, 1 + hash(i, 5, 80) * s * .4, 0, 7); x.fill(); }
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, cv.width, 1); x.fillRect(0, 0, 1, cv.height); }
+  else return (floorPats[k] = null);
+  return (floorPats[k] = c.createPattern(cv, 'repeat'));
+}
+const WALL_IN = { capannone: '#9a9c9e', box: '#9a9c9e', fienile: '#8a7055', maneggio: '#8a7055', chiesa: '#d8cfbd' };
+function drawInterior(c, b, ox, oy, s, mods) {
+  const { E, ang } = bgeom(b), P = b.poly;
+  const poly = () => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); };
+  const tAt = (x, y) => tileAtR(x, y, mods);
+  c.save(); poly(); c.clip();
+  // 1. pavimenti: motivo continuo, ruotato come l'edificio
+  const deg = ang * 180 / Math.PI, M = new DOMMatrix().translate(-ox, -oy).rotate(deg);
+  for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+    if (!b.inside(x, y)) continue;
+    const t = tAt(x, y); let g = t.g;
+    if (t.o === O.WALL || t.o === O.WINDOW || (t.o >= O.DOOR && t.o <= O.DOOR && 0)) { // sotto i muri: il pavimento della stanza accanto
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = tAt(x + dx, y + dy); if (b.inside(x + dx, y + dy) && u.o !== O.WALL && u.o !== O.WINDOW) { g = u.g; break; } } }
+    const pt = floorPat(c, g);
+    if (pt) { pt.setTransform(M); c.fillStyle = pt; } else c.fillStyle = (GROUND[g] || GROUND[G.WOOD])[0];
+    c.fillRect(x * s - ox - .5, y * s - oy - .5, s + 1, s + 1);
+  }
+  // 2. ombra morbida lungo i muri (luce che arriva meno negli angoli)
+  for (const [w, a] of [[3.2, .1], [2.4, .12], [1.8, .16]]) { poly(); c.lineWidth = w * s; c.strokeStyle = `rgba(20,14,10,${a})`; c.lineJoin = 'round'; c.stroke(); }
+  // 2b. arredi che non ingombrano: tappeti, sedie attorno ai tavoli, piante, roba sparsa (cassetti svuotati in fretta)
+  drawDecor(c, b, ox, oy, s, tAt);
+  // 3. tramezzi: muri sottili che uniscono i centri delle caselle di muro interne
+  const inner = (x, y) => b.inside(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => b.inside(x + dx, y + dy));
+  const isW = o => o === O.WALL || o === O.WINDOW;
+  const isD = o => o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN;
+  const wcol = WALL_IN[b.kind] || '#e3dbcc', segs = [], doors = [];
+  for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+    if (!inner(x, y)) continue; const o = tAt(x, y).o;
+    if (isD(o)) { doors.push([x, y, o, false]); continue; }
+    if (o !== O.WALL) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const n = tAt(x + dx, y + dy).o; if (!b.inside(x + dx, y + dy)) continue;
+      if (isW(n) || isD(n)) { if (dx > 0 || dy > 0 || !inner(x + dx, y + dy)) segs.push([x + .5, y + .5, x + .5 + dx * (inner(x + dx, y + dy) ? 1 : 1.2), y + .5 + dy * (inner(x + dx, y + dy) ? 1 : 1.2), isD(n) ? .5 : 1]); } }
+    segs.push([x + .5, y + .5, x + .5, y + .5, 1]);
+  }
+  c.lineCap = 'square';
+  for (const [k, col, wd] of [[0, 'rgba(40,32,26,.55)', .5], [1, wcol, .36]]) { c.strokeStyle = col; c.lineWidth = wd * s;
+    c.beginPath(); for (const [x1, y1, x2, y2, f] of segs) { const ex = x1 + (x2 - x1) * f, ey = y1 + (y2 - y1) * f; c.moveTo(x1 * s - ox, y1 * s - oy); c.lineTo(ex * s - ox + (ex === x1 && ey === y1 ? .01 : 0), ey * s - oy); } c.stroke(); }
+  // 4. muro perimetrale: spesso, dritto lungo la sagoma vera
+  poly(); c.lineJoin = 'miter'; c.lineWidth = 2.1 * s; c.strokeStyle = '#4a4038'; c.stroke();
+  poly(); c.lineWidth = 1.85 * s; c.strokeStyle = wcol; c.stroke();
+  poly(); c.lineWidth = .5 * s; c.strokeStyle = 'rgba(0,0,0,.08)'; c.stroke();
+  // 5. finestre e porte sul perimetro, allineate al lato più vicino
+  for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+    if (!b.inside(x, y) || inner(x, y)) continue; const o = tAt(x, y).o;
+    if (o !== O.WINDOW && !isD(o)) continue;
+    const ne = nearestEdge(E, x + .5, y + .5); if (!ne) continue;
+    const { e } = ne, cx = ne.px + e.nx * .47, cy = ne.py + e.ny * .47;
+    c.save(); c.translate(cx * s - ox, cy * s - oy); c.rotate(Math.atan2(e.uy, e.ux));
+    if (o === O.WINDOW) { const L2 = 1.1 * s, T2 = .95 * s, broken = hash(x, y, 4) < .15;
+      c.fillStyle = '#efeae0'; c.fillRect(-L2 / 2 - 2, -T2 / 2, L2 + 4, T2);
+      const gr = c.createLinearGradient(0, -T2 / 2, 0, T2 / 2); gr.addColorStop(0, '#a9c6d4'); gr.addColorStop(1, '#58798a');
+      c.fillStyle = gr; c.fillRect(-L2 / 2 + 2, -T2 * .18, L2 - 4, T2 * .36); if (broken) { c.fillStyle = 'rgba(20,26,30,.55)'; c.fillRect(-L2 * .1, -T2 * .18, L2 * .4, T2 * .36); c.strokeStyle = 'rgba(230,240,245,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-L2 * .1, -T2 * .18); c.lineTo(L2 * .05, 0); c.lineTo(-L2 * .05, T2 * .18); c.moveTo(L2 * .05, 0); c.lineTo(L2 * .3, -T2 * .1); c.stroke(); }
+      c.fillStyle = 'rgba(255,255,255,.45)'; if (!broken) c.fillRect(-L2 / 2 + 4, -T2 * .14, L2 * .25, 2);
+      c.fillStyle = '#efeae0'; c.fillRect(-1, -T2 * .18, 2, T2 * .36);
+      c.fillStyle = '#b9b0a2'; c.fillRect(-L2 / 2 - 2, T2 * .3, L2 + 4, T2 * .12); // davanzale interno
+    } else drawDoorV(c, s, o, x, y, true);
+    c.restore();
+  }
+  // porte interne, orientate sul tramezzo
+  for (const [x, y, o] of doors) { const hz = isW(tAt(x - 1, y).o) || isW(tAt(x + 1, y).o);
+    c.save(); c.translate((x + .5) * s - ox, (y + .5) * s - oy); if (!hz) c.rotate(Math.PI / 2); drawDoorV(c, s, o, x, y, false); c.restore(); }
+  c.restore();
+  c.lineWidth = 1; c.lineCap = 'butt'; c.lineJoin = 'miter';
+}
+function drawDecor(c, b, ox, oy, s, tAt) {
+  const free = (x, y) => b.inside(x, y) && tAt(x, y).o === 0;
+  const px = x => x * s - ox, py = y => y * s - oy;
+  const rug = (x0, y0, w, h, col, col2) => { const X = px(x0), Y = py(y0), W = w * s, H = h * s;
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(X + 2, Y + 3, W, H);
+    c.fillStyle = col; c.fillRect(X, Y, W, H); c.strokeStyle = col2; c.lineWidth = s * .12; c.strokeRect(X + s * .18, Y + s * .18, W - s * .36, H - s * .36);
+    c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.12)'; c.strokeRect(X + s * .32, Y + s * .32, W - s * .64, H - s * .64);
+    c.fillStyle = 'rgba(240,230,210,.5)'; for (let i = 0; i < W; i += 3) { c.fillRect(X + i, Y - 2, 1, 2); c.fillRect(X + i, Y + H, 1, 2); } };
+  const chair = (x, y, a) => { c.save(); c.translate(px(x + .5), py(y + .5)); c.rotate(a); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-s * .2 + 2, -s * .2 + 2, s * .4, s * .4);
+    c.fillStyle = '#6e4c31'; c.fillRect(-s * .2, -s * .2, s * .4, s * .4); c.fillStyle = '#5a3d27'; c.fillRect(-s * .2, -s * .26, s * .4, s * .1); c.restore(); };
+  const plant = (x, y) => { const X = px(x + .5), Y = py(y + .5); c.fillStyle = '#7a4a2e'; c.beginPath(); c.arc(X, Y, s * .2, 0, 7); c.fill();
+    for (let k = 0; k < 7; k++) { const a = k * .9 + hash(x, y, 7), r = s * (.22 + hash(k, x, 8) * .12); c.fillStyle = k % 2 ? '#3f6b35' : '#56853f'; c.beginPath(); c.ellipse(X + Math.cos(a) * r * .6, Y + Math.sin(a) * r * .6, r * .55, r * .25, a, 0, 7); c.fill(); } };
+  const junk = (x, y, k) => { const X = px(x + hash(x, y, 31) * .7 + .15), Y = py(y + hash(x, y, 32) * .7 + .15), a = hash(x, y, 33) * 6;
+    c.save(); c.translate(X, Y); c.rotate(a);
+    if (k < .4) { c.fillStyle = '#e9e5da'; c.fillRect(-s * .12, -s * .16, s * .24, s * .32); c.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 4; i++) c.fillRect(-s * .08, -s * .1 + i * s * .06, s * .16, 1); } // fogli
+    else if (k < .7) { c.fillStyle = ['#5b6d86', '#8a3a32', '#6a6a52'][Math.floor(k * 30) % 3]; c.beginPath(); c.ellipse(0, 0, s * .3, s * .16, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-s * .2, -1, s * .4, 2); } // vestiti
+    else { c.fillStyle = '#8a7a62'; c.fillRect(-s * .18, -s * .12, s * .36, s * .24); c.strokeStyle = '#5c4f3e'; c.strokeRect(-s * .18, -s * .12, s * .36, s * .24); } // scatola
+    c.restore(); };
+  for (const r of b.rooms || []) {
+    const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
+    let tb = null; for (let y = r.y0; y <= r.y1 && !tb; y++) for (let x = r.x0; x <= r.x1; x++) if (tAt(x, y).o === O.TABLE && b.inside(x, y)) { tb = [x, y]; break; }
+    if ((r.t === 'soggiorno' || r.t === 'camera') && w >= 4 && h >= 4) {
+      const rw = Math.min(r.t === 'camera' ? 3 : 4, w - 2), rh = Math.min(3, h - 2), cx = tb ? tb[0] + .5 : (r.x0 + r.x1 + 1) / 2, cy = tb ? tb[1] + .5 : (r.y0 + r.y1 + 1) / 2;
+      const pal = [['#7a2f2a', '#c9a36a'], ['#2f4a63', '#d8c9a8'], ['#5a4a33', '#b07a3a']][Math.floor(hash(r.x0, r.y0, 12) * 3)];
+      rug(cx - rw / 2, cy - rh / 2, rw, rh, pal[0], pal[1]);
+    }
+    if (r.t === 'bagno') { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (free(x, y) && hash(x, y, 13) < .2) { rug(x + .15, y + .2, .7, .5, '#7d97a8', '#e8eef2'); y = r.y1 + 1; break; } }
+    if (tb && (r.t === 'soggiorno' || r.t === 'cucina')) for (const [dx, dy, a] of [[-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2], [0, -1, 0], [0, 1, Math.PI]]) if (free(tb[0] + dx, tb[1] + dy)) chair(tb[0] + dx, tb[1] + dy, a + Math.PI);
+    if (r.t === 'soggiorno' || r.t === 'ufficio') { const cs = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]]; const [x, y] = cs[Math.floor(hash(r.x0, r.y1, 14) * 4)]; if (free(x, y)) plant(x, y); }
+    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const k = hash(x, y, 15); if (k < .09 && free(x, y) && !(tb && Math.abs(x - tb[0]) + Math.abs(y - tb[1]) <= 1)) junk(x, y, k / .09); }
+  }
+}
+// porta vista dall'alto, nel sistema del muro (asse x lungo il muro, y attraverso)
+function drawDoorV(c, s, o, x, y, outer) {
+  const L2 = 1.0 * s, T2 = (outer ? .95 : .5) * s;
+  const fl = floorPat(c, G.WOOD); c.fillStyle = '#6a4a30'; c.fillRect(-L2 / 2, -T2 / 2, L2, T2); // soglia
+  c.fillStyle = '#3e332b'; c.fillRect(-L2 / 2 - 3, -T2 / 2, 3, T2); c.fillRect(L2 / 2, -T2 / 2, 3, T2); // stipiti
+  if (o === O.DOOR || o === O.DOOR_LOCKED) {
+    c.fillStyle = '#6b4a2f'; c.fillRect(-L2 / 2, -s * .06, L2, s * .12); c.fillStyle = 'rgba(255,220,170,.18)'; c.fillRect(-L2 / 2, -s * .06, L2, 2);
+    c.fillStyle = '#d2b071'; c.beginPath(); c.arc(L2 / 2 - s * .12, 0, s * .045, 0, 7); c.fill();
+    if (o === O.DOOR_LOCKED && doorKnown(x, y)) { c.fillStyle = '#e1c43c'; c.fillRect(-s * .1, -s * .12, s * .2, s * .16); c.strokeStyle = '#e1c43c'; c.lineWidth = 2; c.beginPath(); c.arc(0, -s * .12, s * .07, Math.PI, 0); c.stroke(); }
+  } else if (o === O.DOOR_OPEN) {
+    c.fillStyle = '#6b4a2f'; c.fillRect(-L2 / 2, s * .02, s * .1, L2 * .92);
+    c.strokeStyle = 'rgba(210,176,113,.4)'; c.lineWidth = 1; c.beginPath(); c.arc(-L2 / 2, 0, L2 * .92, 0, Math.PI / 2); c.stroke();
+  } else { c.fillStyle = '#6b4a2f'; c.save(); c.rotate(.5); c.fillRect(-L2 * .4, -s * .06, L2 * .8, s * .12); c.restore(); c.fillStyle = '#8a7660'; c.fillRect(-L2 * .3, s * .2, 4, 3); c.fillRect(L2 * .2, -s * .25, 3, 4); }
+}
+function tileAtR(x, y, mods) { const lx = Math.floor(x / L), ly = Math.floor(y / L), lot = getLot(lx, ly, mods), i = (y - ly * L) * L + (x - lx * L); return { g: lot.g[i], o: lot.o[i] }; }
 // strade reali disegnate come linee continue sopra le caselle: niente più gradini sulle strade oblique.
 // Le caselle restano quelle del gioco (dove si cammina); il disegno copre i loro bordi a scaletta.
 const pats = {};
@@ -497,17 +647,27 @@ export function drawDarkness(c, W, H, dark, lights, view) {
   // tela del buio in memoria (willReadFrequently = disegnata dalla CPU): su alcune schede video le tele nascoste
   // grandi come lo schermo arrivavano vuote e di notte la mappa restava in piena luce. Se il contesto si perde, la rifà.
   if (!darkC || darkX.isContextLost?.()) { darkC = document.createElement('canvas'); darkX = darkC.getContext('2d', { willReadFrequently: true }); }
-  if (darkC.width !== W || darkC.height !== H) { darkC.width = W; darkC.height = H; }
+  // il buio si calcola a un terzo della risoluzione e poi si allarga: costa poco e i bordi della luce vengono morbidi da soli
+  const q = 3, dw = Math.ceil(W / q), dh = Math.ceil(H / q);
+  if (darkC.width !== dw || darkC.height !== dh) { darkC.width = dw; darkC.height = dh; }
   const d = darkX;
+  d.setTransform(1 / q, 0, 0, 1 / q, 0, 0);
   d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, W, H);
   d.fillStyle = `rgba(6,8,14,${dark})`; d.fillRect(0, 0, W, H);
   d.globalCompositeOperation = 'destination-out';
   for (const l of lights) {
-    const gr = d.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
-    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    const gr = d.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r), k = l.k ?? 1;
+    if (l.poly) { // fascio della torcia: illumina fino in fondo e si ferma contro muri e ostacoli
+      gr.addColorStop(0, `rgba(0,0,0,${k})`); gr.addColorStop(0.55, `rgba(0,0,0,${k * .92})`); gr.addColorStop(0.85, `rgba(0,0,0,${k * .55})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      // bordo morbido: la luce sfuma di qualche decimetro oltre il bordo del poligono (penombra, non un taglio netto)
+      d.save(); if (l.soft) d.filter = `blur(${Math.max(1, l.soft / q).toFixed(1)}px)`; d.beginPath(); l.poly.forEach(([x, y], i) => i ? d.lineTo(x, y) : d.moveTo(x, y)); d.closePath(); d.fillStyle = gr; d.fill(); d.restore(); continue; }
+    gr.addColorStop(0, `rgba(0,0,0,${k})`); gr.addColorStop(0.6, `rgba(0,0,0,${.7 * k})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
     d.fillStyle = gr; d.beginPath(); d.arc(l.x, l.y, l.r, 0, 7); d.fill();
   }
-  c.drawImage(darkC, 0, 0);
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(darkC, 0, 0, dw * q, dh * q); c.restore();
+  // tinta calda della torcia: dove il fascio è più forte la luce è leggermente gialla
+  for (const l of lights) if (l.poly && l.tint) { c.save(); c.beginPath(); l.poly.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
+    const g2 = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .8); g2.addColorStop(0, `rgba(255,236,190,${.1 * dark})`); g2.addColorStop(1, 'rgba(255,236,190,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g2; c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); c.restore(); }
   // bagliore caldo dei fuochi
   for (const l of lights) if (l.warm) { const gr = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .7); gr.addColorStop(0, 'rgba(255,140,50,.18)'); gr.addColorStop(1, 'rgba(255,140,50,0)'); c.fillStyle = gr; c.beginPath(); c.arc(l.x, l.y, l.r, 0, 7); c.fill(); }
 }

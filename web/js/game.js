@@ -7,7 +7,7 @@ import { startTitleFx } from './titlefx.js';
 import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo } from './local.js';
-import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
+import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
 import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
@@ -3366,7 +3366,7 @@ function startIntro() {
 function showIntro() {
   const s = introText(introI); $('idate').textContent = s.date; $('itext').textContent = '';
   if (stopScene) stopScene();
-  stopScene = playScene($('icv'), s.scene);
+  stopScene = playScene($('icv'), s.scene); initMusic(); introScene(s.scene);
   const p = $('ipanel'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
   $('idots').innerHTML = LORE.map((_, i) => `<i class="${i === introI ? 'on' : i < introI ? 'done' : ''}"></i>`).join('');
   let n = 0; clearInterval(typeTimer);
@@ -3383,7 +3383,7 @@ function nextIntro() {
 $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 
 function beginGame(fresh) {
-  clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } show('intro', false); show('title', false);
+  clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } introScene(null); show('intro', false); show('title', false);
   if (fresh) {
     st = newState(); st.name = pendingName; st.diff = pendingDiff; clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear();
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa

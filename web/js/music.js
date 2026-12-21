@@ -84,6 +84,70 @@ function heartbeat(t, v) {
     o.connect(g).connect(out); o.start(t + dt); o.stop(t + dt + 0.4);
   }
 }
+// ---------- la colonna sonora dell'antefatto: un tema per ogni pannello ----------
+// prog: accordi; scale: note del motivo; bpm: pulsazione di timpano/battito (0 = niente); ost: ostinato del basso;
+// tens: archi tremolanti dissonanti; wind: vento; bell: probabilità di una nota del motivo a ogni passo; dur: durata accordo;
+// theme: un motivo fisso (il tema di casa), suonato invece di quello casuale
+const INTRO = {
+  missili:    { prog: [[38, 50, 57, 62, 65], [34, 46, 57, 62, 65], [36, 48, 55, 60, 63], [38, 50, 57, 62, 65]], scale: [62, 65, 67, 69, 70], bpm: 52, tens: .12, wind: .02, bell: .12, dur: 9, pad: .2 },
+  isolato:    { prog: [[38, 57, 62, 65], [34, 53, 62, 65], [41, 57, 60, 65], [36, 55, 62, 64]], scale: [62, 65, 69, 70, 72, 74], bpm: 0, tens: 0, wind: .03, bell: .26, dur: 11, pad: .16 },
+  sansone:    { prog: [[38, 50, 57, 63], [37, 49, 56, 62], [38, 50, 57, 63], [39, 51, 58, 62]], scale: [62, 63, 66, 67], bpm: 46, tens: .3, wind: .02, bell: .05, dur: 8, pad: .22, beat: true },
+  lancio:     { prog: [[38, 50, 57, 62], [39, 51, 58, 63], [38, 50, 57, 62], [37, 49, 56, 61]], scale: [62, 63, 65, 67, 70], bpm: 96, ost: [38, 38, 50, 38, 38, 51, 38, 49], tens: .45, wind: .03, bell: .08, dur: 5, pad: .26, rise: true },
+  blackout:   { prog: [[38, 45, 50], [38, 44, 50]], scale: [74, 75, 81], bpm: 0, tens: .08, wind: .01, bell: .05, dur: 14, pad: .1, hit: 'static' },
+  guerra:     { prog: [[37, 49, 56, 62], [38, 50, 56, 63], [36, 48, 55, 61], [37, 49, 55, 62]], scale: [61, 62, 66, 67, 73], bpm: 120, ost: [37, 37, 49, 37, 38, 37, 49, 38], tens: .7, wind: .04, bell: .04, dur: 4, pad: .28, beat: true, boom: 7 },
+  flash:      { prog: [[26, 38, 45], [26, 38, 44]], scale: [], bpm: 0, tens: 0, wind: .06, bell: 0, dur: 16, pad: .12, hit: 'flash' },
+  coprifuoco: { prog: [[38, 50, 57, 62, 65], [43, 55, 58, 62], [39, 51, 58, 63], [38, 50, 57, 60]], scale: [62, 63, 65, 67], bpm: 40, tens: .1, wind: .06, bell: .08, dur: 10, pad: .18, siren: true },
+  bilancio:   { prog: [[38, 50, 57, 62, 65], [34, 50, 58, 62, 65], [41, 53, 57, 60, 65], [33, 49, 57, 61, 64]], scale: [62, 65, 69, 67, 65, 64], bpm: 0, tens: 0, wind: .05, bell: .16, dur: 12, pad: .24 },
+  casa:       { prog: [[41, 57, 60, 64, 69], [38, 57, 60, 65], [34, 57, 62, 65, 69], [36, 55, 64, 67]], scale: [], theme: [69, 67, 65, 64, 62, 64, 65, 60], bpm: 0, tens: 0, wind: .03, bell: .55, dur: 12, pad: .2 },
+};
+let introT0 = 0, ostIx = 0, ostT = 0, boomT = 0, sirenT = 0, themeIx = 0;
+export function introScene(name) { // chiamata a ogni pannello dell'antefatto; null per tornare alla musica del gioco
+  S.intro = name && INTRO[name] ? name : null; if (!A || !on) return;
+  const now = A.currentTime; introT0 = now; nextChord = now + (S.intro === 'flash' ? 2.5 : 0.3); chordIx = 0; motif = []; themeIx = 0; ostT = now + 0.5; boomT = now + 3; sirenT = now + 4;
+  if (S.intro === 'flash') impact(now + 0.05);
+  if (S.intro === 'blackout') staticBurst(now + 0.05);
+  // stacca il vecchio tappeto: un respiro di silenzio tra un pannello e l'altro
+  padBus.gain.cancelScheduledValues(now); padBus.gain.setValueAtTime(padBus.gain.value, now); padBus.gain.linearRampToValueAtTime(0.02, now + 0.25); padBus.gain.linearRampToValueAtTime(INTRO[S.intro]?.pad ?? .2, now + 2.5);
+}
+// il lampo: un colpo sordo enorme, il soffio, poi solo un fischio nelle orecchie che si spegne piano
+function impact(t) {
+  const g = A.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 6); g.connect(out); g.connect(rev);
+  const o = A.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(24, t + 3); o.connect(g); o.start(t); o.stop(t + 6);
+  const nb = A.createBufferSource(); nb.buffer = noiseBuf(6); const nf = A.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.setValueAtTime(3000, t); nf.frequency.exponentialRampToValueAtTime(120, t + 5);
+  const ng = A.createGain(); ng.gain.setValueAtTime(0.9, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 5.5); nb.connect(nf).connect(ng).connect(out); nb.start(t); nb.stop(t + 6);
+  const ring = A.createOscillator(), rg = A.createGain(); ring.frequency.value = 3950; rg.gain.setValueAtTime(0, t + 0.3); rg.gain.linearRampToValueAtTime(0.035, t + 1.2); rg.gain.exponentialRampToValueAtTime(0.0005, t + 14); ring.connect(rg).connect(out); ring.start(t + 0.3); ring.stop(t + 14.5);
+}
+// la radio che muore: fruscio e frammenti di segnale
+function staticBurst(t) {
+  const nb = A.createBufferSource(); nb.buffer = noiseBuf(4); const hp = A.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2500; hp.Q.value = 0.6;
+  const g = A.createGain(); g.gain.setValueAtTime(0, t); for (let i = 0; i < 14; i++) g.gain.linearRampToValueAtTime(Math.random() < .5 ? 0.25 : 0.02, t + i * 0.18); g.gain.linearRampToValueAtTime(0, t + 3);
+  nb.connect(hp).connect(g).connect(out); nb.start(t); nb.stop(t + 3.2);
+  for (let i = 0; i < 3; i++) { const o = A.createOscillator(), og = A.createGain(); o.type = 'square'; o.frequency.value = 1000; og.gain.setValueAtTime(0, t + 0.4 + i * 0.5); og.gain.linearRampToValueAtTime(0.03, t + 0.42 + i * 0.5); og.gain.linearRampToValueAtTime(0, t + 0.6 + i * 0.5); o.connect(og).connect(out); o.start(t + 0.4 + i * 0.5); o.stop(t + 0.7 + i * 0.5); }
+}
+function timp(t, m, v) { // timpano / tamburo basso
+  const o = A.createOscillator(), g = A.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(mtof(m) * 1.5, t); o.frequency.exponentialRampToValueAtTime(mtof(m), t + 0.08);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2); o.connect(g).connect(out); g.connect(rev); o.start(t); o.stop(t + 1.3);
+}
+function bassNote(t, m, len, v) { const o = A.createOscillator(), f = A.createBiquadFilter(), g = A.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(m); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 4;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t + len + 0.05); }
+function siren(t) { const o = A.createOscillator(), g = A.createGain(), f = A.createBiquadFilter(); o.type = 'triangle'; f.type = 'lowpass'; f.frequency.value = 1500;
+  o.frequency.setValueAtTime(520, t); for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(860, t + i * 2.4 + 1.2); o.frequency.linearRampToValueAtTime(520, t + i * 2.4 + 2.4); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.02, t + 1.5); g.gain.setValueAtTime(0.02, t + 6); g.gain.linearRampToValueAtTime(0, t + 7.2); o.connect(f).connect(g).connect(rev); o.start(t); o.stop(t + 7.3); }
+function introTick(now) {
+  const P = INTRO[S.intro], el = now - introT0, k = P.rise ? Math.min(1, el / 25) : 1;
+  windGain.gain.setTargetAtTime(P.wind, now, 2);
+  tensBus.gain.setTargetAtTime(P.tens * (P.rise ? 0.4 + 0.6 * k : 1), now, 1.5);
+  if (now >= nextChord - 0.1) { const t = Math.max(now, nextChord); padChord(P.prog[chordIx % P.prog.length], t, P.dur, S.intro === 'casa' || S.intro === 'bilancio' || S.intro === 'isolato' ? 'shelter' : 'night'); chordIx++; nextChord = t + P.dur; }
+  if (P.bpm && now >= pulseT) { const t = Math.max(now, pulseT); if (P.beat) heartbeat(t, 0.7 + 0.3 * k); else timp(t, 38, 0.5 + 0.4 * k); pulseT = t + 60 / (P.bpm * (P.rise ? 0.8 + 0.4 * k : 1)); }
+  if (P.ost && now >= ostT - 0.05) { const t = Math.max(now, ostT), step = 60 / (P.bpm * (P.rise ? 0.8 + 0.4 * k : 1)) / 2; bassNote(t, P.ost[ostIx++ % P.ost.length], step * 1.6, 0.6 + 0.4 * k); ostT = t + step; }
+  if (P.boom && now >= boomT) { impactSmall(now + 0.05); boomT = now + P.boom * (0.6 + Math.random() * 0.8); }
+  if (P.siren && now >= sirenT) { siren(now + 0.05); sirenT = now + 14 + Math.random() * 8; }
+  if (now >= nextBeat - 0.1) { const t = Math.max(now, nextBeat), step = P.bpm > 90 ? 0.31 : 0.62; nextBeat = t + step;
+    if (P.theme) { if (Math.random() < P.bell || themeIx % 8 === 0) { bell(P.theme[themeIx % P.theme.length], t, 0.7, 4); themeIx++; } }
+    else if (P.scale.length && Math.random() < P.bell) { const sc = P.scale; if (motif.length < 4) { motif.push(sc[(Math.random() * sc.length) | 0]); bell(motif[motif.length - 1], t, 0.6); } else bell(motif[motifPos++ % motif.length], t, 0.45 + Math.random() * 0.3); } }
+}
+function impactSmall(t) { const g = A.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.45, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 3); g.connect(out); g.connect(rev);
+  const o = A.createOscillator(); o.frequency.setValueAtTime(55, t); o.frequency.exponentialRampToValueAtTime(28, t + 2); o.connect(g); o.start(t); o.stop(t + 3); }
 function moodOf() {
   if (S.danger > 0.45) return 'danger';
   if (S.inside && (S.fire || S.danger < 0.1) && S.night < 0.5) return 'shelter';
@@ -92,7 +156,9 @@ function moodOf() {
 }
 function tick() {
   if (!A || A.state !== 'running' || !on) return;
-  const now = A.currentTime, mood = S.mood = moodOf();
+  const now = A.currentTime;
+  if (S.intro) return introTick(now);
+  const mood = S.mood = moodOf();
   // livelli continui
   const wind = S.inside ? 0.015 : 0.05 + Math.min(0.12, S.alt / 20000) + S.night * 0.03;
   windGain.gain.setTargetAtTime(wind, now, 2);
@@ -140,4 +206,4 @@ export function setVolume(v) { vol = v; localStorage.setItem('musicVol', v); if 
 export const musicOn = () => on;
 export const musicVol = () => vol;
 // per i test: stato e livello del segnale in uscita
-export function musicDebug() { if (!an) return { running: false }; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let r = 0; for (const v of d) r += v * v; return { running: A.state, mood: S.mood, danger: S.danger, rms: Math.sqrt(r / d.length) }; }
+export function musicDebug() { if (!an) return { running: false }; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let r = 0; for (const v of d) r += v * v; return { running: A.state, mood: S.intro || S.mood, danger: S.danger, rms: Math.sqrt(r / d.length) }; }

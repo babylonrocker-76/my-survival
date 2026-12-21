@@ -26,7 +26,7 @@ const SAVE = 'dopo-sansone.save.v1';
 const BLAST_MIN = 16 * 60 + 12; // esplosione su Milano: 19 dicembre (giorno 0), ore 16:12; si parte alle 16:15, mezz'ora prima del buio
 let st = null;          // stato di gioco (salvato)
 let view = 'title';     // title | intro | local | sub | main | dead
-let modalOpen = false, place = null, keys = {}, lastT = 0, minuteAcc = 0, moving = false, env = null;
+let idleT = 0, modalOpen = false, place = null, keys = {}, lastT = 0, minuteAcc = 0, moving = false, env = null;
 let curBig = null;
 
 // ================= STATO =================
@@ -2083,7 +2083,11 @@ function stepLocal(dt) {
     musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp }); }
   npcStep(dt);
   if (view !== 'local') return;
-  minuteAcc += moving ? dt * MOVE_CLOCK / 60 : dt;
+  // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
+  // cliccare su un oggetto) scorrono come il tempo reale del cammino; solo se resti fermo più a lungo il tempo accelera
+  idleT = moving ? 0 : idleT + dt;
+  const idleK = idleT < 4 ? MOVE_CLOCK / 60 : Math.min(1, MOVE_CLOCK / 60 + (idleT - 4) / 8);
+  minuteAcc += moving ? dt * MOVE_CLOCK / 60 : dt * idleK;
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;

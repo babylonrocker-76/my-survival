@@ -4,6 +4,7 @@
 // la schermata resta generata dalla copertura del suolo satellitare.
 import { landAt, hash, rng, TILE } from './world.js';
 import { fixHome } from './homefix.js';
+import { WORLD, HOME_GPS } from './data.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
 const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [] }
@@ -11,6 +12,8 @@ const bufs = new Map();           // edificio -> interni generati
 let blds = [];                    // record degli edifici
 
 export async function loadReal() {
+  // un altro personaggio: niente dintorni già pronti, tutto arriva a pezzi dal server attorno alla sua casa
+  if (WORLD) { D = { roads: [], areas: [], water: [], buildings: [], bbox: [1, 1, 0, 0] }; return true; }
   try { const r = await fetch('data/real_start.json'); if (r.ok) D = await r.json(); } catch { D = null; }
   return !!D;
 }
@@ -30,7 +33,8 @@ export function addTile(t) {
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3] || (t.v >= 2 ? 'g' : null); if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
-  for (const [kind, ring, area] of t.buildings) { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) continue; blds.push(mkBld(blds.length, kind, ring, area)); }
+  const hk = WORLD && !realHome() ? homePick(t.buildings) : -1;
+  t.buildings.forEach(([kind, ring, area], j) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; blds.push(mkBld(blds.length, j === hk ? 'casa_tua' : kind, ring, area)); });
   tiles.add(key); return true;
 }
 export const realReady = () => !!(D && K);
@@ -66,6 +70,16 @@ export function realCovers(lx, ly) {
   // fuori dai dintorni di casa: tutti i pezzi che il lotto tocca devono essere arrivati
   const T = OSM_TILE, ok = (x, y) => tiles.has(Math.floor(x / T) + ',' + Math.floor(y / T)) || inStart(x, y);
   return ok(X0, Y0) && ok(X1, Y0) && ok(X0, Y1) && ok(X1, Y1);
+}
+// la casa di un altro personaggio: l'abitazione più vicina al punto scelto (entro 80 m), se il pezzo lo contiene
+function homePick(list) {
+  if (!K?.homeXY) return -1;
+  const [hx, hy] = K.homeXY(), HOUSE = ['casa', 'villa', 'condominio', 'cascina'];
+  let best = -1, bd = 1e9;
+  list.forEach(([kind, ring, area], j) => { const [x0, y0, x1, y1] = bb(ring);
+    const d = Math.hypot(Math.max(x0 - hx, 0, hx - x1), Math.max(y0 - hy, 0, hy - y1)) + (HOUSE.includes(kind) ? 0 : 40) + (area < 40 || area > 900 ? 30 : 0);
+    if (d < bd) { bd = d; best = j; } });
+  return bd < 80 ? best : -1;
 }
 export function realHome() { return realReady() ? blds.find(b => b.kind === 'casa_tua') : null; }
 

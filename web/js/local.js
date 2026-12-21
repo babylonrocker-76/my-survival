@@ -140,7 +140,7 @@ const lots = new Map();
 export function clearLots() { lots.clear(); HOME = null; initReal(); }
 // un pezzo di mappa reale è appena arrivato: i lotti già generati lì dentro si rifanno coi dati veri
 export function dropLots(x0, y0, x1, y1) { for (const [k, lot] of lots) { const X = lot.lx * L, Y = lot.ly * L; if (X + L > x0 && X < x1 && Y + L > y0 && Y < y1) lots.delete(k); } }
-function initReal() { realInit({ O, G, L, BTYPES, blocks }); }
+function initReal() { realInit({ O, G, L, BTYPES, blocks, homeXY: () => homeTile() }); }
 export function getLot(lx, ly, mods) {
   const k = lx + ',' + ly;
   let lot = lots.get(k);

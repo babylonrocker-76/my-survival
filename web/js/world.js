@@ -1,5 +1,5 @@
 // Geografia, esagoni, mappa reale in cache, radiazioni.
-import { START, STRIKES, WIND_BEARING, TOWNS, LAND, EMP_KM } from './data.js';
+import { START, STRIKES, WIND_BEARING, TOWNS, LAND, EMP_KM, WORLD } from './data.js';
 
 // ---------- proiezione (km, origine Casatenovo, y verso sud) ----------
 export const LAT0 = START.lat, LON0 = START.lon;
@@ -86,6 +86,25 @@ export async function loadMap(onProgress) {
     map.layers[name] = { ...meta.layers[name], cls, W: bmp.width, H: bmp.height };
   }
   await idbPut('meta', meta);
+  if (WORLD) await loadFocus(onProgress, got);
+}
+// un altro personaggio: la mappa di dettaglio dal satellite attorno alla sua casa (il server la scarica la prima volta)
+async function loadFocus(onProgress, got) {
+  try {
+    onProgress(got, false, 'focus');
+    const r = await fetch(`focus/${WORLD.home.lat.toFixed(4)}_${WORLD.home.lon.toFixed(4)}.json`); if (!r.ok) throw new Error(r.status);
+    const fm = await r.json();
+    for (const dem of fm.dem ? [false, true] : [false]) {
+      const name = fm.name + (dem ? '_dem' : '');
+      let blob = await idbGet(name);
+      if (!blob) { blob = await fetchProgress('cache/' + name + '.png', b => { got += b; onProgress(got, false, 'focus'); }); await idbPut(name, blob); }
+      const bmp = await createImageBitmap(blob), c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
+      const px = g.getImageData(0, 0, bmp.width, bmp.height).data, n = bmp.width * bmp.height;
+      if (dem) { const z = new Uint16Array(n); for (let i = 0; i < n; i++) z[i] = px[i * 4] * 256 + px[i * 4 + 1]; map.dem.focus = { ...fm, z, W: bmp.width, H: bmp.height }; }
+      else { const cls = new Uint8Array(n); for (let i = 0; i < n; i++) cls[i] = px[i * 4]; map.layers.focus = { ...fm, cls, W: bmp.width, H: bmp.height }; }
+    }
+    if (!fm.dem) delete map.dem.focus;
+  } catch (e) { delete map.layers.focus; delete map.dem.focus; console.warn('mappa di dettaglio non disponibile', e); }
 }
 
 function sampleLayer(L, lon, lat) {

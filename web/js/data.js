@@ -36,6 +36,17 @@ export const START = { n: 'Casatenovo', lat: 45.6979, lon: 9.3129 };
 // casa del protagonista e punto in cui l'auto si ferma il giorno 0 (GPS)
 export const HOME_GPS = { lat: 45.672141, lon: 9.35003 };
 export const START_GPS = { lat: 45.664488, lon: 9.355522 };
+// Un altro personaggio: altra casa e altro punto di partenza, stessa storia. Tutte le mappe (proiezione, esagoni,
+// mappa di dettaglio) ripartono dalla sua casa. La scelta sta nel browser e vale fino alla prossima nuova partita.
+export const WORLD_KEY = 'dopo-sansone.world';
+export const WORLD = (() => { try { const w = JSON.parse(localStorage.getItem(WORLD_KEY) || 'null'); return w && w.home && isFinite(w.home.lat) && isFinite(w.home.lon) ? w : null; } catch { return null; } })();
+export const sameWorld = (a, b) => (!a && !b) || !!(a && b && a.home.lat === b.home.lat && a.home.lon === b.home.lon && a.start?.lat === b.start?.lat && a.start?.lon === b.start?.lon);
+if (WORLD) {
+  Object.assign(START, { n: WORLD.place || 'Casa', lat: WORLD.home.lat, lon: WORLD.home.lon });
+  Object.assign(HOME_GPS, WORLD.home);
+  // senza un punto di partenza scelto: l'auto si ferma circa 1 km a sud-est di casa, come nella storia
+  Object.assign(START_GPS, WORLD.start || { lat: WORLD.home.lat - 0.0065, lon: WORLD.home.lon + 0.0085 });
+}
 
 export const TOWNS = [
   ['Milano', 45.4642, 9.19, 3], ['Torino', 45.0703, 7.6869, 3], ['Genova', 44.4056, 8.9463, 3], ['Venezia', 45.4408, 12.3155, 3],

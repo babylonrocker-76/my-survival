@@ -12,8 +12,12 @@ import urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 TILE = 2000                                   # lato del pezzo, in metri
-LAT0, LON0 = 45.6979, 9.3129                  # origine della proiezione (world.js)
-KX, KY = 111.32 * math.cos(math.radians(LAT0)) * 1000, 110.57 * 1000
+LAT0, LON0 = 45.6979, 9.3129                  # origine della proiezione (world.js) per il personaggio di Casatenovo
+# un altro personaggio ha la sua origine (la sua casa): ogni richiesta la imposta per il suo thread
+_tl = threading.local()
+def origin(): return getattr(_tl, 'o', (LAT0, LON0))
+def _kx(): return 111.32 * math.cos(math.radians(origin()[0])) * 1000
+KY = 110.57 * 1000
 BASE = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
 TYPES = {  # nome: (tema, tipo, colonne)
     'buildings': ('buildings', 'building', ['geometry', 'bbox', 'subtype', 'class', 'names']),
@@ -22,8 +26,8 @@ TYPES = {  # nome: (tema, tipo, colonne)
     'landuse': ('base', 'land_use', ['geometry', 'bbox', 'subtype', 'class']),
     'places': ('places', 'place', ['geometry', 'bbox', 'names', 'basic_category']),
 }
-P = lambda lon, lat: (round((lon - LON0) * KX, 1), round((LAT0 - lat) * KY, 1))
-LL = lambda x, y: (LON0 + x / KX, LAT0 - y / KY)
+def P(lon, lat): la, lo = origin(); return (round((lon - lo) * _kx(), 1), round((la - lat) * KY, 1))
+def LL(x, y): la, lo = origin(); return (lo + x / _kx(), la - y / KY)
 _lock = threading.Lock()
 _busy = {}
 
@@ -190,7 +194,7 @@ def build(cache, tx, ty):
         for p in polys(g):
             if p.area > clip.area * 0.3: p = p.intersection(clip)
             for q in polys(p):
-                lu.append((r['class'], q)); out['areas'].append([r['class'], ring(q.simplify(0.000005)), round(q.area * KX * KY)])
+                lu.append((r['class'], q)); out['areas'].append([r['class'], ring(q.simplify(0.000005)), round(q.area * _kx() * KY)])
     out['areas'].sort(key=lambda a: -a[2])
     places = []
     for r in _rows(idx, 'places', W, S, E, N):
@@ -206,7 +210,7 @@ def build(cache, tx, ty):
     for r in _rows(idx, 'buildings', W, S, E, N):
         ps = polys(wkb.loads(r['geometry']))
         if not ps: continue
-        p = max(ps, key=lambda q: q.area); a = p.area * KX * KY
+        p = max(ps, key=lambda q: q.area); a = p.area * _kx() * KY
         c = p.representative_point()
         if a < 6 or not (W <= c.x < E and S < c.y <= N): continue  # ogni edificio in un pezzo solo
         cls, nm = r['class'], (((r['names'] or {}).get('primary')) or '').lower()
@@ -235,18 +239,23 @@ def build(cache, tx, ty):
     return out
 
 
-def tile_path(cache, tx, ty): return os.path.join(cache, 'osm', f'{tx}_{ty}.json')
+def tile_path(cache, tx, ty):
+    o = origin()
+    sub = '' if o == (LAT0, LON0) else f'o{o[0]:.5f}_{o[1]:.5f}'
+    return os.path.join(cache, 'osm', sub, f'{tx}_{ty}.json') if sub else os.path.join(cache, 'osm', f'{tx}_{ty}.json')
 
 
-def get_tile(cache, tx, ty):
-    """Il pezzo dalla cache, oppure lo scarica (una richiesta alla volta per pezzo). Restituisce il percorso o None."""
+def get_tile(cache, tx, ty, o=None):
+    """Il pezzo dalla cache, oppure lo scarica (una richiesta alla volta per pezzo). Restituisce il percorso o None.
+    o = (lat, lon) dell'origine del personaggio, se non è quello di Casatenovo."""
+    _tl.o = (round(o[0], 5), round(o[1], 5)) if o else (LAT0, LON0)
     p = tile_path(cache, tx, ty)
     if os.path.exists(p):
         with open(p) as fh: head = fh.read(16)
         if f'"v":{VERSION}' in head: return p  # pezzi vecchi (senza ponti e gallerie): si rifanno
     with _lock:
-        ev = _busy.get((tx, ty)); mine = ev is None
-        if mine: ev = _busy[(tx, ty)] = threading.Event()
+        ev = _busy.get(p); mine = ev is None
+        if mine: ev = _busy[p] = threading.Event()
     if not mine:
         ev.wait(600); return p if os.path.exists(p) else None
     try:
@@ -258,7 +267,7 @@ def get_tile(cache, tx, ty):
     except Exception as e:
         print(f'osm: pezzo {tx},{ty} non riuscito: {e}', flush=True); return None
     finally:
-        with _lock: _busy.pop((tx, ty), None)
+        with _lock: _busy.pop(p, None)
         ev.set()
 
 

@@ -4,7 +4,7 @@ import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
-import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, CHIP } from './data.js';
+import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
@@ -3515,8 +3515,9 @@ const osmPend = new Map(), osmFail = new Map(); let osmAcc = 9, osmWaitT = 0, os
 function osmFetch(tx, ty) {
   const k = tx + ',' + ty; if (tileLoaded(tx, ty) || osmPend.has(k) || (osmFail.get(k) || 0) > performance.now() || osmPend.size >= 3) return;
   osmPend.set(k, performance.now());
-  fetch(`osm/${tx}_${ty}.json`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(t => {
-    if (!addTile(t)) return; const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; unstickPlayer();
+  fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(t => {
+    if (!addTile(t)) return;
+    if (WORLD && st && !st.homeFix) { const h = realHomeB(); if (h) { st.homeAt = [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2]; st.homeFix = 1; } } const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; unstickPlayer();
   }).catch(() => osmFail.set(k, performance.now() + 300000)).finally(() => osmPend.delete(k));
 }
 function osmTiles(x, y, R) { const T = OSM_TILE, out = [];
@@ -3851,16 +3852,52 @@ function askName() {
   openModal('Chi sei?', `<p class="need">Scegli il nome del tuo personaggio.</p>
     <form id="nameForm" class="nameform"><input id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Il tuo nome" aria-label="Nome del personaggio" value="${esc(localStorage.getItem(SAVE + '.name') || '')}">
     <button class="pri" type="submit">Inizia</button></form>
-    <h4 class="dh">Difficoltà</h4><div class="diffs" role="radiogroup" aria-label="Difficoltà">${Object.entries(DIFF).map(([k, v]) => `<button type="button" role="radio" class="diff${k === pendingDiff ? ' on' : ''}" aria-checked="${k === pendingDiff}" data-d="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('')}</div>`, b => {
+    <h4 class="dh">Difficoltà</h4><div class="diffs" role="radiogroup" aria-label="Difficoltà">${Object.entries(DIFF).map(([k, v]) => `<button type="button" role="radio" class="diff${k === pendingDiff ? ' on' : ''}" aria-checked="${k === pendingDiff}" data-d="${k}"><b>${v.n}</b><small>${v.d}</small></button>`).join('')}</div>
+    <h4 class="dh">Dove vivi</h4><div class="diffs" role="radiogroup" aria-label="Casa del personaggio">
+      <button type="button" role="radio" class="diff${WORLD ? '' : ' on'}" aria-checked="${!WORLD}" data-w="0"><b>Casatenovo</b><small>La storia originale: casa in Brianza, il maneggio a due passi.</small></button>
+      <button type="button" role="radio" class="diff${WORLD ? ' on' : ''}" aria-checked="${!!WORLD}" data-w="1"><b>Un'altra casa</b><small>Un altro personaggio, ovunque nel Nord Italia: la storia è la stessa, le mappe ripartono da lì.</small></button></div>
+    <div id="wBox" ${WORLD ? '' : 'hidden'} style="margin-top:8px">
+      <label class="need" for="wHome">Casa (latitudine, longitudine)</label>
+      <div class="nameform" style="margin:4px 0 8px"><input id="wHome" placeholder="45.4642, 9.1900" autocomplete="off" value="${WORLD ? `${WORLD.home.lat}, ${WORLD.home.lon}` : ''}"><button type="button" id="wGps">La mia posizione</button></div>
+      <label class="need" for="wStart">Dove si ferma l'auto il giorno 0 (facoltativo: altrimenti a circa 1 km da casa)</label>
+      <div class="nameform" style="margin:4px 0 6px"><input id="wStart" placeholder="45.4590, 9.1980" autocomplete="off" value="${WORLD?.start ? `${WORLD.start.lat}, ${WORLD.start.lon}` : ''}"></div>
+      <p class="need" id="wMsg">Su Google Maps: clic destro sul punto e copia le coordinate. Solo nel Nord Italia, fra Alpi e Appennino. Al primo avvio il gioco scarica le mappe di quella zona.</p></div>`, b => {
+      let wSel = !!WORLD;
+      b.querySelectorAll('#wHome, #wStart').forEach(x => x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); b.querySelector('#nameForm').requestSubmit(); } });
+      b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { wSel = x.dataset.w === '1'; b.querySelectorAll('[data-w]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-checked', y === x); }); b.querySelector('#wBox').hidden = !wSel; });
+      b.querySelector('#wGps').onclick = () => { const m = b.querySelector('#wMsg'); if (!navigator.geolocation) { m.textContent = 'Il browser non dà la posizione: scrivila a mano.'; return; }
+        m.textContent = 'Chiedo la posizione al browser…'; navigator.geolocation.getCurrentPosition(p => { b.querySelector('#wHome').value = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; m.textContent = 'Posizione presa.'; }, () => { m.textContent = 'Posizione non disponibile: scrivila a mano.'; }, { timeout: 10000 }); };
       b.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { pendingDiff = x.dataset.d; b.querySelectorAll('[data-d]').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-checked', y === x); }); b.querySelector('#nameIn').focus(); });
       const inp = b.querySelector('#nameIn'); setTimeout(() => inp.focus(), 30);
       b.querySelector('#nameForm').onsubmit = e => {
         e.preventDefault(); const v = inp.value.trim().replace(/\s+/g, ' ');
         if (!v) { inp.focus(); inp.classList.add('bad'); return; }
+        let w = null;
+        if (wSel) { const m = b.querySelector('#wMsg'), home = parseLL(b.querySelector('#wHome').value), sv = b.querySelector('#wStart').value.trim(), start = sv ? parseLL(sv) : null;
+          const bad = t => { m.textContent = t; m.style.color = '#e07a5f'; };
+          if (!home) return bad('Scrivi le coordinate di casa: latitudine, longitudine (per esempio 45.4642, 9.1900).');
+          if (!inNorth(home)) return bad('Casa è fuori dalla mappa: il gioco copre il Nord Italia, fra le Alpi e l\'Appennino.');
+          if (sv && !start) return bad('Non capisco le coordinate di partenza: latitudine, longitudine.');
+          if (start && Math.hypot((start.lat - home.lat) * 111, (start.lon - home.lon) * 78) > 5) return bad('La partenza deve essere entro 5 km da casa: la storia comincia a piedi, a meno di un\'ora di cammino.');
+          w = { home, start: start || undefined, place: townNear(home) }; }
         pendingName = v; try { localStorage.setItem(SAVE + '.name', v); localStorage.setItem(SAVE + '.diff', pendingDiff); } catch { }
+        if (!sameWorld(w, WORLD)) return switchWorld(w, { new: { name: v, diff: pendingDiff } });
         closeModal(); startIntro();
       };
     });
+}
+// coordinate scritte a mano o copiate da Google Maps: "45.4642, 9.19" (anche con il punto e virgola o gli spazi)
+function parseLL(t) { const m = String(t).trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/); if (!m) return null;
+  const lat = +(+m[1].replace(',', '.')).toFixed(6), lon = +(+m[2].replace(',', '.')).toFixed(6); return isFinite(lat) && isFinite(lon) ? { lat, lon } : null; }
+const inNorth = p => p.lat > 43.7 && p.lat < 46.9 && p.lon > 6.7 && p.lon < 13.8;
+const townNear = p => TOWNS.map(([n, la, lo]) => [n, Math.hypot((la - p.lat) * 111, (lo - p.lon) * 78)]).sort((a, b) => a[1] - b[1])[0]?.[0] || 'Casa';
+// un altro mondo: le mappe ripartono dalla casa del personaggio, quindi il gioco si ricarica e poi prosegue da solo
+const PENDING = SAVE + '.pending';
+function switchWorld(w, then) {
+  try { if (w) localStorage.setItem(WORLD_KEY, JSON.stringify(w)); else localStorage.removeItem(WORLD_KEY); sessionStorage.setItem(PENDING, JSON.stringify(then)); }
+  catch { return log('Spazio del browser esaurito: non riesco a cambiare personaggio.', '#d04a3a'); }
+  closeModal(); $('load').hidden = false; $('loadtxt').textContent = w ? `Preparo le mappe attorno a ${w.place}…` : 'Preparo le mappe di Casatenovo…';
+  setTimeout(() => location.reload(), 50);
 }
 function startIntro() {
   view = 'intro'; show('title', false); show('intro', true); introI = 0; showIntro();
@@ -3891,6 +3928,8 @@ function beginGame(fresh) {
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
+    if (WORLD) { const [hx, hy] = homeTile(), h = realHomeB(); st.homeAt = h ? [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2] : [hx + .5, hy + .5]; st.homeFix = h ? 1 : 0; }
+    st.world = WORLD || null;
     // dove è finita la tua roba: te lo ricordi, ma la casa è sottosopra
     st.homeStash = {};
     for (const [id, n, places] of HOME_GEAR) { const pl = places[Math.random() * places.length | 0]; (st.homeStash[pl] = st.homeStash[pl] || {})[id] = n; }
@@ -3933,6 +3972,7 @@ function bindSlots(b, mode, again) {
   b.querySelectorAll('[data-del]').forEach(x => x.onclick = () => { if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Elimina?'; return; } try { localStorage.removeItem(slotKey(+x.dataset.del)); } catch { } again(); });
 }
 function loadGame(data) {
+  if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
   clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; place = null; env = null;
@@ -3982,9 +4022,9 @@ window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = 
   requestAnimationFrame(frame);
   try {
     startTitleFx($('tcv'), () => { const h = $('ttl'); h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); });
-    await loadMap((bytes, cached) => {
+    await loadMap((bytes, cached, what) => {
       const mb = bytes / 1048576;
-      $('loadtxt').textContent = cached ? `Mappa reale dalla cache: ${mb.toFixed(1)} MB` : `Scarico la mappa reale: ${mb.toFixed(1)} MB`;
+      $('loadtxt').textContent = what === 'focus' ? `Preparo la mappa di dettaglio attorno a casa (${START.n}): la prima volta ci vuole qualche decina di secondi…` : cached ? `Mappa reale dalla cache: ${mb.toFixed(1)} MB` : `Scarico la mappa reale: ${mb.toFixed(1)} MB`;
       $('loadbar').firstElementChild.style.width = Math.min(100, mb / 1.4 * 100) + '%';
     });
     buildMainBitmap();
@@ -3997,6 +4037,9 @@ window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = 
     $('bLoad').onclick = () => openLoadMenu();
     $('bNew').onclick = askName;
     $('bCont').onclick = () => { const s = load(); if (s) loadGame(s); };
+    let pend = null; try { pend = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); sessionStorage.removeItem(PENDING); } catch { }
+    if (pend?.new) { pendingName = pend.new.name; pendingDiff = pend.new.diff; startIntro(); }
+    else if (pend?.load && pend.data) loadGame(pend.data);
   } catch (err) {
     $('loadtxt').textContent = 'Non riesco a caricare la mappa: ' + err.message;
     console.error(err);

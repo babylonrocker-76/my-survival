@@ -374,3 +374,35 @@ export function realCheckpoints(avoid = [], gap = 450, max = 8) {
   }
   return out;
 }
+// ---------- per i veicoli ----------
+// la strada più adatta per chi guida in (x, y) con direzione ang: vicina e allineata. cls = insieme di classi ammesse.
+// Restituisce { d, ang (direzione del tratto, verso quello di marcia), wd, cls, px, py, side (+ a destra del centro) } o null
+export function roadFor(x, y, ang, cls, maxD = 12) {
+  if (!realReady()) return null;
+  const L = K.L; let best = null;
+  for (let ly = Math.floor((y - maxD) / L); ly <= Math.floor((y + maxD) / L); ly++) for (let lx = Math.floor((x - maxD) / L); lx <= Math.floor((x + maxD) / L); lx++) {
+    const b = bucket.get(lx + ',' + ly); if (!b) continue;
+    for (const i of b.r) {
+      const r = D.roads[i]; if (!cls.has(r[0])) continue;
+      const p = r[2];
+      for (let k = 1; k < p.length; k++) {
+        const [d, qx, qy] = segDist(x, y, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]); if (d > maxD) continue;
+        let a = Math.atan2(p[k][1] - p[k - 1][1], p[k][0] - p[k - 1][0]), da = Math.abs(((ang - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+        if (da > Math.PI / 2) { a += Math.PI; da = Math.PI - da; }
+        const score = Math.max(0, d - r[1] / 2) + da * 6;
+        if (!best || score < best.score) {
+          const nx = -Math.sin(a), ny = Math.cos(a); // a destra della direzione di marcia (y verso il basso)
+          best = { score, d, ang: a, wd: r[1], cls: r[0], px: qx, py: qy, side: (x - qx) * nx + (y - qy) * ny };
+        }
+      }
+    }
+  }
+  return best;
+}
+// gli edifici reali in un rettangolo (in caselle)
+export function realBldsIn(x0, y0, x1, y1) {
+  if (!realReady()) return [];
+  const L = K.L, out = new Set();
+  for (let ly = Math.floor(y0 / L); ly <= Math.floor(y1 / L); ly++) for (let lx = Math.floor(x0 / L); lx <= Math.floor(x1 / L); lx++) for (const i of bucket.get(lx + ',' + ly)?.b || []) out.add(blds[i]);
+  return [...out];
+}

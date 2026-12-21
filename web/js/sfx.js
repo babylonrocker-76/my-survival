@@ -212,3 +212,23 @@ export function sfxLog(f) { logFn = f; }
 export function toggleSfx() { on = !on; localStorage.setItem('sfx', on ? 'on' : 'off'); if (bus) { bus.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); amb.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); } return on; }
 export const sfxOn = () => on;
 export function sfxDebug() { return { ready: !!A, on, S, inside, rainOut: rainOut?.gain.value, rainInd: rainInd?.gain.value, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }
+// il motore di un mezzo: due oscillatori a dente di sega (scoppi e ronzio), filtrati; il giro sale con la velocità.
+// I mezzi vecchi e i trattori battono più bassi e irregolari, il motorino è acuto
+let eng = null;
+const ENG = { utilitaria: [32, .8], berlina: [28, .6], fuoristrada: [24, .9], furgone: [22, .8], camper: [20, .8], trattore: [14, 1.1], ape: [38, 1], motorino: [55, .9] };
+export function sfxEngine(type, load = 0) {
+  if (!A || A.state !== 'running') return;
+  if (!type) { if (eng) { const e = eng; eng = null; e.g.gain.setTargetAtTime(0, A.currentTime, .15); setTimeout(() => { try { e.o1.stop(); e.o2.stop(); e.lfo.stop(); } catch {} }, 800); } return; }
+  if (!eng || eng.type !== type) {
+    sfxEngine(null);
+    const o1 = A.createOscillator(), o2 = A.createOscillator(), f = A.createBiquadFilter(), g = A.createGain(), lfo = A.createOscillator(), lg = A.createGain();
+    o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 2; g.gain.value = 0;
+    lfo.frequency.value = 9; lg.gain.value = 3; lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+    const g2 = A.createGain(); g2.gain.value = .35; o1.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(bus);
+    o1.start(); o2.start(); lfo.start(); eng = { type, o1, o2, f, g, lfo };
+  }
+  const [base, rough] = ENG[type] || [30, .8], now = A.currentTime, r = Math.max(0, Math.min(1.2, load));
+  eng.o1.frequency.setTargetAtTime(base * (1 + r * 2.2), now, .25); eng.o2.frequency.setTargetAtTime(base * .5 * (1 + r * 2.2) + 1.3, now, .25);
+  eng.lfo.frequency.setTargetAtTime(base / 4 * (1 + r), now, .3); eng.f.frequency.setTargetAtTime(300 + r * 900 * rough, now, .3);
+  eng.g.gain.setTargetAtTime(on ? .16 + r * .12 : 0, now, .2);
+}

@@ -6,17 +6,18 @@ import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
 import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, CHIP } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
-import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo } from './local.js';
+import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
-import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
+import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
+import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
-import { loadReal, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE } from './real.js';
+import { loadReal, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
@@ -313,7 +314,7 @@ function tryHide() {
   const seen = npcs.filter(n => n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6 && lineOfSight(n.x, n.y, st.x, st.y, st.mods));
   log(`Ti accucci ${where} e trattieni il respiro.${seen.length ? ' Ma ti hanno visto entrare.' : ''}`, '#8fb36a');
 }
-const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving && st.horse.going === 'trotto' ? 'Trotto' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
+const gaitTxt = () => st.drive ? (driving()?.on ? `Alla guida, ${Math.round(Math.abs(driving().spd || 0) / KMH)} km/h` : 'Dentro il mezzo') : st.horse ? (st.running ? 'Galoppo' : moving && st.horse.going === 'trotto' ? 'Trotto' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
 const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, pesante ${heavyKg()}, per poco ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
 const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm || 0), 0) + (sleeping ? Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.noWear ? ITEMS[k].warm || 0 : 0), 0) : 0);
 const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
@@ -386,11 +387,11 @@ function wxWatch(e, sleeping) {
     const ph = new Set(); for (let dt = 60; dt <= 420; dt += 60) { const f = wxAt(seed, nx.t0 + dt, z); if (f.phase) ph.add(f.phase); }
     const fut = { phase: ph.has('neve') && ph.has('pioggia') ? 'mista' : ph.has('neve') ? 'neve' : ph.has('nevischio') ? 'nevischio' : ph.size ? 'pioggia' : null }, k = omenKey(fut, nx.type), L2 = WX_OMEN[k];
     told['o' + nx.i] = 1;
-    if (L2 && !(k === 'sereno' && !(w.precip > 0 || w.type === 'nebbia' || w.type === 'nuvoloso'))) { log((e.b ? 'Dalla finestra: ' : '') + L2[nx.i % L2.length], '#9ac3e0'); if (sleeping && !e.b && ['pioggia', 'nevischio', 'neve', 'bufera'].includes(k)) wakeUp = 'wx'; }
+    if (L2 && !(k === 'sereno' && !(w.precip > 0 || w.type === 'nebbia' || w.type === 'nuvoloso'))) { log((e.b ? 'Dalla finestra: ' : '') + L2[nx.i % L2.length], '#9ac3e0'); if (sleeping && !e.b && !e.veh && ['pioggia', 'nevischio', 'neve', 'bufera'].includes(k)) wakeUp = 'wx'; }
   }
   // quando comincia davvero
   const now = w.precip > 0.08 ? (w.sit.type === 'bufera' ? 'bufera' : w.phase) : w.fog > .5 ? 'nebbia' : w.type === 'vento' || w.type === 'gelo' ? w.type : null;
-  if (now && st.wxNow !== now + w.sit.i) { st.wxNow = now + w.sit.i; if (WX_NOW[now] && (!e.b || now !== 'nebbia')) { log(e.b ? WX_NOW[now].split('.')[0].replace(/^Comincia/, 'Fuori comincia').replace(/^Si è/, 'Fuori si è') + '.' : WX_NOW[now], '#9ac3e0'); if (sleeping && !e.b && w.precip > 0.08) wakeUp = 'wx'; } }
+  if (now && st.wxNow !== now + w.sit.i) { st.wxNow = now + w.sit.i; if (WX_NOW[now] && (!e.b || now !== 'nebbia')) { log(e.b ? WX_NOW[now].split('.')[0].replace(/^Comincia/, 'Fuori comincia').replace(/^Si è/, 'Fuori si è') + '.' : WX_NOW[now], '#9ac3e0'); if (sleeping && !e.b && !e.veh && w.precip > 0.08) wakeUp = 'wx'; } }
   if (!now && st.wxNow && w.precip <= 0.02) { if (/pioggia|neve|nevischio|bufera/.test(st.wxNow)) log(snowDepth() > 5 ? `Ha smesso di nevicare. Per terra ci sono ${Math.round(snowDepth())} cm di neve.` : 'Ha smesso.', '#9ac3e0'); st.wxNow = null; }
 }
 const PUDDLE_G = { [G.ROAD]: 0.016, [G.WALK]: 0.012, [G.FIELD]: 0.014, [G.GRASS]: 0.009, [G.DIRT]: 0.02, [G.GRAVEL]: 0.011, [G.CONC]: 0.01 };
@@ -403,6 +404,7 @@ function puddleAt(x, y, pk = puddleK()) {
 }
 
 const curfew = () => day() <= 12;
+const vehLights = () => { const v = st.drive && vehOf(st.drive); return !!(v && v.on && !st.lightOff); };
 const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria'));
 // luce del giorno dall'altezza reale del sole (45,7° N, 9,35° E, ora solare italiana): a dicembre
 // il sole tramonta verso le 16:45 e alle 17:45 è già notte; sorge verso le 8
@@ -482,6 +484,7 @@ setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === '
 const trainAcc = { walk: 0, ride: 0, sneak: 0 };
 let riderInside = false, musicAcc = 0, stuckT = 0; // salito in sella dentro una stalla: puoi uscire, ma non rientrare
 function walkable(tx, ty) {
+  if (vehOcc.size && vehOcc.has(tx + ',' + ty)) return false; // un mezzo parcheggiato
   const t = tileAt(tx, ty, st.mods);
   if (groundBlocks(t.g)) return false;
   if (st.horse && !riderInside && (t.o === O.DOOR || t.o === O.DOOR_OPEN || t.o === O.DOOR_BROKEN || buildingAt(tx, ty, st.mods)?.noRoof === false)) return false; // a cavallo non si entra negli edifici
@@ -539,7 +542,8 @@ function computeEnv() {
   const outside = radBaseAt(kx, ky) * decay(hoursSinceBlast()) * arrival();
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
-  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, outside, kx, ky, destr: lot.destr, z: slopeHere().z };
+  const veh = !b && st.drive ? vehOf(st.drive) : null; if (veh) { shelter *= .75; where = 'dentro: ' + vehName(veh).toLowerCase(); }
+  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
   e.puddle = puddleAt(tx, ty) ? 90 * puddleK() * iod : 0;
   e.rain = rainRate(e);
   e.rate = outside * shelter * (1 - protect) * iod + e.rain + e.puddle;
@@ -558,7 +562,7 @@ function simMinute(sleeping = 0) {
   else st.energy = Math.max(0, st.energy - (moving && st.running ? 6 : 2.6) * (moving ? 1 + Math.max(0, weight() - comfortKg()) / 8 : 1) / 60 - (st.dose > 500 ? 2 / 60 : 0));
   // il tempo: temperatura, vento, pioggia e neve
   const w = wx(), tent = sleeping && !e.b && structAt(Math.floor(st.x), Math.floor(st.y))?.id === 'tenda';
-  const out = !e.b && !tent, Tf = out ? feltT(w) : w.T; // al riparo il vento non c'è
+  const out = !e.b && !tent && !e.veh, Tf = out ? feltT(w) : w.T; // al riparo il vento non c'è
   // bagnato: la pioggia inzuppa, la neve meno (finché non si scioglie addosso); ci si asciuga al chiuso e accanto al fuoco
   const pr = out ? w.precip * (w.phase === 'neve' ? (w.T < -2 ? 0.15 : 0.35) : w.phase === 'nevischio' ? 0.9 : 1) : 0;
   if (pr > 0) st.wet = Math.min(100, (st.wet || 0) + pr * 1.6 * (1 - rainProt()));
@@ -567,13 +571,13 @@ function simMinute(sleeping = 0) {
   // freddo
   let loss = (night ? 16 : 11) * (1 - Math.min(0.7, warmGear(sleeping) / 60));
   loss *= 1 + Math.max(0, 3 - Tf) / 14; // sotto zero, e col vento, il calore se ne va più in fretta
-  if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3;
+  if (e.b) loss *= e.destr > 0.5 ? 0.6 : 0.3; else if (e.veh) loss *= 0.55;
   if (sleeping && !e.heat) loss *= 0.8;
   loss *= 1 + wet;
   loss *= DF().needs;
   // il corpo tende a un equilibrio: vestiti, riparo e fuoco decidono dove si ferma il calore
-  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - wet * 22
-    + (Tf - 3) * (e.b ? 0.6 : 1.8) - (DF().needs - 1) * 20));
+  const target = Math.max(0, Math.min(100, 18 + warmGear(sleeping) * 1.1 + (e.b ? 30 * (1 - e.destr * 0.7) : 0) + (e.veh ? VEH[e.veh.type].warm * (e.veh.on ? 1.4 : 1) : 0) + e.heat * 2.5 + (sleeping ? 8 : 0) - wet * 22
+    + (Tf - 3) * (e.b ? 0.6 : e.veh ? 1 : 1.8) - (DF().needs - 1) * 20));
   if (st.warm > target) st.warm = Math.max(target, st.warm - loss / 60);
   else st.warm = Math.min(target, st.warm + (4 + e.heat) / 60);
   st.warm = Math.max(0, Math.min(100, st.warm));
@@ -701,6 +705,12 @@ $('pfold').onclick = togglePanel; $('punfold').onclick = togglePanel;
 let ctxSig = '';
 function contextActions() {
   const A = [], e = env || computeEnv();
+  if (st.drive) { const v = driving(); if (v) { const d = VEH[v.type];
+    A.push(['use', d.trailer ? 'Dentro la roulotte' : v.on ? `${vehName(v)}: motore acceso` : `${vehName(v)}: motore spento`, d.trailer ? 'Riparati, dormi, aspetta' : `${Math.round(Math.abs(v.spd || 0) / KMH)} km/h · ${Math.round(v.fuel)} l di ${v.fuelType}`, 'Clic dx', () => vehPanel(v), !v.on && !d.trailer]);
+    A.push(['door', 'Scendi', v.on ? 'Il motore resta acceso' : '', 'E', 'e']);
+    if (!d.trailer && dayLight() < .5) A.push(['light', st.lightOff ? 'Accendi i fari' : 'Spegni i fari', st.lightOff ? 'Vedi la strada, e ti vedono da chilometri' : 'Coi fari accesi ti vedono da chilometri', 'T', 't']);
+    if (d.sleep && !v.on) A.push(['sleep', 'Dormi qui dentro', d.sleep >= .8 ? 'Una cuccetta vera' : 'Sul sedile reclinato', '', () => vehAct(v, 'sleep')]);
+    return A; } }
   const foe = npcs.find(n => n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 9);
   if (foe) A.push(['warn', `${ndef(foe).n}: ti sta addosso`, foe.type === 'agente' ? 'Scappa: se ti prendono ti catturano' : 'F per attaccare, oppure scappa', 'F', 'f', true]);
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
@@ -737,7 +747,7 @@ function renderCtx() {
   $('ctx').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => { const fn = A[+b.dataset.i][4]; typeof fn === 'function' ? fn() : pressKey(fn); });
 }
 function renderChips() {
-  const chips = [[gaitTxt().replace(/<[^>]+>/g, ''), st.hidden || st.sneak ? 'on' : st.running ? 'warn' : ''], [lightOn() ? 'Luce accesa' : 'Luce spenta', lightOn() && dayLight() < 0.5 ? 'warn' : '']];
+  const chips = [[gaitTxt().replace(/<[^>]+>/g, ''), st.hidden || st.sneak ? 'on' : st.running ? 'warn' : ''], st.drive ? [vehLights() ? 'Fari accesi' : 'Fari spenti', vehLights() && dayLight() < 0.5 ? 'warn' : ''] : [lightOn() ? 'Luce accesa' : 'Luce spenta', lightOn() && dayLight() < 0.5 ? 'warn' : '']];
   if (curfew()) chips.push(['Coprifuoco', 'warn']);
   { const e = env || computeEnv(); if (!(e.b && e.rate < 0.01) && e.rate > 1) chips.push([e.rate > 5 ? 'Radiazioni alte' : 'Radiazioni', e.rate > 5 ? 'bad' : 'warn']); }
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
@@ -1626,6 +1636,11 @@ function lootFor(k, type, kind, opt = {}) {
     // nella tua casa non ci sono zaini o giacche "di troppo"
     if (type === 'armadio' && !out.zaino) for (const i of ['zaino', 'giacca']) delete out[i];
   }
+  if (type === 'cassetto' && /^-?\d+,-?\d+$/.test(k)) { // le chiavi del mezzo parcheggiato qui fuori, nello svuotatasche
+    const [tx, ty] = k.split(',').map(Number), b = buildingAt(tx, ty, st.mods), hk = b && b.x0 + ',' + b.y0;
+    const v = hk && [...vlive.values()].find(v => v.home === hk && v.keys === 'home' && !st.vkeys?.[v.id]);
+    if (v && R() < .75) { (st.vkeys || (st.vkeys = {}))[v.id] = 1; vTouch(v); out.chiavi_auto = (out.chiavi_auto || 0) + 1; log(`Un mazzo di chiavi con il telecomando: sono del${v.type === 'roulotte' ? 'la' : ''} ${vehName(v).toLowerCase()} parcheggiat${['utilitaria', 'berlina', 'roulotte'].includes(v.type) ? 'a' : 'o'} qui fuori.`, '#e8d27a'); }
+  }
   empLoot(k, type, kind, out);
   st.cont[k] = out;
   return out;
@@ -1684,6 +1699,7 @@ function nearWater() {
 function describeTarget() {
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   if (t.o === O.CAR) return 'E: perquisisci l\'auto';
+  { const vh = vehAtTile(fx, fy); if (vh) return 'E: ' + vehName(vh).toLowerCase(); }
   if (t.o === O.BAG) return 'E: guarda la roba a terra';
   if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : 'E: apri la porta';
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta';
@@ -1700,6 +1716,7 @@ function interact(target, opt = {}) {
   const [fx, fy] = target || frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
   if (t.o === O.CAR) return carPanel(carAt(fx, fy, st.mods));
+  { const vh = vehAtTile(fx, fy); if (vh) return vehPanel(vh); }
   if ((t.o === O.DOOR || t.o === O.DOOR_LOCKED) && !opt.noKnock) { // casa abitata: bussi o entri?
     const b = buildingAt(fx, fy, st.mods), inB = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), rec = b && b !== inB ? homeRec(b) : null;
     if (rec && alive(rec).length && rec.knock !== 'ok') return knockPanel(rec, fx, fy, () => interact([fx, fy], { ...opt, noKnock: true }));
@@ -1898,7 +1915,7 @@ function sleepHere() {
   if (st.horse) return log('Prima smonta da cavallo (V).');
   if (t.g === G.WATER || t.g === G.MARSH) return log('Qui è tutto bagnato: cerca un posto asciutto.');
   if (npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.state === 'wary') && Math.hypot(n.x - st.x, n.y - st.y) < 40)) return log('Con qualcuno qui intorno non chiudi occhio.', '#d0643a');
-  if (!e.b && (rainK() > 0 || stormOff() && st.t >= RAIN0 - 25 && st.t < RAIN1)) return log('Sta per piovere, o piove: la pioggia è radioattiva. Dormi al coperto.', '#d04a3a');
+  if (!e.b && !e.veh && (rainK() > 0 || stormOff() && st.t >= RAIN0 - 25 && st.t < RAIN1)) return log('Sta per piovere, o piove: la pioggia è radioattiva. Dormi al coperto.', '#d04a3a');
   const k = sleepKit(); sleep(k.q * (e.b ? 1 : 0.92), `ti sistemi ${k.how}${e.b ? '' : ', all\'aperto'}`);
 }
 // prima di dormire scegli quante ore: il gioco ti dice a che ora ti sveglierai e quanto sarai riposato.
@@ -1943,7 +1960,7 @@ function doWait(mins) {
     if (st.warm < 15) { why = 'Stai gelando: muoviti, accendi un fuoco o copriti.'; break; }
     if (left > 0 && Math.random() < risk * step / 60) {
       const wild = !e.b && e.lot.cls !== 50;
-      if (!e.b && day() >= 2 && Math.random() < 0.5) { const t = wild ? (day() >= 3 && Math.random() < 0.4 ? 'lupo' : 'cane') : Math.random() < 0.5 ? 'cane' : 'bandito', a = Math.random() * 6.283; spawnGroup(t, st.x + Math.cos(a) * 28, st.y + Math.sin(a) * 28, 1, Math.random, {}); why = t === 'bandito' ? 'Qualcuno si avvicina: passi, una sagoma tra le case.' : t === 'lupo' ? 'Un lupo, al limite del bosco. Ti ha fiutato.' : 'Un cane randagio ti gira intorno, a distanza.'; }
+      if (!e.b && !e.veh && day() >= 2 && Math.random() < 0.5) { const t = wild ? (day() >= 3 && Math.random() < 0.4 ? 'lupo' : 'cane') : Math.random() < 0.5 ? 'cane' : 'bandito', a = Math.random() * 6.283; spawnGroup(t, st.x + Math.cos(a) * 28, st.y + Math.sin(a) * 28, 1, Math.random, {}); why = t === 'bandito' ? 'Qualcuno si avvicina: passi, una sagoma tra le case.' : t === 'lupo' ? 'Un lupo, al limite del bosco. Ti ha fiutato.' : 'Un cane randagio ti gira intorno, a distanza.'; }
       else { const L2 = WAKE[e.b ? 'inside' : wild ? 'wild' : 'town']; why = L2[Math.random() * L2.length | 0].replace(/Ti svegli[^.]*\.|Apri gli occhi[^.]*\.|ti strappa dal sonno/g, m => m.startsWith('ti strappa') ? 'ti mette in allarme' : '').trim() + ' Ti metti all\'erta.'; }
       break;
     }
@@ -1964,7 +1981,7 @@ function doSleep(q, mins) {
     if (st.water < 5 || st.food < 3 || st.hp < 25) { why = st.water < 5 ? 'Ti svegli con la gola in fiamme: devi bere, subito.' : st.food < 3 ? 'I crampi della fame ti svegliano: devi mangiare qualcosa.' : 'Ti svegli che stai male: così non puoi continuare a dormire.'; break; }
     if (left > 0 && Math.random() < risk * step / 60) {
       const e = env || computeEnv(), wild = !e.b && e.lot.cls !== 50;
-      if (!e.b && day() >= 2 && Math.random() < 0.4) { // qualcuno o qualcosa si avvicina davvero
+      if (!e.b && !e.veh && day() >= 2 && Math.random() < 0.4) { // qualcuno o qualcosa si avvicina davvero
         const t = wild ? (day() >= 3 && Math.random() < 0.4 ? 'lupo' : 'cane') : Math.random() < 0.5 ? 'cane' : 'bandito', a = Math.random() * 6.283;
         spawnGroup(t, st.x + Math.cos(a) * 26, st.y + Math.sin(a) * 26, 1, Math.random, {});
         why = st.dog ? `${st.dog.name} ringhia basso e ti tocca col muso: c'è qualcuno là fuori.` : t === 'bandito' ? 'Passi sulla ghiaia, vicini. Ti svegli: qualcuno si aggira qui intorno.' : 'Un ringhio nel buio, poi passi leggeri che si avvicinano. Ti svegli di colpo.';
@@ -2155,8 +2172,238 @@ function visibility(n) {
   if (st.hidden) v *= 0.12; else if (st.sneak) v *= 0.55;
   v *= 1 - 0.07 * skl('furtivita');
   if (st.horse) v *= st.running ? 1.8 : 1.4; // a cavallo ti vedono da lontano
+  { const dv = driving(); if (dv) { v = Math.max(v, dv.on && Math.abs(dv.spd || 0) > 1 ? 1.6 : .6); if (vehLights() && dl < .5) v = 4; } } // un mezzo in moto si vede, coi fari da lontanissimo
   { const w = wx(); v *= Math.max(0.3, 1 - 0.65 * w.fog - 0.35 * w.precip * (w.phase === 'neve' ? 1.3 : 1)); } // nebbia, neve e pioggia nascondono
   return v;
+}
+// ---------- veicoli ----------
+// I mezzi parcheggiati accanto agli edifici e le auto ferme sulle strade sono generati sempre uguali dal posto;
+// appena li tocchi (li apri, li sposti, li guidi) il loro stato finisce nel salvataggio (st.veh).
+const vlive = new Map(), vseen = new Map(); let vFor = null, vScanT = 0, vOccT = 0;
+const KMH = MOVE_CLOCK / 3.6; // da km/h di gioco a caselle al secondo reale
+const vehOf = id => vlive.get(id) || st.veh?.[id];
+const vTouch = v => { (st.veh || (st.veh = {}))[v.id] = v; vlive.set(v.id, v); };
+const driving = () => st.drive ? vehOf(st.drive) : null;
+const angD = (a, b) => ((a - b) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+function vehGround(v, x, y, ang, ignore) { // perché il mezzo non sta lì (o null)
+  for (const [px, py] of vehPts(v, x, y, ang)) {
+    const tx = Math.floor(px), ty = Math.floor(py), t = tileAt(tx, ty, st.mods);
+    if (groundBlocks(t.g)) return 'acqua';
+    if (t.o && blocks(t.o)) return 'ostacolo';
+    if (t.o === O.DOOR_OPEN || t.o === O.DOOR_BROKEN || buildingAt(tx, ty, st.mods)) return 'edificio';
+  }
+  for (const o of vlive.values()) { if (o === v || o === ignore || o.id === v.tow || Math.abs(o.x - x) > 9 || Math.abs(o.y - y) > 9) continue; for (const [px, py] of vehPts(v, x, y, ang)) if (vehHas(o, px, py)) return o; }
+  return null;
+}
+function parkSpot(b, type, R) { // un posto accanto all'edificio, parallelo al muro
+  const d = VEH[type], probe = { type }, cands = [];
+  const cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, hw = (b.x1 - b.x0 + 1) / 2, hh = (b.y1 - b.y0 + 1) / 2;
+  for (const off of [d.w / 2 + 1.2, d.w / 2 + 2.5, d.w / 2 + 4.5]) for (const f of [0, -.3, .3, -.6, .6]) {
+    cands.push([cx + f * hw, cy - hh - off, 0], [cx + f * hw, cy + hh + off, 0], [cx - hw - off, cy + f * hh, Math.PI / 2], [cx + hw + off, cy + f * hh, Math.PI / 2]);
+  }
+  const start = R() * 4 | 0;
+  for (let i = 0; i < cands.length; i++) { const [x, y, a] = cands[(i + start * 3) % cands.length]; const ang = a + (R() < .5 ? Math.PI : 0); if (!vehGround(probe, x, y, ang)) return [x, y, ang]; }
+  return null;
+}
+function vehScan() { // i mezzi entro 350 m; quelli lontani (mai toccati) si dimenticano
+  if (vFor !== st) { vlive.clear(); vseen.clear(); vFor = st; }
+  for (const v of Object.values(st.veh || {})) vlive.set(v.id, v);
+  const R0 = 350;
+  for (const b of realBldsIn(st.x - R0, st.y - R0, st.x + R0, st.y + R0)) {
+    const bk = 'b' + b.x0 + '_' + b.y0; if (vseen.has(bk)) continue; vseen.set(bk, [b.x0, b.y0]);
+    if (b.kind === 'casa_tua') continue;
+    const s = vehForBld(b); if (!s || st.veh?.[s.id] || vlive.has(s.id)) continue;
+    const sp = parkSpot(b, s.type, s.R); if (!sp) continue;
+    vlive.set(s.id, makeVeh(s.id, s.type, sp[0], sp[1], sp[2], { old: s.old, emp: empHere(sp[0], sp[1]), home: s.home, shop: s.shop }));
+  }
+  for (const r of realRoadsIn(st.x - R0, st.y - R0, st.x + R0, st.y + R0)) {
+    const rk = 'r' + Math.round(r[2][0][0]) + '_' + Math.round(r[2][0][1]) + '_' + r[2].length; if (vseen.has(rk)) continue; vseen.set(rk, r[2][0]);
+    for (const c of roadCarsAlong(r)) { if (st.veh?.[c.id] || vlive.has(c.id) || Math.hypot(c.x - st.x, c.y - st.y) > 900) continue; const probe = { type: c.type }; if (vehGround(probe, c.x, c.y, c.ang)) continue; vlive.set(c.id, makeVeh(c.id, c.type, c.x, c.y, c.ang, { road: true, emp: empHere(c.x, c.y) })); }
+  }
+  for (const [id, v] of vlive) if (!st.veh?.[id] && Math.hypot(v.x - st.x, v.y - st.y) > 1000) vlive.delete(id);
+  for (const [k, [x, y]] of vseen) if (Math.hypot(x - st.x, y - st.y) > (k[0] === 'r' ? 3000 : 1000)) vseen.delete(k);
+  vehOccUpdate();
+}
+function vehOccUpdate() { vehOcc.clear(); for (const v of vlive.values()) { if (v.id === st.drive || (driving()?.tow === v.id) || Math.abs(v.x - st.x) > 400 || Math.abs(v.y - st.y) > 400) continue; for (const k of vehTiles(v)) vehOcc.set(k, v.id); } }
+const vehAtTile = (tx, ty) => { const id = vehOcc.get(tx + ',' + ty); return id ? vehOf(id) : null; };
+const vehName = v => (v.old && VEH[v.type].old) || VEH[v.type].n;
+function vehKeysOk(v) { return v.keys === 'in' || v.keys === 'yours' || v.hot || st.vkeys?.[v.id]; }
+// il pannello del mezzo
+function vehPanel(v) {
+  if (!v) return;
+  const d = VEH[v.type], inside = st.drive === v.id, why = d.trailer ? null : cantStart(v, vehKeysOk(v)), sk = skl('meccanica');
+  const near = Math.hypot(v.x - st.x, v.y - st.y) < Math.max(d.l, 4) || inside;
+  const parts = d.trailer ? '' : [
+    `Carburante: <strong>${Math.round(v.fuel * 10) / 10} / ${d.tank} l</strong> di ${v.fuelType}`,
+    `Batteria: <strong>${v.batt ? 'buona' : 'a terra'}</strong> · motorino d'avviamento: <strong>${v.starter ? 'buono' : 'guasto'}</strong>`,
+    `Centralina: <strong>${v.ecu === 2 ? 'nessuna (meccanica d\'altri tempi)' : v.ecu ? 'buona' : 'bruciata dall\'impulso'}</strong>`,
+    `Gomme: <strong>${v.flat ? v.flat + ' a terra' : 'buone'}</strong>${d.x4 ? ` · catene: <strong>${v.chains ? 'montate' : 'no'}</strong>` : ''}`,
+    `Chiavi: <strong>${vehKeysOk(v) ? (v.hot ? 'avviato coi fili' : 'ci sono') : v.keys === 'home' ? 'non ci sono: forse in casa, qui vicino' : 'non ci sono'}</strong>`,
+    `Stato: <strong>${v.cond > 70 ? 'buono' : v.cond > 35 ? 'ammaccato' : v.cond > 0 ? 'malridotto' : 'distrutto'}</strong>`].join('<br>');
+  const A = [];
+  if (inside) {
+    if (!d.trailer) A.push(v.on ? ['off', 'Spegni il motore', 'Il rumore si sente lontano', true] : ['start', 'Avvia il motore', why || 'Tutto a posto: dovrebbe partire', !why]);
+    A.push(['exit', 'Scendi', 'E', true]);
+    if (d.sleep) A.push(['sleep', `Dormi qui dentro`, d.sleep >= .8 ? 'Un letto vero, al riparo' : 'Sui sedili reclinati: si dorme male, ma al riparo', !v.on]);
+    A.push(['wait', 'Aspetta qui dentro', 'Al riparo dalla pioggia e dal vento', !v.on]);
+  } else {
+    if (!d.trailer && !(d.moto)) A.push(['enter', d.trailer ? '' : 'Sali al posto di guida', why ? 'Non partirà: ' + why.split('.')[0].toLowerCase() : 'Sembra a posto', near && !st.horse]);
+    if (d.moto) A.push(['enter', 'Monta in sella', why ? 'Non partirà: ' + why.split('.')[0].toLowerCase() : 'Sembra a posto', near && !st.horse]);
+    if (d.trailer || d.sleep) A.push(['in', d.trailer ? 'Entra nella roulotte' : 'Siediti dentro, al riparo', 'Per dormire o aspettare', near && !st.horse]);
+  }
+  if (!d.moto) A.push(['search', v.searched ? 'Abitacolo: già perquisito' : 'Perquisisci l\'abitacolo', 'Cassetto, portiere, sotto i sedili', near && !v.searched]);
+  A.push(['cargo', d.trailer ? 'Gavoni e armadietti' : 'Bagagliaio', `${d.cargo[0]} l, fino a ${d.cargo[1]} kg`, near]);
+  if (!d.trailer) {
+    const fuelHave = st.inv[v.fuelType] || 0;
+    A.push(['refuel', `Rifornisci (${v.fuelType})`, fuelHave ? `Hai ${fuelHave} l` : `Non hai ${v.fuelType}`, near && fuelHave > 0 && v.fuel < d.tank]);
+    A.push(['siphon', `Travasa il ${v.fuelType}`, has('tubo') ? `${Math.floor(v.fuel)} l nel serbatoio` : 'Serve un tubo di gomma', near && has('tubo') && v.fuel >= 1]);
+    if (!vehKeysOk(v) && v.old) A.push(['hot', 'Avvia senza chiavi', `Meccanica 2${sk < 2 ? ': non sai come fare' : ''}`, near && sk >= 2]);
+    if (!v.batt) A.push(['fbatt', 'Monta una batteria', has('batt_auto') ? 'Hai una batteria d\'auto' : 'Ti serve una batteria d\'auto (smontala da un\'altra)', near && has('batt_auto')]);
+    if (!v.starter) A.push(['fstart', 'Cambia il motorino d\'avviamento', `Ti servono un motorino e una chiave inglese${sk < 1 ? '; Meccanica 1' : ''}`, near && has('motore') && has('chiave_inglese') && sk >= 1]);
+    if (v.ecu === 0) A.push(['fecu', 'Monta una centralina buona', `Meccanica 3. ${has('centralina') ? 'Ne hai una' : 'Si trova solo fuori dal raggio dell\'impulso'}`, near && has('centralina') && sk >= 3]);
+    if (v.flat) A.push(['ftire', 'Cambia una gomma', `Ti servono una ruota e una chiave inglese`, near && has('ruota') && has('chiave_inglese')]);
+    if (v.cond < 90 && v.cond > 0) A.push(['fcond', 'Rimetti in sesto (lamiere, viti)', `Meccanica 1, 2 rottami e 4 viti`, near && sk >= 1 && has('rottame', 2) && has('viti', 4)]);
+    if (d.x4 && !v.chains) A.push(['chains', 'Monta le catene da neve', has('catene') ? 'Per la neve alta' : 'Non hai catene', near && has('catene')]);
+    if (d.x4 && v.chains) A.push(['unchains', 'Togli le catene', 'Sull\'asfalto asciutto rallentano', near]);
+    // pezzi da smontare (un mezzo che non usi diventa un magazzino)
+    A.push(['pbatt', 'Smonta la batteria', 'Chiave inglese', near && v.batt && has('chiave_inglese') && !inside]);
+    A.push(['ptire', 'Smonta una ruota', 'Chiave inglese', near && (v.wheels ?? 4) - v.flat > 0 && has('chiave_inglese') && !inside && !v.on]);
+    if (v.ecu === 1) A.push(['pecu', 'Smonta la centralina', 'Meccanica 2: funziona solo su un mezzo dello stesso genere, ma si adatta', near && sk >= 2 && !inside]);
+    A.push(['pstart', 'Smonta il motorino d\'avviamento', 'Chiave inglese', near && v.starter && has('chiave_inglese') && !inside]);
+  }
+  const tower = driving(); if (d.trailer && !inside) {
+    if (tower && tower.tow === v.id) A.push(['untow', 'Sgancia la roulotte', '', true]);
+    else A.push(['tow', 'Aggancia al tuo mezzo', tower ? 'Avvicina il gancio al timone della roulotte' : 'Prima sali sul mezzo e portalo qui davanti', !!tower && hitchNear(tower, v)]);
+  }
+  if (!inside && !v.on && !d.moto) A.push(['push', 'Spingi via di qualche metro', `${d.mass > 1.5 ? 'Pesante: ci vuole tanta fatica' : 'Fatica'}, 10 min`, near && st.energy > 15 && !st.horse]);
+  const html = `<p>${esc(vehName(v))}${v.old ? ', senza un chip a bordo' : ''}.${v.ecu === 0 && !d.trailer ? ' Il cruscotto è nero: l\'impulso ha bruciato la centralina.' : ''}</p><p class="k">${parts}</p><div class="list">` +
+    A.map(([id, l, sub, ok]) => `<div class="it"><div>${esc(l)}<small>${esc(sub)}</small></div><div class="row"><button data-v="${id}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
+  openModal(vehName(v), html, b => b.querySelectorAll('[data-v]').forEach(x => x.onclick = () => vehAct(v, x.dataset.v)));
+}
+function hitchNear(tw, tr) { const dt = VEH[tw.type], tt = VEH[tr.type];
+  const hx = tw.x - Math.cos(tw.ang) * (dt.l / 2 + .4), hy = tw.y - Math.sin(tw.ang) * (dt.l / 2 + .4), fx = tr.x + Math.cos(tr.ang) * (tt.l / 2 + .6), fy = tr.y + Math.sin(tr.ang) * (tt.l / 2 + .6);
+  return Math.hypot(hx - fx, hy - fy) < 3.5; }
+function vehAct(v, a) {
+  const d = VEH[v.type]; vTouch(v);
+  const done = (m, msg, col) => { closeModal(); if (m) passTime(m); if (msg) log(msg, col); vehOccUpdate(); };
+  if (a === 'enter' || a === 'in') { if (st.packAt) return log('Prima riprendi lo zaino.'); st.drive = v.id; v.spd = 0; st.x = v.x; st.y = v.y; path = null; action = null; st.hidden = false; vehOccUpdate(); closeModal();
+    log(a === 'in' ? `Sei dentro ${d.trailer ? 'la roulotte' : 'il mezzo'}: fuori il vento, qui un po' di riparo.` : saidOnce('drive1') ? 'Sei al posto di guida. Avvia il motore (pannello del mezzo, clic destro). Frecce o WASD: su accelera, giù frena e va in retromarcia, destra e sinistra sterzano. Oppure clic sul punto dove vuoi andare. Sulla strada il volante tiene da solo la carreggiata. E per scendere.' : 'Sei al posto di guida.', '#e8d27a'); return vehPanel(v); }
+  if (a === 'exit') return exitVeh();
+  if (a === 'start') { const w = cantStart(v, vehKeysOk(v)); if (w) return done(1, w, '#d0643a'); v.on = true; sfxEngine(v.type, true); noise(VEH[v.type].x4 ? 70 : 55, 'Il rumore del motore'); train('meccanica', 1); return done(0, v.old ? 'Il motore tossisce, sputa fumo nero, poi prende. Gira. Vecchio e rumoroso, ma gira.' : 'Il motore parte al primo colpo.', '#8fb36a'); }
+  if (a === 'off') { v.on = false; v.spd = 0; sfxEngine(null); return done(0, 'Spegni il motore. Silenzio.'); }
+  if (a === 'sleep') { closeModal(); return sleep(d.sleep, d.trailer || v.type === 'camper' ? 'ti stendi nella cuccetta' : 'reclini il sedile e ti copri come puoi'); }
+  if (a === 'wait') { closeModal(); return openWait(); }
+  if (a === 'search') { v.searched = 1; closeModal(); passTime(4); const lk = Math.round(v.x) + ',' + Math.round(v.y) + ',7'; return openContainer(lk, vehName(v), lootFor(lk, v.type === 'camper' || d.trailer ? 'dispensa' : v.type === 'trattore' || v.type === 'ape' ? 'attrezzi' : 'cassa_auto'), true); }
+  if (a === 'cargo') { closeModal(); return openContainer('vc' + v.id, (d.trailer ? 'Roulotte' : 'Bagagliaio') + ` (${d.cargo[1]} kg)`, v.cargo, true); }
+  if (a === 'refuel') { const n = Math.min(st.inv[v.fuelType] || 0, Math.floor(d.tank - v.fuel)); add(v.fuelType, -n); v.fuel += n; return done(3 + n / 4 | 0, `Versi ${n} l di ${v.fuelType} nel serbatoio: ${Math.round(v.fuel)} l.`); }
+  if (a === 'siphon') { const n = Math.floor(v.fuel); add(v.fuelType, n); v.fuel -= n; train('meccanica', 2); return done(8 + n / 3 | 0, `Hai travasato ${n} l di ${v.fuelType}.`); }
+  if (a === 'hot') { const ok = Math.random() < .55 + .1 * skl('meccanica'); train('meccanica', 3); if (ok) v.hot = 1; return done(10, ok ? 'Smonti il carter sotto il volante, trovi i fili giusti: il quadro si accende. Adesso parte anche senza chiavi.' : 'Fili, scintille, niente. Riprova.', ok ? '#8fb36a' : '#d0643a'); }
+  if (a === 'fbatt') { add('batt_auto', -1); v.batt = 1; train('meccanica', 2); return done(15, 'Batteria montata e serrata.'); }
+  if (a === 'fstart') { add('motore', -1); v.starter = 1; train('meccanica', 5); return done(skl('meccanica') >= 3 ? 30 : 60, 'Motorino d\'avviamento cambiato.'); }
+  if (a === 'fecu') { add('centralina', -1); const ok = Math.random() < .5 + .1 * skl('meccanica'); train('meccanica', 6); if (ok) v.ecu = 1; else { log('La centralina non dialoga con questo mezzo. Ci perdi un\'ora e un pezzo: forse ne serve una più adatta.', '#d0643a'); } return done(60, ok ? 'Colleghi connettori, riprogrammi alla meglio: sul cruscotto si accendono le spie. È viva.' : null, '#8fb36a'); }
+  if (a === 'ftire') { add('ruota', -1); v.flat = Math.max(0, v.flat - 1); train('meccanica', 2); return done(20, 'Gomma cambiata.'); }
+  if (a === 'fcond') { add('rottame', -2); add('viti', -4); v.cond = Math.min(100, v.cond + 15 + 5 * skl('meccanica')); train('meccanica', 3); return done(45, 'Raddrizzi, rinforzi, stringi: il mezzo è un po\' meno malconcio.'); }
+  if (a === 'chains') { add('catene', -1); v.chains = true; return done(15, 'Catene montate: nella neve tengono. Sull\'asfalto asciutto vai piano.'); }
+  if (a === 'unchains') { add('catene', 1); v.chains = false; return done(10, 'Catene tolte.'); }
+  if (a === 'pbatt') { v.batt = 0; add('batt_auto', 1); train('meccanica', 2); return done(10, 'Hai smontato la batteria (pesa: 15 kg).'); }
+  if (a === 'ptire') { v.wheels = (v.wheels ?? 4) - 1; v.flat++; add('ruota', 1); train('meccanica', 2); return done(20, 'Hai smontato una ruota.'); }
+  if (a === 'pecu') { v.ecu = 0; add('centralina', 1); train('meccanica', 3); return done(30, 'Hai smontato la centralina. Fuori dal raggio dell\'impulso vale oro: può resuscitare un\'auto morta.'); }
+  if (a === 'pstart') { v.starter = 0; add('motore', 1); train('meccanica', 3); return done(30, 'Hai smontato il motorino d\'avviamento.'); }
+  if (a === 'tow') { const tw = driving(); tw.tow = v.id; vTouch(tw); return done(5, 'Agganci il timone al gancio, colleghi la catena di sicurezza. La roulotte viene dietro: in curva allarga, vai piano.', '#8fb36a'); }
+  if (a === 'untow') { const tw = driving(); tw.tow = null; return done(5, 'Roulotte sganciata. Abbassa il piedino e resta lì.'); }
+  if (a === 'push') { // spingi di lato, verso il bordo della strada, o avanti
+    const dirs = [v.ang + Math.PI / 2, v.ang - Math.PI / 2, v.ang, v.ang + Math.PI]; let moved = false;
+    for (const a2 of dirs) { const nx = v.x + Math.cos(a2) * 3, ny = v.y + Math.sin(a2) * 3; if (!vehGround(v, nx, ny, v.ang) && Math.hypot(nx - st.x, ny - st.y) > 1.5) { v.x = nx; v.y = ny; moved = true; break; } }
+    st.energy = Math.max(0, st.energy - 6 * d.mass); st.stam = 0; train('resistenza', 2);
+    return done(10, moved ? `Spingi con la spalla contro il montante, in folle: ${d.mass > 1.5 ? 'lentissimo, ma si sposta' : 'si sposta di qualche metro'}.` : 'Non c\'è dove spingerlo: è incastrato.', moved ? null : '#d0643a');
+  }
+}
+function exitVeh() {
+  const v = driving(); if (!v) return;
+  if (v.spd && Math.abs(v.spd) > 1) return log('Prima fermati.');
+  const d = VEH[v.type];
+  for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { // dal lato del conducente, se si può
+    const c = Math.cos(v.ang), s = Math.sin(v.ang), dist = (oy ? d.w / 2 : d.l / 2) + .8;
+    const x = v.x + (c * ox - s * oy) * dist, y = v.y + (s * ox + c * oy) * dist;
+    if (!collide(x, y)) { st.x = x; st.y = y; st.drive = null; v.spd = 0; closeModal(); vehOccUpdate(); return log(v.on ? 'Scendi. Il motore resta acceso: si sente.' : 'Scendi.'); }
+  }
+  log('Non riesci ad aprire la portiera: c\'è qualcosa contro.');
+}
+let vNoiseT = 0, vIceMsg = 0;
+function driveStep(dt) {
+  const v = driving(); if (!v) { st.drive = null; return false; }
+  const d = VEH[v.type];
+  let thr = 0, steer = 0;
+  if (keys.w || keys.arrowup) thr = 1; if (keys.s || keys.arrowdown) thr = -1;
+  if (keys.a || keys.arrowleft) steer = -1; if (keys.d || keys.arrowright) steer = 1;
+  if (thr || steer) st.driveTo = null;
+  v.spd = v.spd || 0;
+  if (!v.on) { thr = 0; if (!v.spd) { st.x = v.x; st.y = v.y; return false; } }
+  const g = tileAt(Math.floor(v.x), Math.floor(v.y), st.mods).g, ice = icy(), sd = snowDepth();
+  const top = vmax(v, g, G, { snow: sd, tow: !!v.tow }) * KMH;
+  let cruise = top;
+  const road = roadFor(v.x, v.y, v.ang, roadsFor(d), 10);
+  const onRoad = road && road.d < road.wd / 2 + 2;
+  if (st.driveTo && v.on) { // guida verso il punto cliccato
+    const dx = st.driveTo[0] - v.x, dy = st.driveTo[1] - v.y, dist = Math.hypot(dx, dy), want = Math.atan2(dy, dx);
+    if (dist < 5) { st.driveTo = null; thr = 0; }
+    else { const da = angD(want, v.ang), follow = onRoad && Math.abs(angD(want, road.ang)) < 1.1 && dist > 25;
+      steer = follow ? 0 : Math.max(-1, Math.min(1, da * 2)); thr = 1; cruise = Math.min(top, Math.max(3, dist * .6), Math.abs(da) > .8 ? 8 * KMH * 3 : top); }
+  }
+  // il volante tiene la carreggiata (a destra, se la strada è larga) e segue le curve
+  if (onRoad && v.spd > 1.5) {
+    const lane = road.wd >= 5.5 && !d.moto ? road.wd / 4 : 0, err = road.side - lane;
+    const want = road.ang - Math.atan(err * .35), k = (steer ? .2 : 1) * (ice && !v.chains ? .4 : 1);
+    v.ang += Math.max(-1.8, Math.min(1.8, angD(want, v.ang) * 3)) * k * dt;
+  }
+  const turn = (d.moto ? 2.4 : v.type === 'camper' || v.type === 'furgone' ? 1.2 : 1.6) * (v.tow ? .7 : 1);
+  v.ang += steer * turn * Math.min(1, Math.abs(v.spd) / 4) * Math.sign(v.spd || 1) * dt;
+  if (ice && !v.chains && Math.abs(v.spd) > 6 && steer && Math.random() < dt * 2) { v.ang += (Math.random() - .5) * .25; if (performance.now() - vIceMsg > 20000) { vIceMsg = performance.now(); log('Le ruote slittano sul ghiaccio: il mezzo va dove vuole lui. Piano!', '#d0643a'); } }
+  const acc = (d.farm ? 3 : d.moto ? 9 : 6) * (v.tow ? .6 : 1), brake = 16 * (ice && !v.chains ? .35 : 1);
+  if (thr > 0) v.spd = v.spd < 0 ? Math.min(0, v.spd + brake * dt) : v.spd < cruise ? Math.min(cruise, v.spd + acc * dt) : Math.max(cruise, v.spd - 8 * dt);
+  else if (thr < 0) v.spd = v.spd > 0 ? Math.max(0, v.spd - brake * dt) : Math.max(-top * .3, v.spd - 4 * dt);
+  else v.spd = Math.abs(v.spd) < .3 ? 0 : v.spd - Math.sign(v.spd) * (v.on ? 6 : 9) * dt; // freno motore
+  if (Math.abs(v.spd) > top + .5) v.spd = Math.sign(v.spd) * Math.max(top, Math.abs(v.spd) - 25 * dt); // sull'erba o nella neve si pianta
+  // avanza a piccoli passi; urti, spinte, la roulotte dietro
+  const n = Math.max(1, Math.ceil(Math.abs(v.spd) * dt / .35)), step = v.spd * dt / n; let moved = 0;
+  for (let i = 0; i < n; i++) {
+    const nx = v.x + Math.cos(v.ang) * step, ny = v.y + Math.sin(v.ang) * step, hit = vehGround(v, nx, ny, v.ang) || vehHitsNpc(v, nx, ny);
+    if (hit && typeof hit === 'object' && Math.abs(v.spd) < 11 * KMH && d.mass >= VEH[hit.type].mass * .8) { // spingi da parte l'auto ferma
+      const ox = hit.x + Math.cos(v.ang) * step, oy = hit.y + Math.sin(v.ang) * step;
+      if (!vehGround(hit, ox, oy, hit.ang, v)) { hit.x = ox; hit.y = oy; vTouch(hit); if (saidOnce('pushCar')) log('Appoggi il paraurti e spingi piano: l\'auto ferma scivola via.', '#a79f90'); }
+      else { v.spd = 0; break; }
+    } else if (hit) { crash(v, hit); break; }
+    const px = v.x, py = v.y; v.x = nx; v.y = ny;
+    if (v.tow && !trailerStep(v)) { v.x = px; v.y = py; v.spd = 0; log('La roulotte si incastra: fai manovra.', '#d0643a'); break; }
+    moved += Math.abs(step);
+  }
+  if (moved) { const off = !onRoad && g !== G.ROAD && g !== G.CONC; v.fuel = Math.max(0, v.fuel - moved * d.cons / 100000 * (off ? 1.6 : 1) * (v.tow ? 1.5 : 1)); if (v.fuel <= 0 && v.on) { v.on = false; sfxEngine(null); log('Il motore tossisce, strattona e si spegne: serbatoio vuoto.', '#d0643a'); } }
+  st.x = v.x; st.y = v.y; st.dir = v.ang;
+  if (v.on && (vNoiseT -= dt) <= 0) { vNoiseT = 3; vehNoise(v); }
+  sfxEngine(v.on ? v.type : null, Math.abs(v.spd) / Math.max(1, VEH[v.type].road * KMH));
+  if (Math.abs(v.spd) > 2 && (vOccT -= dt) <= 0) { vOccT = 1; vehOccUpdate(); }
+  return Math.abs(v.spd) > .3;
+}
+function vehHitsNpc(v, x, y) { for (const n of npcs) { if (n.hp <= 0 || Math.abs(n.x - x) > 6 || Math.abs(n.y - y) > 6) continue; if (vehHas({ ...v, x, y }, n.x, n.y, .25)) return 'npc'; } return null; }
+function crash(v, hit) {
+  const kmh = Math.abs(v.spd) / KMH; v.spd = -v.spd * .15;
+  if (hit === 'npc') { v.spd = 0; return; }
+  if (kmh > 12) v.cond = Math.max(0, v.cond - kmh * .5);
+  if (kmh > 35) { st.hp = Math.max(0, st.hp - (kmh - 30) * .6); log(`Lo schianto ti sbatte contro il volante (${Math.round(kmh)} km/h).`, '#d04a3a'); if (st.hp <= 0) { st.cause = 'un incidente stradale'; die(); } }
+  else if (kmh > 12) log(`Urti ${typeof hit === 'object' ? 'un\'auto ferma' : hit === 'edificio' ? 'un muro' : hit === 'acqua' ? 'l\'argine' : 'un ostacolo'}. Il mezzo si ammacca.`, '#d0643a');
+  if (v.cond <= 0 && v.on) { v.on = false; sfxEngine(null); log('Il motore fuma e si spegne. È andato.', '#d04a3a'); }
+}
+function trailerStep(v) { // la roulotte segue il gancio
+  const t = vehOf(v.tow); if (!t) { v.tow = null; return true; }
+  const dv = VEH[v.type], dt2 = VEH[t.type], hx = v.x - Math.cos(v.ang) * (dv.l / 2 + .4), hy = v.y - Math.sin(v.ang) * (dv.l / 2 + .4);
+  const a = Math.atan2(hy - t.y, hx - t.x), r = dt2.l / 2 + .6, nx = hx - Math.cos(a) * r, ny = hy - Math.sin(a) * r;
+  if (Math.abs(angD(a, v.ang)) > 1.5) return false; // sarebbe un coltello: fermo
+  if (vehGround(t, nx, ny, a, v)) return false;
+  t.x = nx; t.y = ny; t.ang = a; vTouch(t); return true;
+}
+function vehNoise(v) { // il motore si sente: gli agenti vengono a vedere, i predoni pure
+  const R2 = (VEH[v.type].x4 || VEH[v.type].farm ? 110 : 80) * (v.old ? 1.3 : 1) * Math.max(.5, 1 - .35 * wx().wind);
+  for (const n of npcs) { if (n.hp <= 0 || n.state === 'friend' || !['agente', 'bandito'].includes(n.type)) continue; const dd = Math.hypot(n.x - v.x, n.y - v.y); if (dd < R2 && n.state !== 'chase') { n.state = 'chase'; n.lx = v.x; n.ly = v.y; n.lost = 0; if (saidOnce('vNoise' + day())) log(n.type === 'agente' ? 'Gli agenti hanno sentito il motore: vengono a vedere.' : 'Il rumore del motore ha attirato qualcuno.', '#d04a3a'); } }
 }
 // ---------- posti di blocco ----------
 const cpById = new Map(), cpDrive = new Map(); // quando l'auto del posto di blocco è partita (tempo reale)
@@ -3084,6 +3331,7 @@ function npcAtPoint(wx, wy) { return npcs.filter(n => n.hp > 0 && Math.hypot(n.x
 function tileLabel(tx, ty) {
   const t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
   if (t.o === O.CAR) return 'Auto abbandonata';
+  { const vh = vehAtTile(tx, ty); if (vh) return vehName(vh) + (vh.ecu === 0 ? ' (morta)' : ''); }
   if (t.o === O.BAG) return 'Roba a terra';
   if (isDoor(t.o)) return t.o === O.DOOR_OPEN ? 'Porta aperta' : t.o === O.DOOR_BROKEN ? 'Porta sfondata' : st.knownLocked?.[k] ? 'Porta chiusa a chiave' : 'Porta chiusa';
   if (t.o >= O.STRUCT) return STRUCTS[STRUCT_IDS[t.o - O.STRUCT]].n;
@@ -3117,6 +3365,7 @@ function bestWeapon(withAmmoOnly) {
 }
 function onLeftClick(mx, my, run) {
   const p = screenToTile(mx, my); if (!p) return;
+  if (st.drive) { const v = driving(); if (!v?.on) return log(VEH[v?.type]?.trailer ? 'Qui dentro non si guida. E per uscire.' : 'Il motore è spento: avvialo dal pannello del mezzo (clic destro).'); st.driveTo = p; dest = { x: Math.floor(p[0]), y: Math.floor(p[1]), t: performance.now() }; return; }
   const tx = Math.floor(p[0]), ty = Math.floor(p[1]);
   action = null;
   if (place) { action = { type: 'place', tx, ty }; if (adjacentTo(tx, ty)) return doAction(); if (!startPath(tx, ty, true, run)) log('Non riesco ad arrivarci.'); return; }
@@ -3126,6 +3375,7 @@ function onLeftClick(mx, my, run) {
 }
 function onRightClick(mx, my, run) {
   const p = screenToTile(mx, my); if (!p) return;
+  if (st.drive) { const v = driving(); const o = [...vlive.values()].find(o => o !== v && vehHas(o, p[0], p[1], .3)); return vehPanel(o && VEH[o.type].trailer && hitchNear(v, o) ? o : v); }
   const n = npcAtPoint(p[0], p[1]);
   if (n) {
     if (n.state === 'friend') return dogPanel(n);
@@ -3213,7 +3463,7 @@ function osmTick(dt) {
   osmWaiting = !here && pending && osmWaitT < 150; osmWaitT = osmWaiting ? osmWaitT + dt : 0;
   if (!osmWaiting && !here && mine.length && osmWaitT >= 150) mine.forEach(([tx, ty]) => osmFail.set(tx + ',' + ty, performance.now() + 300000));
   if ((osmAcc += dt) < (osmWaiting ? 0.3 : 1.5)) return; osmAcc = 0;
-  for (const [tx, ty] of osmTiles(st.x, st.y, st.horse ? 3200 : 2400)) osmFetch(tx, ty);
+  for (const [tx, ty] of osmTiles(st.x, st.y, st.drive ? 4200 : st.horse ? 3200 : 2400)) osmFetch(tx, ty);
 }
 // dopo che il terreno è cambiato sotto i piedi (un pezzo di mappa appena arrivato): mai dentro un muro
 function unstickPlayer() {
@@ -3242,14 +3492,16 @@ function frame(now) {
 }
 function stepLocal(dt) {
   if (modalOpen || combat) return;
-  footsteps();
+  if ((vScanT -= dt) <= 0) { vScanT = 1.5; vehScan(); }
+  if (st.drive) { moving = driveStep(dt); stamStep(dt, false); }
+  else { footsteps(); if ((vNoiseT -= dt) <= 0) { vNoiseT = 3; let on = null; for (const v of vlive.values()) if (v.on && Math.hypot(v.x - st.x, v.y - st.y) < 40) { on = v; break; } sfxEngine(on ? on.type : null, 0); if (on) vehNoise(on); } }
   let mx = 0, my = 0;
   if (keys.a || keys.arrowleft) mx--; if (keys.d || keys.arrowright) mx++;
   if (keys.w || keys.arrowup) my--; if (keys.s || keys.arrowdown) my++;
-  const kb = !!(mx || my);
+  const kb = !st.drive && !!(mx || my);
   if (kb) { path = null; action = null; }
-  moving = kb;
-  if (!kb) moving = followPath(dt);
+  if (!st.drive) moving = kb;
+  if (!kb && !st.drive) moving = followPath(dt);
   if (kb) {
     const len = Math.hypot(mx, my); mx /= len; my /= len;
     st.dir = Math.atan2(my, mx);
@@ -3261,8 +3513,8 @@ function stepLocal(dt) {
     walkPhase += sp * dt / 1.3;
   }
   if (moving && st.hidden) { st.hidden = false; log('Esci dal nascondiglio.'); }
-  stepPuddle();
-  stamStep(dt, moving);
+  if (!st.drive) { stepPuddle();
+  stamStep(dt, moving); }
   if (moving && !st.horse) { trainAcc.walk += playerSpeedPreview() * WALK * dt * (st.running ? 2 : 1) * (weight() > comfortKg() ? 1.5 : 1); if (trainAcc.walk > 80) { trainAcc.walk = 0; train('resistenza', 1); } }
   if (st.horse && moving) { trainAcc.ride += dt; if (trainAcc.ride > 30) { trainAcc.ride = 0; train('allevamento', 1); } }
   if ((st.sneak || st.hidden) && npcs.some(n => n.hp > 0 && !NPC_DEF[n.type].dom && n.state !== 'friend' && Math.hypot(n.x - st.x, n.y - st.y) < 25)) { trainAcc.sneak += dt; if (trainAcc.sneak > 10) { trainAcc.sneak = 0; train('furtivita', 1); } }
@@ -3272,7 +3524,7 @@ function stepLocal(dt) {
     let dz = 0; for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || n.state === 'friend') continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d > 40) continue; dz = Math.max(dz, n.state === 'chase' ? 1 - d / 80 : n.state === 'wary' ? .5 - d / 120 : d < 15 && !NPC_DEF[n.type].animal ? .25 : 0); }
     const e = env || computeEnv();
     musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp });
-    const w = wx(); sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!e.b, rain: Math.max(rainK(), w.phase === 'pioggia' ? w.precip : w.phase === 'nevischio' ? w.precip * .5 : 0), wind: w.wind, day: day() }); }
+    const w = wx(); sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!(e.b || e.veh), rain: Math.max(rainK(), w.phase === 'pioggia' ? w.precip : w.phase === 'nevischio' ? w.precip * .5 : 0), wind: w.wind, day: day() }); }
   stormTick(dt);
   npcStep(dt);
   if (view !== 'local') return;
@@ -3315,10 +3567,10 @@ function render(dt) {
     const mount = st.horse ? (c2, x, y, s) => drawMount(c2, x, y, s * 1.3, st.dir, st.horse.coat, moving, walkPhase * 0.6) : null;
     const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
     // dentro gli edifici la visuale si avvicina
-    const zt = e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * 4);
+    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * (dv ? 1.5 : 4)); // in auto la vista si allarga con la velocità
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, snow: snowA, moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: [...vlive.values()].filter(v => Math.abs(v.x - st.x) < 160 / zoomK && Math.abs(v.y - st.y) < 110 / zoomK), driving: dv, moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of cpList(80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
@@ -3351,6 +3603,9 @@ function render(dt) {
         const hd = Math.hypot(hx - st.x, hy - st.y), hs = toS([st.x + (hx - st.x) * .9, st.y + (hy - st.y) * .9]);
         lights.push({ x: hs[0], y: hs[1], r: s * Math.min(6, 2 + hd * .35), poly: around, k: .45, soft: s * .6 }); }
     }
+    if (vehLights()) { // i fari: due coni lunghi davanti al mezzo
+      const v = driving(), fx2 = v.x + Math.cos(v.ang) * VEH[v.type].l / 2, fy2 = v.y + Math.sin(v.ang) * VEH[v.type].l / 2;
+      lights.push({ x: fx2 * s - rox, y: fy2 * s - roy, r: 50 * s, poly: lightRays(fx2, fy2, v.ang, .45, 50, 64, null).map(([x, y]) => [x * s - rox, y * s - roy]), k: 1, tint: true, soft: s * .5 }); }
     lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
     // candele alle finestre delle case abitate (i delinquenti no: stanno al buio)
     for (const rec of nearHomes) { if (!rec.win || !alive(rec).some(p => p.kind !== 'delinquente')) continue; const fl = .92 + Math.sin(performance.now() / 130 + rec.win[0]) * .05 + Math.sin(performance.now() / 47 + rec.win[1]) * .03;
@@ -3451,7 +3706,7 @@ addEventListener('keydown', e => {
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }
   keys[k] = true; keys.shift = e.shiftKey;
-  if (k === 'e') interact();
+  if (k === 'e') { if (st.drive) exitVeh(); else interact(); }
   if (k === 'q') drinkSource();
   if (k === 'f') { st.hidden = false; attack(); }
   if (k === 'z') toggleSneak();
@@ -3654,7 +3909,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy() };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; } };
 
 // ================= AVVIO =================
 (async () => {

@@ -1,5 +1,5 @@
 // Personaggi ostili: carabinieri e polizia (fermano) e bande di predoni (attaccano e derubano).
-import { G, groundBlocks, blocks, tileAt, buildingAt } from './local.js';
+import { G, groundBlocks, blocks, tileAt, buildingAt , vehOcc } from './local.js';
 import { drawCharacter, npcLook } from './character.js';
 
 export const NPC_DEF = {
@@ -32,6 +32,7 @@ export const npcs = [];
 function free(x, y, soldier, mods, animal) {
   const tx = Math.floor(x), ty = Math.floor(y), t = tileAt(tx, ty, mods);
   if (groundBlocks(t.g)) return false;
+  if (vehOcc.size && vehOcc.has(tx + ',' + ty)) return false;
   if (blocks(t.o) && !(t.o === 3 && !soldier && !animal)) return false; // i predoni aprono le porte non chiuse a chiave, gli animali no
   if (soldier && buildingAt(tx, ty, mods)) return false; // gli agenti non entrano negli edifici
   return true;

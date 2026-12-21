@@ -25,9 +25,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2)
+- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2) · Catene da neve (15%)
 - **Bancale di materiali**: Asse di legno (70%, 3-10) · Mattoni (30%, 4-12) · Sacco di cemento (20%) · Lamiera ondulata (25%, 1-2) · Tondino di ferro (25%, 2-5) · Sacco di sabbia sfusa (30%, 1-3) · Pannello solare (5%)
-- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2)
+- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2) · Catene da neve (15%)
 
 ### Articoli sportivi e outdoor
 
@@ -90,9 +90,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Ponti sollevatori, auto a metà riparazione, attrezzi ovunque.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2)
-- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2)
-- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2)
+- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8)
+- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8)
+- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8)
 
 ### Negozio di elettronica
 
@@ -140,9 +140,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Magazzino per agricoltori: sementi, recinzioni, carburante agricolo.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Bancale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%)
-- **Scaffale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%)
-- **Armadio**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%)
+- **Bancale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10)
+- **Scaffale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10)
+- **Armadio**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10)
 
 ### Cantiere edile
 
@@ -211,7 +211,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%)
 - **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2)
 - **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6)
-- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%)
+- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Catene da neve (8%)
 
 ## Oggetti
 
@@ -417,6 +417,11 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Grappa | cibo | 0.8 kg | Scalda per un attimo, ma fa disperdere il calore. Utile come disinfettante. |
 | Atlante stradale del Nord Italia | attrezzo | 0.4 kg | Strade, paesi e confini. Sulla mappa principale vedi tutto il Nord Italia e in quella dell'esagono le strade e i paesi, ma non cosa c'è dentro. |
 | Carta topografica 1:25.000 | attrezzo | 0.05 kg | Ogni casa, ogni sentiero, ogni fontana della zona in cui l'hai trovata: conosci in dettaglio il suo esagono e quelli intorno. |
+| Gasolio (1 l) | risorsa | 0.85 kg | Per i motori diesel: fuoristrada, furgoni, camper, trattori. Si travasa dai serbatoi con un tubo. |
+| Ruota di scorta | risorsa | 11 kg | Cerchio e gomma, smontati da un'auto ferma. Per cambiare una gomma a terra (serve una chiave inglese). |
+| Centralina d'auto | risorsa | 0.6 kg | Il cervello elettronico di un motore moderno. Montata su un'auto che l'impulso ha fermato, può farla ripartire (Meccanica 3). |
+| Catene da neve | attrezzo | 7 kg | Si montano sulle ruote di un fuoristrada o di un'auto: nella neve alta e sul ghiaccio fanno la differenza. |
+| Chiavi d'auto | attrezzo | 0.05 kg | Un mazzo di chiavi con il telecomando. Aprono e avviano il mezzo parcheggiato vicino a dove le hai trovate. |
 | Drone (bruciato) | risorsa | 0.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Contatore Geiger (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Battery bank (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
@@ -424,6 +429,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Radio a manovella (bruciato) | risorsa | 0.35 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Lampada LED (bruciato) | risorsa | 0.2 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Inverter (bruciato) | risorsa | 1.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Centralina d'auto (bruciato) | risorsa | 0.6 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 
 ## Ricette
 
@@ -500,3 +506,4 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Smonta: radio a manovella bruciato (cavi)** (Materiali): 1 Radio a manovella (bruciato)
 - **Smonta: lampada led bruciato (cavi)** (Materiali): 1 Lampada LED (bruciato)
 - **Smonta: inverter bruciato (cavi)** (Materiali): 1 Inverter (bruciato)
+- **Smonta: centralina d'auto bruciato (cavi)** (Materiali): 1 Centralina d'auto (bruciato)

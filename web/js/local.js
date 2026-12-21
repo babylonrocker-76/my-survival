@@ -33,6 +33,8 @@ export function blocks(o) {
 }
 export const isDoor = o => o === 3 || o === 17 || o === 18 || o === 19;
 export const groundBlocks = g => g === G.WATER || g === G.SEA;
+// caselle occupate dai veicoli fermi ("x,y" -> id), aggiornate dal gioco
+export const vehOcc = new Map();
 
 // tipi di edificio: nome, protezione dalle radiazioni (fattore), colore tetto
 export const BTYPES = {

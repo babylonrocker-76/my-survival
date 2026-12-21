@@ -6,6 +6,7 @@ import { drawBuildingTop, drawCanopy, shade } from './buildings.js';
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
 import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
+import { VEH as VEHD } from './vehicles.js';
 
 const GROUND = {
   [G.GRASS]: ['#59633a', '#636d40', '#4f5934'], [G.FIELD]: ['#7a6a48', '#6f5f40', '#84734f'], [G.ROAD]: ['#3e3f41', '#434446', '#3a3b3d'],
@@ -360,8 +361,11 @@ export function drawLocal(c, W, H, st, mods, extra) {
   // giocatore
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
   if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2, 0, 7); c.fill(); } }
+  for (const v of extra.vehicles || []) drawVehicle(c, v, v.x * s - ox, v.y * s - oy, s);
+  if (!extra.driving) {
   if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
   drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
+  }
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
   const seenB = new Set();
@@ -771,4 +775,53 @@ export function drawFog(c, W, H, f, s, dark = 0) {
   const gr = c.createRadialGradient(W / 2, H / 2, r0, W / 2, H / 2, Math.max(r0 + 1, r1));
   gr.addColorStop(0, `rgba(${col},${0.1 * f})`); gr.addColorStop(1, `rgba(${col},${0.88 * f})`);
   c.fillStyle = gr; c.fillRect(0, 0, W, H);
+}
+
+// un veicolo visto dall'alto, centrato in (px, py), lungo l'asse ang
+const VSHAPE = { // [cofano davanti, inizio tetto, fine tetto, tipo]
+  utilitaria: [.2, .32, .8], berlina: [.24, .36, .76], fuoristrada: [.18, .3, .9], furgone: [.16, .24, .97], camper: [.12, .22, .98], roulotte: [0, .04, .96], trattore: [0, 0, 0], ape: [0, 0, 0], motorino: [0, 0, 0],
+};
+export function drawVehicle(c, v, px, py, s) {
+  const d = VEHD[v.type]; if (!d) return;
+  const Lp = d.l * s, Wp = d.w * s, x = -Lp / 2, y = -Wp / 2, col = v.c || '#888';
+  c.save(); c.translate(px, py); c.rotate(v.ang);
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.roundRect(x + s * .12, y + s * .16, Lp, Wp, s * .3); c.fill();
+  const wheel = (wx, wy, l = .7, w = .28) => { c.fillStyle = '#141414'; c.fillRect(wx - l * s / 2, wy - w * s / 2, l * s, w * s); };
+  if (v.type === 'motorino') {
+    wheel(x + Lp * .15, 0, .5, .14); wheel(x + Lp * .85, 0, .5, .14);
+    c.fillStyle = col; c.beginPath(); c.roundRect(x + Lp * .2, y + Wp * .2, Lp * .6, Wp * .6, s * .15); c.fill();
+    c.fillStyle = '#222'; c.fillRect(x + Lp * .3, y + Wp * .3, Lp * .3, Wp * .4); c.fillStyle = '#999'; c.fillRect(x + Lp * .78, y, s * .08, Wp); // manubrio
+    c.restore(); return;
+  }
+  if (v.type === 'trattore') {
+    wheel(x + Lp * .25, y + s * .1, 1.3, .55); wheel(x + Lp * .25, y + Wp - s * .1, 1.3, .55); wheel(x + Lp * .82, y + s * .25, .8, .35); wheel(x + Lp * .82, y + Wp - s * .25, .8, .35);
+    c.fillStyle = col; c.beginPath(); c.roundRect(x + Lp * .45, y + Wp * .3, Lp * .52, Wp * .4, s * .15); c.fill(); // cofano
+    c.fillStyle = shade(col, -.25); c.fillRect(x + Lp * .08, y + Wp * .18, Lp * .4, Wp * .64); // cabina
+    c.fillStyle = 'rgba(30,40,45,.85)'; c.fillRect(x + Lp * .14, y + Wp * .26, Lp * .28, Wp * .48);
+    c.fillStyle = '#333'; c.fillRect(x + Lp * .62, y + Wp * .44, s * .18, s * .18); // marmitta
+    c.restore(); return;
+  }
+  if (v.type === 'ape') {
+    wheel(x + Lp * .85, 0, .5, .18); wheel(x + Lp * .18, y + s * .05, .55, .2); wheel(x + Lp * .18, y + Wp - s * .05, .55, .2);
+    c.fillStyle = col; c.beginPath(); c.roundRect(x + Lp * .58, y + Wp * .12, Lp * .4, Wp * .76, s * .35); c.fill();
+    c.fillStyle = '#1f2a31'; c.fillRect(x + Lp * .86, y + Wp * .22, Lp * .08, Wp * .56);
+    c.fillStyle = '#6b5b44'; c.fillRect(x + Lp * .02, y + Wp * .05, Lp * .54, Wp * .9); c.strokeStyle = '#4a3f30'; c.strokeRect(x + Lp * .02, y + Wp * .05, Lp * .54, Wp * .9); // cassone
+    c.restore(); return;
+  }
+  const [hood, r0, r1] = VSHAPE[v.type] || [.2, .3, .8];
+  if (!d.trailer) for (const [a, b] of [[.18, 0], [.18, 1], [.8, 0], [.8, 1]]) wheel(x + Lp * a, b ? y + Wp : y);
+  else { wheel(x + Lp * .5, y); wheel(x + Lp * .5, y + Wp); c.strokeStyle = '#555'; c.lineWidth = s * .12; c.beginPath(); c.moveTo(x + Lp, 0); c.lineTo(x + Lp + s * .7, 0); c.stroke(); }
+  const gr = c.createLinearGradient(0, y, 0, y + Wp); gr.addColorStop(0, shade(col, .15)); gr.addColorStop(.5, col); gr.addColorStop(1, shade(col, -.22));
+  c.fillStyle = gr; c.beginPath(); c.roundRect(x, y, Lp, Wp, s * (v.type === 'fuoristrada' ? .15 : .35)); c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.stroke();
+  // tetto e vetri (il davanti è verso +x)
+  const fx = x + Lp * (1 - hood), rx0 = x + Lp * (1 - r1), rx1 = x + Lp * (1 - r0);
+  c.fillStyle = '#1f2a31';
+  if (!d.trailer) { c.beginPath(); c.moveTo(rx1, y + Wp * .14); c.lineTo(fx, y + Wp * .1); c.lineTo(fx, y + Wp * .9); c.lineTo(rx1, y + Wp * .86); c.closePath(); c.fill(); } // parabrezza
+  c.fillStyle = shade(col, .08); c.fillRect(rx0, y + Wp * .14, rx1 - rx0, Wp * .72); // tetto
+  if (v.type === 'camper' || d.trailer) { c.fillStyle = 'rgba(40,50,58,.8)'; c.fillRect(rx0 + Lp * .2, y + Wp * .3, Lp * .14, Wp * .4); c.fillStyle = shade(col, -.12); c.fillRect(x + Lp * .1, y + Wp * .02, Lp * .5, Wp * .07); } // oblò e tendalino
+  if (v.type === 'fuoristrada') { c.fillStyle = '#2a2a2a'; c.fillRect(x - s * .15, y + Wp * .3, s * .2, Wp * .4); c.strokeStyle = 'rgba(0,0,0,.35)'; for (let k = .2; k < .8; k += .15) { c.beginPath(); c.moveTo(rx0, y + Wp * k); c.lineTo(rx1, y + Wp * k); c.stroke(); } } // ruota di scorta e portapacchi
+  if (!d.trailer) { c.fillStyle = v.on ? '#fff6c8' : '#d8d4c0'; c.fillRect(x + Lp - s * .1, y + Wp * .1, s * .1, Wp * .16); c.fillRect(x + Lp - s * .1, y + Wp * .74, s * .1, Wp * .16); } // fari
+  c.fillStyle = '#8b1c1c'; c.fillRect(x, y + Wp * .1, s * .08, Wp * .16); c.fillRect(x, y + Wp * .74, s * .08, Wp * .16);
+  if (v.ecu === 0 && !v.old) { c.fillStyle = 'rgba(120,110,100,.18)'; c.fillRect(x, y, Lp, Wp); } // polvere e cenere: ferma da giorni
+  c.restore();
 }

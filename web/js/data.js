@@ -583,11 +583,22 @@ for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'c
   ['carabinieri', 'carta_topografica', .5], ['carabinieri', 'carta_stradale', .3], ['sport', 'carta_topografica', .3], ['scrivania', 'carta_topografica', .03], ['cassetto', 'carta_topografica', .015], ['rifugio_cassetto', 'carta_topografica', .4], ['pompieri', 'carta_topografica', .35], ['agrario', 'carta_topografica', .15]])
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
 
+// ---------- veicoli ----------
+Object.assign(ITEMS, {
+  gasolio: { n: 'Gasolio (1 l)', cat: 'risorsa', w: 0.85, v: 1.2, d: 'Per i motori diesel: fuoristrada, furgoni, camper, trattori. Si travasa dai serbatoi con un tubo.' },
+  ruota: { n: 'Ruota di scorta', cat: 'risorsa', w: 11, v: 45, d: 'Cerchio e gomma, smontati da un\'auto ferma. Per cambiare una gomma a terra (serve una chiave inglese).' },
+  centralina: { n: 'Centralina d\'auto', cat: 'risorsa', w: 0.6, v: 0.8, d: 'Il cervello elettronico di un motore moderno. Montata su un\'auto che l\'impulso ha fermato, può farla ripartire (Meccanica 3).' },
+  catene: { n: 'Catene da neve', cat: 'attrezzo', w: 7, v: 6, d: 'Si montano sulle ruote di un fuoristrada o di un\'auto: nella neve alta e sul ghiaccio fanno la differenza.' },
+  chiavi_auto: { n: 'Chiavi d\'auto', cat: 'attrezzo', w: 0.05, v: 0.05, d: 'Un mazzo di chiavi con il telecomando. Aprono e avviano il mezzo parcheggiato vicino a dove le hai trovate.' },
+});
+LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
+LOOT.cassa_auto.push(['catene', .08, 1, 1]); LOOT.brico.push(['catene', .15, 1, 1]);
+if (LOOT.agrario) LOOT.agrario.push(['gasolio', .35, 3, 10]);
 // ---------- impulso elettromagnetico ----------
 // Gli ordigni speciali esplosi in quota hanno bruciato ogni chip entro EMP_KM dai punti colpiti.
 // Quello che trovi lì dentro è fuori uso, a meno che non fosse schermato (bunker, la scatola di latta di casa tua).
 export const EMP_KM = 40;
-export const CHIP = ['drone', 'geiger', 'powerbank', 'walkie', 'radio', 'lampada', 'inverter'];
+export const CHIP = ['drone', 'geiger', 'powerbank', 'walkie', 'radio', 'lampada', 'inverter', 'centralina'];
 for (const id of CHIP) {
   const it = ITEMS[id];
   ITEMS[id + '_bruciato'] = { n: it.n + ' (bruciato)', cat: 'risorsa', w: it.w, v: it.v, fried: id,

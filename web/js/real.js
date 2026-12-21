@@ -192,10 +192,10 @@ function buf(b) {
     else if (kind === 'capannone' || kind === 'ferramenta' || kind === 'officina' || kind === 'elettronica' || kind === 'agrario') { for (let x = 3; x < w - 3; x += 4) for (let y = 3; y < h - 3; y++) if (inner(x, y) && at(x, y) === 0 && R() < .8) o[y * w + x] = O.SCAFFALE; place(all, O.ATTREZZI, 2); place(all, O.BANCALE, 3); place(all, O.SCRIVANIA); }
     else if (kind === 'alimentari') { for (let x = 3; x < w - 3; x += 3) for (let y = 3; y < h - 3; y++) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.SCAFFALE; place(all, O.FRIGO, 2); place(all, O.COUNTER); }
     else if (kind === 'box') { place(all, O.ATTREZZI); place(all, O.SCAFFALE, 1 + (R() * 2 | 0)); }
-    else if (kind === 'fienile') { for (let k = 0; k < 6; k++) { const s = spots(all); if (s.length) { const [x, y] = s[R() * s.length | 0]; o[y * w + x] = O.HAY; } } place(all, O.ATTREZZI); }
+    else if (kind === 'fienile') { for (let k = 0; k < 6; k++) { const s = spots(all); if (s.length) { const [x, y] = s[R() * s.length | 0]; o[y * w + x] = O.HAY; } } place(all, O.ATTREZZI); place(all, O.TROUGH); }
     else if (kind === 'maneggio') { // scuderia: box dei cavalli lungo un lato, fieno, finimenti
       for (let y = 2; y < h - 2; y += 4) for (let x = 1; x < w - 1; x++) if (inner(x, y) && at(x, y) === 0 && x % 6 !== 3) o[y * w + x] = O.FENCE;
-      place(all, O.HAY, 4); place(all, O.ARMADIO); place(all, O.ATTREZZI); place(all, O.DISPENSA);
+      place(all, O.HAY, 4); place(all, O.ARMADIO); place(all, O.ATTREZZI); place(all, O.DISPENSA); place(all, O.TROUGH, 2); // selleria, biada e abbeveratoi
       // nessun box chiuso: da ogni porta si arriva ovunque senza fare il giro dell'edificio
       const isIn = (x, y) => M(x, y) && !wall(x, y), pass = (x, y) => isIn(x, y) && (at(x, y) === 0 || at(x, y) === O.DOOR);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) === O.DOOR) for (const [a, c] of N4) if (isIn(x + a, y + c) && at(x + a, y + c) !== O.WALL && at(x + a, y + c) !== O.DOOR) o[(y + c) * w + x + a] = 0; // davanti alle porte non c'è niente

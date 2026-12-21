@@ -379,7 +379,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Scarpe da trekking | vestito | 1.2 kg | Impermeabili, suola Vibram. Camminare costa meno fatica. |
 | Chiave del ripostiglio | varie | 0.02 kg | La chiave della stanza degli attrezzi al piano terra. |
 | Cassa di legno vuota | attrezzo | 5 kg | Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro. |
-| Sella | attrezzo | 6 kg | Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro. |
+| Sella e briglie | attrezzo | 6 kg | Sella da maneggio con briglie, sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro. |
 | Borse da sella | attrezzo | 2 kg | Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu. |
 | Sacco di biada | risorsa | 3 kg | Avena e orzo per i cavalli: nutre più del fieno e pesa meno. |
 | Uova | cibo | 0.06 kg | Fresche di pollaio. Si mangiano anche crude. |

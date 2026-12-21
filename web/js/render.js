@@ -101,6 +101,7 @@ function drawObj(c, o, px, py, tx, ty, lot) {
     case O.STUMP: c.fillStyle = '#5a4330'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .25, 0, 7); c.fill(); c.strokeStyle = '#3a2a1e'; c.stroke(); break;
     case O.FENCE: c.fillStyle = '#5c544c'; c.fillRect(px, py + s / 2 - 1, s, 3); break;
     case O.PUMP: c.fillStyle = '#a23b2e'; c.fillRect(px + 3, py + 2, s - 6, s - 4); c.fillStyle = '#ddd'; c.fillRect(px + 6, py + 5, s - 12, 5); break;
+    case O.TROUGH: c.fillStyle = '#6f7378'; c.fillRect(px + 1, py + s * .2, s - 2, s * .6); c.fillStyle = '#3d6f8f'; c.fillRect(px + 3, py + s * .28, s - 6, s * .44); c.fillStyle = 'rgba(200,225,240,.35)'; c.fillRect(px + 4, py + s * .32, s * .35, s * .08); break;
     case O.HAY: c.fillStyle = '#b8984f'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .46, 0, 7); c.fill(); c.strokeStyle = '#8f7337'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .25, 0, 7); c.stroke(); break;
     case O.REED: c.strokeStyle = '#7c7a4c'; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(px + 3 + k * 4, py + s); c.lineTo(px + 1 + k * 4 + h * 4, py + 2); c.stroke(); } break;
     case O.BAG: c.fillStyle = '#6b5a3e'; c.beginPath(); c.ellipse(px + s / 2, py + s * .55, s * .36, s * .3, 0, 0, 7); c.fill(); c.fillStyle = '#4b3f2b'; c.fillRect(px + s * .42, py + s * .18, s * .16, s * .16); break;

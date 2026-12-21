@@ -1429,7 +1429,7 @@ function describeTarget() {
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta';
   if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, buildingAt(fx, fy, st.mods)?.kind)[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
-  const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas' };
+  const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas', [O.TROUGH]: 'E: abbeveratoio' };
   if (names[t.o]) return names[t.o];
   if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : `Q: bevi dalla fonte (${waterK() > 0.15 ? 'radioattiva dopo la pioggia' : 'acqua contaminata'})`) + (has('canna_pesca') ? ' · Maiusc+E: pesca' : '');
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'E: scava (terra)';
@@ -1493,6 +1493,9 @@ function interact(target, opt = {}) {
       if (st.picked[k]) return log('La cassetta è vuota.');
       if (!has('bottiglia')) return log('Nella cassetta c\'è ancora acqua pulita. Ti serve una bottiglia vuota.');
       st.picked[k] = 1; add('bottiglia', -1); return gain([['acqua_filtrata', 1]], 3, 'Acqua dalla cassetta del water');
+    case O.TROUGH: { const hn = horseNpc(); if (hn && Math.hypot(hn.x - st.x, hn.y - st.y) < 6 && st.parkedHorse) { petFix(st.parkedHorse, 'cavallo').drink = 100; passTime(5); return log(`${st.parkedHorse.name} beve a lungo dall'abbeveratoio.`, '#8fb36a'); }
+      if (has('bottiglia')) { add('bottiglia', -1); add('acqua_sporca', 1); passTime(1); return log('Riempi una bottiglia dall\'abbeveratoio. Acqua ferma, con la cenere sopra: per te va filtrata e bollita.'); }
+      return log('Un abbeveratoio di pietra, mezzo pieno d\'acqua ferma. Ci beve il cavallo; per te servirebbe una bottiglia, e poi va filtrata e bollita.'); }
     case O.HAY: { const inside = buildingAt(fx, fy, st.mods); add('fieno', 1); passTime(2); return log(inside ? 'Prendi una bracciata di fieno asciutto.' : 'Prendi del fieno dalla balla. Fuori è coperto di cenere: va bene per gli animali, non per dormirci.'); }
     case O.STOVE: return log('Niente gas. La cucina è inutile.');
   }
@@ -1844,6 +1847,7 @@ function npcStep(dt) {
   ensureDog(); ensureHorse(); petsTick();
   for (const n of npcs) n.born ??= st.t;
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
+  else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - st.x, (b.y0 + b.y1) / 2 - st.y) < 40) lockedAnimals(b); // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
     st, mods: st.mods, visibility, raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
     onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti del posto di blocco salgono in macchina e se ne vanno, gli animali e i pochi che erano in giro corrono verso i portoni. Chi resta fuori sotto questa pioggia non arriva a domani. Entra in un edificio.', '#e8d27a'); },
@@ -1942,7 +1946,8 @@ function lockedAnimals(b) {
     if (r.gone) return;
     for (let k = 0; k < 40; k++) {
       const x = b.x0 + 1 + Math.floor(Math.random() * (b.x1 - b.x0 - 1)), y = b.y0 + 1 + Math.floor(Math.random() * (b.y1 - b.y0 - 1));
-      if (!walkable(x, y) || Math.hypot(x - st.x, y - st.y) < 3) continue;
+      if (!walkable(x, y) || buildingAt(x, y, st.mods) !== b || Math.hypot(x - st.x, y - st.y) < 3) continue; // dentro la stalla, non fuori
+      if (r.t === 'cavallo' && k < 30 && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => tileAt(x + a, y + c, st.mods).o === O.FENCE)) continue; // i cavalli nei box, lungo le staccionate
       spawnGroup(r.t, x + .5, y + .5, 1, Math.random, { chiuso: true, aggr: r.aggr, coat: r.coat, bldKey: key, rid: i, tame: r.tame, home: r.tame ? null : [x + .5, y + .5] });
       return;
     }
@@ -2701,7 +2706,7 @@ function tileLabel(tx, ty) {
   if (isDoor(t.o)) return t.o === O.DOOR_OPEN ? 'Porta aperta' : t.o === O.DOOR_BROKEN ? 'Porta sfondata' : st.knownLocked?.[k] ? 'Porta chiusa a chiave' : 'Porta chiusa';
   if (t.o >= O.STRUCT) return STRUCTS[STRUCT_IDS[t.o - O.STRUCT]].n;
   if (CONTAINER_LOOT[t.o]) { const name = containerInfo(t.o, buildingAt(tx, ty, st.mods)?.kind)[1]; return name + (st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''); }
-  if ([O.TREE, O.DEADTREE, O.BUSH, O.RUBBLE, O.ROCK, O.BED, O.PUMP, O.WC, O.HAY, O.STOVE].includes(t.o)) return OBJ_NAME[t.o];
+  if ([O.TREE, O.DEADTREE, O.BUSH, O.RUBBLE, O.ROCK, O.BED, O.PUMP, O.WC, O.HAY, O.STOVE, O.TROUGH].includes(t.o)) return OBJ_NAME[t.o];
   if (t.g === G.WATER) return 'Acqua (contaminata)';
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'Terreno (scava)';
   return null;
@@ -2714,7 +2719,7 @@ function startPath(tx, ty, adj, run) {
 }
 function faceTile(tx, ty) { st.dir = Math.atan2(ty + 0.5 - st.y, tx + 0.5 - st.x); }
 // oltre una staccionata, una balla di fieno o un tavolo ci arrivi allungando il braccio: niente giri lunghi
-const LOW = new Set([O.FENCE, O.HAY, O.TABLE, O.COUNTER, O.BANCALE, O.PEW, O.SOFA, O.BED, O.ALTAR, O.STOVE]);
+const LOW = new Set([O.TROUGH, O.FENCE, O.HAY, O.TABLE, O.COUNTER, O.BANCALE, O.PEW, O.SOFA, O.BED, O.ALTAR, O.STOVE]);
 function reachOver(tx, ty) {
   const px = Math.floor(st.x), py = Math.floor(st.y), dx = tx - px, dy = ty - py;
   if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || Math.min(Math.abs(dx), Math.abs(dy)) > 1) return false;

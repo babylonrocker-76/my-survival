@@ -2,6 +2,7 @@
 // a partire dalla copertura del suolo reale nel punto.
 import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine, toKm } from './world.js';
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
+import { fixHome } from './homefix.js';
 import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
 
 export const L = 30; // lato del lotto in caselle (m)
@@ -135,7 +136,7 @@ export function lotKind(lx, ly) {
 // ---------- generazione di un lotto ----------
 const lots = new Map();
 export function clearLots() { lots.clear(); HOME = null; initReal(); }
-function initReal() { realInit({ O, G, L, BTYPES }); }
+function initReal() { realInit({ O, G, L, BTYPES, blocks }); }
 export function getLot(lx, ly, mods) {
   const k = lx + ',' + ly;
   let lot = lots.get(k);
@@ -428,6 +429,10 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
     if (r < (val ? 0.7 : 0.08)) { set(x, y, null, O.DOOR_LOCKED); bld.innerLocked = true; }
     else if (r < (val ? 0.9 : 0.45)) {} // chiusa
     else set(x, y, null, O.DOOR_OPEN);
+  }
+  if (kind === 'casa_tua') { // tutto raggiungibile senza chiavi tranne il ripostiglio; la chiave nella prima stanza
+    const ks = fixHome({ O, w: L, h: L, at, put: (x, y, v) => set(x, y, null, v), isIn: (x, y) => x > bx && x < bx1 && y > by && y < by1, door: [dx, dy], rip: ripRoom, blocks });
+    if (ks) bld.keySpot = [lot.lx * L + ks[0], lot.ly * L + ks[1]];
   }
   // giardino / recinzione per le case
   if (['casa', 'villa', 'casa_tua'].includes(kind) && lot.cls === 50) {

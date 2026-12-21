@@ -73,6 +73,9 @@ export function updateNpcs(dt, api) {
     const dx = st.x - n.x, dy = st.y - n.y, dist = Math.hypot(dx, dy);
     n.cd = Math.max(0, n.cd - dt);
     if (n.calm) n.calm = Math.max(0, n.calm - dt);
+    // i tuoi animali legati restano fermi; il cavallo che porti per le redini ti segue
+    if (n.tied) { n.moving = false; continue; }
+    if (n.follow) { followStep(n, dt, api, dist, d); continue; }
     // il tuo cane: ti segue, ringhia e difende
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
@@ -139,7 +142,7 @@ export function updateNpcs(dt, api) {
     }
   }
   // rimuovi morti e lontani (il tuo cane resta con te)
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
 }
 function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
@@ -170,6 +173,13 @@ function reaction(n, d, dist, api) {
   if (n.type === 'lupo') return night && (pack >= 2 || day >= 6) || pack >= 4 || dist < 3 ? 'chase' : 'wary';
   if (n.type === 'orso') return dist < 4.5 && !n.calm ? 'chase' : 'wary'; // incontro ravvicinato: carica
   return 'wary';
+}
+function followStep(n, dt, api, dist, d) {
+  const { st, mods } = api;
+  if (api.playerInside?.()) { n.moving = false; return; } // ti aspetta fuori
+  if (dist > 60) { n.x = st.x - Math.cos(st.dir) * 2; n.y = st.y - Math.sin(st.dir) * 2; return; }
+  if (dist > 3) move(n, st.x - Math.cos(st.dir) * 2, st.y - Math.sin(st.dir) * 2, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods);
+  else n.moving = false;
 }
 function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];

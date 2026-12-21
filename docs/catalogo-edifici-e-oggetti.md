@@ -378,6 +378,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Cappello da trekking | vestito | 0.1 kg | Tesa larga, paraorecchie: ripara da freddo e cenere. |
 | Scarpe da trekking | vestito | 1.2 kg | Impermeabili, suola Vibram. Camminare costa meno fatica. |
 | Chiave del ripostiglio | varie | 0.02 kg | La chiave della stanza degli attrezzi al piano terra. |
+| Sella | attrezzo | 7 kg | Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro. |
+| Borse da sella | attrezzo | 2 kg | Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu. |
+| Sacco di biada | risorsa | 3 kg | Avena e orzo per i cavalli: nutre più del fieno e pesa meno. |
 | Uova | cibo | 0.06 kg | Fresche di pollaio. Si mangiano anche crude. |
 | Latte fresco | acqua | 1 kg | Munto da poco. Va bevuto in giornata. |
 | Fieno | risorsa | 1 kg | Nutre mucche, cavalli e capre. Fa anche da giaciglio. |

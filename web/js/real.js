@@ -2,6 +2,7 @@
 // presi dai dati aperti Overture Maps / OpenStreetMap (vedi tools/build_real.py).
 // Fuori da quest'area la schermata di gioco resta generata dalla copertura del suolo satellitare.
 import { landAt, hash, rng, TILE } from './world.js';
+import { fixHome } from './homefix.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
 const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [] }
@@ -13,6 +14,7 @@ export async function loadReal() {
   return !!D;
 }
 // gli edifici reali di un certo tipo (per esempio il maneggio vicino a casa)
+export const realMapData = () => D && K ? { roads: D.roads, areas: D.areas, water: D.water, blds, bbox: D.bbox } : null;
 export const realBldsOf = kind => blds.filter(b => b.kind === kind);
 export function realInit(k) { K = k; if (D && !bucket.size) index(); }
 export const realReady = () => !!(D && K);
@@ -156,7 +158,7 @@ function buf(b) {
       const dx = b.door ? b.door[0] - x0 : -1, dy = b.door ? b.door[1] - y0 : -1, inn = N4.map(([a, c]) => [dx + a, dy + c]).find(([x, y]) => inner(x, y));
       if (inn) entry = rs.find(rm => inn[0] >= rm[0] && inn[0] <= rm[2] && inn[1] >= rm[1] && inn[1] <= rm[3]) || null;
       // un solo ripostiglio, il più piccolo, mai la stanza d'ingresso
-      if (rs.length > 2) rip = rs.slice().reverse().find(rm => rm !== entry) || null;
+      if (rs.length > 2) rip = rs.slice().reverse().find(rm => rm !== entry && !(inn && inn[0] >= rm[0] - 1 && inn[0] <= rm[2] + 1 && inn[1] >= rm[1] - 1 && inn[1] <= rm[3] + 1)) || null;
     }
     b.rooms = [];
     rs.forEach((rm, i) => {
@@ -182,10 +184,6 @@ function buf(b) {
       if (rip) for (const v of [O.ATTREZZI, O.SCAFFALE]) { let n = 0; for (let y = rip[1]; y <= rip[3]; y++) for (let x = rip[0]; x <= rip[2]; x++) if (at(x, y) === v) n++; if (!n) { const s2 = []; for (let y = rip[1]; y <= rip[3]; y++) for (let x = rip[0]; x <= rip[2]; x++) if (inner(x, y) && at(x, y) === 0 && !nearDoor(x, y)) s2.push([x, y]); if (s2.length) { const [x, y] = s2[0]; o[y * w + x] = v; } } }
       for (const need of [O.ARMADIO, O.DISPENSA, O.BAGNO, O.CASSETTO]) if (!o.includes(need)) place(all, need);
       if (!rip) for (const need of [O.ATTREZZI, O.SCAFFALE]) if (!o.includes(need)) place(all, need);
-      // lo svuotatasche dell'ingresso: il mobiletto più vicino alla porta, nella prima stanza
-      if (entry && b.door) { const dx = b.door[0] - x0, dy = b.door[1] - y0, c2 = [];
-        for (let y = entry[1]; y <= entry[3]; y++) for (let x = entry[0]; x <= entry[2]; x++) if (inner(x, y) && (at(x, y) === 0 || at(x, y) === O.CASSETTO) && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1)) c2.push([Math.hypot(x - dx, y - dy) + (N4.some(([a, c]) => at(x + a, y + c) === O.WALL) ? 0 : 3) + (at(x, y) === O.CASSETTO ? -1 : 0), x, y]);
-        c2.sort((p, q) => p[0] - q[0]); if (c2.length) { const [, x, y] = c2[0]; o[y * w + x] = O.CASSETTO; b.keySpot = [x0 + x, y0 + y]; } }
     }
   } else {
     // ambiente unico
@@ -209,6 +207,11 @@ function buf(b) {
     if (wall(x, y)) { if (extLocked) o[y * w + x] = O.DOOR_LOCKED; continue; }
     if (kind === 'casa_tua') { o[y * w + x] = O.DOOR_OPEN; continue; }
     const r = R(); if (r < .08) { o[y * w + x] = O.DOOR_LOCKED; b.innerLocked = true; } else if (r > .45) o[y * w + x] = O.DOOR_OPEN;
+  }
+  if (kind === 'casa_tua' && b.door) { // tutto raggiungibile senza chiavi tranne il ripostiglio; la chiave nella prima stanza
+    const rr = b.ripostiglio ? [b.ripostiglio[0] - x0, b.ripostiglio[1] - y0, b.ripostiglio[2] - x0, b.ripostiglio[3] - y0] : null;
+    const ks = fixHome({ O, w, h, at, put: (x, y, v) => { o[y * w + x] = v; }, isIn: (x, y) => M(x, y) && !wall(x, y), door: [b.door[0] - x0, b.door[1] - y0], rip: rr, blocks: K.blocks });
+    if (ks) b.keySpot = [x0 + ks[0], y0 + ks[1]]; else delete b.keySpot;
   }
   const f = { x0, y0, w, h, m, g, o };
   bufs.set(b.i, f);

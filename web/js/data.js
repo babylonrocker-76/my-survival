@@ -463,13 +463,18 @@ for (const k of ['termico', 'scarponi', 'guanti', 'berretto', 'poncho', 'tuta', 
 export const HOME_GEAR = [
   // [oggetto, quantità, dove può essere]
   ['zaino', 1, ['armadio']], ['vestiti_inv', 1, ['armadio']], ['giacca', 1, ['armadio']], ['cappello', 1, ['armadio', 'cassetto']], ['scarpe_trek', 1, ['armadio']],
-  ['torcia', 1, ['cassetto', 'dispensa']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
+  ['torcia', 1, ['cassetto', 'dispensa']], ['carta_topografica', 1, ['cassetto', 'armadio']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
   // la chiave del ripostiglio: nello svuotatasche dell'ingresso, nella prima stanza dove entri
   ['chiave_rip', 1, ['ingresso']],
   // nel ripostiglio al piano terra, l'unica stanza chiusa a chiave: tutta la roba da sopravvivenza
   ['machete', 1, ['attrezzi']], ['tomahawk', 3, ['attrezzi']], ['pala_pieghevole', 1, ['attrezzi']],
   ['fornello_bio', 1, ['scaffale']], ['drone', 1, ['scaffale']], ['sacco_pelo_n', 1, ['scaffale']], ['paracord', 1, ['scaffale']], ['bussola_or', 1, ['scaffale']],
 ];
+Object.assign(ITEMS, {
+  sella: { n: 'Sella', cat: 'attrezzo', w: 7, v: 30, d: 'Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro.' },
+  borse_sella: { n: 'Borse da sella', cat: 'attrezzo', w: 2, v: 6, d: 'Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu.' },
+  biada: { n: 'Sacco di biada', cat: 'risorsa', w: 3, v: 4, d: 'Avena e orzo per i cavalli: nutre più del fieno e pesa meno.' },
+});
 RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });
 Object.assign(ITEMS, {
   uova: { n: 'Uova', cat: 'cibo', w: 0.06, v: 0.1, food: [8, 1, 3], d: 'Fresche di pollaio. Si mangiano anche crude.' },

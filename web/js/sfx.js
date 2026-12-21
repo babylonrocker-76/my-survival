@@ -5,10 +5,10 @@
 // Di giorno i corvi. Al chiuso tutto arriva attutito.
 import { onAudio } from './music.js';
 
-let A = null, bus = null, rev = null, noise = null, rainG = null, rainF = null, windG = null, windF = null;
+let A = null, bus = null, amb = null, rev = null, noise = null, brown = null, rainIn = null, rainOut = null, rainInd = null, rainNoise = null, windG = null, windF = null;
 let on = localStorage.getItem('sfx') !== 'off', vol = +(localStorage.getItem('sfxVol') || 0.8);
 const S = { night: 0, cls: 50, inside: false, rain: 0, day: 0, urban: true, moving: false, wild: false };
-let nextT = {}, lastLog = 0, logFn = null;
+let nextT = {}, lastLog = 0, logFn = null, inside = false, insideAt = 0;
 
 onAudio((ctx, comp) => {
   A = ctx; bus = A.createGain(); bus.gain.value = on ? vol : 0; bus.connect(comp);
@@ -16,10 +16,19 @@ onAudio((ctx, comp) => {
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
   rev.buffer = b; const rg = A.createGain(); rg.gain.value = 0.5; rev.connect(rg).connect(bus);
   const nb = A.createBuffer(1, A.sampleRate * 4, A.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = nb;
-  // pioggia: rumore bianco filtrato, continuo
-  const rs = A.createBufferSource(); rs.buffer = noise; rs.loop = true; rainF = A.createBiquadFilter(); rainF.type = 'highpass'; rainF.frequency.value = 900;
-  const rl = A.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 7000; rainG = A.createGain(); rainG.gain.value = 0;
-  rs.connect(rainF).connect(rl).connect(rainG).connect(bus); rs.start();
+  { const bb = A.createBuffer(1, A.sampleRate * 6, A.sampleRate), d2 = bb.getChannelData(0); let l = 0; for (let i = 0; i < d2.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d2[i] = l * 3.5; } brown = bb; }
+  // pioggia e tuoni: un'uscita a parte, che non passa dal compressore della musica. Prima i passi lo facevano
+  // «pompare» e la pioggia sfarfallava a ogni passo, soprattutto in casa
+  amb = A.createGain(); amb.gain.value = on ? vol : 0; amb.connect(A.destination);
+  // la pioggia: una sola sorgente (la registrazione vera, se c'è; se no rumore filtrato) e due ascolti che si
+  // incrociano piano: fuori, scrosciante e chiara; dentro, cupa, sul tetto e sui vetri
+  rainIn = A.createGain();
+  const rs = A.createBufferSource(); rs.buffer = noise; rs.loop = true; rainNoise = A.createGain(); rainNoise.gain.value = 1;
+  const nh = A.createBiquadFilter(); nh.type = 'highpass'; nh.frequency.value = 800; const nl = A.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 6500;
+  rs.connect(nh).connect(nl).connect(rainNoise).connect(rainIn); rs.start();
+  rainOut = A.createGain(); rainOut.gain.value = 0; rainIn.connect(rainOut).connect(amb);
+  const il = A.createBiquadFilter(); il.type = 'lowpass'; il.frequency.value = 700; il.Q.value = 0.5; const ip = A.createBiquadFilter(); ip.type = 'peaking'; ip.frequency.value = 220; ip.gain.value = 5;
+  rainInd = A.createGain(); rainInd.gain.value = 0; rainIn.connect(il).connect(ip).connect(rainInd).connect(amb);
   // vento sui campi: rumore lento, filtrato, che sale e scende
   const ws = A.createBufferSource(); ws.buffer = noise; ws.loop = true; windF = A.createBiquadFilter(); windF.type = 'lowpass'; windF.frequency.value = 380; windF.Q.value = 3;
   windG = A.createGain(); windG.gain.value = 0; const lfo = A.createOscillator(); lfo.frequency.value = 0.05; const lg = A.createGain(); lg.gain.value = 180; lfo.connect(lg).connect(windF.frequency); lfo.start();
@@ -30,13 +39,33 @@ onAudio((ctx, comp) => {
 
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3 };
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
 const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5 };
 const BUF = {};
 function loadClips() {
   for (const [k, n] of Object.entries(CLIPS)) for (let i = 1; i <= n; i++)
     fetch(`audio/${k}-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
-      .then(b => A.decodeAudioData(b)).then(buf => (BUF[k] ||= []).push(buf)).catch(() => {});
+      .then(b => A.decodeAudioData(b)).then(buf => { (BUF[k] ||= []).push(buf); if (k === 'pioggia' && BUF[k].length === 1) rainRec(buf); }).catch(() => {});
+}
+// la pioggia registrata, in loop, al posto del rumore: due copie sfasate per non sentire la cucitura
+function rainRec(buf) {
+  for (const off of [0, buf.duration / 2]) { const s = A.createBufferSource(), g = A.createGain(); s.buffer = buf; s.loop = true; g.gain.value = .6; s.connect(g).connect(rainIn); s.start(A.currentTime + .1, off); }
+  rainNoise.gain.setTargetAtTime(0, A.currentTime, 2);
+}
+// il tuono: dist 0 (sopra la testa) .. 1 (lontanissimo). Registrazioni vere se ci sono; se no, un brontolio sintetico
+export function thunder(dist, pan = 0) {
+  if (!A || !on || A.state !== 'running') return;
+  const near = dist < .3, l = BUF[near ? 'tuono-vicino' : 'tuono-lontano'] || BUF['tuono-lontano'] || BUF['tuono-vicino'];
+  const t = A.currentTime + .03, g = A.createGain(), f = A.createBiquadFilter(), p = A.createStereoPanner();
+  f.type = 'lowpass'; f.frequency.value = (inside ? 900 : 12000) * (1 - dist * .7); p.pan.value = pan * .6;
+  g.gain.value = (1.1 - dist * .75) * (inside ? .6 : 1); g.connect(f).connect(p).connect(amb);
+  const wet = A.createGain(); wet.gain.value = .3 + dist * .5; p.connect(wet).connect(rev);
+  if (l && l.length) { const s = A.createBufferSource(); s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = R(.9, 1.05) - dist * .1; s.connect(g); s.start(t); return; }
+  if (near) { burst(t, .25, g, 'highpass', 1800, .5, .9, .002); burst(t + .02, .6, g, 'lowpass', 900, .7, .8, .004); }
+  const len = R(4, 8) * (.7 + dist * .6), n = 3 + (Math.random() * 4 | 0);
+  for (let i = 0; i < n; i++) { const s = A.createBufferSource(), lf = A.createBiquadFilter(), gg = A.createGain(), t0 = t + (near ? .1 : R(0, .4)) + i * len / n * R(.6, 1.1);
+    s.buffer = brown; lf.type = 'lowpass'; lf.frequency.value = R(90, 220) * (1 - dist * .4); gg.gain.setValueAtTime(0, t0); gg.gain.linearRampToValueAtTime(R(.5, 1) * (i ? .7 : 1), t0 + R(.05, .4)); gg.gain.exponentialRampToValueAtTime(.001, t0 + R(1.5, 3.5));
+    s.connect(lf).connect(gg).connect(g); s.start(t0, Math.random() * 3); s.stop(t0 + 4); }
 }
 // suona una registrazione, se c'è, e ne restituisce la durata: 0 se non è (ancora) caricata
 function clip(k, pan, dist) {
@@ -159,9 +188,11 @@ const LINES = {
 function tick() {
   if (!A || A.state !== 'running') return;
   const now = A.currentTime, live = performance.now() - (S.at || 0) < 1500; // solo mentre si gioca (non nel menu o sulla mappa)
-  if (!live) { rainG.gain.setTargetAtTime(0, now, .5); windG.gain.setTargetAtTime(0, now, .5); return; }
-  rainG.gain.setTargetAtTime(on ? S.rain * (S.inside ? .18 : .45) : 0, now, 1.5);
-  rainF.frequency.setTargetAtTime(S.inside ? 300 : 900, now, 1);
+  if (!live) { rainOut.gain.setTargetAtTime(0, now, .5); rainInd.gain.setTargetAtTime(0, now, .5); windG.gain.setTargetAtTime(0, now, .5); return; }
+  // dentro o fuori cambia solo dopo un attimo che ci sei: sulla soglia la pioggia non va avanti e indietro
+  if (S.inside !== inside) { if (!insideAt) insideAt = now; else if (now - insideAt > .6) { inside = S.inside; insideAt = 0; } } else insideAt = 0;
+  rainOut.gain.setTargetAtTime(S.rain * (inside ? 0 : .5), now, .9);
+  rainInd.gain.setTargetAtTime(S.rain * (inside ? .55 : 0), now, .9);
   windG.gain.setTargetAtTime(on ? (S.inside ? .03 : (S.wild ? .16 : .08) * (0.6 + S.night * 0.6)) : 0, now, 3);
   if (!on) return;
   for (const [k, p] of Object.entries(rates())) {
@@ -176,6 +207,6 @@ function tick() {
 // stato dal gioco: { night, cls, inside, rain, day }
 export function sfxUpdate(o) { Object.assign(S, o); S.at = performance.now(); S.wild = S.cls === 10 || S.cls === 20 || S.cls === 30 || S.cls === 40 || S.cls === 90 || S.cls === 100; S.urban = S.cls === 50; }
 export function sfxLog(f) { logFn = f; }
-export function toggleSfx() { on = !on; localStorage.setItem('sfx', on ? 'on' : 'off'); if (bus) bus.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); return on; }
+export function toggleSfx() { on = !on; localStorage.setItem('sfx', on ? 'on' : 'off'); if (bus) { bus.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); amb.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); } return on; }
 export const sfxOn = () => on;
-export function sfxDebug() { return { ready: !!A, on, S, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }
+export function sfxDebug() { return { ready: !!A, on, S, inside, rainOut: rainOut?.gain.value, rainInd: rainInd?.gain.value, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }

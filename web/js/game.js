@@ -8,7 +8,7 @@ import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, STA
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
-import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
+import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -346,6 +346,34 @@ function setTile(tx, ty, g, o) {
   const lx = Math.floor(tx / L), ly = Math.floor(ty / L), lot = getLot(lx, ly, st.mods), i = (ty - ly * L) * L + (tx - lx * L);
   if (o != null && lot.o[i] !== o) { if (o === O.DOOR_OPEN && (lot.o[i] === O.DOOR || lot.o[i] === O.DOOR_LOCKED)) sfxDoor(true); else if (o === O.DOOR && lot.o[i] === O.DOOR_OPEN) sfxDoor(false); }
   if (g != null) lot.g[i] = g; if (o != null) lot.o[i] = o;
+}
+// ---------- il temporale: lampi e tuoni ----------
+// il fronte arriva da lontano, passa sopra la zona a metà della pioggia e si allontana. Il tuono arriva dopo il lampo
+// con il ritardo vero del suono (circa 3 secondi per chilometro)
+let bolts = [], boltNext = 3, boltLog = 0;
+function stormTick(dt) {
+  const t = st.t, a0 = RAIN0 - 15, a1 = RAIN1 + 12; if (t < a0 || t > a1 || modalOpen || view !== 'local') return;
+  const k = Math.max(0, Math.min(1, (t - a0) / 20, (a1 - t) / 25));
+  if ((boltNext -= dt) > 0) return;
+  boltNext = (4 + Math.random() * 16) / (0.35 + k);
+  const mid = (RAIN0 + RAIN1) / 2, phase = Math.min(1, Math.abs(t - mid) / ((RAIN1 - RAIN0) / 2 + 15));
+  const kmD = Math.max(0.12, phase * 7 * (0.5 + Math.random() * 0.5) + Math.random() * 1.6), d01 = Math.min(1, kmD / 9);
+  const now = performance.now(); bolts.push({ at: now, a: Math.max(0.1, 0.8 - kmD * 0.11), j: Math.random() < 0.5 });
+  if (Math.random() < 0.35) bolts.push({ at: now + 250 + Math.random() * 500, a: Math.max(0.06, 0.5 - kmD * 0.08) }); // a volte un secondo bagliore
+  bolts = bolts.filter(b => now - b.at < 2000);
+  setTimeout(() => sfxThunder(d01, Math.random() * 2 - 1), Math.min(16, kmD * 2.9) * 1000);
+  if (kmD < 0.5 && now - boltLog > 90000) { boltLog = now; log((env || computeEnv()).b ? 'Un lampo accecante entra dalle finestre e, quasi insieme, il tuono fa tremare i vetri. È caduto vicinissimo.' : 'Un lampo accecante, e subito lo schianto del tuono: è caduto a poche centinaia di metri.', '#9ac3e0'); }
+}
+// il bagliore: due, tre scatti bianco-azzurri e poi si spegne; dentro casa arriva solo dalle finestre
+function boltA() {
+  const now = performance.now(); let a = 0;
+  for (const b of bolts) { const ms = now - b.at; if (ms < 0 || ms > 900) continue;
+    const f = ms < 60 ? 1 : ms < 120 ? 0.12 : ms < 200 ? (b.j ? 0.85 : 0.5) : ms < 240 ? 0.2 : 0.6 * Math.exp(-(ms - 240) / 160); a = Math.max(a, b.a * f); }
+  return a;
+}
+// il lampo schiarisce il buio per un attimo (e mostra il paesaggio), più un velo azzurrino
+function drawBolts(c, W, H, inside) {
+  const a = boltA(); if (a < 0.01) return; c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = `rgba(190,205,255,${Math.min(0.35, a * 0.4) * (inside ? 0.4 : 1)})`; c.fillRect(0, 0, W, H); c.restore();
 }
 // i passi: il suono cambia col terreno
 let stepAcc = 0, stepX = null, stepY = null;
@@ -2918,6 +2946,7 @@ function stepLocal(dt) {
     const e = env || computeEnv();
     musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp });
     sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!e.b, rain: rainK(), day: day() }); }
+  stormTick(dt);
   npcStep(dt);
   if (view !== 'local') return;
   // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
@@ -2977,7 +3006,7 @@ function render(dt) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
     const dayL = dayLight();
-    const dark = 0.9 - dayL * 0.76 + nightDepth() * 0.06 + (e.b ? 0.04 : 0), darkMax = 0.96;
+    const dark = Math.max(0.05, 0.9 - dayL * 0.76 + nightDepth() * 0.06 + (e.b ? 0.04 : 0) - boltA() * (e.b ? 0.3 : 0.85)), darkMax = 0.96;
     const lights = [];
     const s = r.s * zoomK, rox = r.ox * zoomK, roy = r.oy * zoomK;
     if (lightOn()) { // la torcia: un fascio a cono che si ferma contro i muri; al chiuso la luce rimbalza sulle pareti
@@ -3048,6 +3077,7 @@ function render(dt) {
     const rk = rainK();
     if (!e.b && day() <= 3 && !rk) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
     if (rk) drawRain(ctx, W, H, dt, rk * (e.b ? 0.35 : 1));
+    drawBolts(ctx, W, H, !!e.b);
     // la freccia: all'inizio verso casa, poi solo verso un obiettivo scelto sulla mappa (serve una carta)
     const goal = st.homeAt && !st.home ? [st.homeAt, 'Casa'] : st.goal ? [[st.goal.x, st.goal.y], st.goal.n] : null;
     if (view === 'local' && goal) {
@@ -3289,7 +3319,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
 
 // ================= AVVIO =================
 (async () => {

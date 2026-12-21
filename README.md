@@ -76,13 +76,14 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Il tempo stringe: ogni mattina, dal secondo giorno, un motivo in più per partire (il gelo, più camionette sulle strade, la cenere che continua a cadere, le case sempre più vuote).
 - Il giorno dopo, per strada e nei campi, trovi chi è rimasto fuori sotto la pioggia: persone e animali morti per le radiazioni (cani, gatti, mucche, cavalli, capre). Puoi frugare nelle tasche dei morti (senza guanti assorbi un po' di dose); la carne degli animali è contaminata. Anche chi muore negli scontri resta a terra.
 - Al coperto non si assorbono radiazioni: la ricaduta resta fuori. Ne entra un po' solo negli edifici col tetto crollato.
-- Effetti sonori con direzione e distanza. Passi, porte, pioggia e vento sono sintetizzati come la musica; i versi degli animali, i rami e i fruscii sono **registrazioni vere** (23 ritagli, licenza CC0 da Freesound, crediti in `web/audio/CREDITI.md`), con più varianti per ogni verso:
+- Effetti sonori con direzione e distanza. Passi, porte e vento sono sintetizzati come la musica; i versi degli animali, i rami, i fruscii, la pioggia e i tuoni sono **registrazioni vere** (31 ritagli, licenza CC0 da Freesound, crediti in `web/audio/CREDITI.md`), con più varianti per ogni verso:
   - **passi** che cambiano col terreno: prato, asfalto, ghiaia e neve, pozzanghere, piastrelle, il parquet che scricchiola;
   - **porte** che cigolano e sbattono, il rumore di quando rovisti, la pioggia sul tetto o addosso, il vento sui campi;
   - **di notte nei campi e nei boschi**: allocchi e civette, l'urlo roco delle volpi, rami che si spezzano vicino, fruscii tra i cespugli che si fermano quando ti fermi tu, cani lontani, dal secondo giorno gli ululati dei lupi;
   - **di notte in paese**: cani, lamiere che sbattono, qualche sparo e qualche grido lontano;
   - **di giorno**: i corvi sui campi;
-  - **al chiuso** i rumori arrivano attutiti e più radi; **sotto il temporale** si sente solo la pioggia.
+  - **al chiuso** i rumori arrivano attutiti e più radi; **sotto il temporale** si sente solo la pioggia: scrosciante all'aperto, cupa sul tetto e sui vetri quando sei dentro. Il passaggio tra dentro e fuori è morbido e la pioggia ha un'uscita sua, che i passi non fanno più «sfarfallare»;
+  - **lampi e tuoni**: il fronte arriva da lontano, passa sopra la zona a metà del temporale e si allontana. Ogni lampo schiarisce la notte per un attimo e mostra il paesaggio (dentro casa arriva più debole, dalle finestre); il tuono arriva dopo, con il ritardo vero del suono, circa 3 secondi per chilometro: secco e immediato se cade vicino, un brontolio lungo se è lontano.
   Ogni tanto il diario di bordo dà parole ai rumori più inquietanti.
 - Calore corporeo: vestiti, riparo, fuoco e sonno fissano un equilibrio; al chiuso e vestito non si muore di freddo, all'aperto di notte senza vestiti sì.
 - Il protagonista fuma: parte con accendino e sigarette (si fumano dallo zaino). Tra la roba di casa c'è un fornello bushcraft a biomassa che sostituisce il fuoco per cucinare e bollire, consumando un ramo.

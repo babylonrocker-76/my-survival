@@ -865,8 +865,8 @@ function openGoals(first) {
     return `<div class="it"><div>${esc(g.n)}${cur ? ' <strong style="color:#e8d27a">· obiettivo attuale</strong>' : ''}<small>${fmtDist(d)} verso ${dirOf(g.x - st.x, g.y - st.y)} · ${esc(g.why)}</small></div><div class="row"><button data-g="${i}" ${cur ? 'disabled' : ''}>Vai qui</button></div></div>`; }).join('') || '<p class="k">Non ti viene in mente nessun posto.</p>';
   html += `</div><div class="row" style="margin-top:10px">${st.goal ? `<button id="gNone">Togli l'obiettivo (${esc(st.goal.n)})</button>` : ''}<button id="gClose">Chiudi</button></div>`;
   openModal(first ? 'E adesso?' : 'Obiettivi', html, b => {
-    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { const g = L2[+x.dataset.g]; st.goal = { x: g.x, y: g.y, n: g.n }; save(); closeModal(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - st.x, g.y - st.y))} verso ${dirOf(g.x - st.x, g.y - st.y)}. Segui la freccia.`, '#e8d27a'); });
-    const gn = b.querySelector('#gNone'); if (gn) gn.onclick = () => { st.goal = null; openGoals(); };
+    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { const g = L2[+x.dataset.g]; st.route = []; st.goal = { x: g.x, y: g.y, n: g.n }; save(); closeModal(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - st.x, g.y - st.y))} verso ${dirOf(g.x - st.x, g.y - st.y)}. Segui la freccia.`, '#e8d27a'); });
+    const gn = b.querySelector('#gNone'); if (gn) gn.onclick = () => { st.goal = null; st.route = []; openGoals(); };
     b.querySelector('#gClose').onclick = () => closeModal();
   });
 }
@@ -876,21 +876,66 @@ const hasCompass = () => has('bussola') || has('bussola_or');
 const ZONE_AREA = { farmland: '#cfc79a', grass: '#b5c99a', meadow: '#b5c99a', garden: '#c2d0a2', park: '#a9c48e', residential: '#d8d0c4', industrial: '#c9c3cc', farmyard: '#d2c4a4', orchard: '#a8c48a', cemetery: '#b9c2ae', pitch: '#a9c995', school: '#dcc9b8', kindergarten: '#dcc9b8', plaza: '#ddd6cc' };
 const ZONE_ROAD = { tertiary: ['#e9b860', 4.5], secondary: ['#e9b860', 5], primary: ['#e39a50', 5.5], residential: ['#ffffff', 2.6], unclassified: ['#ffffff', 2.6], unknown: ['#f4f0e8', 2], service: ['#f4f0e8', 1.6], track: ['#8a6a40', 1.6, [5, 3]], path: ['#c0392b', 1.4, [3, 3]], footway: ['#c0392b', 1.2, [2, 3]], cycleway: ['#3a7ac0', 1.2, [4, 3]], steps: ['#c0392b', 1.2, [1, 2]], rail: ['#555', 2, [8, 4]] };
 const ZONE_LABEL = { maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio' };
-let zoneR = 1000;
+let zoneR = 1000, zoneRoute = false, zoneHover = null;
+const hasOrient = () => has('bussola_or');
+// fattore del terreno per il passo a piedi fuori strada (ESA WorldCover)
+const TERRAIN_K = { 10: [0.7, 'bosco'], 20: [0.75, 'arbusti'], 30: [0.9, 'prati'], 40: [0.85, 'campi'], 50: [1, 'abitato'], 60: [0.6, 'roccia'], 70: [0.45, 'neve'], 80: [0.25, 'acqua'], 90: [0.4, 'palude'], 95: [0.4, 'palude'], 100: [0.85, 'pascolo'] };
+// una tappa della rotta (coordinate in metri): distanza, rotta, dislivello, quota d'arrivo, terreno prevalente e tempo stimato
+function legInfo(ax, ay, bx, by) {
+  const dist = Math.hypot(bx - ax, by - ay), n = Math.max(6, Math.min(120, Math.ceil(dist / 40)));
+  let hrs = 0, up = 0, down = 0, z0 = elevAt(ax * TILE, ay * TILE), zmax = z0, zmin = z0; const terr = {};
+  const snowK = has('ciaspole') ? 0.85 : 0.6, rideK = st.horse ? 1.5 : 1;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n, x = (ax + (bx - ax) * f) * TILE, y = (ay + (by - ay) * f) * TILE, z = elevAt(x, y), d = dist / n / 1000, dz = z - z0;
+    const tk = TERRAIN_K[landAt(x, y)] || [0.85, 'campi']; terr[tk[1]] = (terr[tk[1]] || 0) + d;
+    const S = dz / (d * 1000), v = Math.max(0.5, PACE_KMH * Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175));
+    hrs += d / (v * tk[0] * (z > snowLine - 200 ? snowK : 1) * loadSlow() * rideK);
+    if (dz > 0) up += dz; else down -= dz; z0 = z; zmax = Math.max(zmax, z); zmin = Math.min(zmin, z);
+  }
+  const main = Object.entries(terr).sort((p, q) => q[1] - p[1]).map(e => e[0]).slice(0, 2);
+  return { dist, h: hrs, up, down, z: z0, zmax, zmin, terr: main, brg: Math.round(((Math.atan2(by - ay, bx - ax) * 180 / Math.PI) + 90 + 360) % 360) };
+}
+const fmtH = h => { const m = Math.max(1, Math.round(h * 60 / 5) * 5); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); };
+const routePts = () => [[st.x, st.y], ...(st.route || []).map(p => [p.x, p.y])];
+function routeGoal(i) { // la freccia punta alla tappa i
+  const r = st.route || []; if (i >= r.length) { st.goal = null; return; }
+  st.goal = { x: r[i].x, y: r[i].y, n: `Tappa ${i + 1} di ${r.length}`, wp: i };
+}
 function openZoneMap() {
   if (!hasDetailMap()) return openSubMap();
-  const S = 680, comp = hasCompass();
+  const S = 680, comp = hasCompass(), orient = hasOrient();
+  if (!orient) zoneRoute = false;
   const html = `<div style="position:relative"><canvas id="zmap" width="${S}" height="${S}" style="width:100%;max-width:${S}px;border-radius:6px;cursor:crosshair;display:block;margin:0 auto"></canvas></div>
-    <p class="need" id="zinfo"></p><div class="row"><button data-z="500">1 km</button><button data-z="1000">2 km</button><button data-z="2000">4 km</button><button id="zGoals">Obiettivi (L)</button><button id="zHex">Mappa dell'esagono</button></div>
-    <p class="k">Strade: gialle le provinciali, bianche le comunali · tratteggio marrone: carrarecce · tratteggio rosso: sentieri · blu: fossi e corsi d'acqua. Clic sulla carta per segnare un obiettivo.</p>`;
+    <p class="need" id="zinfo"></p><div id="zroute"></div><div class="row"><button data-z="500">1 km</button><button data-z="1000">2 km</button><button data-z="2000">4 km</button><button data-z="4000">8 km</button>${orient ? `<button id="zRte">${zoneRoute ? 'Fine rotta' : 'Traccia una rotta'}</button>` : ''}<button id="zGoals">Obiettivi (L)</button><button id="zHex">Mappa dell'esagono</button></div>
+    <p class="k">Strade: gialle le provinciali, bianche le comunali · tratteggio marrone: carrarecce · tratteggio rosso: sentieri · blu: fossi e corsi d'acqua · linee marroni sottili: curve di livello. ${orient ? 'Con la bussola da orienteering leggi la quota passando sulla carta e puoi tracciare una rotta a tappe: «Traccia una rotta», poi clic sui punti in ordine (clic destro toglie l\'ultima tappa). La freccia ti porta da una tappa all\'altra.' : 'Clic sulla carta per segnare un obiettivo.'}</p>`;
   openModal(has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
-    const cv2 = b.querySelector('#zmap'); drawZone(cv2, S, comp);
-    b.querySelectorAll('[data-z]').forEach(x => x.onclick = () => { zoneR = +x.dataset.z; drawZone(cv2, S, comp); });
+    const cv2 = b.querySelector('#zmap'), redraw = () => { drawZone(cv2, S, comp); routeTable(b); };
+    redraw();
+    b.querySelectorAll('[data-z]').forEach(x => x.onclick = () => { zoneR = +x.dataset.z; redraw(); });
     b.querySelector('#zHex').onclick = () => { closeModal(); openSubMap(); };
     b.querySelector('#zGoals').onclick = () => openGoals();
-    cv2.onclick = e => { const r = cv2.getBoundingClientRect(), k = S / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k, sc = S / (2 * zoneR);
-      const x = st.x + (px - S / 2) / sc, y = st.y + (py - S / 2) / sc; st.goal = { x, y, n: 'Punto sulla carta' }; save(); log(`Obiettivo segnato sulla carta: ${fmtDist(Math.hypot(x - st.x, y - st.y))} verso ${dirOf(x - st.x, y - st.y)}.`, '#e8d27a'); drawZone(cv2, S, comp); };
+    const zr = b.querySelector('#zRte'); if (zr) zr.onclick = () => { zoneRoute = !zoneRoute; zr.textContent = zoneRoute ? 'Fine rotta' : 'Traccia una rotta'; if (zoneRoute && !(st.route || []).length) st.route = []; redraw(); };
+    const at = e => { const r = cv2.getBoundingClientRect(), k = S / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k, sc = S / (2 * zoneR); return [st.x + (px - S / 2) / sc, st.y + (py - S / 2) / sc]; };
+    cv2.onmousemove = e => { zoneHover = at(e); zoneInfo(cv2); };
+    cv2.onmouseleave = () => { zoneHover = null; zoneInfo(cv2); };
+    cv2.oncontextmenu = e => { e.preventDefault(); if (!zoneRoute || !(st.route || []).length) return; st.route.pop(); routeGoal(0); save(); redraw(); };
+    cv2.onclick = e => { const [x, y] = at(e);
+      if (zoneRoute) { st.route = st.route || []; if (st.route.length >= 12) return log('Basta tappe: dodici bastano per una giornata di cammino.'); st.route.push({ x, y }); routeGoal(0); save(); redraw(); return; }
+      st.route = []; st.goal = { x, y, n: 'Punto sulla carta' }; save(); log(`Obiettivo segnato sulla carta: ${fmtDist(Math.hypot(x - st.x, y - st.y))} verso ${dirOf(x - st.x, y - st.y)}.`, '#e8d27a'); redraw(); };
   });
+}
+// la tabella delle tappe: rotta in gradi, distanza, dislivello, quota, terreno e tempo stimato
+function routeTable(b) {
+  const box = b.querySelector('#zroute'); if (!box) return;
+  const r = st.route || []; if (!hasOrient() || !r.length) { box.innerHTML = ''; return; }
+  const P = routePts(); let T = { dist: 0, h: 0, up: 0, down: 0 }, rows = '';
+  for (let i = 1; i < P.length; i++) { const L = legInfo(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]); T.dist += L.dist; T.h += L.h; T.up += L.up; T.down += L.down;
+    rows += `<tr${st.goal?.wp === i - 1 ? ' style="color:#e8d27a"' : ''}><td>${i === 1 ? 'Tu' : i - 1} → ${i}</td><td>${L.brg}°</td><td>${fmtDist(L.dist)}</td><td>+${Math.round(L.up)} / −${Math.round(L.down)} m</td><td>${Math.round(L.z / 10) * 10} m</td><td>${L.terr.join(', ')}</td><td>${fmtH(L.h)}</td></tr>`; }
+  box.innerHTML = `<table class="rte" style="width:100%;font-size:13px;border-collapse:collapse;margin:4px 0 8px"><tr style="color:var(--dim);text-align:left"><th>Tappa</th><th>Rotta</th><th>Distanza</th><th>Dislivello</th><th>Quota arrivo</th><th>Terreno</th><th>Tempo</th></tr>${rows}
+    <tr style="border-top:1px solid #555;font-weight:600"><td>Totale</td><td></td><td>${fmtDist(T.dist)}</td><td>+${Math.round(T.up)} / −${Math.round(T.down)} m</td><td></td><td></td><td>${fmtH(T.h)}</td></tr></table>
+    <p class="k">Tempi in linea retta tra le tappe${st.horse ? ', a cavallo al passo' : ', a piedi'}, col carico che hai adesso; su strada vai più svelto, di notte o nella neve più piano.</p><div class="row"><button id="rUndo">Togli l'ultima tappa</button><button id="rClr">Cancella la rotta</button></div>`;
+  box.querySelector('#rUndo').onclick = () => { st.route.pop(); routeGoal(0); save(); drawZone(b.querySelector('#zmap'), 680, hasCompass()); routeTable(b); };
+  box.querySelector('#rClr').onclick = () => { st.route = []; if (st.goal?.wp !== undefined) st.goal = null; save(); drawZone(b.querySelector('#zmap'), 680, hasCompass()); routeTable(b); };
 }
 function drawZone(cv2, S, comp) {
   const c = cv2.getContext('2d'), R = zoneR, sc = S / (2 * R), ox = st.x - R, oy = st.y - R;
@@ -899,6 +944,12 @@ function drawZone(cv2, S, comp) {
   const step = 6;
   for (let py = 0; py < S; py += step) for (let px = 0; px < S; px += step) { const lc = landAt((ox + (px + step / 2) / sc) * TILE, (oy + (py + step / 2) / sc) * TILE); c.fillStyle = LAND[lc]?.c || '#9a9a8a'; c.fillRect(px, py, step, step); }
   c.fillStyle = 'rgba(240,232,214,.35)'; c.fillRect(0, 0, S, S);
+  // curve di livello dalla quota reale: ogni 10 m (1 km), 25 m (2 km), 50 m (4 km), 100 m (8 km); più marcate le direttrici
+  { const ci = R <= 500 ? 10 : R <= 1000 ? 25 : R <= 2000 ? 50 : 100, cs = 4, nx = Math.ceil(S / cs) + 1, Z = new Float32Array(nx * nx);
+    for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) Z[j * nx + i] = elevAt((ox + i * cs / sc) * TILE, (oy + j * cs / sc) * TILE);
+    for (let j = 0; j < nx - 1; j++) for (let i = 0; i < nx - 1; i++) { const z = Z[j * nx + i], l = Math.floor(z / ci);
+      const lr = Math.floor(Z[j * nx + i + 1] / ci), ld = Math.floor(Z[(j + 1) * nx + i] / ci); if (l === lr && l === ld) continue;
+      const lv = Math.max(l, lr, ld), major = lv % 5 === 0; c.fillStyle = major ? 'rgba(130,80,30,.75)' : 'rgba(150,100,50,.4)'; c.fillRect(i * cs + 1, j * cs + 1, major ? 2.2 : 1.6, major ? 2.2 : 1.6); } }
   const md = realMapData(), inView = box => box && box[2] >= ox && box[0] <= ox + 2 * R && box[3] >= oy && box[1] <= oy + 2 * R;
   const poly = (pts, close) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); if (close) c.closePath(); };
   if (md) {
@@ -918,6 +969,13 @@ function drawZone(cv2, S, comp) {
   // obiettivo
   if (st.goal) { const gx = X(st.goal.x), gy = Y(st.goal.y), inside = gx > 0 && gy > 0 && gx < S && gy < S; c.strokeStyle = '#d4a017'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(S / 2, S / 2); c.lineTo(Math.max(4, Math.min(S - 4, gx)), Math.max(4, Math.min(S - 4, gy))); c.stroke(); c.setLineDash([]);
     if (inside) { c.fillStyle = '#d4a017'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 4 : 10; c.lineTo(gx + Math.cos(a) * rr, gy + Math.sin(a) * rr); } c.closePath(); c.fill(); c.strokeStyle = '#3a2a00'; c.lineWidth = 1; c.stroke(); } }
+  // la rotta a tappe (bussola da orienteering)
+  const P = routePts(); if (P.length > 1 && hasOrient()) {
+    c.strokeStyle = '#7a1fa2'; c.lineWidth = 2.5; c.setLineDash([]); c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke();
+    c.font = '700 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center';
+    for (let i = 1; i < P.length; i++) { const px = X(P[i][0]), py = Y(P[i][1]), mx = (X(P[i - 1][0]) + px) / 2, my = (Y(P[i - 1][1]) + py) / 2;
+      c.fillStyle = st.goal?.wp === i - 1 ? '#d4a017' : '#7a1fa2'; c.beginPath(); c.arc(px, py, 9, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(i, px, py + 4);
+      const dd = fmtDist(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(dd, mx, my - 5); c.fillStyle = '#4a1060'; c.fillText(dd, mx, my - 5); } }
   // tu: con la bussola sai dove guardi, senza solo più o meno dove sei
   c.save(); c.translate(S / 2, S / 2);
   if (comp) { c.rotate(st.dir); c.fillStyle = '#1a5fb4'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(13, 0); c.lineTo(-8, -8); c.lineTo(-4, 0); c.lineTo(-8, 8); c.closePath(); c.fill(); c.stroke(); }
@@ -925,10 +983,19 @@ function drawZone(cv2, S, comp) {
   c.restore();
   // rosa dei venti
   c.save(); c.translate(S - 34, 38); c.fillStyle = 'rgba(245,238,224,.85)'; c.beginPath(); c.arc(0, 0, 26, 0, 6.283); c.fill(); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(0, -20); c.lineTo(6, 0); c.lineTo(-6, 0); c.fill(); c.fillStyle = '#333'; c.beginPath(); c.moveTo(0, 20); c.lineTo(6, 0); c.lineTo(-6, 0); c.fill(); c.font = '700 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('N', 0, -6); c.restore();
-  const deg = a => Math.round(((a * 180 / Math.PI) + 90 + 360) % 360);
+  zoneInfo(cv2);
+}
+function zoneInfo(cv2) {
+  const comp = hasCompass(), deg = a => Math.round(((a * 180 / Math.PI) + 90 + 360) % 360);
   const info = cv2.closest('#mbody')?.querySelector('#zinfo') || document.getElementById('zinfo');
-  if (info) info.innerHTML = (comp ? `Con la bussola: guardi verso <strong>${dirOf(Math.cos(st.dir), Math.sin(st.dir))}</strong> (${deg(st.dir)}°).` : 'Senza bussola non sai con precisione dove guardi: ti orienti su strade, case e fossi.') +
-    (st.goal ? ` Obiettivo «${esc(st.goal.n)}»: ${fmtDist(Math.hypot(st.goal.x - st.x, st.goal.y - st.y))} verso ${dirOf(st.goal.x - st.x, st.goal.y - st.y)}${comp ? ` (${deg(Math.atan2(st.goal.y - st.y, st.goal.x - st.x))}°)` : ''}.` : '');
+  if (!info) return;
+  const here = Math.round(elevAt(st.x * TILE, st.y * TILE) / 5) * 5;
+  let hv = '';
+  const orient = hasOrient();
+  if (zoneHover && orient) { const [hx, hy] = zoneHover, z = Math.round(elevAt(hx * TILE, hy * TILE) / 5) * 5, dz = z - here, d = Math.hypot(hx - st.x, hy - st.y);
+    hv = `<br>Sotto il dito: quota <strong>${z} m</strong> (${dz >= 0 ? '+' : '−'}${Math.abs(dz)} m da qui), ${fmtDist(d)} verso ${dirOf(hx - st.x, hy - st.y)} · rotta ${deg(Math.atan2(hy - st.y, hx - st.x))}°, circa ${fmtH(legInfo(st.x, st.y, hx, hy).h)}.`; }
+  info.innerHTML = (orient ? `Sei a quota ${here} m. ` : '') + (comp ? `Con la bussola: guardi verso <strong>${dirOf(Math.cos(st.dir), Math.sin(st.dir))}</strong> (${deg(st.dir)}°).` : 'Senza bussola non sai con precisione dove guardi: ti orienti su strade, case e fossi.') +
+    (st.goal ? ` Obiettivo «${esc(st.goal.n)}»: ${fmtDist(Math.hypot(st.goal.x - st.x, st.goal.y - st.y))} verso ${dirOf(st.goal.x - st.x, st.goal.y - st.y)}${comp ? ` (${deg(Math.atan2(st.goal.y - st.y, st.goal.x - st.x))}°)` : ''}.` : '') + hv;
 }
 const goalBtn = id => hasMap() ? `<button id="${id}">Segna come obiettivo</button>` : '';
 const goalClear = () => st.goal ? `<button id="gClear">Togli l'obiettivo (${esc(st.goal.n)})</button>` : '';
@@ -2869,7 +2936,9 @@ function stepLocal(dt) {
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = PRESS[Math.min(day() - 2, PRESS.length - 1)]; if (P) log(P, '#e8d27a'); }
   if (st.centro && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - st.x, by - st.y) < 800) bunkerVisit(); }
   if (!st.centro && st.centroAt && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - st.x, st.centroAt[1] - st.y) < 150) centroVisit();
-  if (st.goal && Math.hypot(st.goal.x - st.x, st.goal.y - st.y) < 25) { log(`Sei arrivato all'obiettivo: ${st.goal.n}.`, '#e8d27a'); st.goal = null; }
+  if (st.goal && Math.hypot(st.goal.x - st.x, st.goal.y - st.y) < 25) {
+    if (st.goal.wp !== undefined && st.route?.length) { const i = st.goal.wp; st.route.splice(0, i + 1); if (st.route.length) { routeGoal(0); log(`Tappa raggiunta. Prossima: ${fmtDist(Math.hypot(st.goal.x - st.x, st.goal.y - st.y))} verso ${dirOf(st.goal.x - st.x, st.goal.y - st.y)}, ${st.route.length === 1 ? 'l\'ultima' : 'ne mancano ' + st.route.length}.`, '#e8d27a'); } else { log('Sei arrivato alla fine della rotta.', '#e8d27a'); st.goal = null; } }
+    else { log(`Sei arrivato all'obiettivo: ${st.goal.n}.`, '#e8d27a'); st.goal = null; } }
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
     openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><div class="row"><button class="pri" id="hNext">Avanti</button></div>`, b => { b.querySelector('#hNext').onclick = homeGearPanel; });
@@ -3220,7 +3289,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
 
 // ================= AVVIO =================
 (async () => {

@@ -299,9 +299,9 @@ export function drawLocal(c, W, H, st, mods, extra) {
   for (let ly = ly0 - 1; ly <= ly1 + 1; ly++) for (let lx = lx0 - 1; lx <= lx1 + 1; lx++) lotsV.push(getLot(lx, ly, mods));
   // terreno
   for (const lot of lotsV) {
-    const bx = lot.lx * L, by = lot.ly * L;
+    const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
-      const i = (y - by) * L + (x - bx), g = lot.g[i];
+      const i = (y - by) * L + (x - bx), pb = PB.length ? polyAt(PB, x, y) : null, g = pb ? outGround(pb, mods) : lot.g[i]; // sotto la sagoma vera: il terreno di fuori (il pavimento lo disegna l'interno)
       const v = hash(x, y, 2) * 4 | 0;
       const px = x * s - ox, py = y * s - oy;
       c.drawImage(sprites['g' + g][v], px, py);
@@ -341,10 +341,10 @@ export function drawLocal(c, W, H, st, mods, extra) {
   drawSubHexEdges(c, ox, oy, W, H, s);
   // oggetti
   for (const lot of lotsV) {
-    const bx = lot.lx * L, by = lot.ly * L;
+    const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const o = lot.o[(y - by) * L + (x - bx)];
-      if (o && vecB && (o === O.WALL || o === O.WINDOW || o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN) && vecB.inside(x, y)) continue; // disegnati come muri veri
+      if (o && (o === O.WALL || o === O.WINDOW || o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN) && PB.length && polyAt(PB, x, y)) continue; // muri veri: dentro li disegna l'interno, fuori il tetto
       if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
     }
     for (const car of lot.cars) {
@@ -372,6 +372,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
       c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
       drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900); c.restore();
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
+      roofDoors(c, b, ox, oy, s, mods);
     } else drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900);
   }
   if (inB) { // oscura l'esterno
@@ -387,6 +388,31 @@ export function drawLocal(c, W, H, st, mods, extra) {
   return { ox, oy, s };
 }
 
+// edifici con la sagoma vera: le loro caselle non si disegnano a quadretti (niente scalini fuori dal tetto)
+function polyBlds(lot) { return lot.polyB || (lot.polyB = lot.blds.filter(b => b.poly && b.inside)); }
+function polyAt(PB, x, y) { for (const b of PB) if (x >= b.x0 - 1 && x <= b.x1 + 1 && y >= b.y0 - 1 && y <= b.y1 + 1 && b.inside(x, y)) return b; return null; }
+function outGround(b, mods) {
+  if (b.outG) return b.outG;
+  const cnt = {};
+  for (let y = b.y0 - 2; y <= b.y1 + 2; y++) for (let x = b.x0 - 2; x <= b.x1 + 2; x++) { if (b.inside(x, y)) continue;
+    const g = groundAt(x, y, mods); if (g === G.ROAD || g === G.WATER) continue; cnt[g] = (cnt[g] || 0) + 1; }
+  let best = G.GRASS, n = 0; for (const [g, k] of Object.entries(cnt)) if (k > n) { n = k; best = +g; }
+  return (b.outG = best);
+}
+// le porte viste da fuori: un battente sul bordo del tetto e la soglia davanti
+function roofDoors(c, b, ox, oy, s, mods) {
+  const E = bgeom(b).E;
+  for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
+    if (!b.inside(x, y)) continue; const o = tileAtR(x, y, mods).o;
+    if (o !== O.DOOR && o !== O.DOOR_OPEN && o !== O.DOOR_LOCKED && o !== O.DOOR_BROKEN) continue;
+    const ne = nearestEdge(E, x + .5, y + .5); if (!ne || Math.hypot(ne.px - x - .5, ne.py - y - .5) > 1.3) continue;
+    const { e } = ne, P = (a, d) => [(ne.px + e.ux * a - e.nx * d) * s - ox, (ne.py + e.uy * a - e.ny * d) * s - oy];
+    const q = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([X, Y], i) => i ? c.lineTo(X, Y) : c.moveTo(X, Y)); c.closePath(); c.fill(); };
+    q([P(-.65, 0), P(.65, 0), P(.65, .55), P(-.65, .55)], '#9a958c'); // soglia
+    q([P(-.65, .5), P(.65, .5), P(.65, .58), P(-.65, .58)], 'rgba(0,0,0,.25)');
+    q([P(-.5, -.12), P(.5, -.12), P(.5, .12), P(-.5, .12)], o === O.DOOR_OPEN || o === O.DOOR_BROKEN ? '#241c16' : o === O.DOOR_LOCKED ? '#4a3424' : '#6b4a30');
+  }
+}
 // rumore a valori interpolato (0..1)
 function vnoise(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);

@@ -14,7 +14,7 @@ Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabili
 ### Armeria
 
 Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.
-Protezione dalle radiazioni all'interno: 60%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Espositore**: Munizioni 9 mm (50%, 10-40) · Cartucce cal. 12 (55%, 6-25) · Munizioni da carabina (30%, 5-20) · Dardi per balestra (20%, 4-10) · Frecce (20%, 5-12) · Coltello (35%) · Spray al peperoncino (35%, 1-2) · Binocolo (20%) · Giubbotto antiproiettile (8%) · Torcia elettrica (30%) · Manuale del cacciatore (25%)
 - **Rastrelliera delle armi**: Fucile da caccia (35%) · Pistola semiautomatica (30%) · Carabina (15%) · Balestra (15%) · Arco ricurvo (12%) · Machete (25%) · Elmetto (10%)
@@ -23,7 +23,7 @@ Protezione dalle radiazioni all'interno: 60%.
 ### Centro bricolage
 
 Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.
-Protezione dalle radiazioni all'interno: 35%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2)
 - **Bancale di materiali**: Asse di legno (70%, 3-10) · Mattoni (30%, 4-12) · Sacco di cemento (20%) · Lamiera ondulata (25%, 1-2) · Tondino di ferro (25%, 2-5) · Sacco di sabbia sfusa (30%, 1-3) · Pannello solare (5%)
@@ -32,7 +32,7 @@ Protezione dalle radiazioni all'interno: 35%.
 ### Articoli sportivi e outdoor
 
 Campeggio, montagna, pesca: il paradiso del sopravvissuto.
-Protezione dalle radiazioni all'interno: 50%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
 - **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%)
@@ -41,7 +41,7 @@ Protezione dalle radiazioni all'interno: 50%.
 ### Ospedale
 
 Corsie, sale visita e un magazzino farmaci. Spesso già saccheggiato.
-Protezione dalle radiazioni all'interno: 75%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Armadio farmaci**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Morfina (25%, 1-3) · Sacca per flebo (35%, 1-3) · Kit chirurgico (15%) · Antibiotici (40%, 1-3) · Ioduro di potassio (35%, 1-4) · Blu di Prussia (15%, 1-2) · Siringhe sterili (40%, 2-8) · Kit di pronto soccorso (20%) · Maschera antigas (10%) · Contatore Geiger (3%)
 - **Carrello medico**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Morfina (25%, 1-3) · Sacca per flebo (35%, 1-3) · Kit chirurgico (15%) · Antibiotici (40%, 1-3) · Ioduro di potassio (35%, 1-4) · Blu di Prussia (15%, 1-2) · Siringhe sterili (40%, 2-8) · Kit di pronto soccorso (20%) · Maschera antigas (10%) · Contatore Geiger (3%)
@@ -52,7 +52,7 @@ Protezione dalle radiazioni all'interno: 75%.
 ### Ambulatorio medico
 
 Studio del medico di base.
-Protezione dalle radiazioni all'interno: 60%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Armadietto dei farmaci**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
 - **Cassettiera**: Bende (50%, 1-3) · Disinfettante (50%, 1-2) · Antidolorifici (50%, 1-3) · Antibiotici (25%, 1-2) · Vitamine (30%, 1-2) · Siringhe sterili (30%, 1-4) · Kit di pronto soccorso (15%) · Carta (50%, 1-3)
@@ -61,7 +61,7 @@ Protezione dalle radiazioni all'interno: 60%.
 ### Clinica veterinaria
 
 Farmaci per animali, ma i principi attivi sono gli stessi.
-Protezione dalle radiazioni all'interno: 55%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Armadio dei medicinali**: Antibiotici veterinari (60%, 1-4) · Bende (50%, 1-4) · Disinfettante (50%, 1-2) · Siringhe sterili (40%, 2-6) · Kit chirurgico (10%) · Morfina (8%)
 - **Cassettiera**: Antibiotici veterinari (60%, 1-4) · Bende (50%, 1-4) · Disinfettante (50%, 1-2) · Siringhe sterili (40%, 2-6) · Kit chirurgico (10%) · Morfina (8%)
@@ -70,7 +70,7 @@ Protezione dalle radiazioni all'interno: 55%.
 ### Caserma dei Carabinieri
 
 Uffici, camerate e un'armeria chiusa a chiave.
-Protezione dalle radiazioni all'interno: 80%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Armadio blindato**: Pistola semiautomatica (35%, 1-2) · Munizioni 9 mm (60%, 15-60) · Carabina (12%) · Giubbotto antiproiettile (35%) · Elmetto (25%) · Spray al peperoncino (30%, 1-2) · Coppia di walkie-talkie (30%) · Maschera antigas (30%)
 - **Scrivania**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%) · Carta topografica 1:25.000 (50%) · Atlante stradale del Nord Italia (30%)
@@ -79,7 +79,7 @@ Protezione dalle radiazioni all'interno: 80%.
 ### Caserma dei Vigili del Fuoco
 
 Rimessa dei mezzi e magazzino attrezzature.
-Protezione dalle radiazioni all'interno: 55%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Armadietto di squadra**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%)
 - **Rastrelliera attrezzi**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%)
@@ -88,7 +88,7 @@ Protezione dalle radiazioni all'interno: 55%.
 ### Officina meccanica
 
 Ponti sollevatori, auto a metà riparazione, attrezzi ovunque.
-Protezione dalle radiazioni all'interno: 40%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2)
 - **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2)
@@ -97,7 +97,7 @@ Protezione dalle radiazioni all'interno: 40%.
 ### Negozio di elettronica
 
 Elettrodomestici, pile, lampade. Qualcosa funziona ancora.
-Protezione dalle radiazioni all'interno: 50%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Scaffale**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Battery bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%) · Manuale dell'elettricista (35%)
 - **Magazzino**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Battery bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%) · Manuale dell'elettricista (35%)
@@ -105,7 +105,7 @@ Protezione dalle radiazioni all'interno: 50%.
 ### Negozio di abbigliamento
 
 Giacche, maglioni, scarpe: il freddo si combatte qui.
-Protezione dalle radiazioni all'interno: 50%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Espositore**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da sopravvivenza 60 L (8%)
 - **Appendiabiti**: Giaccone invernale (40%) · Guanti imbottiti (45%, 1-2) · Berretto di lana (45%, 1-2) · Intimo termico (35%, 1-2) · Scarponi da montagna (25%) · Stoffa (60%, 2-6) · Poncho impermeabile (15%) · Zaino da sopravvivenza 60 L (8%)
@@ -113,7 +113,7 @@ Protezione dalle radiazioni all'interno: 50%.
 ### Panetteria
 
 Farina, zucchero, lievito: ingredienti che durano.
-Protezione dalle radiazioni all'interno: 55%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Scaffale**: Farina (60%, 1-4) · Sale (40%, 1-2) · Zucchero (45%, 1-2) · Biscotti (40%, 1-3) · Barattolo di miele (15%) · Bottiglia d'acqua (30%, 1-2)
 - **Dispensa del laboratorio**: Farina (60%, 1-4) · Sale (40%, 1-2) · Zucchero (45%, 1-2) · Biscotti (40%, 1-3) · Barattolo di miele (15%) · Bottiglia d'acqua (30%, 1-2)
@@ -121,7 +121,7 @@ Protezione dalle radiazioni all'interno: 55%.
 ### Macelleria
 
 Senza corrente la carne fresca è persa. Sale e coltelli no.
-Protezione dalle radiazioni all'interno: 55%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Banco frigo**: Sale (60%, 1-3) · Coltello (40%, 1-2) · Carne cruda (30%, 1-3) · Carne salata (35%, 1-3) · Telo di plastica (30%, 1-2)
 - **Cella frigorifera**: Sale (60%, 1-3) · Coltello (40%, 1-2) · Carne cruda (30%, 1-3) · Carne salata (35%, 1-3) · Telo di plastica (30%, 1-2)
@@ -129,7 +129,7 @@ Protezione dalle radiazioni all'interno: 55%.
 ### Vivaio e garden center
 
 Semi, attrezzi da orto, serre e teli.
-Protezione dalle radiazioni all'interno: 25%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Bancone**: Semi (70%, 1-5) · Concime (45%, 1-2) · Zappa (30%) · Pala (30%) · Tubo di gomma (40%, 1-2) · Telo di plastica (45%, 1-3) · Sacco di sabbia sfusa (25%, 1-2) · Guanti imbottiti (30%) · Barattolo di miele (10%) · Guida a piante e funghi (40%)
 - **Bancale**: Semi (70%, 1-5) · Concime (45%, 1-2) · Zappa (30%) · Pala (30%) · Tubo di gomma (40%, 1-2) · Telo di plastica (45%, 1-3) · Sacco di sabbia sfusa (25%, 1-2) · Guanti imbottiti (30%) · Barattolo di miele (10%) · Guida a piante e funghi (40%)
@@ -138,7 +138,7 @@ Protezione dalle radiazioni all'interno: 25%.
 ### Consorzio agrario
 
 Magazzino per agricoltori: sementi, recinzioni, carburante agricolo.
-Protezione dalle radiazioni all'interno: 35%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Bancale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%)
 - **Scaffale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%)
@@ -147,7 +147,7 @@ Protezione dalle radiazioni all'interno: 35%.
 ### Cantiere edile
 
 Un palazzo a metà: materiali da costruzione all'aperto.
-Protezione dalle radiazioni all'interno: 10%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Bancale di materiali**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%)
 - **Container attrezzi**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%)
@@ -155,7 +155,7 @@ Protezione dalle radiazioni all'interno: 10%.
 ### Ufficio postale
 
 Pacchi mai consegnati: dentro può esserci di tutto.
-Protezione dalle radiazioni all'interno: 60%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Pacchi in giacenza**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%)
 - **Sportello**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%)
@@ -164,7 +164,7 @@ Protezione dalle radiazioni all'interno: 60%.
 ### Banca
 
 Il caveau è aperto. Il denaro non vale più nulla. L'oro forse sì.
-Protezione dalle radiazioni all'interno: 85%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Cassette di sicurezza**: Banconote (80%, 1-3) · Oggetti d'oro (30%, 1-3) · Carta (50%, 1-4) · Torcia elettrica (15%)
 - **Scrivania**: Banconote (80%, 1-3) · Oggetti d'oro (30%, 1-3) · Carta (50%, 1-4) · Torcia elettrica (15%)
@@ -173,7 +173,7 @@ Protezione dalle radiazioni all'interno: 85%.
 ### Rifugio alpino
 
 Muri di pietra spessi, una stufa, cuccette e una dispensa pensata per l'inverno. Lontano da tutto: il posto più sicuro che ci sia, se riesci ad arrivarci.
-Protezione dalle radiazioni all'interno: 70%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Dispensa del rifugio**: Farina di mais (60%, 1-3) · Pasta secca (50%, 1-3) · Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (35%, 1-3) · Tavoletta di cioccolato (30%, 1-3) · Barretta energetica (30%, 1-4) · Grappa (35%, 1-2) · Bottiglia d'acqua (30%, 1-3) · Fiammiferi (50%, 1-2) · Pentola (40%) · Sale (50%, 1-2)
 - **Armadio del rifugio**: Coperta (70%, 1-3) · Sacco a pelo invernale (30%) · Intimo termico (30%, 1-2) · Berretto di lana (30%, 1-2) · Guanti imbottiti (30%, 1-2) · Scarponi da montagna (15%) · Ramponi (25%) · Piccozza (20%) · Ciaspole (20%) · Corda (30%, 1-2)
@@ -183,7 +183,7 @@ Protezione dalle radiazioni all'interno: 70%.
 ### Bivacco fisso
 
 Una botte di lamiera rossa ancorata alla roccia: qualche branda, coperte, un registro. Pochi metri quadri che possono salvarti la vita.
-Protezione dalle radiazioni all'interno: 15%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Cassone del bivacco**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%)
 - **Cassetta**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%)
@@ -191,7 +191,7 @@ Protezione dalle radiazioni all'interno: 15%.
 ### Baita
 
 Pietra e legno, tetto in piode. Chiusa per l'inverno.
-Protezione dalle radiazioni all'interno: 60%.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Cassapanca**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%)
 - **Credenza**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%)

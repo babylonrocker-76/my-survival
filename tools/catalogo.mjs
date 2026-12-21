@@ -5,7 +5,7 @@ const n = id => ITEMS[id]?.n || id;
 const tbl = t => LOOT[t].map(([id, p, a, b]) => `${n(id)} (${Math.round(p * 100)}%${b > 1 ? `, ${a}-${b}` : ''})`).join(' · ');
 let md = `# The Last Winter: catalogo di edifici e oggetti\n\nGenerato dai dati del gioco (\`web/js/data.js\`). Le percentuali sono la probabilità che un oggetto sia nel contenitore.\n\n## Variabilità\n\n- Circa un edificio su quattro è già stato saccheggiato: le probabilità scendono al 30%.\n- Nelle zone devastate dall'esplosione il bottino cala ancora.\n- Ogni contenitore varia del ±25% e ha il 20% di probabilità di contenere un oggetto "fuori posto" preso da un'altra tabella.\n- Il 2,5% dei contenitori nasconde una rarità (contatore Geiger, radio, pistola, sacco a pelo, ioduro...).\n\n## Edifici speciali\n\n`;
 for (const [k, b] of Object.entries(BUILDINGS)) {
-  md += `### ${b.n}\n\n${b.d}\nProtezione dalle radiazioni all'interno: ${Math.round((1 - b.sh) * 100)}%.\n\n`;
+  md += `### ${b.n}\n\n${b.d}\nAl coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').\n\n`;
   for (const [, [t, name]] of Object.entries(b.loot)) md += `- **${name}**: ${tbl(t)}\n`;
   md += '\n';
 }

@@ -30,4 +30,20 @@ Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di
 | `fruscio-2.mp3` | [Rustling Bushes](https://freesound.org/s/178870/) | nicholasolsen | 4.4–8.0 s |
 | `fruscio-3.mp3` | [Rustling Foliage in Forest](https://freesound.org/s/635053/) | sillygrizzlies | 2.0–6.5 s |
 
+
+## Temporale
+
+Tuoni: mono, normalizzati, dissolvenza di 2 s in chiusura. Pioggia: loop di 28 s, con la coda sfumata sull'inizio (2 s) perché si ripeta senza stacchi.
+
+| File | Suono originale | Autore | Tratto |
+|---|---|---|---|
+| `tuono-vicino-1.mp3` | [Close lightning strike 2018 07 07](https://freesound.org/s/434359/) | csengeri | 1.6–9.6 s |
+| `tuono-vicino-2.mp3` | [210914 Thunder, crack, pretty close, bit of distortion, urban, TORONTO 1am.wav](https://freesound.org/s/616992/) | TRP | 0.6–8.6 s |
+| `tuono-vicino-3.mp3` | [Thunderstorm lightning strike](https://freesound.org/s/243614/) | foad | 6.6–14.6 s |
+| `tuono-lontano-1.mp3` | [Distant Thunder 4](https://freesound.org/s/581125/) | Fission9 | 2.5–12.5 s |
+| `tuono-lontano-2.mp3` | [230405 Thunder DRY rolling distant low rumbles, roof, EM272s, Toronto 7am](https://freesound.org/s/717845/) | TRP | 44.0–56.0 s |
+| `tuono-lontano-3.mp3` | [Distant Thunder.wav](https://freesound.org/s/128497/) | ecfike | 11.0–23.0 s |
+| `pioggia-1.mp3` | [Rain heavy 2 (rural)](https://freesound.org/s/200272/) | jmbphilmes | 2.0–30.0 s |
+| `pioggia-2.mp3` | [Rain_06.wav](https://freesound.org/s/56311/) | Q.K. | 60.0–88.0 s |
+
 Licenza: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

@@ -43,6 +43,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | O · U · B | Inventario completo (addosso, zaino, casse) · Equipaggiamento indossato · Armi |
 | J | Diario: la pista della tua famiglia, voci e notizie, persone conosciute |
+| N · Y | Musica on/off · Effetti sonori on/off |
 | + / − | Zoom |
 
 ## Contenuti
@@ -69,6 +70,14 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - La pioggia radioattiva della prima notte (un'ora di temporale, dalle 4:30 alle 5:30 circa): per strada c'è già pochissima gente per il coprifuoco. Mezz'ora prima del temporale gli agenti lasciano i posti di blocco e, con gli animali e i pochi che erano in giro, corrono verso la porta dell'edificio più vicino. Chi non ci arriva in tempo muore sotto la pioggia, anche se tu stai dormendo. Lo stesso vale per te: restare fuori durante il temporale è mortale. Dopo la pioggia gli agenti tornano ai posti di blocco.
 - Il giorno dopo, per strada e nei campi, trovi chi è rimasto fuori sotto la pioggia: persone e animali morti per le radiazioni (cani, gatti, mucche, cavalli, capre). Puoi frugare nelle tasche dei morti (senza guanti assorbi un po' di dose); la carne degli animali è contaminata. Anche chi muore negli scontri resta a terra.
 - Al coperto non si assorbono radiazioni: la ricaduta resta fuori. Ne entra un po' solo negli edifici col tetto crollato.
+- Effetti sonori, tutti sintetizzati come la musica (nessun file audio), con direzione e distanza:
+  - **passi** che cambiano col terreno: prato, asfalto, ghiaia e neve, pozzanghere, piastrelle, il parquet che scricchiola;
+  - **porte** che cigolano e sbattono, il rumore di quando rovisti, la pioggia sul tetto o addosso, il vento sui campi;
+  - **di notte nei campi e nei boschi**: allocchi e civette, l'urlo roco delle volpi, rami che si spezzano vicino, fruscii tra i cespugli che si fermano quando ti fermi tu, cani lontani, dal secondo giorno gli ululati dei lupi;
+  - **di notte in paese**: cani, lamiere che sbattono, qualche sparo e qualche grido lontano;
+  - **di giorno**: i corvi sui campi;
+  - **al chiuso** i rumori arrivano attutiti e più radi; **sotto il temporale** si sente solo la pioggia.
+  Ogni tanto il diario di bordo dà parole ai rumori più inquietanti.
 - Calore corporeo: vestiti, riparo, fuoco e sonno fissano un equilibrio; al chiuso e vestito non si muore di freddo, all'aperto di notte senza vestiti sì.
 - Il protagonista fuma: parte con accendino e sigarette (si fumano dallo zaino). Tra la roba di casa c'è un fornello bushcraft a biomassa che sostituisce il fuoco per cucinare e bollire, consumando un ramo.
 - Rami da alberi (due raccolte per albero senza ascia; con l'ascia scegli se prendere i rami o abbatterlo), cespugli e siepi.

@@ -8,6 +8,7 @@ import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, STA
 import { loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, lotKind, BTYPES, containerInfo } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug } from './music.js';
+import { sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, play as sfxPlay, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawPuddle, tileSize, setStructLookup, setDoorKnown } from './render.js';
 import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -334,7 +335,19 @@ function setTile(tx, ty, g, o) {
   if (g != null) m[0] = g; if (o != null) m[1] = o;
   st.mods[k] = m;
   const lx = Math.floor(tx / L), ly = Math.floor(ty / L), lot = getLot(lx, ly, st.mods), i = (ty - ly * L) * L + (tx - lx * L);
+  if (o != null && lot.o[i] !== o) { if (o === O.DOOR_OPEN && (lot.o[i] === O.DOOR || lot.o[i] === O.DOOR_LOCKED)) sfxDoor(true); else if (o === O.DOOR && lot.o[i] === O.DOOR_OPEN) sfxDoor(false); }
   if (g != null) lot.g[i] = g; if (o != null) lot.o[i] = o;
+}
+// i passi: il suono cambia col terreno
+let stepAcc = 0, stepX = null, stepY = null;
+function footsteps() {
+  if (stepX === null || st.horse) { stepX = st.x; stepY = st.y; return; }
+  const d = Math.hypot(st.x - stepX, st.y - stepY); stepX = st.x; stepY = st.y; if (d > 3) return;
+  stepAcc += d; const run = moving && (st.running || keys.shift), len = run ? 1.15 : 0.78;
+  if (stepAcc < len) return; stepAcc = 0;
+  const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, b = env?.b;
+  const kind = b && (g === G.WOOD || g === G.CARPET) ? 'wood' : g === G.TILES ? 'tile' : g === G.ROAD || g === G.WALK || g === G.CONC ? 'hard' : g === G.GRAVEL || g === G.SNOW || g === G.ASH ? 'crunch' : g === G.WATER || g === G.MARSH || puddleAt(Math.floor(st.x), Math.floor(st.y)) ? 'water' : 'soft';
+  sfxStep(kind, run);
 }
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
@@ -524,7 +537,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Esagono di dettaglio, poi Nord Italia', 'M', 'm'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details ${i < 4 ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -1035,6 +1048,7 @@ function lootFor(k, type, kind, opt = {}) {
   return out;
 }
 function openContainer(k, name, items, canDeposit) {
+  sfxRummage();
   const list = Object.entries(items).filter(([, n]) => n > 0);
   let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
     (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
@@ -1499,7 +1513,7 @@ function npcStep(dt) {
       if (n.tier && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
     },
     onWary: n => { if (n.type === 'civile') { if (n.person && !n.person.child && saidOnce('wary' + n.group)) log(`${whoIs(n.person)} ti osserva a distanza. ${n.person.clues[0]} Clic destro per parlarci.`, '#e8d27a'); return; } if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
-    onBark: n => { if (performance.now() - (barkT || 0) < 9000) return; barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
+    onBark: n => { if (performance.now() - (barkT || 0) < 9000) return; { const dx = n.x - st.x, dist = Math.hypot(dx, n.y - st.y); sfxPlay(n.type === 'lupo' ? 'lupo' : 'cane', dx / (dist || 1), Math.min(.8, dist / 40)); } barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
     onFlee: n => { if (NPC_DEF[n.type].animal && saidOnce('flee' + n.id)) log(`${NPC_DEF[n.type].n} guaisce e scappa.`); },
     onLeave: n => log('L\'orso si allontana, senza fretta. Non era te che cercava.', '#e8d27a'),
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
@@ -1911,7 +1925,7 @@ function trySpawn() {
     if ((type === 'agente' || type === 'civile') && g !== G.ROAD && g !== G.WALK) continue;
     if (street) { spawnStreet(street, x, y); return; }
     spawnGroup(type, x + 0.5, y + 0.5, count || (type === 'agente' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0)), R, extra);
-    if (type === 'lupo' && night && saidOnce('howl' + st.t)) log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a');
+    if (type === 'lupo' && night && saidOnce('howl' + st.t)) { log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a'); sfxPlay('lupo', Math.cos(a), .75); setTimeout(() => sfxPlay('lupo', -Math.cos(a) * .5, .5), 4200); }
     return;
   }
 }
@@ -2405,6 +2419,7 @@ function frame(now) {
 }
 function stepLocal(dt) {
   if (modalOpen || combat) return;
+  footsteps();
   let mx = 0, my = 0;
   if (keys.a || keys.arrowleft) mx--; if (keys.d || keys.arrowright) mx++;
   if (keys.w || keys.arrowup) my--; if (keys.s || keys.arrowdown) my++;
@@ -2434,7 +2449,8 @@ function stepLocal(dt) {
   if ((musicAcc += dt) > 0.25) { musicAcc = 0;
     let dz = 0; for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || n.state === 'friend') continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d > 40) continue; dz = Math.max(dz, n.state === 'chase' ? 1 - d / 80 : n.state === 'wary' ? .5 - d / 120 : d < 15 && !NPC_DEF[n.type].animal ? .25 : 0); }
     const e = env || computeEnv();
-    musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp }); }
+    musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp });
+    sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!e.b, rain: rainK(), day: day() }); }
   npcStep(dt);
   if (view !== 'local') return;
   // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
@@ -2582,6 +2598,7 @@ const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;
 
 // ================= INPUT =================
 addEventListener('pointerdown', () => initMusic());
+sfxLog(m => log(m, '#a79f90'));
 addEventListener('keydown', e => {
   initMusic();
   const k = e.key.toLowerCase();
@@ -2601,6 +2618,7 @@ addEventListener('keydown', e => {
   if (k === 'g') forage();
   if (k === 'v') toggleHorse();
   if (k === 'n') log(toggleMusic() ? 'Musica accesa.' : 'Musica spenta.');
+  if (k === 'y') log(toggleSfx() ? 'Effetti sonori accesi.' : 'Effetti sonori spenti.');
   if (k === 'tab') { e.preventDefault(); togglePanel(); }
   if (k === 'x') tryHide();
   if (k === 't') { st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
@@ -2794,7 +2812,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

@@ -2,6 +2,9 @@
 // Strati: tappeto d'archi scuro, basso, vento, campane/pianoforte sparsi (la scoperta),
 // battito e tremolo acuto (la tensione). Il gioco comunica lo stato con update(); i momenti
 // importanti con sting().
+// gli effetti sonori (sfx.js) usano lo stesso contesto audio, con un volume a parte
+let sfxComp = null; const sfxReady = [];
+export function onAudio(f) { if (A && sfxComp) f(A, sfxComp); else sfxReady.push(f); }
 let A = null, an = null, out, padBus, bellBus, tensBus, windGain, windFilt, rev, dly, pulseT = 0;
 let on = localStorage.getItem('music') !== 'off', vol = +(localStorage.getItem('musicVol') || 0.6);
 const S = { danger: 0, night: 0, inside: false, fire: false, alt: 0, hp: 100, mood: 'explore' };
@@ -29,6 +32,7 @@ export function initMusic() {
   out = A.createGain(); out.gain.value = on ? vol : 0;
   const comp = A.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
   out.connect(comp).connect(A.destination);
+  sfxComp = comp; sfxReady.forEach(f => f(A, comp)); sfxReady.length = 0;
   an = A.createAnalyser(); an.fftSize = 2048; comp.connect(an);
   rev = A.createConvolver(); rev.buffer = impulse(3.6, 2.6); const revG = A.createGain(); revG.gain.value = 0.55; rev.connect(revG).connect(out);
   dly = A.createDelay(2); dly.delayTime.value = 0.48; const fb = A.createGain(); fb.gain.value = 0.38; const dlf = A.createBiquadFilter(); dlf.type = 'lowpass'; dlf.frequency.value = 2400;

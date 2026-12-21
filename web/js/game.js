@@ -200,13 +200,14 @@ function slopeK() {
 function playerSpeed(g, wantRun) {
   const ls = loadSlow();
   if (st.stam === undefined) st.stam = maxStam();
-  if (st.horse) { // a cavallo: passo 1,5×, galoppo 3× il tuo passo; il galoppo stanca il cavallo
+  if (st.horse) { // a cavallo, velocità vere: passo 6,5 km/h, trotto 14 km/h, galoppo 30 km/h (WALK = 7 km/h). Il galoppo è la corsa del cavallo: lo stanca in fretta
     const h = st.horse; if (h.stam === undefined) h.stam = 100;
-    const gallop = wantRun && !h.winded;
-    st.running = gallop; st.sneak = false;
+    const gallop = wantRun && !h.winded, trot = !gallop && h.gait === 'trotto' && h.stam > 8;
+    st.running = gallop; st.sneak = false; h.going = gallop ? 'galoppo' : trot ? 'trotto' : 'passo';
     const sl = slopeHere().m, sk2 = sl > .45 ? 0.25 : slopeK();
     if (sl > .45 && saidOnce('horseSteep')) log('Il cavallo punta gli zoccoli: troppo ripido. Meglio smontare e proseguire a piedi.');
-    return (gallop ? 11.5 : 5.6) * (g === G.MARSH || g === G.SNOW ? 0.5 : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2;
+    const v = gallop ? 16.3 : trot ? 7.6 : 3.5; // in caselle al secondo di gioco
+    return v * (g === G.MARSH || g === G.SNOW ? (gallop ? 0.4 : 0.6) : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2;
   }
   const sk1 = slopeK();
   const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && st.grade < 0.35 && weight() <= heavyKg();
@@ -246,7 +247,7 @@ function lightRays(x, y, dir, half, range, n, b) {
 function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, r = st.running; const v = playerSpeed(g, r) / WALK; st.running = r; return v; }
 function stamStep(dt, isMoving) {
   if (st.stam === undefined) st.stam = maxStam();
-  if (st.horse) { const h = st.horse; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (skl('allevamento') >= 3 ? 0.7 : 1) * (1 + Math.max(0, weight() - 20) / 30) : isMoving ? 3 : 8) * (h.food < 20 || h.drink < 20 ? (isMoving && st.running ? 1 : 0.4) : 1)));
+  if (st.horse) { const h = st.horse; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (skl('allevamento') >= 3 ? 0.7 : 1) * (1 + Math.max(0, weight() - 20) / 30) : isMoving && h.going === 'trotto' ? -0.9 * (1 + Math.max(0, weight() - 20) / 40) : isMoving ? 3 : 8) * (h.food < 20 || h.drink < 20 ? (isMoving && st.running ? 1 : 0.4) : 1)));
     if (h.stam <= 0 && !h.winded) { h.winded = true; log('Il cavallo schiuma e rallenta: non può più galoppare per ora.', '#d0643a'); } if (h.winded && h.stam >= 35) h.winded = false;
     st.stam = Math.min(maxStam(), st.stam + dt * 10); if (!isMoving) st.running = false; return; }
   const over = Math.max(0, weight() - comfortKg());
@@ -285,7 +286,7 @@ function coverHere() {
   return null;
 }
 function toggleSneak() {
-  if (st.horse) return log('A cavallo non puoi muoverti furtivo. Smonta (V).'); st.sneak = !st.sneak; st.hidden = false; log(st.sneak ? 'Ti muovi furtivo: metà velocità, fai poco rumore e ti vedono molto meno.' : 'Torni a camminare normalmente.'); }
+  if (st.horse) { const h = st.horse; h.gait = h.gait === 'trotto' ? 'passo' : 'trotto'; return log(h.gait === 'trotto' ? `${h.name} va al trotto: 14 km/h, il doppio del tuo passo. Lo stanca piano piano. Z per tornare al passo.` : `${h.name} torna al passo: 6,5 km/h, riposa mentre cammina.`, '#8fb36a'); } st.sneak = !st.sneak; st.hidden = false; log(st.sneak ? 'Ti muovi furtivo: metà velocità, fai poco rumore e ti vedono molto meno.' : 'Torni a camminare normalmente.'); }
 function tryHide() {
   if (st.hidden) { st.hidden = false; return log('Esci dal nascondiglio.'); }
   if (st.horse) return log('A cavallo non ti puoi nascondere. Smonta (V).');
@@ -297,7 +298,7 @@ function tryHide() {
   const seen = npcs.filter(n => n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6 && lineOfSight(n.x, n.y, st.x, st.y, st.mods));
   log(`Ti accucci ${where} e trattieni il respiro.${seen.length ? ' Ma ti hanno visto entrare.' : ''}`, '#8fb36a');
 }
-const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
+const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving && st.horse.going === 'trotto' ? 'Trotto' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
 const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, pesante ${heavyKg()}, per poco ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
 const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm || 0), 0) + (sleeping ? Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.noWear ? ITEMS[k].warm || 0 : 0), 0) : 0);
 const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
@@ -573,7 +574,7 @@ const ICO = {
 const icon = k => `<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ICO.use}</svg></span>`;
 const CMDS = [
   ['Movimento', [['walk', 'Vai in un punto', 'Il percorso aggira muri e ostacoli e apre le porte', 'Clic sx'], ['run', 'Corri', 'Più veloce, consuma fiato', 'Doppio clic'],
-    ['keys', 'Muoviti da tastiera', 'Maiusc per correre', 'WASD'], ['horse', 'Monta / smonta da cavallo', 'Galoppo 3× il passo. Negli edifici si entra a piedi', 'V', 'v', () => !!st.horse]]],
+    ['keys', 'Muoviti da tastiera', 'Maiusc per correre', 'WASD'], ['horse', 'Monta / smonta da cavallo', 'Passo, trotto (Z), galoppo (Maiusc o doppio clic). Negli edifici si entra a piedi', 'V', 'v', () => !!st.horse]]],
   ['Andatura e furtività', [['sneak', 'Furtivo', 'Metà velocità, ti vedono molto meno', 'Z', 'z', () => !!st.sneak && !st.hidden], ['hide', 'Nasconditi', 'Da fermo, vicino a un riparo', 'X', 'x', () => !!st.hidden],
     ['light', 'Accendi / spegni la luce', 'Al buio la luce ti fa vedere da lontano', 'T', 't', () => lightOn()]]],
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
@@ -834,7 +835,7 @@ function stablePanel() {
   save();
   openModal('Il maneggio', `<p>Prima di uscire ti fermi sulla porta, con lo zaino in spalla. I paesi sono lontani, e a piedi ogni chilometro costa quasi dieci minuti, con i posti di blocco sulle strade principali.</p>
     <p>Poi ti viene in mente il maneggio: ${d < 250 ? 'a un centinaio di metri da casa' : `a ${Math.round(d / 50) * 50} metri da casa`}, verso ${dir}. La scuderia con i box, il paddock, i cavalli che vedevi passare la domenica mattina. Chi li accudiva è scappato o non c'è più. Se sono ancora chiusi lì dentro, hanno fame e sete, e nessuno tornerà a prenderli.</p>
-    <p>Un cavallo, adesso, è il modo più pratico e veloce per spostarti: non gli serve benzina, va dove le auto non passano e al galoppo corre tre volte più di te.</p>
+    <p>Un cavallo, adesso, è il modo più pratico e veloce per spostarti: non gli serve benzina, va dove le auto non passano al trotto va il doppio del tuo passo e al galoppo più del doppio di quando corri.</p>
     <p class="need">Un cavallo non si fida di uno sconosciuto: prima dagli da mangiare (fieno, mele, pane), poi prova a montare (V). Nella scuderia di solito c'è il fieno.</p>`);
   log(`Il maneggio è verso ${dir}, ${d < 250 ? 'a un centinaio di metri' : `a circa ${Math.round(d / 50) * 50} metri`} da casa.`, '#e8d27a');
 }
@@ -1104,7 +1105,7 @@ function animalPanel(n) {
   if (!food.length) html += `<p class="need">Non hai niente che possa mangiare (${(ANIMAL_FOOD[t] || []).slice(0, 3).map(k => ITEMS[k]?.n.toLowerCase()).filter(Boolean).join(', ')}...).${['mucca', 'cavallo', 'capra', 'maiale'].includes(t) ? ' Il fieno si prende dalle balle nei fienili.' : ''}</p>`;
   if (t === 'gallina') html += `<div class="it"><div>Cerca le uova nel pollaio<small>${st.farm[fk + 'u'] ? 'Oggi le hai già prese.' : 'Più ne nutri, più ne trovi.'}</small></div><div class="row"><button data-act="uova" ${st.farm[fk + 'u'] ? 'disabled' : ''}>Cerca</button></div></div>`;
   if (t === 'mucca' || t === 'capra') html += `<div class="it"><div>Mungi<small>${st.farm[fk + 'm'] ? 'Già munta oggi.' : has('bottiglia') ? 'Riempie una bottiglia vuota di latte.' : 'Ti serve una bottiglia vuota.'}</small></div><div class="row"><button data-act="mungi" ${st.farm[fk + 'm'] || !has('bottiglia') ? 'disabled' : ''}>Mungi</button></div></div>`;
-  if (t === 'cavallo') html += `<div class="it"><div>Monta in sella<small>${n.tame ? 'Ti conosce: si lascia montare. Al passo 1,5×, al galoppo 3× il tuo passo.' : 'Non si fida ancora: prima dagli da mangiare.'}</small></div><div class="row"><button data-act="monta" ${n.tame && !st.horse ? '' : 'disabled'}>Monta</button></div></div>`;
+  if (t === 'cavallo') html += `<div class="it"><div>Monta in sella<small>${n.tame ? 'Ti conosce: si lascia montare. Passo 6,5 km/h, trotto 14 (Z), galoppo 30 km/h (come correre: Maiusc o doppio clic).' : 'Non si fida ancora: prima dagli da mangiare.'}</small></div><div class="row"><button data-act="monta" ${n.tame && !st.horse ? '' : 'disabled'}>Monta</button></div></div>`;
   if (t === 'cavallo') { const wn = petWaterNear(n.x, n.y); html += `<div class="it"><div>Fallo bere<small>${n.drank ? 'Ha già bevuto.' : wn ? `C'è ${wn} qui vicino.` : 'Niente acqua qui vicino.'}</small></div><div class="row"><button data-act="abbevera" ${wn && !n.drank ? '' : 'disabled'}>Bevi</button></div></div>`; }
   if (t !== 'cavallo') { const wo = waterOpts(); html += `<div class="it"><div>Dagli da bere<small>${n.drank ? 'Ha già bevuto.' : wo.length ? `Dalla tua ${esc(ITEMS[wo[0]].n.toLowerCase())}, in una ciotola.` : 'Non hai acqua con te.'}</small></div><div class="row"><button data-act="acqua" ${wo.length && !n.drank ? '' : 'disabled'}>Dai acqua</button></div></div>`; }
   if (n.chiuso) html += `<div class="it"><div>Lascialo libero<small>Non è più chiuso qui: se trova una porta aperta esce e se ne va per la sua strada. Non lo ritroverai più qui.</small></div><div class="row"><button data-act="libera">Libera</button></div></div>`;
@@ -1143,7 +1144,7 @@ function mountHorse(n) {
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   st.x = n.x; st.y = n.y; st.hidden = false; st.sneak = false; st.parkedHorse = null;
   if (!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) && collide(st.x, st.y)) { const sp = horseSpot(st.x, st.y); if (sp) [st.x, st.y] = sp; } // mai in sella dentro un muro
-  log(`Monti in sella a ${st.horse.name}${st.horse.saddle ? '' : ', a pelo'}. Doppio clic per galoppare. Non si entra negli edifici a cavallo: smonta con V.`, '#8fb36a');
+  log(`Monti in sella a ${st.horse.name}${st.horse.saddle ? '' : ', a pelo'}. Va al passo; Z per il trotto, Maiusc o doppio clic per il galoppo. Non si entra negli edifici a cavallo: smonta con V.`, '#8fb36a');
   if (!mine && saidOnce('horseNeeds')) log(`${st.horse.name} ha fame e sete: un cavallo mangia fieno o biada più volte al giorno e beve tanto. Clic destro su di lui (o il pannello a destra) per nutrirlo, farlo bere e curarlo.`, '#e8d27a');
 }
 function toggleHorse() {
@@ -3106,11 +3107,9 @@ function stepLocal(dt) {
     const len = Math.hypot(mx, my); mx /= len; my /= len;
     st.dir = Math.atan2(my, mx);
     const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
-    const sp = playerSpeed(g, keys.shift);
-    const nx = st.x + mx * sp * dt, ny = st.y + my * sp * dt;
-    const bx0 = collide(nx, st.y), by0 = collide(st.x, ny);
-    if (!bx0) st.x = nx;
-    if (!by0) st.y = ny;
+    const sp = playerSpeed(g, keys.shift), nsub = Math.max(1, Math.ceil(sp * dt / 0.35)); // a galoppo, a piccoli passi: mai attraverso un muro
+    let bx0 = false, by0 = false;
+    for (let i = 0; i < nsub; i++) { const nx = st.x + mx * sp * dt / nsub, ny = st.y + my * sp * dt / nsub; bx0 = collide(nx, st.y); by0 = collide(st.x, ny); if (!bx0) st.x = nx; if (!by0) st.y = ny; if (bx0 && by0) break; }
     if (bx0 || by0) { const [fx2, fy2] = frontTile(); if (tileAt(fx2, fy2, st.mods).o === O.DOOR) setTile(fx2, fy2, null, O.DOOR_OPEN); }
     walkPhase += sp * dt / 1.3;
   }

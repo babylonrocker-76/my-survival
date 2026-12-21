@@ -1787,7 +1787,7 @@ function visibility(n) {
 }
 // ---------- posti di blocco ----------
 const cpById = new Map(), cpDrive = new Map(); // quando l'auto del posto di blocco è partita (tempo reale)
-const cpAvoid = () => { const [sx, sy] = startTile(), [hx, hy] = st.homeAt || homeTile(); return [[sx, sy, 250], [hx, hy, 200]]; };
+const cpAvoid = () => { const [sx, sy] = startTile(), [hx, hy] = st.homeAt || homeTile(); return [[sx, sy, 250], [hx, hy, 200], ...realBldsOf('maneggio').map(b => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 90])]; }; // né sulla porta di casa né davanti ai maneggi
 // i posti di blocco cambiano posto ogni tanto (a ogni turno, alle 6 e alle 18), ma non sotto i tuoi occhi
 function cpPeriod() {
   const want = Math.max(0, Math.floor((st.t - 360) / 720));
@@ -2256,7 +2256,7 @@ function trySpawn() {
   const bandP = tier === 0 ? 0 : tier === 1 ? (night ? 0.07 : 0.035) * (1 + (d - 3) * 0.4) : Math.min(0.45, (night ? 0.22 : 0.1) + (d - 5) * 0.03);
   // l'esercito è stato quasi annientato insieme alle basi: restano pochi reparti, quasi tutti a presidio dei capoluoghi.
   // Nei paesi passano di rado, nei campi e nei boschi quasi mai.
-  const patrolK = (urban ? (nearestTown(e.kx, e.ky, 7, 2) ? 0.5 : 0.15) : 0.02) * (cpList(250).some(cpActive) ? 0 : 1); // in paese si vedono soprattutto ai posti di blocco
+  const patrolK = 0; // carabinieri e polizia stanno solo ai posti di blocco, sulle strade principali: niente pattuglie a piedi
   if (curfew() && sinceBlast > 6 && st.t > (st.graceUntil || 0) && groups('agente') < 1 && R() < (d <= 5 ? 0.35 : 0.18) * patrolK * Math.max(1, DF().foes)) type = 'agente';
   else if (groups('bandito') < bandMax && R() < bandP * Math.max(1, DF().foes) * (0.6 + e.destr)) type = 'bandito';
   let count = 0, extra = {};
@@ -2676,6 +2676,15 @@ function startPath(tx, ty, adj, run) {
   path = p; pathRun = run; return true;
 }
 function faceTile(tx, ty) { st.dir = Math.atan2(ty + 0.5 - st.y, tx + 0.5 - st.x); }
+// oltre una staccionata, una balla di fieno o un tavolo ci arrivi allungando il braccio: niente giri lunghi
+const LOW = new Set([O.FENCE, O.HAY, O.TABLE, O.COUNTER, O.BANCALE, O.PEW, O.SOFA, O.BED, O.ALTAR, O.STOVE]);
+function reachOver(tx, ty) {
+  const px = Math.floor(st.x), py = Math.floor(st.y), dx = tx - px, dy = ty - py;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 2 || Math.min(Math.abs(dx), Math.abs(dy)) > 1) return false;
+  const to = tileAt(tx, ty, st.mods).o; if (to === O.WALL || to === O.WINDOW || isDoor(to)) return false;
+  const mids = [[px + Math.sign(dx), py + Math.sign(dy)]]; if (Math.abs(dx) === 1) mids.push([tx, py + Math.sign(dy)]); if (Math.abs(dy) === 1) mids.push([px + Math.sign(dx), ty]);
+  return mids.some(([x, y]) => LOW.has(tileAt(x, y, st.mods).o));
+}
 function adjacentTo(tx, ty) { const px = Math.floor(st.x), py = Math.floor(st.y); return Math.max(Math.abs(px - tx), Math.abs(py - ty)) <= 1 && !(px === tx && py === ty); }
 function bestWeapon(withAmmoOnly) {
   { const w = wielded(); if (w !== 'pugni') { const e = WEAPONS.find(x => x[0] === w && (!x[3] || x[3] === 'tomahawk' || has(x[3]) || !withAmmoOnly)); if (e) return [e[0], e[3]]; } }
@@ -2706,7 +2715,7 @@ function onRightClick(mx, my, run) {
   if (!tileLabel(tx, ty)) { if (tx === Math.floor(st.x) && ty === Math.floor(st.y)) return; return log('Non c\'è niente da fare lì.'); }
   dest = { x: tx, y: ty, t: performance.now() };
   action = { type: 'tile', tx, ty };
-  if (adjacentTo(tx, ty) || (tx === Math.floor(st.x) && ty === Math.floor(st.y)) || (tileAt(tx, ty, st.mods).g === G.WATER && nearWater())) return doAction();
+  if (adjacentTo(tx, ty) || reachOver(tx, ty) || (tx === Math.floor(st.x) && ty === Math.floor(st.y)) || (tileAt(tx, ty, st.mods).g === G.WATER && nearWater())) return doAction();
   if (!startPath(tx, ty, true, run)) { action = null; log('Non riesco ad arrivarci.'); }
 }
 function doAction() {
@@ -3169,7 +3178,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), cpActive: c => cpActive(c), view: () => view };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view };
 
 // ================= AVVIO =================
 (async () => {

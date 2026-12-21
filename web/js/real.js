@@ -196,6 +196,17 @@ function buf(b) {
     else if (kind === 'maneggio') { // scuderia: box dei cavalli lungo un lato, fieno, finimenti
       for (let y = 2; y < h - 2; y += 4) for (let x = 1; x < w - 1; x++) if (inner(x, y) && at(x, y) === 0 && x % 6 !== 3) o[y * w + x] = O.FENCE;
       place(all, O.HAY, 4); place(all, O.ARMADIO); place(all, O.ATTREZZI); place(all, O.DISPENSA);
+      // nessun box chiuso: da ogni porta si arriva ovunque senza fare il giro dell'edificio
+      const isIn = (x, y) => M(x, y) && !wall(x, y), pass = (x, y) => isIn(x, y) && (at(x, y) === 0 || at(x, y) === O.DOOR);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) === O.DOOR) for (const [a, c] of N4) if (isIn(x + a, y + c) && at(x + a, y + c) !== O.WALL && at(x + a, y + c) !== O.DOOR) o[(y + c) * w + x + a] = 0; // davanti alle porte non c'è niente
+      for (let it = 0; it < 30; it++) {
+        const seen = new Uint8Array(w * h), q = [];
+        if (b.door) for (const [a, c] of N4) { const x = b.door[0] - x0 + a, y = b.door[1] - y0 + c; if (pass(x, y)) { seen[y * w + x] = 1; q.push([x, y]); } }
+        for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; for (const [a, c] of N4) { const nx = x + a, ny = y + c; if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[ny * w + nx] || !pass(nx, ny)) continue; seen[ny * w + nx] = 1; q.push([nx, ny]); } }
+        let fix = null;
+        for (let y = 0; y < h && !fix; y++) for (let x = 0; x < w && !fix; x++) if (at(x, y) === O.FENCE && isIn(x, y)) for (const [a, c] of [[0, 1], [1, 0]]) { const p1 = pass(x - a, y - c) && seen[(y - c) * w + x - a], p2 = pass(x + a, y + c) && !seen[(y + c) * w + x + a], p3 = pass(x + a, y + c) && seen[(y + c) * w + x + a], p4 = pass(x - a, y - c) && !seen[(y - c) * w + x - a]; if ((p1 && p2) || (p3 && p4)) { fix = [x, y]; break; } }
+        if (!fix) break; o[fix[1] * w + fix[0]] = 0;
+      }
     }
     else if (kind === 'vivaio') { for (let y = 2; y < h - 2; y += 3) for (let x = 2; x < w - 2; x++) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.TABLE; place(all, O.SCAFFALE, 2); }
   }

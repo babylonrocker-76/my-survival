@@ -162,12 +162,16 @@ function train(id, amt, force) {
 }
 let skillFlash = 0;
 const comfortKg = () => (equippedIn('schiena') ? 20 : 10) + skl('resistenza');
-const capacity = () => equippedIn('schiena') ? 32 : 16;
+// limiti realistici: con lo zaino porti comodo 20 kg, ce la fai fino a 32 kg; per poco, a fatica, fino a 50 kg (senza zaino 10, 16, 30)
+const heavyKg = () => (equippedIn('schiena') ? 32 : 16) + skl('resistenza') * 2;
+const capacity = () => equippedIn('schiena') ? 50 : 30;
 const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
-const volume = () => Object.entries(st.inv).reduce((a, [k, n]) => a + volOf(k) * (isWorn(k) ? n - 1 : n), 0);
+// una cosa ingombrante (una sella, una cassa, una balla di fieno) la porti in braccio, fuori dallo zaino
+const ARMS = new Set(['sella', 'borse_sella', 'cassa_legno', 'fieno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'tanica', 'biada', 'batt_auto', 'pannello', 'lamiera', 'sabbia', 'cemento', 'legno']);
+const volume = () => { let big = 0; const v = Object.entries(st.inv).reduce((a, [k, n]) => { const q = isWorn(k) ? n - 1 : n; if (q > 0 && ARMS.has(k)) big = Math.max(big, volOf(k)); return a + volOf(k) * q; }, 0); return v - big; };
 const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
-const loadSlow = () => { const w = weight(), c = comfortKg(), m = capacity(); return w <= c ? 1 : w >= m ? 0.62 : 1 - 0.38 * (w - c) / (m - c); };
+const loadSlow = () => { const w = weight(), c = comfortKg(), hv = heavyKg(), m = capacity(); return w <= c ? 1 : w <= hv ? 1 - 0.38 * (w - c) / (hv - c) : Math.max(0.3, 0.62 - 0.32 * (w - hv) / (m - hv)) * (st.winded ? 0.6 : 1); };
 // ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
 const WALK = 3.8, RUN = 6.5;
 // Velocita' reale: il passo (WALK) e' un buon passo da 7 km/h senza pesi, la corsa circa 12 km/h, il furtivo 3,5.
@@ -205,7 +209,7 @@ function playerSpeed(g, wantRun) {
     return (gallop ? 11.5 : 5.6) * (g === G.MARSH || g === G.SNOW ? 0.5 : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2;
   }
   const sk1 = slopeK();
-  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && st.grade < 0.35;
+  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && st.grade < 0.35 && weight() <= heavyKg();
   let sp = st.sneak ? WALK / 2 : canRun ? RUN * Math.pow(ls, 0.5) : WALK; // di corsa il peso si sente di più
   sp *= terrainK(g) * ls * sk1;
   if (st.energy < 10) sp *= 0.7;
@@ -249,7 +253,10 @@ function stamStep(dt, isMoving) {
   if (isMoving && st.grade > 0.06) st.stam -= dt * st.grade * 32 * (1 + over / 16) * (st.sneak ? 0.6 : 1); // in salita il fiato se ne va
   if (isMoving && slopeHere().z > 2400) st.stam -= dt * 1.5; // aria sottile
   if (isMoving) slipCheck(dt);
+  const xs = Math.max(0, weight() - heavyKg()); // carico eccessivo: si regge solo per poco
+  if (isMoving && xs > 0) { st.stam -= dt * (1.5 + xs * 0.2); st.energy = Math.max(0, st.energy - dt * xs * 0.004); if (saidOnce('overload')) log(`Sei carico come un mulo: ${weight().toFixed(0)} kg. Riesci a muoverti, piano, ma il fiato se ne va in fretta. Per un tratto breve va bene; poi posa qualcosa, o lo zaino.`, '#d0643a'); }
   if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 12) * (st.hp < 40 ? 1.3 : 1);
+  else if (isMoving && xs > 0) {}
   else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1);
   st.stam = Math.max(0, Math.min(maxStam(), st.stam));
   if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
@@ -291,7 +298,7 @@ function tryHide() {
   log(`Ti accucci ${where} e trattieni il respiro.${seen.length ? ' Ma ti hanno visto entrare.' : ''}`, '#8fb36a');
 }
 const gaitTxt = () => st.horse ? (st.running ? 'Galoppo' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
-const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, max ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
+const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, pesante ${heavyKg()}, per poco ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L`;
 const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm || 0), 0) + (sleeping ? Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.noWear ? ITEMS[k].warm || 0 : 0), 0) : 0);
 const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
 // sotto la pioggia proteggono solo le cose impermeabili: poncho, tuta, tuta ignifuga
@@ -569,6 +576,8 @@ function contextActions() {
   if (e.nearFire || e.nearBanco) A.push(['hammer', e.nearFire ? 'Cucina e scaldati al fuoco' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
   else if (stoveOk() && st.home) A.push(['hammer', 'Cucina col fornello a biomassa', 'Bolli l\'acqua, cuoci il cibo: consuma un ramo', 'C', 'c']);
   if (!e.b && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
+  if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), d = Math.hypot(px + .5 - st.x, py + .5 - st.y); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(px - st.x, py - st.y)}`, '', d < 2.5 ? packUp : null, d > 60]); }
+  else if (equippedIn('schiena') && !st.horse && weight() > comfortKg()) A.push(['pack', 'Posa lo zaino per un momento', 'Più leggero per frugare o prendere qualcosa di pesante', '', packDown]);
   if (st.home && st.homeStash && (day() <= 1 || e.b?.kind === 'casa_tua')) { const got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length; if (got < HOME_GEAR.length) A.push(['pack', `La tua roba di casa: ${got} su ${HOME_GEAR.length}`, 'Cosa hai preso e cosa manca, e dove cercarlo', '', openHomeList]); }
   if (st.horse) { const r = petFix(st.horse, 'cavallo'); A.push(['horse', `${r.name}: cure, sella e borse`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(null), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
   else if (st.parkedHorse) { const r = petFix(st.parkedHorse, 'cavallo'), n = horseNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: cure, sella e borse`, r.tied ? 'Legato qui' : 'Ti segue', '', () => horsePanel(n), r.food < 20 || r.drink < 20]); }
@@ -588,7 +597,7 @@ function renderChips() {
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
   if (st.bleed) chips.push(['Sanguini', 'bad']);
   if (st.winded) chips.push(['Senza fiato', 'warn']);
-  if (weight() > comfortKg()) chips.push(['Sovraccarico', 'warn']);
+  if (weight() > heavyKg()) chips.push(['Carico eccessivo: per poco', 'bad']); else if (weight() > comfortKg()) chips.push(['Carico pesante', 'warn']);
   if (st.horse) chips.push([`In sella: ${st.horse.name}`, 'on']);
   if (st.dog) chips.push([`Con te: ${st.dog.name}`, 'on']);
   $('chips').innerHTML = chips.map(([t, c]) => `<span class="chip ${c}">${esc(t)}</span>`).join('');
@@ -637,7 +646,9 @@ function openInventory() {
     const found = HOME_GEAR.filter(([id]) => st.inv[id] > 0), left = HOME_GEAR.length - found.length;
     html += `<h4>La tua roba di casa</h4><p>${found.length ? 'Hai ritrovato: ' + found.map(([id]) => esc(ITEMS[id].n.toLowerCase())).join(', ') + '. ' : ''}Ti mancano ancora ${left} ${left === 1 ? 'cosa' : 'cose'}: fruga negli armadi, nei cassetti, in bagno, in dispensa e nel ripostiglio.</p>`;
   }
+  if (equippedIn('schiena') && !st.horse && !st.packAt) html += '<div class="row" style="margin-top:10px"><button id="packDown">Posa lo zaino per un momento</button></div>';
   openModal('Zaino', html, b => {
+    const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
     b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { const k = x.dataset.drop; add(k, -1); dropAt(st.x, st.y, k, 1); log(`Posi a terra: ${ITEMS[k].n}. Lo ritrovi qui (E o clic destro sul mucchietto).`); openInventory(); });
   });
@@ -760,7 +771,7 @@ function homeGearPanel() {
   openModal('La tua roba', `<p>Ti siedi un momento sul gradino della cucina. Poi ti guardi intorno, e cominci a ragionare.</p>
     <p>In casa ci sono cose utili di tutti i giorni: i vestiti pesanti, gli scarponi, una torcia, lo zaino. E poi c'è l'altra roba. Quella che per anni hai comprato quasi per scherzo, la sera, dopo aver guardato un video di bushcraft di troppo: il machete, i tomahawk, la pala pieghevole, il sacco a pelo da spedizione, il fornelletto a legna, il paracord. In famiglia ti prendevano in giro. Sta quasi tutta nel ripostiglio al piano terra, chiuso a chiave.</p>
     <p>Adesso non ride più nessuno. Provi a ricordare dove tenevi tutto:</p>${homeMemory()}
-    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: una persona normale porta bene 15-16 kg.</p>`);
+    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: con lo zaino porti comodo 20 kg, fino a 32 a fatica, e per un tratto breve anche 50.</p>`);
 }
 // terzo pannello: trovata la roba, prima di uscire ti viene in mente il maneggio
 const DIR8 = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
@@ -1376,7 +1387,7 @@ function lootFor(k, type, kind, opt = {}) {
 }
 function openContainer(k, name, items, canDeposit) {
   sfxRummage();
-  const list = Object.entries(items).filter(([, n]) => n > 0);
+  const list = Object.entries(items).filter(([id, n]) => n > 0 && !(k === st.packAt && id === 'zaino'));
   let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
     (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
     `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
@@ -1389,17 +1400,18 @@ function openContainer(k, name, items, canDeposit) {
     const take = id => {
       const n = items[id]; if (!n) return;
       const free = capacity() - weight(), vfree = volCap() - volume();
-      const unitV = isWorn(id) && !has(id) ? 0 : volOf(id);
+      const armsFree = ARMS.has(id) && !Object.keys(st.inv).some(k => ARMS.has(k) && st.inv[k] - (isWorn(k) ? 1 : 0) > 0);
+      const unitV = (isWorn(id) && !has(id)) || armsFree ? 0 : volOf(id);
       let can = Math.min(n, Math.floor(free / (ITEMS[id].w || 0.01) + 1e-9));
       if (ITEMS[id].vol) can = Math.min(can, 1); // lo zaino si indossa
-      else can = Math.min(can, unitV ? Math.max(isWorn(id) && !has(id) ? 1 : 0, Math.floor(vfree / unitV + 1e-9)) : can);
+      else can = Math.min(can, unitV ? Math.max(isWorn(id) && !has(id) ? 1 : 0, Math.floor(vfree / unitV + 1e-9)) : armsFree ? 1 : can);
       if (can <= 0) { if (warned) return false; warned = true; log(free < ITEMS[id].w ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); return false; }
       items[id] -= can; if (!items[id]) delete items[id]; add(id, can); st.stats.looted += can; return true;
     };
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); if (!clearBag()) openContainer(k, name, items, canDeposit); });
     b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const id = x.dataset.put; add(id, -1); items[id] = (items[id] || 0) + 1; openContainer(k, name, items, canDeposit); });
     b.querySelectorAll('[data-putall]').forEach(x => x.onclick = () => { const id = x.dataset.putall, n = st.inv[id] - (isWorn(id) ? 1 : 0); if (n > 0) { add(id, -n); items[id] = (items[id] || 0) + n; } openContainer(k, name, items, canDeposit); });
-    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) take(id); if (!clearBag()) openContainer(k, name, items, canDeposit); };
+    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) if (!(k === st.packAt && id === 'zaino')) take(id); if (!clearBag()) openContainer(k, name, items, canDeposit); };
   });
 }
 
@@ -1436,6 +1448,7 @@ function interact(target, opt = {}) {
   if (t.o === O.DOOR_OPEN) { if (Math.floor(st.x) === fx && Math.floor(st.y) === fy) return; setTile(fx, fy, null, O.DOOR); return; }
   if (t.o === O.DOOR_BROKEN) return log('La porta è sfondata: non si chiude più. Puoi bloccare il passaggio con una barricata.');
   if (t.o === O.DOOR_LOCKED) { st.knownLocked = st.knownLocked || {}; if (!st.knownLocked[k]) { st.knownLocked[k] = 1; log('È chiusa a chiave.'); } return doorPanel(fx, fy); }
+  if (t.o === O.BAG && k === st.packAt) return packPanel();
   if (t.o === O.BAG) { const items = st.cont[k] || {}; return openContainer(k, 'Roba a terra', items, true); }
   if (t.o >= O.STRUCT) return structPanel(fx, fy, STRUCT_IDS[t.o - O.STRUCT]);
   if (CONTAINER_LOOT[t.o]) {
@@ -2309,10 +2322,34 @@ function attack(target) {
   train('mischia', 2);
   hitNpc(tgt, dmg * (0.8 + Math.random() * 0.4) * (1 + 0.1 * skl('mischia')), w === 'pugni' ? 'i pugni' : ITEMS[w].n);
 }
+// posare lo zaino per un momento (per prendere una sella, per frugare più leggero) e rimetterselo in spalla
+function packDown() {
+  if (!equippedIn('schiena') || st.horse || st.packAt) return;
+  const keep = new Set(worn().filter(k => k !== 'zaino')), w = wielded();
+  let k = null;
+  for (const [id, n] of Object.entries(st.inv)) { const q = id === 'zaino' ? n : n - (keep.has(id) ? 1 : 0) - (id === w ? 1 : 0); if (q > 0) { add(id, -q); k = dropAt(st.x, st.y, id, q) || k; } }
+  st.packAt = k; passTime(1);
+  log('Posi lo zaino a terra. Ti senti leggero: addosso hai solo i vestiti e quello che hai in mano. Rimettilo in spalla quando vuoi (clic destro sullo zaino).', '#8fb36a');
+}
+function packUp() {
+  const k = st.packAt; if (!k) return; const items = st.cont[k] || {}, [x, y] = k.split(',').map(Number);
+  if (Math.hypot(x + .5 - st.x, y + .5 - st.y) > 2.5) return log('Lo zaino è più in là.');
+  for (const [id, n] of Object.entries(items)) if (n > 0) add(id, n);
+  delete st.cont[k]; if (tileAt(x, y, st.mods).o === O.BAG) setTile(x, y, null, 0);
+  st.eq = st.eq || {}; if (has('zaino')) st.eq.schiena = 'zaino'; st.packAt = null; passTime(1); closeModal();
+  log(`Ti rimetti lo zaino in spalla. ${loadTxt()}.`, '#8fb36a');
+}
+function packPanel() {
+  const items = st.cont[st.packAt] || {}, n = Object.entries(items).filter(([id]) => id !== 'zaino').reduce((a, [, q]) => a + q, 0);
+  openModal('Il tuo zaino', `<p>Lo zaino che hai posato, con dentro ${n} cose (${fmtN(sumKg(items))} kg in tutto).</p><div class="row"><button class="pri" id="pUp">Rimettilo in spalla</button><button id="pOpen">Aprilo e prendi solo qualcosa</button></div>`, b => {
+    b.querySelector('#pUp').onclick = packUp;
+    b.querySelector('#pOpen').onclick = () => openContainer(st.packAt, 'Il tuo zaino', items, true);
+  });
+}
 function dropAt(x, y, id, n) { // un oggetto lanciato resta a terra
   for (let r = 0; r < 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy, t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
-    if (t.o === 0 || t.o === O.BAG) { const c = st.cont[k] = t.o === O.BAG ? (st.cont[k] || {}) : {}; c[id] = (c[id] || 0) + n; setTile(tx, ty, null, O.BAG); return; }
+    if (t.o === 0 || t.o === O.BAG) { const c = st.cont[k] = t.o === O.BAG ? (st.cont[k] || {}) : {}; c[id] = (c[id] || 0) + n; setTile(tx, ty, null, O.BAG); return k; }
   }
 }
 // molotov e cariche: si lanciano verso il nemico più vicino davanti a te (o nella direzione in cui guardi)
@@ -3178,7 +3215,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view };
 
 // ================= AVVIO =================
 (async () => {

@@ -222,31 +222,31 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Asse di legno | risorsa | 1 kg | Per costruire strutture. Si ricava dai ciocchi con la sega o si trova nei capannoni. |
 | Sasso | risorsa | 0.8 kg | Pietra grezza. |
 | Rottame metallico | risorsa | 1 kg | Lamiera e ferro recuperati. |
-| Chiodi | risorsa | 0.05 kg | Una manciata di chiodi. |
-| Viti e bulloni | risorsa | 0.05 kg | Minuteria metallica. |
-| Stoffa | risorsa | 0.2 kg | Stracci, lenzuola, vestiti strappati. |
+| Chiodi | risorsa | 0.01 kg | Una manciata di chiodi. |
+| Viti e bulloni | risorsa | 0.01 kg | Minuteria metallica. |
+| Stoffa | risorsa | 0.15 kg | Stracci, lenzuola, vestiti strappati. |
 | Corda | risorsa | 0.3 kg | Lega, tende, sostiene. |
-| Nastro adesivo | risorsa | 0.2 kg | Ripara quasi tutto. |
+| Nastro adesivo | risorsa | 0.15 kg | Ripara quasi tutto. |
 | Telo di plastica | risorsa | 0.5 kg | Impermeabile. Utile per raccogliere acqua o sigillare finestre. |
 | Vetro | risorsa | 0.4 kg | Cocci di vetro. |
-| Carta | risorsa | 0.1 kg | Giornali, libri, cartone. Ottima esca. |
+| Carta | risorsa | 0.02 kg | Giornali, libri, cartone. Ottima esca. |
 | Carbone di legna | risorsa | 0.3 kg | Si ottiene dal fuoco. Filtra acqua e aria. |
 | Sacco di terra | risorsa | 3 kg | Terra scavata con la pala. |
 | Benzina (1 l) | risorsa | 0.8 kg | Combustibile. Si recupera dalle auto con un tubo. |
 | Cavi elettrici | risorsa | 0.3 kg | Rame isolato. |
-| Batterie | risorsa | 0.1 kg | Pile stilo. Alimentano torcia, radio e contatore Geiger. |
+| Batterie | risorsa | 0.025 kg | Pile stilo. Alimentano torcia, radio e contatore Geiger. |
 | Batteria d'auto | risorsa | 12 kg | Pesante, ma accumula energia. |
 | Motorino elettrico | risorsa | 4 kg | Smontato da un'auto o un elettrodomestico. |
 | Tubo di gomma | risorsa | 0.3 kg | Per travasare liquidi. |
-| Semi | risorsa | 0.05 kg | Bustine di semi da orto. |
+| Semi | risorsa | 0.02 kg | Bustine di semi da orto. |
 | Sacco di sabbia | risorsa | 4 kg | Ottima schermatura contro le radiazioni. |
 | Pelle di animale | risorsa | 0.5 kg |  |
 | Scatoletta di fagioli | cibo | 0.4 kg | Conservata: sicura da mangiare. |
-| Tonno in scatola | cibo | 0.2 kg | Proteine e sale. |
+| Tonno in scatola | cibo | 0.16 kg | Proteine e sale. |
 | Pasta secca | cibo | 0.5 kg | Va cotta in pentola con acqua, vicino al fuoco. |
 | Piatto di pasta | cibo | 0.4 kg | Caldo. Un lusso. |
-| Cracker | cibo | 0.2 kg |  |
-| Biscotti | cibo | 0.3 kg |  |
+| Cracker | cibo | 0.15 kg |  |
+| Biscotti | cibo | 0.25 kg |  |
 | Tavoletta di cioccolato | cibo | 0.1 kg |  |
 | Mela | cibo | 0.2 kg | Era all'aperto: un po' contaminata. |
 | Carne cruda | cibo | 0.5 kg | Va cotta sul fuoco. |
@@ -259,18 +259,18 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Acqua bollita | acqua | 1 kg | Sicura da bere. |
 | Bottiglia vuota | varie | 0.1 kg | Si riempie alle fonti d'acqua (E vicino all'acqua). |
 | Bottiglia di vino | acqua | 1 kg | Scalda il cuore, non il corpo. |
-| Bende | medicina | 0.1 kg | Ferma le emorragie. |
+| Bende | medicina | 0.03 kg | Ferma le emorragie. |
 | Disinfettante | medicina | 0.3 kg |  |
-| Antidolorifici | medicina | 0.05 kg |  |
-| Antibiotici | medicina | 0.05 kg | Curano le infezioni. |
-| Ioduro di potassio | medicina | 0.05 kg | Protegge la tiroide: dimezza la dose assorbita per 12 ore. |
-| Blu di Prussia | medicina | 0.05 kg | Aiuta l'organismo a espellere il cesio: riduce la dose accumulata. |
+| Antidolorifici | medicina | 0.02 kg |  |
+| Antibiotici | medicina | 0.02 kg | Curano le infezioni. |
+| Ioduro di potassio | medicina | 0.01 kg | Protegge la tiroide: dimezza la dose assorbita per 12 ore. |
+| Blu di Prussia | medicina | 0.02 kg | Aiuta l'organismo a espellere il cesio: riduce la dose accumulata. |
 | Kit di pronto soccorso | medicina | 0.5 kg |  |
-| Acciarino | attrezzo | 0.05 kg | Pietra focaia da bushcraft: accende fuochi per sempre. |
-| Smartphone | attrezzo | 0.2 kg | Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi pubblici del coprifuoco. La torcia funziona ancora, per un po'. |
-| Accendino | attrezzo | 0.05 kg | Accende fuochi. Non si consuma. |
-| Fiammiferi | attrezzo | 0.05 kg | Una scatola: se ne usa una per fuoco. |
-| Coltello | attrezzo | 0.2 kg | Taglia stoffa, corda e carne. |
+| Acciarino | attrezzo | 0.03 kg | Pietra focaia da bushcraft: accende fuochi per sempre. |
+| Smartphone | attrezzo | 0.18 kg | Nessun servizio, internet morto. Sullo schermo restano solo gli allarmi pubblici del coprifuoco. La torcia funziona ancora, per un po'. |
+| Accendino | attrezzo | 0.02 kg | Accende fuochi. Non si consuma. |
+| Fiammiferi | attrezzo | 0.02 kg | Una scatola: se ne usa una per fuoco. |
+| Coltello | attrezzo | 0.15 kg | Taglia stoffa, corda e carne. |
 | Ascia | attrezzo | 1.5 kg | Abbatte alberi (ciocchi di legno). |
 | Ascia di pietra | attrezzo | 1.2 kg | Rozza, ma abbatte alberi. |
 | Martello | attrezzo | 0.6 kg | Per costruire con assi e chiodi. |
@@ -279,23 +279,23 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Piede di porco | attrezzo | 1.5 kg | Forza porte, casse e auto. |
 | Chiave inglese | attrezzo | 0.5 kg | Smonta motori e batterie dalle auto. |
 | Pentola | attrezzo | 0.5 kg | Per cucinare e bollire l'acqua sul fuoco. |
-| Torcia elettrica | attrezzo | 0.2 kg | Illumina la notte (consuma batterie). |
+| Torcia elettrica | attrezzo | 0.15 kg | Illumina la notte (consuma batterie). |
 | Torcia improvvisata | attrezzo | 0.4 kg | Ramo, stoffa e benzina. Illumina per alcune ore. |
 | Contatore Geiger | attrezzo | 0.4 kg | Mostra le radiazioni del luogo in cui ti trovi. |
-| Radio a manovella | attrezzo | 0.4 kg | Ascolta le trasmissioni (R). |
-| Filtro per acqua | attrezzo | 0.3 kg | Trasforma l'acqua contaminata in filtrata. |
+| Radio a manovella | attrezzo | 0.35 kg | Ascolta le trasmissioni (R). |
+| Filtro per acqua | attrezzo | 0.1 kg | Trasforma l'acqua contaminata in filtrata. |
 | Lancia | attrezzo | 1 kg | Difesa e caccia. |
 | Giaccone invernale | vestito | 1.3 kg | Riduce il freddo. |
 | Coperta | vestito | 1.2 kg | Scalda, e serve per un giaciglio. |
 | Maschera antigas | vestito | 0.5 kg | Riduce la contaminazione all'aperto. |
-| Maschera improvvisata | vestito | 0.2 kg | Stoffa e carbone. |
+| Maschera improvvisata | vestito | 0.1 kg | Stoffa e carbone. |
 | Tuta protettiva | vestito | 2 kg | Tuta impermeabile da lavoro. |
 | Zaino da sopravvivenza 60 L | vestito | 2.1 kg | Il tuo zaino da sopravvivenza: 60 litri, schienale imbottito e cintura in vita. Porti comodo fino a 20 kg. |
-| Cartina stradale | varie | 0.2 kg | Ricordo di un'altra epoca. |
-| Fotografia | varie | 0.01 kg | Una famiglia sorridente al mare. |
-| Banconote | varie | 0.01 kg | Ormai buone solo per accendere il fuoco. |
-| Set di grimaldelli | attrezzo | 0.1 kg | Apre le serrature senza rumore, con pazienza. |
-| Cacciavite | attrezzo | 0.2 kg | Forza le serrature e smonta piccole cose. |
+| Cartina stradale | varie | 0.1 kg | Ricordo di un'altra epoca. |
+| Fotografia | varie | 0.005 kg | Una famiglia sorridente al mare. |
+| Banconote | varie | 0.005 kg | Ormai buone solo per accendere il fuoco. |
+| Set di grimaldelli | attrezzo | 0.05 kg | Apre le serrature senza rumore, con pazienza. |
+| Cacciavite | attrezzo | 0.1 kg | Forza le serrature e smonta piccole cose. |
 | Biglietto della tua famiglia | varie | 0.01 kg | «Sono passati i carabinieri, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.» |
 | Pistola semiautomatica | difesa | 0.9 kg | Calibro 9. Serve munizioni 9 mm. |
 | Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |
@@ -309,7 +309,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Frecce | difesa | 0.03 kg | Si possono fabbricare con rami e piume... o rami e nastro. |
 | Machete | difesa | 0.6 kg | Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia. |
 | Mazza da baseball | difesa | 0.9 kg |  |
-| Spray al peperoncino | difesa | 0.1 kg |  |
+| Spray al peperoncino | difesa | 0.06 kg |  |
 | Giubbotto antiproiettile | vestito | 3.5 kg | Protegge il torace. |
 | Elmetto | vestito | 1.2 kg |  |
 | Tenda da campeggio | attrezzo | 2 kg | Si monta come struttura: riparo per dormire ovunque. |
@@ -317,23 +317,23 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Fornello bushcraft a biomassa | attrezzo | 0.45 kg | Brucia rametti, pigne, cortecce: qualsiasi cosa che bruci. Ci cucini e ci bolli l'acqua senza accendere un fuoco a terra (consuma un ramo a cottura). |
 | Fornello da campo | attrezzo | 0.4 kg | Con una bombola cucina e bolle l'acqua anche senza fuoco. |
 | Bombola di gas | risorsa | 0.4 kg | Per il fornello da campo. |
-| Pastiglie potabilizzanti | medicina | 0.02 kg | Rendono bevibile l'acqua (non tolgono le radiazioni). |
+| Pastiglie potabilizzanti | medicina | 0.01 kg | Rendono bevibile l'acqua (non tolgono le radiazioni). |
 | Binocolo | attrezzo | 0.5 kg | Per osservare da lontano. |
-| Bussola | attrezzo | 0.05 kg | Indica il nord. Sulle mappe mostra la tua direzione. |
+| Bussola | attrezzo | 0.04 kg | Indica il nord. Sulle mappe mostra la tua direzione. |
 | Razione militare | cibo | 0.6 kg | Pasto completo autoriscaldante. |
-| Barretta energetica | cibo | 0.06 kg |  |
+| Barretta energetica | cibo | 0.05 kg |  |
 | Scarponi da montagna | vestito | 1.2 kg |  |
-| Guanti imbottiti | vestito | 0.2 kg |  |
-| Berretto di lana | vestito | 0.1 kg |  |
+| Guanti imbottiti | vestito | 0.15 kg |  |
+| Berretto di lana | vestito | 0.08 kg |  |
 | Intimo termico | vestito | 0.3 kg |  |
 | Poncho impermeabile | vestito | 0.4 kg | Tiene la cenere lontana dai vestiti. |
 | Canna da pesca | attrezzo | 0.8 kg | Pescare nei laghi e nei fiumi (pesce contaminato nei primi mesi). |
-| Morfina | medicina | 0.02 kg | Contro il dolore grave. |
+| Morfina | medicina | 0.01 kg | Contro il dolore grave. |
 | Sacca per flebo | medicina | 0.6 kg | Reidrata e stabilizza. |
 | Kit chirurgico | medicina | 0.7 kg | Per ferite profonde. |
-| Vitamine | medicina | 0.05 kg |  |
-| Antibiotici veterinari | medicina | 0.05 kg | Per animali. In mancanza d'altro... |
-| Siringhe sterili | risorsa | 0.02 kg |  |
+| Vitamine | medicina | 0.03 kg |  |
+| Antibiotici veterinari | medicina | 0.02 kg | Per animali. In mancanza d'altro... |
+| Siringhe sterili | risorsa | 0.01 kg |  |
 | Sacco di cemento | risorsa | 25 kg | Pesantissimo, ma fa muri veri. |
 | Mattoni | risorsa | 2.5 kg |  |
 | Tondino di ferro | risorsa | 1.5 kg |  |
@@ -348,7 +348,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Tuta ignifuga | vestito | 2.5 kg |  |
 | Pannello solare | risorsa | 6 kg | Anche sotto il cielo grigio, qualcosa produce. |
 | Inverter | risorsa | 1.5 kg |  |
-| Lampada LED | attrezzo | 0.3 kg | Illumina a lungo con le batterie. |
+| Lampada LED | attrezzo | 0.2 kg | Illumina a lungo con le batterie. |
 | Coppia di walkie-talkie | attrezzo | 0.5 kg |  |
 | Battery bank | risorsa | 0.4 kg | 20.000 mAh. Ricarica il drone tre volte (Usa). |
 | Concime | risorsa | 2 kg | L'orto cresce più in fretta. |
@@ -362,15 +362,15 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Carne salata | cibo | 0.3 kg | Si conserva a lungo. |
 | Pesce crudo | cibo | 0.4 kg | Va cotto. |
 | Oggetti d'oro | varie | 0.05 kg | Fedi, catenine. Forse un giorno serviranno a barattare. |
-| Sigarette | varie | 0.005 kg | Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po' la fame). |
+| Sigarette | varie | 0.001 kg | Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po' la fame). |
 | Alcol denaturato | risorsa | 0.5 kg | Disinfetta e brucia. |
-| Tomahawk da lancio | difesa | 0.3333333333333333 kg | Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato. |
+| Tomahawk da lancio | difesa | 0.45 kg | Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato. |
 | Bussola da orienteering | attrezzo | 0.03 kg | Bussola a piastra per misurare rotte sulla carta. |
 | Pala pieghevole multifunzione | attrezzo | 1 kg | Pala, piccone e sega in un attrezzo. Scava, e all'occorrenza è un'arma. |
 | Drone | attrezzo | 0.5 kg | Mini drone pieghevole. Usa: ricognizione di 200 m attorno a te per 30 minuti. Batteria per 2 voli. |
 | Sacco a pelo | vestito | 1.1 kg | Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre. |
-| Paracord 15 m | risorsa | 0.1 kg | Cordino militare da 15 metri. Si taglia in spezzoni di corda. |
-| Coltellino svizzero | attrezzo | 0.1 kg | Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite. |
+| Paracord 15 m | risorsa | 0.12 kg | Cordino militare da 15 metri. Si taglia in spezzoni di corda. |
+| Coltellino svizzero | attrezzo | 0.08 kg | Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite. |
 | Maglione e pantaloni | vestito | 1.1 kg | Quello che avevi addosso al lavoro: maglione di lana e pantaloni di tela. |
 | Giacca da mezza stagione | vestito | 0.9 kg | Va bene per la città, non per un inverno così. |
 | Scarpe da città | vestito | 0.8 kg | Comode in ufficio, scivolose sul ghiaccio. |
@@ -379,7 +379,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Scarpe da trekking | vestito | 1.2 kg | Impermeabili, suola Vibram. Camminare costa meno fatica. |
 | Chiave del ripostiglio | varie | 0.02 kg | La chiave della stanza degli attrezzi al piano terra. |
 | Cassa di legno vuota | attrezzo | 5 kg | Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro. |
-| Sella | attrezzo | 7 kg | Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro. |
+| Sella | attrezzo | 6 kg | Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro. |
 | Borse da sella | attrezzo | 2 kg | Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu. |
 | Sacco di biada | risorsa | 3 kg | Avena e orzo per i cavalli: nutre più del fieno e pesa meno. |
 | Uova | cibo | 0.06 kg | Fresche di pollaio. Si mangiano anche crude. |
@@ -392,9 +392,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Manuale di primo soccorso | varie | 0.3 kg | Ferite, emorragie, fratture (Usa). |
 | Manuale del fabbro | varie | 0.3 kg | Come funzionano le serrature (Usa). |
 | Guida a piante e funghi | varie | 0.4 kg | Erbe commestibili e medicinali, funghi, orto (Usa). |
-| Bacche | cibo | 0.1 kg | Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C. |
-| Erbe commestibili | cibo | 0.1 kg | Tarassaco, cicoria selvatica, ortica. Meglio cotte. |
-| Erbe medicinali | medicina | 0.05 kg | Achillea e piantaggine: tamponano le ferite e fermano il sangue. |
+| Bacche | cibo | 0.08 kg | Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C. |
+| Erbe commestibili | cibo | 0.05 kg | Tarassaco, cicoria selvatica, ortica. Meglio cotte. |
+| Erbe medicinali | medicina | 0.03 kg | Achillea e piantaggine: tamponano le ferite e fermano il sangue. |
 | Castagne | cibo | 0.3 kg | Crude sono dure: arrostiscile. |
 | Castagne arrosto | cibo | 0.25 kg |  |
 | Funghi | cibo | 0.2 kg | Commestibili, ma i funghi accumulano il cesio: pochi e cotti. |
@@ -404,19 +404,19 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Prodotti chimici | risorsa | 1 kg | Solventi, detergenti, diserbanti. Da maneggiare con cura. |
 | Cuoio | risorsa | 0.4 kg | Pelle conciata: resistente e flessibile. |
 | Lama grezza | risorsa | 0.3 kg | Metallo affilato al banco: serve per coltelli e lance. |
-| Innesco elettrico | risorsa | 0.1 kg | Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza. |
+| Innesco elettrico | risorsa | 0.05 kg | Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza. |
 | Composto instabile | risorsa | 1.5 kg | Ottenuto da prodotti agricoli e chimici. Instabile: lontano dal fuoco. |
 | Molotov | difesa | 0.8 kg | Bottiglia incendiaria. Si lancia fino a 8 m: brucia chi è vicino al punto d'impatto e mette in fuga gli animali. Molto rumorosa. |
 | Carica esplosiva | difesa | 2 kg | Fa saltare qualsiasi porta chiusa a chiave, o si lancia fino a 6 m. Si sente a chilometri. |
 | Ramponi | attrezzo | 0.9 kg | Punte d'acciaio sotto gli scarponi: sul ghiaccio e sui pendii innevati non scivoli quasi più. |
 | Piccozza | difesa | 0.5 kg | Ti tiene sui pendii ripidi e frena le scivolate. In mano a chi sa usarla è anche un'arma. |
 | Ciaspole | attrezzo | 1.8 kg | Racchette da neve: nella neve fresca affondi molto meno e cammini quasi al passo normale. |
-| Carta dei sentieri | attrezzo | 0.1 kg | Carta escursionistica 1:25.000 con rifugi e bivacchi. Nella mappa dell'esagono li vedi anche se non ci sei stato. |
+| Carta dei sentieri | attrezzo | 0.05 kg | Carta escursionistica 1:25.000 con rifugi e bivacchi. Nella mappa dell'esagono li vedi anche se non ci sei stato. |
 | Farina di mais | cibo | 1 kg | Va cotta in pentola con acqua, vicino al fuoco: polenta. |
 | Polenta | cibo | 0.6 kg | Calda, densa, sazia per ore. |
 | Grappa | cibo | 0.8 kg | Scalda per un attimo, ma fa disperdere il calore. Utile come disinfettante. |
 | Atlante stradale del Nord Italia | attrezzo | 0.4 kg | Strade, paesi e confini. Sulla mappa principale vedi tutto il Nord Italia e in quella dell'esagono le strade e i paesi, ma non cosa c'è dentro. |
-| Carta topografica 1:25.000 | attrezzo | 0.1 kg | Ogni casa, ogni sentiero, ogni fontana della zona in cui l'hai trovata: conosci in dettaglio il suo esagono e quelli intorno. |
+| Carta topografica 1:25.000 | attrezzo | 0.05 kg | Ogni casa, ogni sentiero, ogni fontana della zona in cui l'hai trovata: conosci in dettaglio il suo esagono e quelli intorno. |
 
 ## Ricette
 

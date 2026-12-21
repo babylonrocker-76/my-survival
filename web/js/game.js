@@ -727,8 +727,13 @@ function stablePanel() {
     <p>Poi ti viene in mente il maneggio: ${d < 250 ? 'a un centinaio di metri da casa' : `a ${Math.round(d / 50) * 50} metri da casa`}, verso ${dir}. La scuderia con i box, il paddock, i cavalli che vedevi passare la domenica mattina. Chi li accudiva è scappato o non c'è più. Se sono ancora chiusi lì dentro, hanno fame e sete, e nessuno tornerà a prenderli.</p>
     <p>Un cavallo, adesso, è il modo più pratico e veloce per spostarti: non gli serve benzina, va dove le auto non passano e al galoppo corre tre volte più di te.</p>
     <p class="need">Un cavallo non si fida di uno sconosciuto: prima dagli da mangiare (fieno, mele, pane), poi prova a montare (V). Nella scuderia di solito c'è il fieno.</p>`);
-  log(`Il maneggio è verso ${dir}: segui l'indicatore.`, '#e8d27a');
+  log(`Il maneggio è verso ${dir}, ${d < 250 ? 'a un centinaio di metri' : `a circa ${Math.round(d / 50) * 50} metri`} da casa.`, '#e8d27a');
 }
+// obiettivo sulla mappa: solo con una carta in mano
+const hasMap = () => Object.keys(MAP_ITEMS).some(k => has(k));
+function setGoal(cx, cy, n) { st.goal = { x: cx / TILE, y: cy / TILE, n }; save(); log(`Obiettivo segnato: ${n}. Segui la freccia.`, '#e8d27a'); }
+const goalBtn = id => hasMap() ? `<button id="${id}">Segna come obiettivo</button>` : '';
+const goalClear = () => st.goal ? `<button id="gClear">Togli l'obiettivo (${esc(st.goal.n)})</button>` : '';
 function homeMemory() {
   const where = { armadio: 'armadi delle camere', cassetto: 'cassetti', bagno: 'mobile del bagno', dispensa: 'dispensa in cucina', attrezzi: 'ripostiglio al piano terra, chiuso a chiave' };
   const rows = HOME_GEAR.map(([id, n, places]) => `<li style="${st.inv[id] > 0 ? 'color:var(--ok)' : ''}">${st.inv[id] > 0 ? '✓ ' : ''}${esc(ITEMS[id].n)}${n > 1 ? ' ×' + n : ''} <small style="color:var(--dim)">· ${id === 'chiave_rip' ? 'da qualche parte in casa, chissà dove l\'hai messa' : places.map(p => where[p]).join(' o ')}</small></li>`);
@@ -1298,12 +1303,15 @@ function updateSubSide() {
       else html += `<p class="k">Sai più o meno com'è fatto, ma non cosa c'è dentro: negozi, rifugi e pericoli li scopri solo andandoci o con una carta accurata.</p>`;
     }
     html += `<div class="row">${here ? '<button class="pri" id="sEx">Esplora</button>' : (() => { const tr = travelCost(kx, ky, h.cx, h.cy); return kn === 0 ? `<button class="pri" id="sGo">Vai qui (circa ${Math.max(1, Math.round(tr.h * 1.3))} h, strada ignota)</button>` : `<button class="pri" id="sGo">Vai qui (${tr.h.toFixed(1)} h a piedi${tr.up > 80 || tr.down > 80 ? `, +${Math.round(tr.up / 10) * 10} / −${Math.round(tr.down / 10) * 10} m` : ''})</button>`; })()}</div>`;
+    if (!here && kn > 0) html += `<div class="row">${goalBtn('sGoal')}</div>${hasMap() ? '' : '<p class="k">Con una carta potresti segnare un obiettivo e farti guidare da una freccia.</p>'}`;
   } else html += '<p>Clicca su un esagono per vedere cosa contiene.</p>';
-  html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}`;
+  html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${goalClear()}</div>${legend()}`;
   sideHtml(html);
   $('sBack').onclick = backToLocal; $('sMain').onclick = openMainMap; $('sRad').onclick = () => { showRad = !showRad; updateSubSide(); };
   if ($('sEx')) $('sEx').onclick = backToLocal;
   if ($('sGo')) $('sGo').onclick = () => travelTo(h.cx, h.cy, () => backToLocal());
+  if ($('sGoal')) $('sGoal').onclick = () => { setGoal(h.cx, h.cy, $('side').querySelector('h3:last-of-type')?.textContent || 'obiettivo'); updateSubSide(); };
+  if ($('gClear')) $('gClear').onclick = () => { st.goal = null; updateSubSide(); };
 }
 function updateMainSide() {
   const s = mainView.sel, [kx, ky] = km(), here = pixToHex(kx, ky, BIG);
@@ -1317,11 +1325,14 @@ function updateMainSide() {
       <p>Distruzione: <strong>${info.destr > .6 ? 'devastato' : info.destr > .3 ? 'gravi danni' : info.destr > .08 ? 'danni leggeri' : 'apparentemente intatto'}</strong></p>
       <p>Ricaduta stimata: <strong>${info.rad * decay(hoursSinceBlast()) > 5 ? 'alta' : info.rad * decay(hoursSinceBlast()) > 1 ? 'media' : 'bassa'}</strong></p>`;
     html += `<div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? (() => { const c = hexCenter(s[0], s[1], BIG), tr = travelCost(kx, ky, c[0], c[1]); return `<button class="pri" id="mGo">Viaggia qui (~${Math.round(tr.h)} h a piedi${tr.up > 200 ? `, +${Math.round(tr.up / 100) * 100} m di dislivello` : ''})</button>`; })() : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
+    if (dist > 0 && bk >= 2 && !info.sea) html += `<div class="row">${goalBtn('mGoal')}</div>`;
   } else html += '<h3>Nord Italia</h3><p>Clicca su un esagono. Trascina per spostare la mappa, rotella per lo zoom.</p>';
-  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button></div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
+  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${goalClear()}</div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
   sideHtml(html);
   $('mBack').onclick = backToLocal; $('mRad').onclick = () => { showRad = !showRad; updateMainSide(); };
   if ($('mIn')) $('mIn').onclick = openSubMap;
+  if ($('mGoal')) $('mGoal').onclick = () => { const i2 = bigHexInfo(s[0], s[1]); setGoal(i2.cx, i2.cy, namesAt(i2.cx, i2.cy) && i2.town ? i2.town : 'Esagono ' + s[0] + ',' + s[1]); updateMainSide(); };
+  if ($('gClear')) $('gClear').onclick = () => { st.goal = null; updateMainSide(); };
   if ($('mGo')) $('mGo').onclick = () => {
     const sub = subHexes(s[0], s[1]);
     const target = sub.list.filter(h => Math.hypot(h.cx - sub.cx, h.cy - sub.cy) < 9).sort((a, b) => b.built - a.built)[0] || { cx: sub.cx, cy: sub.cy };
@@ -2079,7 +2090,7 @@ function stepLocal(dt) {
     const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
     if (got >= HOME_GEAR.length || (!b || b.kind !== 'casa_tua') && got >= HOME_GEAR.length * 0.6) stablePanel();
   }
-  if (st.stableAt && !st.stableReached && (st.horse || Math.hypot(st.stableAt[0] - st.x, st.stableAt[1] - st.y) < 12)) st.stableReached = true;
+  if (st.goal && Math.hypot(st.goal.x - st.x, st.goal.y - st.y) < 25) { log(`Sei arrivato all'obiettivo: ${st.goal.n}.`, '#e8d27a'); st.goal = null; }
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
     openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Provi ancora il telefono: nessun servizio. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><div class="row"><button class="pri" id="hNext">Avanti</button></div>`, b => { b.querySelector('#hNext').onclick = homeGearPanel; });
@@ -2169,12 +2180,13 @@ function render(dt) {
     const rk = rainK();
     if (!e.b && day() <= 3 && !rk) drawAsh(ctx, W, H, dt, 1 - (day() - 1) * 0.35);
     if (rk) drawRain(ctx, W, H, dt, rk * (e.b ? 0.35 : 1));
-    const goal = !st.homeAt ? null : !st.home ? [st.homeAt, 'Casa'] : st.stableAt && !st.stableReached && day() <= 3 ? [st.stableAt, 'Maneggio'] : null;
-    if (view === 'local' && goal) { // indicatore verso casa, poi verso il maneggio
+    // la freccia: all'inizio verso casa, poi solo verso un obiettivo scelto sulla mappa (serve una carta)
+    const goal = st.homeAt && !st.home ? [st.homeAt, 'Casa'] : st.goal && hasMap() ? [[st.goal.x, st.goal.y], st.goal.n] : null;
+    if (view === 'local' && goal) {
       const dx = goal[0][0] - st.x, dy = goal[0][1] - st.y, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
       const R = Math.min(W, H) * 0.36, ax = W / 2 + Math.cos(a) * Math.min(R, d * s), ay = H / 2 + Math.sin(a) * Math.min(R, d * s);
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(`${goal[1]} ${Math.round(d)} m`, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(`${goal[1]} ${Math.round(d)} m`, ax, ay + 24);
+      ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const gl = `${goal[1]} ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m'}`; ctx.strokeText(gl, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(gl, ax, ay + 24);
     }
     if (view === 'local' && hoverMouse && !modalOpen) {
       const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
@@ -2405,7 +2417,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

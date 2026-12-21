@@ -13,6 +13,7 @@ import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter } from './character.js';
+import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realBldsOf } from './real.js';
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
@@ -493,6 +494,7 @@ const ICO = {
   sword: '<path d="M14 4h6v6L9 21l-3-3L17 7M5 14l5 5M4 20l2-2"/>',
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   pack: '<path d="M8 6V5a4 4 0 0 1 8 0v1M5 9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11H5zM9 14h6M9 11h6"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h5"/>',
   hammer: '<path d="M14 6l4 4M3 21l9-9M12 4l2-2 6 6-2 2M9 7l3-3 5 5-3 3z"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   radio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 14.5a1.5 1.5 0 1 0 0 .01M6 13h4M6 16h4"/>',
@@ -517,7 +519,7 @@ const CMDS = [
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
     ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx']]],
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Attacca un bersaglio', 'Ti avvicini e colpisci; armi da lancio e da fuoco a distanza', 'Clic dx']]],
-  ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
+  ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Esagono di dettaglio, poi Nord Italia', 'M', 'm'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
@@ -670,7 +672,7 @@ function openAllInventory() {
 }
 function buildAbar() {
   const bar = $('abar'); if (bar.childElementCount) return;
-  const B = [['i', 'pack', 'Zaino'], ['o', 'box', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], null, ['c', 'hammer', 'Crea']];
+  const B = [['i', 'pack', 'Zaino'], ['o', 'box', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], ['j', 'book', 'Diario'], null, ['c', 'hammer', 'Crea']];
   bar.innerHTML = B.map(x => x ? `<button data-ab="${x[0]}" title="${x[2]} (${x[0].toUpperCase()})"><kbd>${x[0].toUpperCase()}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[x[1]]}</svg>${x[2] === 'Equipaggiamento' ? 'Indossi' : x[2]}<small></small></button>` : '<span class="sep"></span>').join('');
   bar.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { if (modalOpen) closeModal(); pressKey(b.dataset.ab); });
   bar.querySelector('[data-ab="c"] small').textContent = 'e costruisci';
@@ -1078,6 +1080,10 @@ function interact(target, opt = {}) {
   const [fx, fy] = target || frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
   if (t.o === O.CAR) return carPanel(carAt(fx, fy, st.mods));
+  if ((t.o === O.DOOR || t.o === O.DOOR_LOCKED) && !opt.noKnock) { // casa abitata: bussi o entri?
+    const b = buildingAt(fx, fy, st.mods), inB = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), rec = b && b !== inB ? homeRec(b) : null;
+    if (rec && alive(rec).length && rec.knock !== 'ok') return knockPanel(rec, fx, fy, () => interact([fx, fy], { ...opt, noKnock: true }));
+  }
   if (t.o === O.DOOR) { setTile(fx, fy, null, O.DOOR_OPEN); return; }
   if (t.o === O.DOOR_OPEN) { if (Math.floor(st.x) === fx && Math.floor(st.y) === fy) return; setTile(fx, fy, null, O.DOOR); return; }
   if (t.o === O.DOOR_BROKEN) return log('La porta è sfondata: non si chiude più. Puoi bloccare il passaggio con una barricata.');
@@ -1443,10 +1449,10 @@ function cpView(W, H, s, rox, roy) { // posti di blocco che si vedono: i lampegg
 }
 function npcStep(dt) {
   spawnT -= dt;
-  if (spawnT <= 0) { spawnT = 4; cpStep(); trySpawn(); }
+  if (spawnT <= 0) { spawnT = 4; cpStep(); peopleStep(); trySpawn(); }
   env = computeEnv();
   ensureDog(); ensureHorse();
-  if (env && env.b) lockedAnimals(env.b);
+  if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   updateNpcs(dt, {
     st, mods: st.mods, visibility, smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
@@ -1460,12 +1466,13 @@ function npcStep(dt) {
         branco: ['Un branco di cani inselvatichiti ti ha fiutato. Non hanno paura dell\'uomo.', 'Latrati da più parti: il branco si allarga per circondarti.'],
         lupo: ['Occhi gialli tra le ombre. I lupi ti stanno cacciando.', 'Un ululato vicinissimo, poi il silenzio. Arrivano.'],
         orso: ['L\'orso si gira di scatto, sbuffa e carica!', 'Sei troppo vicino all\'orso. Carica!'],
+        civile: ['«Eccolo. Chiudi la porta, che non scappa.»', '«Hai sbagliato casa, amico.»', '«Lascia giù lo zaino e forse esci vivo.»'],
       }[n.type];
       const LT = { 1: ['«Ehi... hai da mangiare? Dammelo!»', 'Uno sbandato, gli occhi spiritati, ti viene incontro con un bastone.', '«Dammi lo zaino! Ho fame, capito?»'], 3: ['«Fianco sinistro! Non lasciatelo scappare!»', 'Un fischio, e gli uomini si aprono a ventaglio: sanno cosa fanno.', '«Quello lì. Prendetelo vivo, ha roba.»'] }[n.tier];
       log((LT || L)[n.id % (LT || L).length], n.type === 'agente' ? '#e8d27a' : '#d04a3a');
       if (n.tier && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
     },
-    onWary: n => { if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
+    onWary: n => { if (n.type === 'civile') { if (n.person && !n.person.child && saidOnce('wary' + n.group)) log(`${whoIs(n.person)} ti osserva a distanza. ${n.person.clues[0]} Clic destro per parlarci.`, '#e8d27a'); return; } if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
     onBark: n => { if (performance.now() - (barkT || 0) < 9000) return; barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
     onFlee: n => { if (NPC_DEF[n.type].animal && saidOnce('flee' + n.id)) log(`${NPC_DEF[n.type].n} guaisce e scappa.`); },
     onLeave: n => log('L\'orso si allontana, senza fretta. Non era te che cercava.', '#e8d27a'),
@@ -1541,6 +1548,210 @@ function lockedAnimals(b) {
   });
 }
 function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
+// ================= GLI ALTRI SOPRAVVISSUTI =================
+// Non sei l'unico rimasto. In alcune case vive ancora qualcuno: famiglie oneste chiuse in casa, solitari diffidenti,
+// disperati e, dopo il primo giorno, delinquenti nascosti che non vogliono farsi vedere dalle forze dell'ordine.
+// Per strada, di giorno, si incontra qualcuno di passaggio. Chi è davvero si capisce solo dagli indizi, e parlandoci.
+const KIND_LBL = { onesto: 'gente onesta', diffidente: 'diffidente', disperato: 'disperato', delinquente: 'delinquente' };
+const lives = b => b && b.kind !== 'casa_tua' && LIVES[b.kind] && hash(b.x0, b.y0, 733) < LIVES[b.kind];
+const homeKey = b => 'p' + b.x0 + ',' + b.y0;
+const alive = rec => rec.h.filter(p => !p.dead && !p.gone);
+function homeRec(b, make = true) {
+  if (!lives(b)) return null; st.people = st.people || {};
+  const k = homeKey(b); if (!st.people[k] && make) st.people[k] = { h: household(Math.random, b.kind, day()), d: day() };
+  const rec = st.people[k]; if (rec) { rec.key = k; Object.defineProperty(rec, 'b', { value: b, configurable: true, enumerable: false }); }
+  return rec;
+}
+function whoIs(p, cap = true) {
+  const old = p.role === 'pensionato' || p.role === 'pensionata' || p.role === 'nonna', s = p.child ? (p.fem ? 'una bambina' : 'un bambino') : old ? (p.fem ? 'un\'anziana' : 'un anziano') : p.role === 'ragazzo' ? 'un ragazzo' : p.role === 'ragazza' ? 'una ragazza' : p.fem ? 'una donna' : 'un uomo';
+  const t = p.met && p.said?.parla ? p.name : s; return cap ? t[0].toUpperCase() + t.slice(1) : t;
+}
+let nearHomes = [];
+function peopleStep() {
+  st.people = st.people || {};
+  const lx = Math.floor(st.x / L), ly = Math.floor(st.y / L), seen = new Set(), night = dayLight() < 0.5, inB = env?.b || buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods);
+  nearHomes = [];
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) for (const b of getLot(lx + dx, ly + dy, st.mods).blds) {
+    const bk = b.x0 + ',' + b.y0; if (seen.has(bk) || !lives(b)) continue; seen.add(bk);
+    const cx = (b.x0 + b.x1) / 2 + .5, cy = (b.y0 + b.y1) / 2 + .5, d = Math.hypot(cx - st.x, cy - st.y), R0 = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2;
+    if (d > R0 + 45) continue;
+    const rec = homeRec(b); if (!alive(rec).length) continue;
+    if (rec.win === undefined) { rec.win = null; const W = []; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (tileAt(x, y, st.mods).o === O.WINDOW) W.push([x, y]); if (W.length) rec.win = W[(hash(b.x0, b.y0, 9) * W.length) | 0]; }
+    nearHomes.push(rec);
+    if (d < R0 + 9 && inB !== b && !rec.signed) { const t = signOf(alive(rec), night); if (t) { rec.signed = 1; log(t, '#e8d27a'); if (saidOnce('knockTip')) log('Puoi bussare: clic destro sulla porta. Oppure entrare senza chiedere il permesso, e vedere chi c\'è.', '#a79f90'); } }
+  }
+}
+// quando entri: chi c'è si fa vedere (o si nasconde, o ti aspetta dietro la porta)
+function personsIn(b) {
+  const rec = homeRec(b); if (!rec) return;
+  const L2 = alive(rec); if (!L2.length || npcs.some(n => n.bldKey === rec.key)) return;
+  let grp = null; const out = [];
+  for (const p of L2) for (let k = 0; k < 60; k++) {
+    const x = b.x0 + 1 + Math.floor(Math.random() * (b.x1 - b.x0 - 1)), y = b.y0 + 1 + Math.floor(Math.random() * (b.y1 - b.y0 - 1));
+    if (!walkable(x, y) || buildingAt(x, y, st.mods) !== b || Math.hypot(x - st.x, y - st.y) < 4) continue;
+    const ov = { ...PKIND[p.kind], n: p.said?.parla ? p.name : p.fem ? 'Sconosciuta' : 'Sconosciuto' }, hp = p.hp ?? ov.hp;
+    const [n] = spawnGroup('civile', x + .5, y + .5, 1, Math.random, { person: p, bldKey: rec.key, home: [x + .5, y + .5], ov, hp, max: ov.hp, hostile: p.kind === 'delinquente' && (p.hostile || rec.alert) && rec.knock !== 'ok', scared: rec.knock !== 'ok' && p.kind === 'onesto', ...(grp ? { group: grp } : {}) });
+    grp = grp || n.group; out.push(n); break;
+  }
+  if (!out.length) return;
+  const first = L2.find(p => !p.child), crooks = first?.kind === 'delinquente';
+  if (rec.knock === 'ok') log(`«Entra, svelto. Chiudi la porta.» ${whoIs(first)} ti fa passare.`, '#8fb36a');
+  else if (crooks) log(out.some(n => n.hostile) ? 'Dentro è buio e c\'è odore di fumo. Qualcuno si muove tra le stanze: non sei solo.' : '«Ehi, ehi, calmo. Siamo gente come te.» Qualcuno esce dall\'ombra con le mani alzate. Troppo in fretta.', '#e8d27a');
+  else if (first) log({ onesto: `«Chi è? Fuori da casa mia!» ${whoIs(first)} ${L2.length > 1 ? 'si mette davanti agli altri' : 'arretra contro il muro'}, terrorizzato.`, diffidente: `«Fermo lì.» ${whoIs(first)} ti aspettava: ti ha sentito entrare.`, disperato: `${whoIs(first)} alza la testa da una coperta lurida. Non scappa: non ce la fa.` }[first.kind], '#e8d27a');
+}
+// per strada: qualcuno di passaggio, quasi solo di giorno. I delinquenti no: restano nascosti
+function streetPerson(e, R) {
+  const d = day(), night = dayLight() < 0.5, cls = e.lot.cls, urban = cls === 50;
+  if (new Set(npcs.filter(n => n.type === 'civile' && !n.bldKey).map(n => n.group)).size >= 1) return null;
+  // tutti si nascondono dalle forze dell'ordine: per strada si esce di rado, in fretta, e mai vicino a un posto di blocco
+  if (cpList(300).some(cpActive)) return null;
+  const p = (urban ? 0.012 : cls === 40 || cls === 30 ? 0.006 : 0.003) * (night ? 0.3 : 1) * (d < 1 ? 0.4 : 1);
+  if (R() > p) return null;
+  const kind = night ? 'disperato' : R() < 0.35 ? 'onesto' : R() < 0.55 ? 'diffidente' : 'disperato';
+  const ps = [makePerson(R, kind, d)]; if (kind === 'onesto' && R() < 0.35) ps.push(makePerson(R, 'onesto', d, { child: R() < 0.5 }));
+  return ps;
+}
+function spawnStreet(ps, x, y) {
+  let grp = null;
+  for (const p of ps) { const ov = { ...PKIND[p.kind], n: p.fem ? 'Sconosciuta' : 'Sconosciuto' }; const [n] = spawnGroup('civile', x + .5 + (grp ? .8 : 0), y + .5, 1, Math.random, { person: p, ov, hp: ov.hp, max: ov.hp, scared: p.kind === 'onesto', ...(grp ? { group: grp } : {}) }); grp = grp || n.group; }
+}
+function personDown(n) {
+  const p = n.person; if (!p || p.dead) return; p.dead = true;
+  for (const [k, q] of Object.entries(p.inv || {})) if (q > 0) dropAt(n.x, n.y, k, q);
+  if (p.kind !== 'delinquente' && !n.hostile && !n.attackedYou) { st.rep = (st.rep || 0) - (p.child ? 4 : 2); log(p.child ? 'Hai ucciso un bambino. Non c\'è niente da dire.' : `${whoIs(p)} non si muove più. Non ti aveva fatto niente.`, '#d04a3a'); if (saidOnce('repBad')) log('La voce gira: chi è rimasto si fiderà meno di te.', '#a79f90'); }
+}
+// la voce gira: come hai trattato la gente cambia come ti accolgono gli altri
+const repTxt = () => { const r = st.rep || 0; return r >= 4 ? 'si dice in giro che sei una persona di cui fidarsi' : r >= 2 ? 'qualcuno ha sentito parlare bene di te' : r <= -4 ? 'si dice in giro che ammazzi la gente' : r <= -2 ? 'si dice in giro che sei pericoloso' : ''; };
+function meet(p) {
+  if (p.met) return; p.met = 1; p.trust = (p.trust || 0) + Math.max(-2, Math.min(2, Math.round((st.rep || 0) / 2)));
+  if (wielded() !== 'pugni' && p.kind !== 'delinquente') p.trust -= 1;
+  if (!p.req && !p.child) { const q = REQUESTS.filter(r => r.who === p.kind && (r.need[0] !== 'antibiotici' || p.role === 'madre' || p.kind === 'onesto') && (r.need[0] !== 'bende' || p.hurt)); if (q.length && Math.random() < (p.hurt ? 1 : .45)) p.req = REQUESTS.indexOf(q[Math.random() * q.length | 0]); }
+}
+const needTrust = p => ({ onesto: 1, disperato: 1, diffidente: 2, delinquente: 0 }[p.kind]);
+function trustTxt(p) { const t = p.trust; return t >= 4 ? 'Si fida di te.' : t >= 2 ? 'Comincia a fidarsi.' : t >= 1 ? 'Ti ascolta, ma resta guardingo.' : t <= -1 ? 'Ha paura di te.' : 'Non si fida di te.'; }
+function diaryAdd(kind, txt, from) { st.diary = st.diary || []; if (!st.diary.some(x => x.txt === txt)) st.diary.push({ kind, txt, from, t: st.t }); }
+function tellNews(p, rec) {
+  p.told = p.told || 0;
+  if (p.kind === 'delinquente') { if (!p.lied) { p.lied = 1; const t = LIES[p.pid % LIES.length]; diaryAdd('voce', t, whoIs(p)); return `«${t}»`; } return '«Notizie? Io non so niente, amico. Io mi faccio gli affari miei.»'; }
+  if (p.told >= 2) return '«Ti ho detto tutto quello che so.»';
+  st.fam = st.fam || 0; p.told++;
+  if (st.fam < FAMILY.length && Math.random() < ({ onesto: .75, diffidente: .6, disperato: .45 }[p.kind])) { const t = FAMILY[st.fam++]; diaryAdd('famiglia', t, whoIs(p)); sting('discover'); return `Gli mostri la foto e il biglietto. Ci pensa su.<br>«${t}»<br><strong>La pista della tua famiglia: ${st.fam} di ${FAMILY.length}.</strong> Rileggila nel diario (J).`; }
+  st.newsHeard = st.newsHeard || []; const free = NEWS.map((t, i) => i).filter(i => !st.newsHeard.includes(i));
+  if (!free.length) return '«Non so niente che tu non sappia già.»';
+  const i = free[Math.random() * free.length | 0]; st.newsHeard.push(i); diaryAdd('notizia', NEWS[i], whoIs(p)); return `«${NEWS[i]}»`;
+}
+function personPanel(p, n, rec, door) {
+  meet(p);
+  if (n) { n.state = n.hostile ? 'chase' : 'wary'; n.calm = 4; if (n.hostile) return; if (p.trust >= 1) n.scared = false; n.ov.n = p.said.parla ? p.name : n.ov.n; }
+  const D = PKIND[p.kind], armed = wielded() !== 'pugni', R0 = p.req != null ? REQUESTS[p.req] : null;
+  const reqHave = R0 && [...R0.need, ...(R0.alt || [])].filter(k => has(k, R0.q || 1));
+  let html = door ? `<p>Parli attraverso la porta chiusa. Non vedi chi c'è dall'altra parte: senti solo la voce.</p>` : `<p>${whoIs(p)}. ${p.clues.join(' ')}</p>`;
+  if (p.said.parla) html += `<p class="k">${esc(p.name)}, ${esc(p.role)}. ${esc(p.story)}</p>`;
+  if (p.last) html += `<p>${p.last}</p>`;
+  html += `<p class="need">${trustTxt(p)}${armed && p.kind !== 'delinquente' ? ' Ti guarda l\'arma che hai in mano.' : ''}${repTxt() ? ' ' + repTxt()[0].toUpperCase() + repTxt().slice(1) + '.' : ''}</p><div class="list">`;
+  const row = (id, t, s, dis) => `<div class="it"><div>${t}<small>${s}</small></div><div class="row"><button data-p="${id}" ${dis ? 'disabled' : ''}>${t.split(' ')[0]}</button></div></div>`;
+  html += row('parla', 'Parla', p.said.parla ? 'Due parole, per non sentirsi soli.' : 'Chiedigli chi è e cosa gli è successo. Qualche minuto.');
+  html += row('notizie', 'Chiedi notizie', 'Della tua famiglia, dei posti di blocco, di cosa succede in giro.' + (p.trust < needTrust(p) ? ' Prima deve fidarsi un po\' di te.' : ''));
+  if (!door && Object.keys(p.inv).length) html += row('scambia', 'Scambia', `Cerca: ${p.wants.map(k => ITEMS[k].n.toLowerCase()).join(', ')}.`);
+  const gifts = [...new Set([...p.wants, 'pane', 'cracker', 'biscotti', 'fagioli', 'tonno', 'acqua', 'bende'])].filter(k => has(k)).slice(0, 3);
+  if (!door) html += row('aiuta', 'Aiuta', gifts.length ? `Dagli qualcosa: ${gifts.map(k => ITEMS[k].n.toLowerCase()).join(', ')}.` : 'Non hai niente da dargli che gli serva.', !gifts.length);
+  if (R0) html += row('richiesta', 'Aiuta con la richiesta', `«${R0.txt}» ${reqHave.length ? 'Ce l\'hai: consegna.' : 'Non ce l\'hai ancora.'}`, !reqHave.length);
+  if (!door) html += row('minaccia', 'Minaccia', armed ? 'Con l\'arma in pugno pretendi la sua roba.' : 'A mani nude non fai paura a nessuno.');
+  html += `</div><div class="row" style="margin-top:10px">${n ? '<button id="pAtk">Attacca</button>' : ''}<button id="pGo">Vattene</button></div>`;
+  openModal(door ? 'Dietro la porta' : p.said.parla ? p.name : 'Un sopravvissuto', html, b => {
+    b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => personAct(x.dataset.p, p, n, rec, door, gifts));
+    b.querySelector('#pAtk')?.addEventListener('click', () => { closeModal(); if (p.kind !== 'delinquente') st.rep = (st.rep || 0) - 1; n.hostile = true; startCombat(n, 'player'); });
+    b.querySelector('#pGo').onclick = () => { closeModal(); p.last = ''; personLeave(p, n); };
+  });
+}
+function personAct(a, p, n, rec, door, gifts) {
+  const R0 = p.req != null ? REQUESTS[p.req] : null;
+  if (a === 'parla') {
+    passTime(5);
+    if (!p.said.parla) { p.said.parla = 1; p.trust += p.kind === 'diffidente' && wielded() !== 'pugni' ? 0 : 1; p.last = `«Mi chiamo ${esc(p.name)}.» ${esc(p.story)}`; if (p.kind === 'delinquente') p.greed = (p.greed || 0) + (weight() > 8 ? 1 : 0); }
+    else { if (p.trust < 2) p.trust += .5; p.last = (door ? ['«E tu chi sei? Da dove vieni?» Gli racconti della macchina, della strada, di casa tua.', '«Hai visto qualcuno, là fuori?» Gli dici quello che hai visto.', 'Gli parli della tua famiglia. Dall\'altra parte, un lungo silenzio.'] : ['«Chissà se finisce, prima o poi.»', '«Di notte non dormo. Sento i cani.»', '«Fa freddo. Non ricordo un inverno così.»', '«Tu dove vai? Non c\'è nessun posto dove andare.»'])[Math.random() * 3 | 0]; }
+    if (door && p.kind !== 'delinquente' && p.trust >= needTrust(p) + (p.kind === 'diffidente' ? 0 : .5)) return openDoorFor(rec, p);
+  }
+  if (a === 'notizie') { passTime(5); p.last = p.trust < needTrust(p) ? '«Perché dovrei dirti qualcosa? Non ti conosco.»' : tellNews(p, rec); }
+  if (a === 'scambia') return tradePanel(p, n, rec);
+  if (a === 'aiuta') { const k = gifts[0]; add(k, -1); p.inv[k] = (p.inv[k] || 0) + 1; passTime(2);
+    if (!p.helped) { p.helped = 1; p.trust += 2; st.rep = (st.rep || 0) + 1; } else p.trust += .5;
+    if (p.hurt && (k === 'bende')) p.hurt = false;
+    p.last = p.kind === 'delinquente' ? '«Grazie, amico.» Lo intasca senza guardarlo, e guarda il resto dello zaino.' : { onesto: '«Grazie. Davvero. Non pensavo che qualcuno...» Gli tremano le mani.', diffidente: 'Lo prende, annuisce. «Me lo ricorderò.»', disperato: 'Lo divora lì davanti a te. Poi ti guarda con gli occhi lucidi.' }[p.kind];
+    if (p.kind === 'delinquente') p.greed = (p.greed || 0) + 1; }
+  if (a === 'richiesta' && R0) {
+    const k = [...R0.need, ...(R0.alt || [])].find(x => has(x, R0.q || 1)); add(k, -(R0.q || 1)); passTime(10);
+    p.req = null; p.trust = Math.max(p.trust, 5); st.rep = (st.rep || 0) + 2; train('soccorso', 2);
+    const gift = Object.entries(p.inv).sort((x, y) => val(y[0]) - val(x[0]))[0]; if (gift) { add(gift[0], gift[1]); delete p.inv[gift[0]]; }
+    p.told = 0; p.last = `«Non so come ringraziarti.»${gift ? ` Ti mette in mano ${ITEMS[gift[0]].n.toLowerCase()}${gift[1] > 1 ? ' ×' + gift[1] : ''}.` : ''}<br>${tellNews(p, rec)}`;
+    log(`Hai aiutato ${p.name}. La voce girerà.`, '#8fb36a');
+  }
+  if (a === 'minaccia') {
+    if (wielded() === 'pugni') { p.trust -= 1; p.last = p.kind === 'delinquente' ? '«Ah sì? E con cosa?» Ride. Poi smette di ridere.' : '«Vattene!» Non hai niente in mano: non fai paura.'; if (p.kind === 'delinquente' && n) { closeModal(); n.hostile = true; return startCombat(n, 'enemy'); } }
+    else if (p.kind === 'delinquente' || (p.kind === 'diffidente' && Math.random() < .5)) { closeModal(); if (n) { n.hostile = true; n.attackedYou = true; log('«Hai sbagliato persona.»', '#d04a3a'); return startCombat(n, 'enemy'); } return; }
+    else { const it = Object.entries(p.inv).sort((x, y) => val(y[0]) - val(x[0])).slice(0, 2); for (const [k, q] of it) { add(k, q); delete p.inv[k]; }
+      st.rep = (st.rep || 0) - 1; p.trust = -3; closeModal(); log(`${whoIs(p)} ti consegna ${it.map(([k, q]) => ITEMS[k].n.toLowerCase() + (q > 1 ? ' ×' + q : '')).join(' e ') || 'niente: non ha niente'}, piangendo. Poi scappa.`, '#d04a3a');
+      if (n) { n.state = 'flee'; n.scared = true; for (const m of npcs) if (m.group === n.group) { m.state = 'flee'; m.scared = true; } } return; }
+  }
+  personPanel(p, n, rec, door);
+}
+// chi bussa viene accolto, se si guadagna la fiducia: la porta si apre
+function openDoorFor(rec, p) {
+  rec.knock = 'ok'; closeModal();
+  const dr = rec.door; if (dr) setTile(dr[0], dr[1], null, O.DOOR_OPEN);
+  for (const n of npcs) if (n.bldKey === rec.key) { n.scared = false; n.hostile = false; n.state = 'wary'; }
+  log(`Senti tirare un chiavistello. ${whoIs(p)} socchiude la porta: «Va bene. Entra, svelto.»`, '#8fb36a');
+}
+function personLeave(p, n) {
+  if (!n || n.hp <= 0) return;
+  if (p.kind === 'disperato' && p.trust < 1 && !p.helped && Math.random() < .35) {
+    const pool = Object.keys(st.inv).filter(k => ITEMS[k]?.food || k === 'acqua' || k === 'sigarette'); if (!pool.length) return;
+    const k = pool[Math.random() * pool.length | 0]; add(k, -1); p.inv[k] = (p.inv[k] || 0) + 1; n.state = 'flee'; n.calm = 30;
+    return log(`Mentre ti giri, ${whoIs(p, false)} ti sfila ${ITEMS[k].n.toLowerCase()} dallo zaino e scappa.`, '#d04a3a');
+  }
+  if (p.kind === 'delinquente' && ((p.greed || 0) >= 1 || st.hp < 50 || wielded() === 'pugni') && Math.random() < .55) {
+    n.hostile = true; n.attackedYou = true; log('«Aspetta, amico. Dove vai con tutta quella roba?» Ti hanno chiuso la strada.', '#d04a3a'); return startCombat(n, 'enemy');
+  }
+}
+function tradePanel(p, n, rec) {
+  const prem = p.kind === 'diffidente' && p.trust < 2 ? 1.3 : p.kind === 'delinquente' ? 1.4 : 1;
+  let html = `<p>${p.said.parla ? esc(p.name) : whoIs(p)} ti mostra quello che ha. In cambio vuole: ${p.wants.map(k => `<strong>${ITEMS[k].n.toLowerCase()}</strong>${has(k) ? '' : ' (non ce l\'hai)'}`).join(', ')}.</p><div class="list">`;
+  const deals = [];
+  for (const [k, q] of Object.entries(p.inv)) { if (q <= 0) continue;
+    const price = val(k) * prem, pay = p.wants.filter(w => has(w) && val(w) >= price * .8).sort((x, y) => val(x) - val(y))[0];
+    deals.push([k, pay]);
+    html += `<div class="it"><div>${esc(ITEMS[k].n)}${q > 1 ? ' ×' + q : ''}<small>${pay ? `Per 1 te lo dà in cambio di: ${ITEMS[pay].n.toLowerCase()}.` : 'Non hai niente che valga abbastanza per lui.'}</small></div><div class="row"><button data-t="${deals.length - 1}" ${pay ? '' : 'disabled'}>Scambia</button></div></div>`; }
+  html += `</div><div class="row" style="margin-top:10px"><button id="tBack">Indietro</button></div>`;
+  openModal('Scambio', html, b => {
+    b.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { const [k, pay] = deals[+x.dataset.t]; add(pay, -1); add(k, 1); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; p.inv[pay] = (p.inv[pay] || 0) + 1; p.trust += .5; passTime(2); log(`Scambi ${ITEMS[pay].n.toLowerCase()} con ${ITEMS[k].n.toLowerCase()}.`, '#8fb36a'); tradePanel(p, n, rec); });
+    b.querySelector('#tBack').onclick = () => personPanel(p, n, rec);
+  });
+}
+// bussare a una casa abitata
+function knockPanel(rec, fx, fy, enter) {
+  rec.door = [fx, fy];
+  const L2 = alive(rec), first = L2.find(p => !p.child) || L2[0];
+  const html = `<p>${rec.knock === 'no' ? 'L\'ultima volta non ti hanno aperto.' : 'Dentro c\'è qualcuno: l\'hai sentito.'} Puoi bussare e farti riconoscere, oppure entrare senza chiedere.</p>
+    <div class="row" style="margin-top:10px"><button id="kK">Bussa e chiama</button><button id="kE">Entra senza bussare</button><button id="kG">Lascia stare</button></div>`;
+  openModal('Una casa abitata', html, b => {
+    b.querySelector('#kK').onclick = () => { passTime(1); noise(6, 'Il bussare');
+      if (first.kind === 'delinquente') { rec.alert = 1; closeModal(); return log('Bussi. Nessuno risponde. Ma dentro qualcuno ha smesso di ridere, e una sedia ha strisciato sul pavimento.', '#e8d27a'); }
+      first.last = { onesto: '«Chi è? Andate via, non abbiamo niente!» Una voce spaventata, vicinissima alla porta.', diffidente: '«Chi sei? Cosa vuoi?» La voce è calma. Troppo calma.', disperato: '«Hai... hai da mangiare?» Una voce debole, poi un colpo di tosse.' }[first.kind];
+      personPanel(first, null, rec, true); };
+    b.querySelector('#kE').onclick = () => { closeModal(); enter(); };
+    b.querySelector('#kG').onclick = () => closeModal();
+  });
+}
+function openDiary() {
+  const D = st.diary || [], fam = D.filter(x => x.kind === 'famiglia'), oth = D.filter(x => x.kind !== 'famiglia');
+  const met = Object.values(st.people || {}).flatMap(r => r.h.filter(p => p.met && p.said?.parla && !p.child));
+  let html = `<h4>La tua famiglia</h4><p class="k">${has('biglietto') ? esc(ITEMS.biglietto.d) : 'Non sai niente. A casa, forse, hanno lasciato qualcosa.'}</p>`;
+  html += fam.length ? `<div class="list">${fam.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>Te l'ha detto: ${esc(x.from)}.</small></div></div>`).join('')}</div><p class="need">La pista: ${fam.length} di ${FAMILY.length}. ${fam.length < FAMILY.length ? 'Altri sopravvissuti potrebbero sapere qualcosa: guadagnati la loro fiducia.' : ''}</p>` : '<p class="need">Nessuna notizia ancora. Chiedi ai sopravvissuti che incontri: se si fidano di te, ti racconteranno quello che hanno visto.</p>';
+  html += `<h4>Voci e notizie</h4>${oth.length ? `<div class="list">${oth.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>${esc(x.from)}${x.kind === 'voce' ? ' · non sai se fidarti' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Niente, per ora.</p>'}`;
+  html += `<h4>Le persone che hai conosciuto</h4>${met.length ? `<div class="list">${met.map(p => `<div class="it"><div>${esc(p.name)}, ${esc(p.role)}${p.dead ? ' · morto' : ''}<small>${p.dead ? '' : trustTxt(p)}${p.req != null && !p.dead ? ' Ti ha chiesto: ' + REQUESTS[p.req].need.map(k => ITEMS[k].n.toLowerCase()).join(' o ') + '.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Nessuno.</p>'}`;
+  if (repTxt()) html += `<p class="need">Di te: ${repTxt()}.</p>`;
+  openModal('Diario', html);
+}
 function trySpawnAnimal(e, R) {
   const d = day(), night = dayLight() < 0.5, cls = e.lot.cls, wild = cls === 10 || cls === 20 || cls === 30 || cls === 90 || cls === 100, urban = cls === 50;
   const groups = t => new Set(npcs.filter(n => n.type === t).map(n => n.group)).size;
@@ -1582,13 +1793,16 @@ function trySpawn() {
   let count = 0, extra = {};
   if (type === 'agente') { const cs = R() < 0.4 ? 'ps' : 'cc'; extra = { corps: cs, ov: { n: CORPS[cs].n, p: CORPS[cs].p } }; }
   if (type === 'bandito') { const T = BANDIT_TIER[tier]; count = T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0); extra = { tier, ov: T.ov, hp: T.ov.hp, max: T.ov.hp }; }
+  let street = null;
+  if (!type && (street = streetPerson(e, R))) type = 'civile';
   if (!type) { const a = trySpawnAnimal(e, R); if (!a) return; [type, count, extra] = a; }
   for (let k = 0; k < 25; k++) {
     const a = R() * 6.283, d = 32 + R() * 18;
     const x = Math.floor(st.x + Math.cos(a) * d), y = Math.floor(st.y + Math.sin(a) * d);
     if (!walkable(x, y) || buildingAt(x, y, st.mods)) continue;
     const g = tileAt(x, y, st.mods).g;
-    if (type === 'agente' && g !== G.ROAD && g !== G.WALK) continue;
+    if ((type === 'agente' || type === 'civile') && g !== G.ROAD && g !== G.WALK) continue;
+    if (street) { spawnStreet(street, x, y); return; }
     spawnGroup(type, x + 0.5, y + 0.5, count || (type === 'agente' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0)), R, extra);
     if (type === 'lupo' && night && saidOnce('howl' + st.t)) log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a');
     return;
@@ -1655,11 +1869,14 @@ let bombFx = null;
 function hitNpc(n, dmg, what) {
   const D = NPC_DEF[n.type];
   if (n.state === 'friend') { st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
-  n.hp -= dmg; n.state = D.flee && n.hp < n.max * D.flee ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y; n.calm = 0;
-  // tutto il gruppo reagisce
-  for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lx = st.x; m.ly = st.y; m.lost = 0; }
+  const Df = ndef(n);
+  n.hp -= dmg; n.state = Df.flee && n.hp < n.max * Df.flee ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y; n.calm = 0;
+  if (n.person) { n.person.hp = Math.max(0, n.hp); if (n.state === 'chase') n.hostile = true; }
+  // tutto il gruppo reagisce (la gente onesta scappa, i bambini anche)
+  for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { const run = m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
+  if (n.person && n.hp <= 0) personDown(n);
   if (n.hp > 0) return log(`Colpisci ${D.n.toLowerCase()} con ${what.toLowerCase()}.`);
-  log(D.animal ? `${D.n}: morto.` : `${D.n} a terra.`, '#e8d27a'); animalGone(n);
+  log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.`, '#e8d27a'); animalGone(n);
   const tx = Math.floor(n.x), ty = Math.floor(n.y), k = tx + ',' + ty;
   for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
   if (D.animal && DROPS[n.type].some(([id]) => id === 'carne')) { train('macellazione', 5); if (skl('macellazione') >= 2) dropAt(n.x, n.y, 'pelle', 1); }
@@ -1678,11 +1895,12 @@ const ndef = n => n.ov ? { ...NPC_DEF[n.type], ...n.ov } : NPC_DEF[n.type];
 const CB_SPEC = { // statistiche di combattimento di persone e animali
   agente: { reach: 1.5, dmg: [8, 14], hit: .6, dodge: .06, armor: .3, gun: [12, 22, 14, .55] },
   bandito: { reach: 1.5, dmg: [6, 14], hit: .62, dodge: .1, armor: .05 },
+  civile: { reach: 1.5, dmg: [4, 9], hit: .5, dodge: .08, armor: 0 },
   cane: { reach: 1.4, hit: .66, dodge: .16, armor: 0 }, branco: { reach: 1.4, hit: .68, dodge: .16, armor: 0 },
   lupo: { reach: 1.5, hit: .72, dodge: .2, armor: 0 }, orso: { reach: 1.9, hit: .76, dodge: .03, armor: .3 },
 };
 const cbSpec = n => { const b = CB_SPEC[n.type] || { reach: 1.4, hit: .5, dodge: .1, armor: 0 }; return { ...b, ...(n.ov?.cb || {}), dmg: n.ov?.dmg || ndef(n).dmg || b.dmg || [4, 8], gun: n.gun || b.gun }; };
-const isCombatant = n => n && n.hp > 0 && !n.lost && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
+const isCombatant = n => n && n.hp > 0 && !n.lost && !n.person?.child && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
 // armi: la mischia usa l'arma in mano, a distanza servono munizioni
 const meleeOf = id => WEAPONS.find(([w, , , a]) => w === id && !a);
 const rangedOf = id => WEAPONS.find(([w, , , a]) => w === id && a && w !== 'tomahawk');
@@ -1709,7 +1927,7 @@ function startCombat(trigger, who) {
   if (combat || view !== 'local' || st.hp <= 0) return;
   path = null; action = null; keys = {}; st.hidden = false;
   const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
-  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; if (n.type === 'bandito' && n.gun === undefined) { const T = BANDIT_TIER[n.tier || 2]; n.gun = Math.random() < T.gun ? (Math.random() < (T.rifle || 0) ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; } n.state = 'chase'; }
+  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; if (n.type === 'bandito' && n.gun === undefined) { const T = BANDIT_TIER[n.tier || 2]; n.gun = Math.random() < T.gun ? (Math.random() < (T.rifle || 0) ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; } if (n.type === 'civile' && n.gun === undefined) n.gun = n.person?.gun ? (n.person.kind === 'diffidente' ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; n.state = 'chase'; }
   const dog = npcs.find(m => m.state === 'friend' && m.hp > 0 && Math.hypot(m.x - st.x, m.y - st.y) < 8);
   combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, dog, provoked: who === 'player', fx: {} };
   const D = ndef(trigger);
@@ -2008,7 +2226,7 @@ function onRightClick(mx, my, run) {
   const n = npcAtPoint(p[0], p[1]);
   if (n) {
     if (n.state === 'friend') return dogPanel(n);
-    if ((n.type === 'cane' || NPC_DEF[n.type].dom) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
+    if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
     action = { type: 'npc', n }; path = null; repathT = 0; return;
   }
   const tx = Math.floor(p[0]), ty = Math.floor(p[1]);
@@ -2031,7 +2249,7 @@ function followPath(dt) {
   if (action && action.type === 'feed') {
     const n = action.n;
     if (n.hp <= 0 || !npcs.includes(n) || n.state === 'chase') { action = n.state === 'chase' ? { type: 'npc', n } : null; return false; }
-    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6)) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'cane' ? dogPanel(n) : animalPanel(n); return false; }
+    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'civile' ? 6 : n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6) && (n.type !== 'civile' || lineOfSight(st.x, st.y, n.x, n.y, st.mods))) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'civile' ? (n.person.child ? log(`${whoIs(n.person)} si nasconde dietro un adulto e non ti parla.`) : personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null)) : n.type === 'cane' ? dogPanel(n) : animalPanel(n); return false; }
     repathT -= dt;
     if (repathT <= 0) { repathT = 0.5; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, false)) { action = null; return false; } }
   }
@@ -2174,6 +2392,9 @@ function render(dt) {
         lights.push({ x: hs[0], y: hs[1], r: s * Math.min(6, 2 + hd * .35), poly: around, k: .45, soft: s * .6 }); }
     }
     lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
+    // candele alle finestre delle case abitate (i delinquenti no: stanno al buio)
+    for (const rec of nearHomes) { if (!rec.win || !alive(rec).some(p => p.kind !== 'delinquente')) continue; const fl = .92 + Math.sin(performance.now() / 130 + rec.win[0]) * .05 + Math.sin(performance.now() / 47 + rec.win[1]) * .03;
+      lights.push({ x: (rec.win[0] + .5) * s - rox, y: (rec.win[1] + .5) * s - roy, r: s * 3.2 * fl, k: .6, warm: true }); }
     const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2;
     for (const [k2, sv] of Object.entries(st.structs)) {
       if (!(sv.until > st.t) || !STRUCTS[sv.id].light) continue;
@@ -2276,6 +2497,7 @@ addEventListener('keydown', e => {
   if (k === 'u') openEquip();
   if (k === 'b') openWeapons();
   if (k === 'c') openCraft();
+  if (k === 'j') openDiary();
   if (k === 'm') { keys = {}; openSubMap(); }
   if (k === 'r') openRadio();
   if (k === 'h' || k === '?') openHelp();
@@ -2460,7 +2682,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), cbAct: (a, x) => cbAct(a, x) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x) };
 
 // ================= AVVIO =================
 (async () => {

@@ -4,6 +4,8 @@ import { drawCharacter, npcLook } from './character.js';
 
 export const NPC_DEF = {
   agente: { n: 'Agente', p: 'agenti', hp: 80, speed: 3.3, run: 5.2, sight: 15, body: '#1d2333', head: '#151821' },
+  // gli altri sopravvissuti: onesti, diffidenti, disperati, delinquenti (le statistiche vere arrivano da people.js)
+  civile: { n: 'Sopravvissuto', p: 'sopravvissuti', hp: 50, speed: 2.6, run: 5.2, sight: 11, flee: .6, body: '#3a3d44', head: '#1d1a19' },
   bandito: { n: 'Predone', p: 'predoni', hp: 60, speed: 3.2, run: 5.6, sight: 13, flee: 0.3, body: '#4a2a26', head: '#1d1a19' },
   // animali: non aprono le porte chiuse, sentono l'odore (vedono meglio al buio), corrono più di te
   cane: { n: 'Cane randagio', p: 'cani randagi', animal: true, hp: 35, speed: 2.6, run: 7, sight: 11, flee: 0.35, dmg: [4, 8], size: .8 },
@@ -20,7 +22,7 @@ export const NPC_DEF = {
 };
 export const DROPS = {
   agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
-  cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
+  civile: [], cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
   bandito: [['coltello', .4, 1, 1], ['mazza', .25, 1, 1], ['sigarette', .3, 1, 1], ['cracker', .3, 1, 2], ['fagioli', .3, 1, 2], ['acqua_sporca', .3, 1, 1], ['cartucce', .2, 2, 8], ['oro', .15, 1, 2], ['stoffa', .4, 1, 3], ['benzina', .15, 1, 2]],
 };
 
@@ -91,11 +93,16 @@ export function updateNpcs(dt, api) {
     // movimento
     let tx, ty, sp = d.speed;
     if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run; }
+    else if (n.state === 'flee' && n.type === 'civile' && n.home) { // chi è in casa scappa in un'altra stanza, non fuori
+      tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;
+      if ((n.fleeT = (n.fleeT || 0) + dt) > 6) { n.fleeT = 0; n.state = 'wander'; n.calm = 3; }
+    }
     else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? d.speed * 1.3 : d.run; if (dist > (d.dom ? (n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
     else if (n.state === 'wary') { // tiene la distanza, gira attorno, abbaia o ringhia
-      const keep = n.type === 'orso' ? 6 : n.type === 'lupo' ? 9 : 5, k = dist < keep ? -1 : dist > keep + 3 ? 1 : 0, side = (n.id % 2 ? 1 : -1) * 0.6;
+      const keep = n.type === 'civile' ? (d.keep ?? 4) : n.type === 'orso' ? 6 : n.type === 'lupo' ? 9 : 5, k = dist < keep ? -1 : dist > keep + 3 ? 1 : 0, side = (n.id % 2 ? 1 : -1) * 0.6;
       tx = n.x + (dx / (dist || 1)) * k * 3 - (dy / (dist || 1)) * side * 3; ty = n.y + (dy / (dist || 1)) * k * 3 + (dx / (dist || 1)) * side * 3; sp = d.speed;
-      if (n.type !== 'orso' && Math.random() < dt * 0.25) api.onBark?.(n);
+      if (n.home && Math.hypot(tx - n.home[0], ty - n.home[1]) > 7) { tx = n.home[0]; ty = n.home[1]; } // chi è in casa non esce
+      if (d.animal && n.type !== 'orso' && Math.random() < dt * 0.25) api.onBark?.(n);
     } else {
       n.t -= dt;
       if (n.t <= 0 || Math.hypot(n.tx - n.x, n.ty - n.y) < 1) {
@@ -137,6 +144,7 @@ function move(n, tx, ty, sp, dt, mods) {
 }
 // come reagisce un animale (o un uomo) quando ti vede
 function reaction(n, d, dist, api) {
+  if (n.type === 'civile') return n.person?.child ? (dist < 4 ? 'flee' : 'wary') : n.hostile ? 'chase' : n.scared && dist < 5 ? 'flee' : 'wary';
   if (!d.animal) return 'chase';
   if (d.dom) return d.shy && dist < d.shy && !n.tame ? 'flee' : 'none';
   const day = api.day, night = api.night, pack = groupSize(n);
@@ -176,7 +184,7 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB) {
     n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);
     const swing = n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0;
     if (NPC_DEF[n.type].animal) { n.walk += n.moving ? 0.05 * (n.speedNow || 3) / 3 : 0; drawAnimal(c, x, y, s, n, swing); }
-    else { n.look = n.look || npcLook(n.type, n.id, n.corps); drawCharacter(c, x, y, s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
+    else { n.look = n.look || npcLook(n.type, n.id, n.corps, n.person); drawCharacter(c, x, y, n.person?.child ? s * .7 : s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
     if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
     if (n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
     if (n.state === 'chase') { c.fillStyle = n.type === 'agente' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
@@ -274,6 +282,6 @@ export function clearNpcs() { npcs.length = 0; }
 export function drawNpcPortrait(c, n, x, y, s, swing = 0) {
   const fake = { ...n, x: 0, y: 0, dir: Math.PI / 2, moving: false };
   if (NPC_DEF[n.type].animal) drawAnimal(c, x, y, s, fake, swing);
-  else drawCharacter(c, x, y, s, Math.PI / 2, n.look || (n.look = npcLook(n.type, n.id, n.corps)), { swing });
+  else drawCharacter(c, x, y, s, Math.PI / 2, n.look || (n.look = npcLook(n.type, n.id, n.corps, n.person)), { swing });
 }
 export { G };

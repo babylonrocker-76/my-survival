@@ -42,6 +42,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | T | Accendi o spegni la luce |
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | O · U · B | Inventario completo (addosso, zaino, casse) · Equipaggiamento indossato · Armi |
+| J | Diario: la pista della tua famiglia, voci e notizie, persone conosciute |
 | + / − | Zoom |
 
 ## Contenuti
@@ -51,6 +52,19 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Luce del giorno calcolata dall'altezza reale del sole: a dicembre tramonta verso le 16:45 e alle 17:45 è notte fonda. La partita comincia alle 16:15, tre minuti dopo l'esplosione: l'auto è morta, sei a piedi e hai mezz'ora di luce prima del buio; albeggia verso le 7:30.
 - Interni degli edifici con la sagoma vera: muri perimetrali dritti lungo il contorno reale (anche negli edifici ruotati), tramezzi sottili, porte interne con il battente, finestre e porte orientate sulla parete. Pavimenti diversi per stanza (parquet a doghe, piastrelle in cucina e bagno, cemento in garage e cantina), ombre negli angoli, tappeti, sedie attorno ai tavoli, piante, tappetino del bagno e oggetti sparsi (carte, vestiti, scatoloni). Le finestre rotte mostrano il vetro incrinato.
 - Torcia realistica: un fascio a cono di circa 16 m che si ferma contro muri, porte chiuse, armadi, alberi e auto (le finestre lo lasciano passare), con i bordi in penombra e una luce leggermente calda. Al chiuso la luce rimbalza sulle pareti: tutta la stanza si vede, fioca, e dove il fascio colpisce il muro c'è una chiazza più chiara. All'aperto il riflesso è debole. Senza batterie, o con una torcia improvvisata, il fascio è più largo e corto; la lampada illumina tutto intorno.
+- Gli altri sopravvissuti: non sei l'unico rimasto. Ci sono quattro tipi di persone, ognuna con nome, mestiere e una storia breve.
+  - **Gente onesta**: famiglie con bambini, anziani, chi si è barricato in casa. Hanno paura di te.
+  - **Solitari diffidenti**: cacciatori, infermiere, meccanici. Tengono la distanza e a volte sono armati.
+  - **Disperati**: affamati o feriti. Se li ignori possono derubarti.
+  - **Delinquenti**: evasi, sciacalli, spacciatori. Compaiono dal secondo giorno e restano nascosti nelle case e nei capannoni per non farsi vedere dalle forze dell'ordine. Non accendono luci. Alcuni ti aspettano al buio, altri fingono di essere gente come te.
+- Case abitate: circa una casa su otto (di più nei condomini). Di notte la gente onesta ha una candela alla finestra. Avvicinandoti senti qualcosa: una tosse, una voce di bambino, odore di sigaretta fresca. Sulla porta puoi bussare e parlare attraverso la porta chiusa: se si fidano, ti aprono. Oppure entri senza chiedere, e chi c'è reagisce. Bussare a un covo di delinquenti li mette in allarme.
+- Per strada non va in giro quasi nessuno: tutti si nascondono dalle forze dell'ordine per non avere problemi. Capita raramente di incrociare qualcuno che si sposta in fretta, mai vicino a un posto di blocco; di notte solo qualche disperato.
+- L'indole non si vede: si capisce dagli indizi (le mani, le armi, come ti guarda), e qualche indizio inganna.
+- Dialogo a scelte (clic destro su una persona):
+  - parla, chiedi notizie, scambia (ognuno cerca cose diverse), aiuta, aiuta con la sua richiesta, minaccia, attacca, vattene;
+  - la fiducia cresce parlando e aiutando, e cala se hai un'arma in mano o se minacci;
+  - uccidere chi non ti ha fatto niente si sa in giro, e gli altri si fideranno meno di te. Anche aiutare si sa.
+- Notizie e pista della famiglia: chi si fida di te racconta voci utili (acqua, farmacie, posti di blocco, razziatori) e, pezzo per pezzo, cosa è successo alla gente portata via: i pullman, la strada verso nord, un centro di raccolta della protezione civile, i registri all'ingresso. I delinquenti raccontano bugie. Le richieste (antibiotici per un bambino, bende per una ferita, acqua, ioduro, batterie, cartucce) ricompensano con roba e fiducia. Tutto finisce nel diario (J).
 - Calore corporeo: vestiti, riparo, fuoco e sonno fissano un equilibrio; al chiuso e vestito non si muore di freddo, all'aperto di notte senza vestiti sì.
 - Il protagonista fuma: parte con accendino e sigarette (si fumano dallo zaino). Tra la roba di casa c'è un fornello bushcraft a biomassa che sostituisce il fuoco per cucinare e bollire, consumando un ramo.
 - Rami da alberi (due raccolte per albero senza ascia; con l'ascia scegli se prendere i rami o abbatterlo), cespugli e siepi.

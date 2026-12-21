@@ -144,7 +144,18 @@ export function playerLook(inv, weapon, torchOn) {
     torch: has('torcia') || has('lampada') || has('telefono'), torchOn,
   };
 }
-export function npcLook(type, id, corps) {
+export function npcLook(type, id, corps, p) {
+  if (type === 'civile' && p) { // gente comune: piumini, giacconi, sciarpe; le armi si vedono solo se le tengono in mano
+    const k = p.kind, j = { onesto: ['#2f4a6a', '#7a2f2f', '#b8a582', '#4a5a3a', '#5a5f66', '#8a5a7a'], diffidente: ['#4a4a32', '#3b3f2c', '#5a4632', '#2f3a3a'], disperato: ['#55504a', '#4a4540', '#6a5f52'], delinquente: ['#1e1e22', '#2a2a30', '#3a2a26', '#24303a'] }[k];
+    return {
+      jacket: j[(p.pid >>> 3) % j.length], skin: ['#e0bc9c', '#d2ad8c', '#c49a78', '#9a7254', '#7a5640'][(p.pid >>> 5) % 5], hair: p.role === 'pensionato' || p.role === 'pensionata' || p.role === 'nonna' ? '#c8c4bc' : ['#1d1a19', '#5a3a22', '#7a6a5a', '#a07a4a'][(p.pid >>> 7) % 4],
+      hat: k === 'delinquente' ? ['cappuccio', null, 'cap'][p.pid % 3] : k === 'diffidente' ? ['tesa', 'berretto', 'cap'][p.pid % 3] : p.child ? 'berretto' : ['berretto', null, null][p.pid % 3], hatCol: ['#7a3a2f', '#2d3e5a', '#3a4a2a', '#5a5a5a'][(p.pid >>> 9) % 4],
+      hood: !p.child && p.pid % 2 === 0, mask: k === 'delinquente' && p.pid % 4 === 0 ? 'cloth' : null,
+      pack: p.child ? null : k === 'diffidente' ? 'zaino' : p.pid % 3 === 0 ? 'borsa' : null, packCol: '#3a332c',
+      weapon: p.armed && !p.hideArm ? (p.gun ? (k === 'diffidente' ? 'fucile' : 'pistola') : ['spranga', 'coltello', 'mazza'][p.pid % 3]) : null,
+      boots: k === 'disperato' ? '#4a4038' : '#2a2420',
+    };
+  }
   if (type === 'agente') { // carabinieri: nero e banda rossa; polizia: blu con il giubbotto azzurro
     const cc = corps !== 'ps';
     return { jacket: cc ? '#171a22' : '#22304a', skin: ['#d2ad8c', '#b98d6a', '#8a6248'][id % 3], hair: '#2a2420', hat: 'cap', hatCol: cc ? '#101218' : '#1b2436', vest: true, vestCol: cc ? '#22252e' : '#3d5f86', pack: null, weapon: id % 3 === 0 ? 'carabina' : 'pistola', gloves: true, boots: '#121212', badge: cc ? '#c8302c' : '#e8eef6' };

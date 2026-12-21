@@ -464,11 +464,11 @@ export const HOME_GEAR = [
   // [oggetto, quantità, dove può essere]
   ['zaino', 1, ['armadio']], ['vestiti_inv', 1, ['armadio']], ['giacca', 1, ['armadio']], ['cappello', 1, ['armadio', 'cassetto']], ['scarpe_trek', 1, ['armadio']],
   ['torcia', 1, ['cassetto', 'dispensa']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
-  ['fornello_bio', 1, ['attrezzi']],
-  ['chiave_rip', 1, ['cassetto', 'bagno', 'dispensa', 'armadio']],
-  // nel ripostiglio al piano terra, chiuso a chiave
-  ['machete', 1, ['attrezzi']], ['tomahawk', 3, ['attrezzi']], ['pala_pieghevole', 1, ['attrezzi']], ['drone', 1, ['attrezzi']], ['sacco_pelo_n', 1, ['attrezzi']],
-  ['paracord', 1, ['attrezzi']], ['bussola_or', 1, ['attrezzi']],
+  // la chiave del ripostiglio: nello svuotatasche dell'ingresso, nella prima stanza dove entri
+  ['chiave_rip', 1, ['ingresso']],
+  // nel ripostiglio al piano terra, l'unica stanza chiusa a chiave: tutta la roba da sopravvivenza
+  ['machete', 1, ['attrezzi']], ['tomahawk', 3, ['attrezzi']], ['pala_pieghevole', 1, ['attrezzi']],
+  ['fornello_bio', 1, ['scaffale']], ['drone', 1, ['scaffale']], ['sacco_pelo_n', 1, ['scaffale']], ['paracord', 1, ['scaffale']], ['bussola_or', 1, ['scaffale']],
 ];
 RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });
 Object.assign(ITEMS, {

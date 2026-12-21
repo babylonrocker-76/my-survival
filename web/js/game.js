@@ -14,7 +14,8 @@ import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skill
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
-import { loadReal, realBldsOf } from './real.js';
+import { loadReal, realBldsOf, realHome } from './real.js';
+const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
 const $ = id => document.getElementById(id);
@@ -763,8 +764,8 @@ function setGoal(cx, cy, n) { st.goal = { x: cx / TILE, y: cy / TILE, n }; save(
 const goalBtn = id => hasMap() ? `<button id="${id}">Segna come obiettivo</button>` : '';
 const goalClear = () => st.goal ? `<button id="gClear">Togli l'obiettivo (${esc(st.goal.n)})</button>` : '';
 function homeMemory() {
-  const where = { armadio: 'armadi delle camere', cassetto: 'cassetti', bagno: 'mobile del bagno', dispensa: 'dispensa in cucina', attrezzi: 'ripostiglio al piano terra, chiuso a chiave' };
-  const rows = HOME_GEAR.map(([id, n, places]) => `<li style="${st.inv[id] > 0 ? 'color:var(--ok)' : ''}">${st.inv[id] > 0 ? '✓ ' : ''}${esc(ITEMS[id].n)}${n > 1 ? ' ×' + n : ''} <small style="color:var(--dim)">· ${id === 'chiave_rip' ? 'da qualche parte in casa, chissà dove l\'hai messa' : places.map(p => where[p]).join(' o ')}</small></li>`);
+  const where = { armadio: 'armadi delle camere', cassetto: 'cassetti', bagno: 'mobile del bagno', dispensa: 'dispensa in cucina', attrezzi: 'ripostiglio, chiuso a chiave', scaffale: 'scaffale del ripostiglio, chiuso a chiave', ingresso: 'svuotatasche all\'ingresso' };
+  const rows = HOME_GEAR.map(([id, n, places]) => `<li style="${st.inv[id] > 0 ? 'color:var(--ok)' : ''}">${st.inv[id] > 0 ? '✓ ' : ''}${esc(ITEMS[id].n)}${n > 1 ? ' ×' + n : ''} <small style="color:var(--dim)">· ${id === 'chiave_rip' ? 'nello svuotatasche, appena entri in casa' : places.map(p => where[p]).join(' o ')}</small></li>`);
   return `<ul style="margin:6px 0 12px;padding-left:18px;columns:2;column-gap:28px;font-size:14px">${rows.join('')}</ul>`;
 }
 function homeTodo() {
@@ -1022,6 +1023,9 @@ function lootFor(k, type, kind, opt = {}) {
       dispensa: { fagioli: 2, pasta: 2, acqua: 3, tonno: 1 }, armadio: { coperta: 1, stoffa: 2 },
       attrezzi: { acciarino: 1, pentola: 1, bottiglia: 2, plastica: 1 } }[type];
     if (bonus) for (const [i, n] of Object.entries(bonus)) out[i] = Math.max(out[i] || 0, n);
+    const hb = st.homeAt && buildingAt(Math.floor(st.homeAt[0]), Math.floor(st.homeAt[1]), st.mods), ks = (hb?.kind === 'casa_tua' ? hb : realHomeB())?.keySpot;
+    if (ks && k === ks[0] + ',' + ks[1] && st.homeStash?.ingresso) { for (const [i, n] of Object.entries(st.homeStash.ingresso)) out[i] = (out[i] || 0) + n; delete st.homeStash.ingresso; if (saidOnce('keyFound')) log('Nello svuotatasche dell\'ingresso, sotto le bollette e gli scontrini: la chiave del ripostiglio. È sempre stata lì.', '#8fb36a'); }
+    else if (!ks && type === 'cassetto' && st.homeStash?.ingresso) { for (const [i, n] of Object.entries(st.homeStash.ingresso)) out[i] = (out[i] || 0) + n; delete st.homeStash.ingresso; }
     if (st.homeStash?.[type]) { for (const [i, n] of Object.entries(st.homeStash[type])) out[i] = (out[i] || 0) + n; delete st.homeStash[type]; }
     // nella tua casa non ci sono zaini o giacche "di troppo"
     if (type === 'armadio' && !out.zaino) for (const i of ['zaino', 'giacca']) delete out[i];
@@ -1178,7 +1182,7 @@ function doorPanel(tx, ty) {
     ['blast', 'Fai saltare la porta con una carica', 'carica', 'Sicuro, 3 min. Si sente a chilometri: arriveranno.'],
   ];
   const bk = buildingAt(tx, ty, st.mods);
-  if (bk?.kind === 'casa_tua') opts.unshift(['key', 'Apri con la chiave del ripostiglio', 'chiave_rip', 'Sicuro, silenzioso. La chiave è da qualche parte in casa.']);
+  if (bk?.kind === 'casa_tua') opts.unshift(['key', 'Apri con la chiave del ripostiglio', 'chiave_rip', 'Sicuro, silenzioso. La chiave è nello svuotatasche dell\'ingresso.']);
   const html = `<p class="need">Chiusa a chiave. Le porte chiuse spesso custodiscono le cose migliori.</p><div class="list">` +
     opts.map(([id, d, tool, note]) => { const ok = !tool || has(tool) || (tool === 'ascia' && hasAxe()); return `<div class="it"><div>${d}<small>${note}${tool && !ok ? ` Ti serve: ${ITEMS[tool].n.toLowerCase()}.` : ''}</small></div><div class="row"><button data-a="${id}" ${ok ? '' : 'disabled'}>Prova</button></div></div>`; }).join('') + '</div>';
   openModal('Porta chiusa a chiave', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {

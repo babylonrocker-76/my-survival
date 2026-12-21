@@ -150,11 +150,18 @@ function buf(b) {
     const rs = rooms.filter(rm => real(rm) >= 4).sort((a, c) => real(c) - real(a));
     const types = kind === 'scuola' ? ['aula', 'aula', 'ufficio', 'bagno', 'aula'] : kind === 'ambulatorio' ? ['ambulatorio', 'ufficio', 'bagno', 'ambulatorio'] : kind === 'banca' ? ['sportello', 'ufficio', 'caveau'] :
       ['soggiorno', 'cucina', 'camera', 'bagno', 'camera', 'ripostiglio', 'camera', 'cucina', 'bagno'];
-    let rip = null;
-    if (kind === 'casa_tua' && rs.length > 2) rip = rs[rs.length - 1];
+    let rip = null, entry = null;
+    if (kind === 'casa_tua') {
+      // la stanza in cui entri dalla porta principale: lì, nello svuotatasche, c'è la chiave del ripostiglio
+      const dx = b.door ? b.door[0] - x0 : -1, dy = b.door ? b.door[1] - y0 : -1, inn = N4.map(([a, c]) => [dx + a, dy + c]).find(([x, y]) => inner(x, y));
+      if (inn) entry = rs.find(rm => inn[0] >= rm[0] && inn[0] <= rm[2] && inn[1] >= rm[1] && inn[1] <= rm[3]) || null;
+      // un solo ripostiglio, il più piccolo, mai la stanza d'ingresso
+      if (rs.length > 2) rip = rs.slice().reverse().find(rm => rm !== entry) || null;
+    }
     b.rooms = [];
     rs.forEach((rm, i) => {
-      const t = rm === rip ? 'ripostiglio' : types[i % types.length];
+      let t = rm === rip ? 'ripostiglio' : types[i % types.length];
+      if (kind === 'casa_tua' && t === 'ripostiglio' && rm !== rip) t = 'camera'; // in casa tua il ripostiglio è uno solo
       b.rooms.push({ t, x0: x0 + rm[0], y0: y0 + rm[1], x1: x0 + rm[2], y1: y0 + rm[3] });
       if (t === 'cucina') { place(rm, O.FRIGO); place(rm, O.DISPENSA, 2); place(rm, O.STOVE); place(rm, O.CASSETTO); center(rm, O.TABLE); for (let y = rm[1]; y <= rm[3]; y++) for (let x = rm[0]; x <= rm[2]; x++) if (inner(x, y) && g[y * w + x] === G.WOOD) g[y * w + x] = G.TILES; }
       else if (t === 'camera') { place(rm, O.BED); place(rm, O.ARMADIO); place(rm, O.CASSETTO); }
@@ -171,7 +178,15 @@ function buf(b) {
       b.ripostiglio = [x0 + rip[0], y0 + rip[1], x0 + rip[2], y0 + rip[3]];
       for (let y = rip[1] - 1; y <= rip[3] + 1; y++) for (let x = rip[0] - 1; x <= rip[2] + 1; x++) if (at(x, y) === O.DOOR && !wall(x, y)) { o[y * w + x] = O.DOOR_LOCKED; b.innerLocked = true; }
     }
-    if (kind === 'casa_tua') for (const need of [O.ARMADIO, O.ATTREZZI, O.DISPENSA, O.BAGNO, O.CASSETTO]) if (!o.includes(need)) place(all, need);
+    if (kind === 'casa_tua') {
+      if (rip) for (const v of [O.ATTREZZI, O.SCAFFALE]) { let n = 0; for (let y = rip[1]; y <= rip[3]; y++) for (let x = rip[0]; x <= rip[2]; x++) if (at(x, y) === v) n++; if (!n) { const s2 = []; for (let y = rip[1]; y <= rip[3]; y++) for (let x = rip[0]; x <= rip[2]; x++) if (inner(x, y) && at(x, y) === 0 && !nearDoor(x, y)) s2.push([x, y]); if (s2.length) { const [x, y] = s2[0]; o[y * w + x] = v; } } }
+      for (const need of [O.ARMADIO, O.DISPENSA, O.BAGNO, O.CASSETTO]) if (!o.includes(need)) place(all, need);
+      if (!rip) for (const need of [O.ATTREZZI, O.SCAFFALE]) if (!o.includes(need)) place(all, need);
+      // lo svuotatasche dell'ingresso: il mobiletto più vicino alla porta, nella prima stanza
+      if (entry && b.door) { const dx = b.door[0] - x0, dy = b.door[1] - y0, c2 = [];
+        for (let y = entry[1]; y <= entry[3]; y++) for (let x = entry[0]; x <= entry[2]; x++) if (inner(x, y) && (at(x, y) === 0 || at(x, y) === O.CASSETTO) && !(Math.abs(x - dx) + Math.abs(y - dy) <= 1)) c2.push([Math.hypot(x - dx, y - dy) + (N4.some(([a, c]) => at(x + a, y + c) === O.WALL) ? 0 : 3) + (at(x, y) === O.CASSETTO ? -1 : 0), x, y]);
+        c2.sort((p, q) => p[0] - q[0]); if (c2.length) { const [, x, y] = c2[0]; o[y * w + x] = O.CASSETTO; b.keySpot = [x0 + x, y0 + y]; } }
+    }
   } else {
     // ambiente unico
     if (kind === 'chiesa') { for (let y = 2; y < h - 3; y += 2) for (let x = 2; x < w - 2; x++) if (inner(x, y) && at(x, y) === 0 && x !== (w >> 1)) o[y * w + x] = O.PEW; place(all, O.ALTAR); place(all, O.SACRESTIA); }

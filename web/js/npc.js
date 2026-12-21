@@ -205,10 +205,12 @@ function freedStep(n, dt, api, d) {
 }
 function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];
-  // cerca un nemico vicino
-  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
+  // cerca un nemico vicino. Non sono nemici il tuo cavallo, gli animali che hai addomesticato o liberato,
+  // né gli animali da cortile e da stalla: il cane li conosce e li lascia stare (e non ringhia contro di loro)
+  const pal = m => m.follow || m.tied || m.tame || m.freed || m.hname || NPC_DEF[m.type].dom || m.type === 'cavallo' || m.type === 'gatto' && m.state !== 'chase';
+  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && !pal(m) && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
-  const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && Math.hypot(m.x - st.x, m.y - st.y) < 22);
+  const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && !pal(m) && Math.hypot(m.x - st.x, m.y - st.y) < 22);
   if (near && near.group !== n.warned) { n.warned = near.group; api.onFriendWarn?.(n, near); }
   if (foe && Math.hypot(foe.x - n.x, foe.y - n.y) < 12 && n.hp > n.max * 0.25) {
     move(n, foe.x, foe.y, d.run, dt, mods);

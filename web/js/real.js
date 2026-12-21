@@ -27,7 +27,7 @@ const boxInStart = bx => inStart(bx[0], bx[1]) && inStart(bx[2], bx[3]);
 // aggiunge un pezzo ai dati (gli oggetti già presenti nei dintorni di casa restano quelli di partenza)
 export function addTile(t) {
   if (!D || !K) return false; const key = t.tile[0] + ',' + t.tile[1]; if (tiles.has(key)) return false;
-  for (const r of t.roads) { r.box = bb(r[2]); if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
+  for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3] || (t.v >= 2 ? 'g' : null); if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
   for (const [kind, ring, area] of t.buildings) { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) continue; blds.push(mkBld(blds.length, kind, ring, area)); }
@@ -292,6 +292,7 @@ export function realFill(lot) {
   // 4. strade: prima i marciapiedi nei centri abitati, poi la carreggiata
   for (const pass of [0, 1]) for (const ri of B.r) {
     const [cls, wd, p] = D.roads[ri], box = D.roads[ri].box;
+    if (D.roads[ri].f === 't') continue; // in galleria: sotto terra
     if (pass === 0 && !SIDEWALK.has(cls)) continue;
     const half = pass === 0 ? wd / 2 + 1.6 : wd / 2;
     const gv = cls === 'rail' ? G.GRAVEL : cls === 'track' ? G.DIRT : cls === 'path' || cls === 'bridleway' ? G.DIRT : cls === 'footway' || cls === 'cycleway' ? G.GRAVEL : cls === 'steps' || cls === 'pedestrian' ? G.TILES : G.ROAD;
@@ -300,7 +301,7 @@ export function realFill(lot) {
       for (let k = 1; k < p.length; k++) { const s = segDist(px, py, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0]; if (s < d) d = s; }
       if (d > half) continue;
       if (pass === 0) { if (cover[i] === 50 && g[i] !== G.ROAD && g[i] !== G.WATER) { g[i] = G.WALK; o[i] = 0; } }
-      else if (g[i] !== G.WATER || cls !== 'path') { g[i] = gv; o[i] = 0; }
+      else if (g[i] !== G.WATER || overWater(D.roads[ri])) { g[i] = gv; o[i] = 0; }
     }
   }
   // 5. edifici
@@ -374,6 +375,30 @@ export function realCheckpoints(avoid = [], gap = 450, max = 8) {
   }
   return out;
 }
+// ---------- strade e acqua ----------
+// Una strada passa sopra l'acqua solo su un ponte. I pezzi scaricati sanno quali tratti sono ponti ('b') e gallerie ('t');
+// per i dintorni di casa (dati più vecchi) si indovina: i ponti sono tratti corti, le alzaie lungo i fiumi tratti lunghi
+const FOOT = new Set(['path', 'footway', 'cycleway', 'steps', 'bridleway', 'track', 'pedestrian']);
+export function overWater(r) {
+  if (r.f === 'b') return true;
+  if (r.f === 'g' || r.f === 't' || r[0] === 'rail' && r.f) return false;
+  if (r.len === undefined) { let l = 0; const p = r[2]; for (let k = 1; k < p.length; k++) l += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); r.len = l; }
+  return r.len < (FOOT.has(r[0]) ? 60 : 220);
+}
+// --- per il disegno: i tratti di una strada che non stanno sull'acqua (le gallerie non si vedono)
+export function roadRuns(r, isWater) {
+  if (r.f === 't') return [];
+  if (overWater(r)) return [r[2]];
+  if (r.runs) return r.runs;
+  const p = r[2], runs = []; let cur = [];
+  for (let k = 1; k < p.length; k++) {
+    const a = p[k - 1], b = p[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l / 1.5));
+    for (let j = k === 1 ? 0 : 1; j <= n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, y = a[1] + (b[1] - a[1]) * j / n;
+      if (isWater(x, y)) { if (cur.length > 1) runs.push(cur); cur = []; } else cur.push([x, y]); }
+  }
+  if (cur.length > 1) runs.push(cur);
+  return r.runs = runs;
+}
 // ---------- per i veicoli ----------
 // la strada più adatta per chi guida in (x, y) con direzione ang: vicina e allineata. cls = insieme di classi ammesse.
 // Restituisce { d, ang (direzione del tratto, verso quello di marcia), wd, cls, px, py, side (+ a destra del centro) } o null
@@ -383,7 +408,7 @@ export function roadFor(x, y, ang, cls, maxD = 12) {
   for (let ly = Math.floor((y - maxD) / L); ly <= Math.floor((y + maxD) / L); ly++) for (let lx = Math.floor((x - maxD) / L); lx <= Math.floor((x + maxD) / L); lx++) {
     const b = bucket.get(lx + ',' + ly); if (!b) continue;
     for (const i of b.r) {
-      const r = D.roads[i]; if (!cls.has(r[0])) continue;
+      const r = D.roads[i]; if (!cls.has(r[0]) || r.f === 't') continue;
       const p = r[2];
       for (let k = 1; k < p.length; k++) {
         const [d, qx, qy] = segDist(x, y, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1]); if (d > maxD) continue;

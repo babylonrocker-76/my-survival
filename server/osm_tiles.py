@@ -17,7 +17,7 @@ KX, KY = 111.32 * math.cos(math.radians(LAT0)) * 1000, 110.57 * 1000
 BASE = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
 TYPES = {  # nome: (tema, tipo, colonne)
     'buildings': ('buildings', 'building', ['geometry', 'bbox', 'subtype', 'class', 'names']),
-    'segments': ('transportation', 'segment', ['geometry', 'bbox', 'subtype', 'class']),
+    'segments': ('transportation', 'segment', ['geometry', 'bbox', 'subtype', 'class', 'road_flags', 'rail_flags']),
     'water': ('base', 'water', ['geometry', 'bbox', 'subtype', 'class']),
     'landuse': ('base', 'land_use', ['geometry', 'bbox', 'subtype', 'class']),
     'places': ('places', 'place', ['geometry', 'bbox', 'names', 'basic_category']),
@@ -125,6 +125,29 @@ def _rows(idx, name, W, S, E, N):
 
 
 # ---------- conversione, come tools/build_real.py ----------
+VERSION = 3  # 2: ponti e gallerie (road_flags). I pezzi in cache di una versione più vecchia si rifanno
+
+
+def split_flags(g, flags):
+    """Divide una strada nei tratti a terra, sui ponti ('b') e in galleria ('t')."""
+    from shapely.geometry import LineString, MultiLineString
+    from shapely.ops import substring
+    ls = [g] if isinstance(g, LineString) else list(g.geoms) if isinstance(g, MultiLineString) else []
+    rng = []
+    for fl in flags or []:
+        v = fl.get('values') or []; k = 'b' if 'is_bridge' in v else 't' if 'is_tunnel' in v else None
+        if not k: continue
+        a, b = (fl.get('between') or [0, 1]) if fl.get('between') else (0, 1)
+        rng.append((a, b, k))
+    if not rng or len(ls) != 1: return [(l, None) for l in ls]
+    l = ls[0]; cuts = sorted({0.0, 1.0, *[x for a, b, _ in rng for x in (a, b)]}); out = []
+    for a, b in zip(cuts, cuts[1:]):
+        if b - a < 1e-6: continue
+        m = (a + b) / 2; k = next((kk for x0, x1, kk in rng if x0 <= m <= x1), None)
+        piece = substring(l, a, b, normalized=True)
+        if isinstance(piece, LineString) and len(piece.coords) >= 2: out.append((piece, k))
+    return out
+
 WID = {'motorway': 9, 'trunk': 8, 'primary': 7, 'secondary': 7, 'tertiary': 6, 'residential': 5, 'unclassified': 5, 'living_street': 4, 'service': 3.5, 'unknown': 4,
        'track': 3, 'path': 1.5, 'footway': 1.5, 'cycleway': 2, 'steps': 2, 'pedestrian': 4, 'bridleway': 2, 'standard_gauge': 4}
 PK = {'bar': 'bar', 'restaurant': 'bar', 'coffee_shop': 'bar', 'casual_eatery': 'bar', 'bank_or_credit_union': 'banca', 'primary_care_or_general_clinic': 'ambulatorio',
@@ -146,12 +169,15 @@ def build(cache, tx, ty):
     polys = lambda g: [g] if isinstance(g, Polygon) else list(g.geoms) if isinstance(g, MultiPolygon) else []
     lines = lambda g: [g] if isinstance(g, LineString) else list(g.geoms) if isinstance(g, MultiLineString) else []
     ring = lambda p: [P(x, y) for x, y in p.exterior.coords]
-    out = {'tile': [tx, ty], 'size': TILE, 'release': idx['release'], 'roads': [], 'water': [], 'areas': [], 'buildings': []}
+    out = {'v': VERSION, 'tile': [tx, ty], 'size': TILE, 'release': idx['release'], 'roads': [], 'water': [], 'areas': [], 'buildings': []}
     for r in _rows(idx, 'segments', W - pad, S - pad, E + pad, N + pad):
         g = wkb.loads(r['geometry']); c = r['class'] or 'unknown'
         if r['subtype'] == 'rail': c = 'rail'
         elif r['subtype'] == 'water': continue
-        for l in lines(g.simplify(0.000005)): out['roads'].append([c, WID.get(r['class'], 4), [P(x, y) for x, y in l.coords]])
+        for l, f in split_flags(g, (r.get('road_flags') or []) + (r.get('rail_flags') or [])):
+            e = [c, WID.get(r['class'], 4), [P(x, y) for x, y in l.simplify(0.000005).coords]]
+            if f: e.append(f)  # 'b' ponte, 't' galleria: un ponte passa sopra l'acqua, una galleria non si vede
+            out['roads'].append(e)
     for r in _rows(idx, 'water', W - pad, S - pad, E + pad, N + pad):
         g = wkb.loads(r['geometry'])
         for p in polys(g):
@@ -215,7 +241,9 @@ def tile_path(cache, tx, ty): return os.path.join(cache, 'osm', f'{tx}_{ty}.json
 def get_tile(cache, tx, ty):
     """Il pezzo dalla cache, oppure lo scarica (una richiesta alla volta per pezzo). Restituisce il percorso o None."""
     p = tile_path(cache, tx, ty)
-    if os.path.exists(p): return p
+    if os.path.exists(p):
+        with open(p) as fh: head = fh.read(16)
+        if f'"v":{VERSION}' in head: return p  # pezzi vecchi (senza ponti e gallerie): si rifanno
     with _lock:
         ev = _busy.get((tx, ty)); mine = ev is None
         if mine: ev = _busy[(tx, ty)] = threading.Event()

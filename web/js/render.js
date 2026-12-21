@@ -4,7 +4,7 @@ import { drawCharacter } from './character.js';
 import { drawBuildingTop, drawCanopy, shade } from './buildings.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
-import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
+import { realRoadsIn, realWaterIn, roadHasWalk, roadRuns } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
 
@@ -581,7 +581,10 @@ function pat(c, g, ox, oy) {
 }
 function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
   const roads = realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8); if (!roads.length) return;
-  const vis = roads.filter(r => r.box[2] + 12 > tx0 && r.box[0] - 12 < tx1 && r.box[3] + 12 > ty0 && r.box[1] - 12 < ty1);
+  const isW = (x, y) => groundAt(Math.floor(x), Math.floor(y), mods) === G.WATER;
+  const vis = []; // sopra l'acqua solo i ponti; le gallerie non si vedono
+  for (const r of roads) { if (!(r.box[2] + 12 > tx0 && r.box[0] - 12 < tx1 && r.box[3] + 12 > ty0 && r.box[1] - 12 < ty1)) continue;
+    for (const run of roadRuns(r, isW)) vis.push(run === r[2] ? r : [r[0], r[1], run]); }
   const path = p => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); };
   const seg = (a, b) => { c.beginPath(); c.moveTo(a[0] * s - ox, a[1] * s - oy); c.lineTo(b[0] * s - ox, b[1] * s - oy); };
   const gAt = (x, y) => groundAt(Math.floor(x), Math.floor(y), mods);

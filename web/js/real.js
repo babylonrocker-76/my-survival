@@ -4,7 +4,7 @@
 // la schermata resta generata dalla copertura del suolo satellitare.
 import { landAt, hash, rng, TILE } from './world.js';
 import { fixHome } from './homefix.js';
-import { WORLD, HOME_GPS } from './data.js';
+import { WORLD } from './data.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
 const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [] }
@@ -33,8 +33,7 @@ export function addTile(t) {
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3] || (t.v >= 2 ? 'g' : null); if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
-  const hk = WORLD && !realHome() ? homePick(t.buildings) : -1;
-  t.buildings.forEach(([kind, ring, area], j) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; blds.push(mkBld(blds.length, j === hk ? 'casa_tua' : kind, ring, area)); });
+  for (const [kind, ring, area] of t.buildings) { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) continue; blds.push(mkBld(blds.length, kind, ring, area)); }
   tiles.add(key); return true;
 }
 export const realReady = () => !!(D && K);
@@ -71,15 +70,37 @@ export function realCovers(lx, ly) {
   const T = OSM_TILE, ok = (x, y) => tiles.has(Math.floor(x / T) + ',' + Math.floor(y / T)) || inStart(x, y);
   return ok(X0, Y0) && ok(X1, Y0) && ok(X0, Y1) && ok(X1, Y1);
 }
-// la casa di un altro personaggio: l'abitazione più vicina al punto scelto (entro 80 m), se il pezzo lo contiene
-function homePick(list) {
-  if (!K?.homeXY) return -1;
-  const [hx, hy] = K.homeXY(), HOUSE = ['casa', 'villa', 'condominio', 'cascina'];
-  let best = -1, bd = 1e9;
-  list.forEach(([kind, ring, area], j) => { const [x0, y0, x1, y1] = bb(ring);
-    const d = Math.hypot(Math.max(x0 - hx, 0, hx - x1), Math.max(y0 - hy, 0, hy - y1)) + (HOUSE.includes(kind) ? 0 : 40) + (area < 40 || area > 900 ? 30 : 0);
-    if (d < bd) { bd = d; best = j; } });
-  return bd < 80 ? best : -1;
+// la casa di un altro personaggio: l'abitazione più vicina al punto scelto (entro 80 m). Si sceglie quando tutti
+// i pezzi attorno al punto sono arrivati, così è sempre la stessa.
+export function realPickHome(hx, hy) {
+  if (realHome()) return realHome();
+  const HOUSE = ['casa', 'villa', 'condominio', 'cascina'];
+  let best = null, bd = 1e9;
+  for (const b of blds) {
+    const dd = Math.hypot(Math.max(b.x0 - hx, 0, hx - b.x1), Math.max(b.y0 - hy, 0, hy - b.y1)) + (HOUSE.includes(b.kind) ? 0 : 40) + (b.area < 40 || b.area > 900 ? 30 : 0);
+    if (dd < bd) { bd = dd; best = b; }
+  }
+  if (!best || bd >= 80) return null;
+  Object.assign(best, K.BTYPES.casa_tua || {}); best.kind = 'casa_tua'; bufs.delete(best.i);
+  return best;
+}
+// un altro personaggio: c'è sempre un maneggio entro 1 km da casa. Se nei dati reali non c'è, diventa maneggio
+// il fienile, la cascina o il capannone più adatto lì attorno (sempre lo stesso: dipende solo dalla mappa).
+// Restituisce l'edificio scelto, o null se non serviva o non c'è niente di adatto.
+export function realPickStable(hx, hy, R = 1000) {
+  const d = b => Math.hypot((b.x0 + b.x1) / 2 - hx, (b.y0 + b.y1) / 2 - hy);
+  if (blds.some(b => b.kind === 'maneggio' && d(b) <= R)) return null;
+  const PREF = { fienile: 0, cascina: 0, capannone: 250, box: 400, casa: 600, villa: 600 };
+  let best = null, bs = 1e9;
+  for (const b of blds) {
+    if (!(b.kind in PREF) || b.area < 90 || b.area > 1600) continue;
+    const dd = d(b); if (dd > R - 50 || dd < 60) continue;
+    const sc = PREF[b.kind] + Math.abs(dd - 400) * .5 + Math.abs(b.area - 350) * .3;
+    if (sc < bs) { bs = sc; best = b; }
+  }
+  if (!best) return null;
+  Object.assign(best, K.BTYPES.maneggio || {}); best.kind = 'maneggio'; bufs.delete(best.i);
+  return best;
 }
 export function realHome() { return realReady() ? blds.find(b => b.kind === 'casa_tua') : null; }
 

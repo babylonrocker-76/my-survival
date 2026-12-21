@@ -18,7 +18,7 @@ import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skill
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
-import { loadReal, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn } from './real.js';
+import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
@@ -3511,19 +3511,31 @@ function setZoom(z) { z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z))); if (z =
 // ---------- la mappa reale a pezzi da 2 km: si scaricano in anticipo quelli intorno a te ----------
 // Finché il pezzo sotto i tuoi piedi non è arrivato il gioco aspetta (si vede un avviso): così cammini sempre sul
 // territorio vero. Senza rete, dopo un po' si rinuncia e resta la mappa satellitare.
+let stablePicked = false, homePicked = false;
 const osmPend = new Map(), osmFail = new Map(); let osmAcc = 9, osmWaitT = 0, osmWaiting = false;
 function osmFetch(tx, ty) {
   const k = tx + ',' + ty; if (tileLoaded(tx, ty) || osmPend.has(k) || (osmFail.get(k) || 0) > performance.now() || osmPend.size >= 3) return;
   osmPend.set(k, performance.now());
   fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(t => {
     if (!addTile(t)) return;
-    if (WORLD && st && !st.homeFix) { const h = realHomeB(); if (h) { st.homeAt = [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2]; st.homeFix = 1; } } const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; unstickPlayer();
+    const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; unstickPlayer();
   }).catch(() => osmFail.set(k, performance.now() + 300000)).finally(() => osmPend.delete(k));
 }
 function osmTiles(x, y, R) { const T = OSM_TILE, out = [];
   for (let ty = Math.floor((y - R) / T); ty <= Math.floor((y + R) / T); ty++) for (let tx = Math.floor((x - R) / T); tx <= Math.floor((x + R) / T); tx++) out.push([tx, ty, Math.hypot((tx + .5) * T - x, (ty + .5) * T - y)]);
   return out.sort((a, b) => a[2] - b[2]); }
 function osmTick(dt) {
+  if (WORLD && !homePicked) { // la casa: l'abitazione reale più vicina al punto scelto, quando i pezzi lì attorno sono arrivati
+    const [hx, hy] = homeTile(), need = osmTiles(hx, hy, 120);
+    if (need.every(([tx, ty]) => tileLoaded(tx, ty) || osmFail.has(tx + ',' + ty))) { homePicked = true; const h = realPickHome(hx + .5, hy + .5);
+      if (h) { dropLots(h.x0 - 80, h.y0 - 80, h.x1 + 80, h.y1 + 80); if (!st.homeFix) { st.homeAt = [(h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2]; st.homeFix = 1; } } }
+    else need.forEach(([tx, ty]) => osmFetch(tx, ty));
+  }
+  if (WORLD && !stablePicked && st.homeAt && homePicked) { // il maneggio vicino a casa: servono tutti i pezzi entro 1 km
+    const [hx, hy] = st.homeFix ? st.homeAt : homeTile(), need = osmTiles(hx, hy, 1000);
+    if (need.every(([tx, ty]) => tileLoaded(tx, ty) || osmFail.has(tx + ',' + ty))) { stablePicked = true; const b = realPickStable(hx, hy); if (b) dropLots(b.x0 - 80, b.y0 - 80, b.x1 + 80, b.y1 + 80); }
+    else need.forEach(([tx, ty]) => osmFetch(tx, ty));
+  }
   const lx = Math.floor(st.x / L), ly = Math.floor(st.y / L), here = realCovers(lx, ly);
   const mine = osmTiles(st.x, st.y, 40).filter(([tx, ty]) => !tileLoaded(tx, ty)), pending = mine.some(([tx, ty]) => osmPend.has(tx + ',' + ty) || !osmFail.has(tx + ',' + ty));
   osmWaiting = !here && pending && osmWaitT < 150; osmWaitT = osmWaiting ? osmWaitT + dt : 0;

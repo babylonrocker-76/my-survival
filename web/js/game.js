@@ -391,12 +391,20 @@ setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
 
 const trainAcc = { walk: 0, ride: 0, sneak: 0 };
-let riderInside = false, musicAcc = 0; // salito in sella dentro una stalla: puoi uscire, ma non rientrare
+let riderInside = false, musicAcc = 0, stuckT = 0; // salito in sella dentro una stalla: puoi uscire, ma non rientrare
 function walkable(tx, ty) {
   const t = tileAt(tx, ty, st.mods);
   if (groundBlocks(t.g)) return false;
   if (st.horse && !riderInside && (t.o === O.DOOR || t.o === O.DOOR_OPEN || t.o === O.DOOR_BROKEN || buildingAt(tx, ty, st.mods)?.noRoof === false)) return false; // a cavallo non si entra negli edifici
   return !blocks(t.o);
+}
+// un posto libero per il cavallo (con te in sella o da solo): niente muri, porte o edifici sotto i suoi quattro angoli
+function horseTileOk(tx, ty) { const t = tileAt(tx, ty, st.mods); return !groundBlocks(t.g) && !blocks(t.o) && t.o !== O.DOOR && t.o !== O.DOOR_OPEN && t.o !== O.DOOR_BROKEN && !buildingAt(tx, ty, st.mods); }
+function horseFits(x, y) { const r = 0.4; for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!horseTileOk(Math.floor(x + a), Math.floor(y + b))) return false; return true; }
+function horseSpot(x, y, maxR = 12) { // il punto libero più vicino a (x, y), a spirale
+  if (horseFits(x, y)) return [x, y];
+  for (let r = 0.5; r <= maxR; r += 0.5) { const n = Math.ceil(r * 8); for (let i = 0; i < n; i++) { const a = i / n * 6.283, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (horseFits(px, py)) return [px, py]; } }
+  return null;
 }
 function collide(x, y) {
   const r = 0.32;
@@ -1113,14 +1121,18 @@ function mountHorse(n) {
   delete st.horse.x; delete st.horse.y; st.horse.tied = false;
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   st.x = n.x; st.y = n.y; st.hidden = false; st.sneak = false; st.parkedHorse = null;
+  if (!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) && collide(st.x, st.y)) { const sp = horseSpot(st.x, st.y); if (sp) [st.x, st.y] = sp; } // mai in sella dentro un muro
   log(`Monti in sella a ${st.horse.name}${st.horse.saddle ? '' : ', a pelo'}. Doppio clic per galoppare. Non si entra negli edifici a cavallo: smonta con V.`, '#8fb36a');
   if (!mine && saidOnce('horseNeeds')) log(`${st.horse.name} ha fame e sete: un cavallo mangia fieno o biada più volte al giorno e beve tanto. Clic destro su di lui (o il pannello a destra) per nutrirlo, farlo bere e curarlo.`, '#e8d27a');
 }
 function toggleHorse() {
   if (st.horse) {
     const h = st.horse;
-    if (buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)) return;
-    st.parkedHorse = { ...h, x: st.x + 0.6, y: st.y, tied: false };
+    const inB = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods);
+    if (inB && !collide(st.x, st.y)) return log('Qui dentro non c\'è spazio per smontare: esci all\'aperto.');
+    const sp = horseSpot(st.x + 0.6, st.y) || [st.x, st.y];
+    if (inB) [st.x, st.y] = sp; // eri incastrato: scendi fuori, accanto al cavallo
+    st.parkedHorse = { ...h, x: sp[0], y: sp[1], tied: false };
     st.horse = null; st.running = false; path = null;
     spawnMyHorse();
     return log(`Smonti. ${h.name} ti segue tenuto per le redini e ti aspetta fuori dagli edifici. Per lasciarlo in un posto, clic destro su di lui: Legalo qui.`);
@@ -1138,7 +1150,7 @@ function spawnMyHorse() {
 }
 function ensureHorse() { // il tuo cavallo: legato dove l'hai lasciato, oppure con te
   const p = st.parkedHorse; if (!p || st.horse || view !== 'local' || horseNpc()) return;
-  if (!p.tied) { p.x = st.x + 1.2; p.y = st.y + 0.6; }
+  if (!p.tied) { const sp = horseSpot(st.x + 1.2, st.y + 0.6) || [st.x + 1.2, st.y + 0.6]; p.x = sp[0]; p.y = sp[1]; }
   if (Math.hypot(p.x - st.x, p.y - st.y) > 90) return;
   spawnMyHorse();
 }
@@ -1944,7 +1956,7 @@ function npcStep(dt) {
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - st.x, (b.y0 + b.y1) / 2 - st.y) < 40) lockedAnimals(b); // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
-    st, mods: st.mods, visibility, raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
+    st, mods: st.mods, visibility, horseSpot: (x, y) => horseSpot(x, y), raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
     onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti del posto di blocco salgono in macchina e se ne vanno, gli animali e i pochi che erano in giro corrono verso i portoni. Chi resta fuori sotto questa pioggia non arriva a domani. Entra in un edificio.', '#e8d27a'); },
     onSheltered: n => { if (n.cp) { const cp = cpById.get(n.cp); if (cp) cp.spawned = false;
       if (n.inCar && !npcs.some(m => m !== n && m.cp === n.cp && m.hp > 0 && !m.sheltered)) { cpDrive.set(n.cp, performance.now()); if (Math.hypot(n.x - st.x, n.y - st.y) < 90 && saidOnce('cpDrive')) log('Gli agenti salgono di corsa in macchina, sbattono le portiere e se ne vanno a tutta velocità. Nessuno vuole restare fuori sotto quella pioggia.', '#e8d27a'); } } },
@@ -2941,6 +2953,7 @@ function stepLocal(dt) {
   if (st.horse && moving) { trainAcc.ride += dt; if (trainAcc.ride > 30) { trainAcc.ride = 0; train('allevamento', 1); } }
   if ((st.sneak || st.hidden) && npcs.some(n => n.hp > 0 && !NPC_DEF[n.type].dom && n.state !== 'friend' && Math.hypot(n.x - st.x, n.y - st.y) < 25)) { trainAcc.sneak += dt; if (trainAcc.sneak > 10) { trainAcc.sneak = 0; train('furtivita', 1); } }
   riderInside = !!(st.horse && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods));
+  if (st.horse && collide(st.x, st.y)) { if ((stuckT += dt) > 0.4) { const sp = horseSpot(st.x, st.y, 6); if (sp) { [st.x, st.y] = sp; path = null; } stuckT = 0; } } else stuckT = 0; // a cavallo incastrato in un muro: ti sposta sul primo punto libero
   if ((musicAcc += dt) > 0.25) { musicAcc = 0;
     let dz = 0; for (const n of npcs) { if (n.hp <= 0 || NPC_DEF[n.type].dom || n.state === 'friend') continue; const d = Math.hypot(n.x - st.x, n.y - st.y); if (d > 40) continue; dz = Math.max(dz, n.state === 'chase' ? 1 - d / 80 : n.state === 'wary' ? .5 - d / 120 : d < 15 && !NPC_DEF[n.type].animal ? .25 : 0); }
     const e = env || computeEnv();
@@ -3319,7 +3332,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by) };
 
 // ================= AVVIO =================
 (async () => {

@@ -183,7 +183,7 @@ function reaction(n, d, dist, api) {
 function followStep(n, dt, api, dist, d) {
   const { st, mods } = api;
   if (api.playerInside?.()) { n.moving = false; return; } // ti aspetta fuori
-  if (dist > 60) { n.x = st.x - Math.cos(st.dir) * 2; n.y = st.y - Math.sin(st.dir) * 2; return; }
+  if (dist > 60) { const tx = st.x - Math.cos(st.dir) * 2, ty = st.y - Math.sin(st.dir) * 2, sp = n.type === 'cavallo' && api.horseSpot ? api.horseSpot(tx, ty) : null; n.x = sp ? sp[0] : tx; n.y = sp ? sp[1] : ty; return; } // mai dentro un muro
   if (dist > 3) move(n, st.x - Math.cos(st.dir) * 2, st.y - Math.sin(st.dir) * 2, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods);
   else n.moving = false;
 }

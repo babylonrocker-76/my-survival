@@ -78,10 +78,17 @@ export function updateNpcs(dt, api) {
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
     // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
     const hid = api.hiddenFrom?.(n);
-    // la pioggia radioattiva: gli agenti si chiudono nelle auto, tutti gli altri scappano a ripararsi
-    if (api.raining && (n.cp || (!n.home && !n.bldKey))) { if (n.cp) { n.inCar = true; n.state = 'wander'; continue; } if (n.state !== 'leave') { n.state = 'leave'; n.calm = 999; api.onShelter?.(n); } }
-    else if (n.inCar && !api.raining) { n.inCar = false; n.calm = 0; }
-    if (n.inCar) continue;
+    // la pioggia radioattiva: tutti, agenti compresi, corrono dentro l'edificio più vicino. Chi resta fuori muore
+    const out = !n.bldKey && !n.chiuso && !n.tame && api.rain0;
+    if (out && !api.raining && api.t > api.rain1 && api.t < api.rain1 + 600 && (n.born ?? api.t) < api.rain0 + 30) { n.hp = 0; api.rainDeath?.(n); continue; } // era fuori durante il temporale (anche se tu dormivi)
+    if (out && !api.raining && n.shelter) { n.shelter = null; n.state = 'wander'; n.calm = 0; }
+    if (out && api.raining) {
+      if (!n.shelter) { n.shelter = api.findShelter(n) || 'none'; n.state = 'shelter'; n.calm = 999; api.onShelter?.(n); }
+      if (api.rainDeadly) { n.doomT ??= api.rain0 + 8 + Math.random() * 45; if (api.t >= n.doomT) { n.hp = 0; api.rainDeath?.(n); continue; } }
+      if (n.shelter !== 'none') { if (Math.hypot(n.shelter[0] - n.x, n.shelter[1] - n.y) < 1.4) { n.sheltered = true; api.onSheltered?.(n); continue; } move(n, n.shelter[0], n.shelter[1], d.run * .85, dt, mods); }
+      else move(n, n.x - dx, n.y - dy, d.run * .85, dt, mods);
+      continue;
+    }
     const vis = hid ? 0 : d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
     const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
@@ -184,7 +191,7 @@ function friendStep(n, dt, api, dist) {
 export function drawNpcs(c, ox, oy, s, st, mods, inB) {
   for (const n of npcs) {
     const x = n.x * s - ox, y = n.y * s - oy;
-    if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40 || n.inCar) continue;
+    if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40) continue;
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);
     if (b && (!inB || b.x0 !== inB.x0 || b.y0 !== inB.y0)) continue; // dentro un altro edificio: nascosto dal tetto
     n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);

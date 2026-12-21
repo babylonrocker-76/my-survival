@@ -67,7 +67,7 @@ const km = () => [st.x * TILE, st.y * TILE];
 const arrival = () => Math.max(0, Math.min(1, (st.t - BLAST_MIN - 25) / 45));
 const hoursSinceBlast = () => (st.t - BLAST_MIN) / 60;
 // la prima notte, verso le 4:30, piove su tutta la Lombardia: la pioggia lava giù la ricaduta della nube
-const RAIN0 = 1440 + 4 * 60 + 30, RAIN1 = 1440 + 9 * 60 + 40, RAIN_RATE = 420; // mSv/h sotto la pioggia, senza riparo
+const RAIN0 = 1440 + 4 * 60 + 30, RAIN1 = 1440 + 9 * 60 + 40, RAIN_RATE = 2400; // mSv/h sotto la pioggia, senza riparo: chi resta fuori non sopravvive
 const rainK = (t = st.t) => t < RAIN0 || t > RAIN1 ? 0 : Math.max(0, Math.min(1, (t - RAIN0) / 20, (RAIN1 - t) / 50));
 // pozzanghere radioattive: si formano durante la pioggia, poi si asciugano e gelano piano piano entro il giorno 6
 const PUDDLE_END = 6 * 1440;
@@ -1410,6 +1410,16 @@ function travelTo(tkx, tky, after) {
 // ================= OSTILI: pattuglie e predoni =================
 let spawnT = 0;
 // dentro un edificio sei nascosto: chi sta fuori non ti vede. Chi si nasconde in casa, a sua volta, non guarda la strada
+// riparo dalla pioggia: la porta più vicina di un edificio (davanti, dal lato di fuori)
+function findShelter(n) {
+  const cx = Math.floor(n.x), cy = Math.floor(n.y); let best = null, bd = 1e9;
+  for (let y = cy - 35; y <= cy + 35; y++) for (let x = cx - 35; x <= cx + 35; x++) {
+    const o = tileAt(x, y, st.mods).o; if (!isDoor(o)) continue;
+    const d = Math.hypot(x - n.x, y - n.y); if (d >= bd) continue;
+    for (const [a, c] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (walkable(x + a, y + c) && !buildingAt(x + a, y + c, st.mods)) { best = [x + a + .5, y + c + .5]; bd = d; break; }
+  }
+  return best;
+}
 function hiddenFrom(n) {
   const e = env || computeEnv(), nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods);
   if (e.b) return !nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0;
@@ -1459,13 +1469,16 @@ function cpView(W, H, s, rox, roy) { // posti di blocco che si vedono: i lampegg
 }
 function npcStep(dt) {
   spawnT -= dt;
-  if (spawnT <= 0) { spawnT = 4; cpStep(); peopleStep(); trySpawn(); }
+  if (spawnT <= 0) { spawnT = 4; if (!(st.t >= RAIN0 - 25 && st.t <= RAIN1 + 30)) cpStep(); peopleStep(); trySpawn(); }
   env = computeEnv();
   ensureDog(); ensureHorse();
+  for (const n of npcs) n.born ??= st.t;
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   updateNpcs(dt, {
-    st, mods: st.mods, visibility, raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, hiddenFrom,
-    onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti si chiudono nelle auto, la gente sparisce nei portoni, anche gli animali cercano un tetto. Fai lo stesso.', '#e8d27a'); },
+    st, mods: st.mods, visibility, raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
+    onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti lasciano il posto di blocco, gli animali e i pochi che erano in giro corrono verso i portoni. Chi resta fuori sotto questa pioggia non arriva a domani. Entra in un edificio.', '#e8d27a'); },
+    onSheltered: n => { if (n.cp) { const cp = cpById.get(n.cp); if (cp) cp.spawned = false; } },
+    rainDeath: n => { if (n.cp) { const cp = cpById.get(n.cp); if (cp) cp.spawned = false; } addBody(n, true); if (Math.hypot(n.x - st.x, n.y - st.y) < 35) log(`${ndef(n).n} non ha trovato riparo: crolla a terra sotto la pioggia nera e non si rialza.`, '#d04a3a'); },
     smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
       if (performance.now() - (dangerSting || 0) > 20000) { dangerSting = performance.now(); sting('danger'); }
@@ -1588,9 +1601,9 @@ function bodiesNear(r = 40) {
   for (const b of st.bodies || []) if (Math.abs(b.x - st.x) < r && Math.abs(b.y - st.y) < r) res.push(b);
   return res;
 }
-function addBody(n) { // chi muore in uno scontro resta lì
-  if (NPC_DEF[n.type].animal) return;
-  st.bodies = st.bodies || []; st.bodies.push({ id: 'k' + st.t + ':' + n.id, x: n.x, y: n.y, type: n.type, corps: n.corps, ang: n.dir + Math.PI, pid: n.person?.pid ?? n.id, fem: n.person?.fem, killed: true, look: n.look });
+function addBody(n, rad) { // chi muore in uno scontro (o sotto la pioggia radioattiva) resta lì
+  if (NPC_DEF[n.type].animal && !rad) return;
+  st.bodies = st.bodies || []; st.bodies.push({ id: 'k' + st.t + ':' + n.id, x: n.x, y: n.y, type: n.type, corps: n.corps, coat: n.coat, ang: n.dir + Math.PI, pid: n.person?.pid ?? n.id, fem: n.person?.fem, killed: !rad, rad: !!rad, look: n.look });
   if (st.bodies.length > 60) st.bodies.shift();
 }
 function bodyLook(b) {
@@ -1623,6 +1636,7 @@ function bodyPanel(b) {
   const AN = { cane: 'un cane', gatto: 'un gatto', mucca: 'una mucca', cavallo: 'un cavallo', capra: 'una capra' };
   let desc;
   if (animal) desc = `La carcassa di ${AN[b.type] || 'un animale'}, rigida, sotto un velo di cenere. ${b.rad ? 'È rimasto fuori sotto la pioggia della prima notte: il pelo cade a ciocche. La carne è contaminata: non toccarla.' : ''}`;
+  else if (b.rad && b.type === 'agente') desc = 'Un agente in divisa, a faccia in giù sull\'asfalto. Ha lasciato il posto di blocco troppo tardi: la pioggia della prima notte l\'ha preso a pochi metri da un portone.';
   else if (b.killed) desc = b.type === 'agente' ? 'Un agente in divisa, a terra dove è caduto.' : 'È morto qui, dove l\'hai lasciato.';
   else { const m = b.pid % 2; desc = `${m ? 'Un uomo' : 'Una donna'} a terra, ${m ? 'rannicchiato' : 'rannicchiata'}, le mani sul viso. È ${m ? 'rimasto' : 'rimasta'} fuori sotto la pioggia della prima notte: la pelle è coperta di vesciche, i capelli cadono a ciocche. Forse cercava di tornare a casa.`; }
   let html = `<p>${desc}</p>`;

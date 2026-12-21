@@ -179,6 +179,7 @@ function reaction(n, d, dist, api) {
     return dist < 3 && Math.random() < aggr ? 'chase' : aggr > 0.6 ? 'chase' : 'wary';
   }
   if (n.type === 'branco') return pack >= 3 || night || dist < 4 ? 'chase' : 'wary'; // non hanno paura dell'uomo
+  if (n.trust && (n.type === 'lupo' || n.type === 'orso')) return 'wary'; // ti sta dando fiducia: si tiene a distanza, non attacca
   if (n.type === 'lupo') return night && (pack >= 2 || day >= 6) || pack >= 4 || dist < 3 ? 'chase' : 'wary';
   if (n.type === 'orso') return dist < 4.5 && !n.calm ? 'chase' : 'wary'; // incontro ravvicinato: carica
   return 'wary';

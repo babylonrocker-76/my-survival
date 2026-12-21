@@ -212,7 +212,7 @@ function playerSpeed(g, wantRun) {
     st.running = gallop; st.sneak = false; h.going = gallop ? 'galoppo' : trot ? 'trotto' : 'passo';
     const sl = slopeHere().m, sk2 = sl > .45 ? 0.25 : slopeK();
     if (sl > .45 && saidOnce('horseSteep')) log('Il cavallo punta gli zoccoli: troppo ripido. Meglio smontare e proseguire a piedi.');
-    const v = gallop ? 16.3 : trot ? 7.6 : 3.5; // in caselle al secondo di gioco
+    const v = (gallop ? 16.3 : trot ? 7.6 : 3.5) * (gallop || trot ? 1 + 0.04 * skl('equitazione') : 1); // in caselle al secondo di gioco; l'equitazione fa andare più svelti
     const sd = outdoorsNow() ? snowDepth() : 0, sn = sd < 10 ? 1 : Math.max(0.4, 1 - sd / 120) * (gallop ? 0.8 : 1); // nella neve alta il cavallo affonda
     return v * (g === G.MARSH || g === G.SNOW ? (gallop ? 0.4 : 0.6) : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2 * sn;
   }
@@ -255,7 +255,7 @@ function lightRays(x, y, dir, half, range, n, b) {
 function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, r = st.running; const v = playerSpeed(g, r) / WALK; st.running = r; return v; }
 function stamStep(dt, isMoving) {
   if (st.stam === undefined) st.stam = maxStam();
-  if (st.horse) { const h = st.horse; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (skl('allevamento') >= 3 ? 0.7 : 1) * (1 + Math.max(0, weight() - 20) / 30) : isMoving && h.going === 'trotto' ? -0.9 * (1 + Math.max(0, weight() - 20) / 40) : isMoving ? 3 : 8) * (h.food < 20 || h.drink < 20 ? (isMoving && st.running ? 1 : 0.4) : 1)));
+  if (st.horse) { const h = st.horse; const eq = skl('equitazione'), ek = 1 - 0.1 * eq; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (skl('allevamento') >= 3 ? 0.7 : 1) * ek * (1 + Math.max(0, weight() - 20) / 30) : isMoving && h.going === 'trotto' ? -0.9 * (eq >= 2 ? 0.35 : ek) * (1 + Math.max(0, weight() - 20) / 40) : isMoving ? 3 * (eq >= 3 ? 1.3 : 1) : 8 * (eq >= 3 ? 1.3 : 1)) * (h.food < 20 || h.drink < 20 ? (isMoving && st.running ? 1 : 0.4) : 1)));
     if (h.stam <= 0 && !h.winded) { h.winded = true; log('Il cavallo schiuma e rallenta: non può più galoppare per ora.', '#d0643a'); } if (h.winded && h.stam >= 35) h.winded = false;
     st.stam = Math.min(maxStam(), st.stam + dt * 10); if (!isMoving) st.running = false; return; }
   const over = Math.max(0, weight() - comfortKg());
@@ -738,7 +738,7 @@ function contextActions() {
   if (homeChapter()) { const got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length; if (got < HOME_GEAR.length) A.push(['pack', `La tua roba di casa: ${got} su ${HOME_GEAR.length}`, 'Cosa hai preso e cosa manca, e dove cercarlo', '', openHomeList]); }
   if (st.horse) { const r = petFix(st.horse, 'cavallo'); A.push(['horse', `${r.name}: cure, sella e borse`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(null), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
   else if (st.parkedHorse) { const r = petFix(st.parkedHorse, 'cavallo'), n = horseNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: cure, sella e borse`, r.tied ? 'Legato qui' : 'Ti segue', '', () => horsePanel(n), r.food < 20 || r.drink < 20]); }
-  if (st.dog) { const r = petFix(st.dog, 'cane'), n = dogNpc(); A.push(['dog', `${st.dog.name}${r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
+  if (st.dog) { const r = petFix(st.dog, petKind()), n = dogNpc(); A.push(['dog', `${st.dog.name}${r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
   return A.map((a, i) => [a, i]).sort((p, q) => (q[0][5] ? 1 : 0) - (p[0][5] ? 1 : 0) || p[1] - q[1]).map(p => p[0]).slice(0, 6); // prima le urgenti
 }
 function renderCtx() {
@@ -1231,6 +1231,46 @@ function dogPanel(n) {
     b.querySelector('#dGo').onclick = () => closeModal();
   });
 }
+// lupi e orsi si possono addomesticare: solo col cibo giusto, in più pasti, con calma, e con l'abilità Animali
+// (Pratico per un lupo solitario, Veterano per un orso). Diventano la tua guardia del corpo.
+const WOLF_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'carne_essiccata', 'carne_scatola', 'pesce', 'salame'];
+const TAME = {
+  lupo: { min: 2, need: 3, food: WOLF_FOOD, names: ['Grigio', 'Artiglio', 'Vento', 'Bora', 'Nevio', 'Selva', 'Lupa', 'Zanna'], spook: .14,
+    mood: ['Un lupo solo, magro, il pelo arruffato dalla cenere. Ti fissa con gli occhi gialli, pronto a scappare o ad attaccare.', 'Si è avvicinato di qualche passo. Non ti toglie gli occhi di dosso, ma non ringhia più.', 'Ti gira intorno da vicino, la coda bassa ma tranquilla. Annusa l\'aria verso di te.'],
+    noFood: 'Un lupo accetta solo carne: cruda o cotta, pesce, scatolette di carne, salame.' },
+  orso: { min: 4, need: 5, food: [...WOLF_FOOD, 'miele', 'mela', 'castagne', 'bacche', 'pane'], names: ['Bruno', 'Baldo', 'Mora', 'Orsola', 'Tasso'], spook: .2,
+    mood: ['Un orso bruno, enorme, il muso grigio di cenere. Si alza sulle zampe posteriori per annusarti.', 'Resta a una decina di metri, dondolando la testa. Ha capito che porti da mangiare.', 'Si avvicina con calma, sbuffa. Ogni pasto si fida un po\' di più.', 'Ti lascia avvicinare fino a pochi passi. Brontola, ma non è una minaccia.', 'Ti annusa le mani, cercando altro cibo. Non ti teme più.'],
+    noFood: 'Un orso mangia di tutto: carne, pesce, miele, mele, castagne, bacche, pane.' },
+};
+const wolfAlone = n => n.type === 'lupo' && n.hp > 0 && !npcs.some(m => m !== n && m.type === 'lupo' && m.group === n.group && m.hp > 0 && m.state !== 'friend');
+const tameable = n => n.type === 'orso' || wolfAlone(n);
+function tamePanel(n) {
+  if (n.state === 'friend') return myDogPanel(n);
+  const T = TAME[n.type];
+  if (!T || !tameable(n)) { closeModal(); return log('Sono in branco: con il branco non si tratta. Allontanati.', '#d04a3a'); }
+  const food = T.food.filter(k => ITEMS[k] && has(k)), tr = n.trust || 0, lv = skl('allevamento'), ok = lv >= T.min, nm = NPC_DEF[n.type].n.toLowerCase();
+  const html = `<p>${T.mood[Math.min(tr, T.mood.length - 1)]}</p>` +
+    (!ok ? `<p class="need">Non sai come avvicinarti a un ${nm} senza farti sbranare. Serve l'abilità Animali a livello ${LEVEL_NAMES[T.min]} (${T.min}): adesso sei ${LEVEL_NAMES[lv]}. Si impara nutrendo e curando gli animali, mungendo, cavalcando.</p>`
+      : `<p class="need">Fiducia ${tr}/${T.need}. Si avvicina solo col cibo, un pasto alla volta: niente movimenti bruschi.${st.dog ? ` ${esc(st.dog.name)} è con te: non si fida di un altro animale e non si avvicina.` : ''}</p>` +
+        (st.dog ? '' : food.length ? `<div class="list">${food.map(k => `<div class="it"><div>Lanciagli ${esc(ITEMS[k].n.toLowerCase())}<small>ne hai ${st.inv[k]}</small></div><div class="row"><button data-wfeed="${k}">Lancia</button></div></div>`).join('')}</div>` : `<p class="need">Non hai niente da dargli. ${T.noFood}</p>`)) +
+    `<div class="row" style="margin-top:10px"><button id="wAtk">Attacca</button><button id="wGo">Allontanati piano</button></div>`;
+  openModal(NPC_DEF[n.type].n, html, b => {
+    b.querySelectorAll('[data-wfeed]').forEach(x => x.onclick = () => {
+      const k = x.dataset.wfeed; add(k, -1); passTime(10); closeModal(); train('allevamento', 3);
+      // la carne cruda gli piace di più; di notte è più nervoso; ogni tanto si spaventa e scappa
+      const spook = Math.max(0.02, T.spook - 0.025 * (lv - T.min)) + (dayLight() < .3 ? 0.08 : 0) - (k === 'carne' ? 0.04 : 0);
+      if (Math.random() < spook) { n.state = 'leave'; n.calm = 600; n.trust = Math.max(0, tr - 1); return log(`Afferra il cibo e se ne va tra gli alberi. Forse tornerà, forse no.`); }
+      n.trust = tr + 1; n.state = 'wary'; n.calm = 1200; n.aggr = 0;
+      if (n.trust < T.need) return log(n.trust === 1 ? `Aspetta che ti allontani, poi divora tutto. Non scappa: resta a guardarti.` : `Questa volta mangia a pochi metri da te. Fiducia ${n.trust}/${T.need}.`, '#e8d27a');
+      const name = T.names[n.id % T.names.length];
+      n.state = 'friend'; n.group = 'pet' + n.id; st.dog = { kind: n.type, name, coat: n.coat, hp: n.hp, max: n.max, food: 60, drink: 50, lvl: 0 };
+      log(n.type === 'orso' ? `L'orso ti mangia dalle mani, poi si siede accanto a te con un brontolio. Lo chiami ${name}: da adesso ti segue, e chi ti attacca dovrà vedersela con lui.`
+        : `Il lupo mangia dalla tua mano. Poi ti si mette accanto, come se fosse sempre stato lì. Lo chiami ${name}: da adesso ti segue e ti fa da guardia.`, '#8fb36a');
+    });
+    b.querySelector('#wAtk').onclick = () => { closeModal(); action = { type: 'npc', n }; };
+    b.querySelector('#wGo').onclick = () => { closeModal(); if (n.trust) { n.state = 'wary'; n.calm = 600; } };
+  });
+}
 const ANIMAL_FOOD = { gatto: ['carne', 'carne_cotta', 'tonno', 'carne_scatola', 'latte'], gallina: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta'],
   capra: ['fieno', 'mela', 'pane', 'semi'], maiale: ['fieno', 'mela', 'pane', 'pasta', 'fagioli', 'cracker', 'biscotti', 'farina'], mucca: ['fieno', 'mela', 'pane'], cavallo: ['fieno', 'mela', 'pane'] };
 function animalPanel(n) {
@@ -1303,7 +1343,8 @@ function toggleHorse() {
   log(npcs.some(m => m.type === 'cavallo' && Math.hypot(m.x - st.x, m.y - st.y) < 3) ? 'Il cavallo non si fida di te: prima dagli da mangiare (fieno, mele, pane).' : 'Non c\'è un cavallo qui vicino. Ce ne sono nelle cascine e nei fienili, o liberi nei campi.');
 }
 const horseNpc = () => st.parkedHorse && npcs.find(n => n.type === 'cavallo' && n.hname === st.parkedHorse.name && n.hp > 0);
-const dogNpc = () => st.dog && npcs.find(n => n.type === 'cane' && n.state === 'friend' && n.hp > 0);
+const petKind = () => st.dog?.kind || 'cane'; // il compagno a quattro zampe: un cane, o un lupo addomesticato
+const dogNpc = () => st.dog && npcs.find(n => n.type === petKind() && n.state === 'friend' && n.hp > 0);
 function spawnMyHorse() {
   const p = st.parkedHorse;
   const [m] = spawnGroup('cavallo', p.x, p.y, 1, Math.random, { tame: true, coat: p.coat, hname: p.name, home: [p.x, p.y], tied: !!p.tied, follow: !p.tied });
@@ -1353,7 +1394,7 @@ function petsTick() {
   if (hrs <= 0 || hrs > 24 * 20) return;
   const list = [];
   if (st.horse || st.parkedHorse) list.push(['cavallo', petFix(st.horse || st.parkedHorse, 'cavallo'), st.horse ? null : horseNpc()]);
-  if (st.dog) list.push(['cane', petFix(st.dog, 'cane'), dogNpc()]);
+  if (st.dog) list.push([petKind(), petFix(st.dog, petKind()), dogNpc()]);
   for (const [kind, r, n] of list) {
     if (n) r.hp = Math.min(r.hp, n.hp);
     const horse = kind === 'cavallo', px = n ? n.x : st.x, py = n ? n.y : st.y;
@@ -1378,7 +1419,7 @@ function petsTick() {
 }
 // da mangiare, da bere, medicine: pulsanti comuni ai pannelli del cavallo e del cane
 function petCareHtml(kind, r, src) {
-  const foods = Object.keys(kind === 'cavallo' ? HORSE_FOOD : DOG_FEED).filter(k => ITEMS[k] && (has(k) || (src?.[k] > 0)));
+  const foods = Object.keys(kind === 'cavallo' ? HORSE_FOOD : DOG_FEED).filter(k => ITEMS[k] && (has(k) || (src?.[k] > 0)) && (!TAME[kind] || TAME[kind].food.includes(k)));
   const wat = PET_WATER.filter(k => ITEMS[k] && has(k)), meds = Object.keys(PET_MED).filter(k => ITEMS[k] && has(k));
   let h = '<div class="list">';
   h += foods.length ? foods.map(k => `<div class="it"><div>Dagli ${esc(ITEMS[k].n.toLowerCase())}<small>${has(k) ? 'ne hai ' + st.inv[k] : ''}${src?.[k] ? `${has(k) ? ' · ' : ''}nelle borse ${src[k]}` : ''}</small></div><div class="row"><button data-pfeed="${k}">Dai</button></div></div>`).join('')
@@ -1491,14 +1532,34 @@ function cargoPanel(n, from) {
   });
 }
 // il pannello del tuo cane
+// addestramento del compagno: ogni livello lo rende una guardia migliore (morde più forte, si mette in mezzo più spesso).
+// Non puoi insegnargli più di quanto sai tu: il livello massimo è il tuo livello nell'abilità Animali.
+const PET_LVL = ['Appena addomesticato', 'Seduto e resta', 'Richiamo a distanza', 'Guardia', 'Attacco a comando', 'Guardia del corpo'];
+const petLvl = () => st.dog?.lvl || 0;
+function petTrainHtml(r, near) {
+  const L = r.lvl || 0, max = skl('allevamento'), need = (L + 1) * 2, food = petTrainFood();
+  const why = L >= 5 ? 'Addestramento completo.' : L >= max ? `Per andare oltre devi migliorare tu: abilità Animali ${LEVEL_NAMES[L + 1]} (${L + 1}).` : !near ? 'Avvicinati per addestrarlo.' : !food ? 'Ti serve un premio: qualcosa che mangi volentieri.' : '';
+  return `<h4>Addestramento</h4><p class="need">Livello ${L}/5: ${PET_LVL[L]}. Morso +${L * 15}%, ti difende ${L ? 'più spesso' : 'quando può'}.${L < 5 ? ` Prossimo livello (${PET_LVL[L + 1]}): sessione ${r.xp || 0}/${need}.` : ''}</p>` +
+    `<div class="row"><button id="dTrain" ${why ? 'disabled' : ''}>Addestralo per un'ora${food ? ` (premio: ${esc(ITEMS[food].n.toLowerCase())})` : ''}</button></div>${why ? `<p class="k">${why}</p>` : ''}`;
+}
+function petTrainFood() { const k = petKind(), list = TAME[k] ? TAME[k].food : Object.keys(DOG_FEED); return list.find(f => ITEMS[f] && has(f)) || null; }
+function petTrain(r, n) {
+  const f = petTrainFood(); if (!f || (r.lvl || 0) >= Math.min(5, skl('allevamento'))) return;
+  add(f, -1); passTime(60); train('allevamento', 4); r.food = Math.min(100, (r.food || 0) + 10);
+  r.xp = (r.xp || 0) + 1;
+  if (r.xp >= ((r.lvl || 0) + 1) * 2) { r.lvl = (r.lvl || 0) + 1; r.xp = 0; log(`${r.name} ha imparato: ${PET_LVL[r.lvl].toLowerCase()}. Livello ${r.lvl}/5.`, '#8fb36a'); }
+  else log(`Un'ora di esercizi con ${r.name}: ripeti, premia, ripeti. Sessione ${r.xp}/${((r.lvl || 0) + 1) * 2}.`);
+  myDogPanel(n);
+}
 function myDogPanel(n) {
-  const r = petFix(st.dog, 'cane'); if (n) r.hp = n.hp;
+  const r = petFix(st.dog, petKind()); if (n) r.hp = n.hp;
   const near = n && Math.hypot(n.x - st.x, n.y - st.y) < 4;
   const html = `<p>${esc(r.name)} ${r.tied ? 'è legato qui e ti aspetta. Finché è legato non può difenderti.' : 'ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro carabinieri e polizia non può niente.'}</p>` + petStatus(r, 'cane') +
-    '<h4>Cure</h4>' + petCareHtml('cane', r, null) +
+    '<h4>Cure</h4>' + petCareHtml(petKind(), r, null) + petTrainHtml(r, near) +
     `<div class="row" style="margin-top:10px"><button id="dPet" class="pri" ${near ? '' : 'disabled'}>Accarezzalo</button><button id="dTie" ${near ? '' : 'disabled'}>${r.tied ? 'Slegalo: vieni' : 'Legalo qui'}</button><button id="dFree">Lascialo andare</button></div>`;
   openModal(r.name, html, b => {
-    petCareBind(b, 'cane', r, null, () => myDogPanel(n));
+    petCareBind(b, petKind(), r, null, () => myDogPanel(n));
+    const tb = b.querySelector('#dTrain'); if (tb) tb.onclick = () => petTrain(r, n);
     b.querySelector('#dPet').onclick = () => { closeModal(); st.hp = Math.min(100, st.hp + 1); log(`${r.name} ti appoggia il muso sulla mano. Per un attimo sembra tutto normale.`, '#8fb36a'); };
     b.querySelector('#dTie').onclick = () => {
       if (r.tied) { r.tied = null; if (n) n.tied = false; log(`Sleghi ${r.name}: ti salta addosso, felice.`, '#8fb36a'); }
@@ -2587,9 +2648,9 @@ function npcStep(dt) {
     onLeave: n => log('L\'orso si allontana, senza fretta. Non era te che cercava.', '#e8d27a'),
     cpCar: id => { const c = cpById.get(id); return c && !cpDrive.has(id) ? [c.x, c.y] : null; },
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
-    onPetDead: n => { if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); st.parkedHorse = null; } else if (n.type === 'cane' && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
+    onPetDead: n => { if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
-    friendBite: (dog, foe, dmg) => { foe.hp -= dmg; if (foe.state !== 'flee') { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (foe.type === 'bandito' && Math.random() < 0.35) { foe.state = 'flee'; } },
+    friendBite: (dog, foe, dmg) => { dmg *= 1 + 0.15 * petLvl(); foe.hp -= dmg; if (foe.state !== 'flee') { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (foe.type === 'bandito' && Math.random() < 0.35) { foe.state = 'flee'; } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log('Ti hanno perso di vista.'); },
     onCapture: capture,
     onContact: n => { if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'agente') capture(n); },
@@ -2598,7 +2659,7 @@ function npcStep(dt) {
       // il tuo cane si mette in mezzo
       if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); st.horse = null; st.running = false; } return; }
       const dog = npcs.find(m => m.state === 'friend' && !m.tied && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
-      if (dog && D.animal && Math.random() < 0.3) { dog.hp -= 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); st.dog = null; } return; }
+      if (dog && (D.animal || TAME[dog.type]) && Math.random() < ({ lupo: 0.55, orso: 0.65 }[dog.type] || 0.3) + 0.05 * petLvl()) { dog.hp -= dog.type === 'orso' ? 4 : 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); st.dog = null; } return; }
       const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1)) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg);
       if (D.animal) {
@@ -2625,7 +2686,7 @@ function ensureDog() {
   if (!st.dog || view !== 'local') return;
   const f = dogNpc(); if (f) { st.dog.hp = f.hp; if (st.dog.tied) st.dog.tied = [f.x, f.y]; return; }
   const t = st.dog.tied; if (t && Math.hypot(t[0] - st.x, t[1] - st.y) > 90) return;
-  const [d] = spawnGroup('cane', t ? t[0] : st.x - 1, t ? t[1] : st.y, 1, Math.random, { state: 'friend', coat: st.dog.coat, aggr: 0, tied: !!t });
+  const [d] = spawnGroup(petKind(), t ? t[0] : st.x - 1, t ? t[1] : st.y, 1, Math.random, { state: 'friend', coat: st.dog.coat, aggr: 0, tied: !!t });
   d.hp = st.dog.hp ?? d.hp;
 }
 // animali domestici rimasti chiusi: cani e gatti nelle case, galline, maiali, capre, mucche e cavalli in cascine e stalle
@@ -3290,7 +3351,7 @@ function enemyTurn(opening) {
     if (st.hp <= 0) break;
   }
   // il tuo cane combatte con te
-  const dog = combat.dog; if (dog && dog.hp > 0 && st.hp > 0) { const t = live().sort((a, b) => a.cd - b.cd)[0]; if (t && t.cd <= 3 && Math.random() < .6) cbDamage(t, 6 + Math.random() * 6, 'i denti', `${st.dog?.name || 'Il cane'} morde`); }
+  const dog = combat.dog; if (dog && dog.hp > 0 && st.hp > 0) { const wolf = dog.type === 'lupo', bear = dog.type === 'orso', pl = 1 + 0.15 * petLvl(), t = live().sort((a, b) => a.cd - b.cd)[0]; if (t && t.cd <= 3 && Math.random() < (bear ? .85 : wolf ? .8 : .6) + .03 * petLvl()) cbDamage(t, (bear ? 18 + Math.random() * 14 : wolf ? 10 + Math.random() * 9 : 6 + Math.random() * 6) * pl, 'i denti', `${st.dog?.name || 'Il cane'} morde`); }
   if (st.hp <= 0) { endCombat('dead'); return die(); }
   combat.defend = false; combat.round++; combat.busy = false;
   if (!live().length) return setTimeout(() => endCombat('won'), 400);
@@ -3485,7 +3546,7 @@ function onRightClick(mx, my, run) {
   if (n) {
     if (n.state === 'friend') return dogPanel(n);
     if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) return horsePanel(n);
-    if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
+    if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom || tameable(n)) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
     action = { type: 'npc', n }; path = null; repathT = 0; return;
   }
   const bd = bodyAt(p[0], p[1]);
@@ -3511,7 +3572,7 @@ function followPath(dt) {
   if (action && action.type === 'feed') {
     const n = action.n;
     if (n.hp <= 0 || !npcs.includes(n) || n.state === 'chase') { action = n.state === 'chase' ? { type: 'npc', n } : null; return false; }
-    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'civile' ? 6 : n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6) && (n.type !== 'civile' || lineOfSight(st.x, st.y, n.x, n.y, st.mods))) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'civile' ? (n.person.child ? log(`${whoIs(n.person)} si nasconde dietro un adulto e non ti parla.`) : personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null)) : n.type === 'cane' ? dogPanel(n) : animalPanel(n); return false; }
+    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'civile' ? 6 : TAME[n.type] ? 7 : n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6) && (n.type !== 'civile' || lineOfSight(st.x, st.y, n.x, n.y, st.mods))) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'civile' ? (n.person.child ? log(`${whoIs(n.person)} si nasconde dietro un adulto e non ti parla.`) : personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null)) : n.type === 'cane' ? dogPanel(n) : TAME[n.type] ? tamePanel(n) : animalPanel(n); return false; }
     repathT -= dt;
     if (repathT <= 0) { repathT = 0.5; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, false)) { action = null; return false; } }
   }
@@ -3634,7 +3695,7 @@ function stepLocal(dt) {
   if (!st.drive) { stepPuddle();
   stamStep(dt, moving); }
   if (moving && !st.horse) { trainAcc.walk += playerSpeedPreview() * WALK * dt * (st.running ? 2 : 1) * (weight() > comfortKg() ? 1.5 : 1); if (trainAcc.walk > 80) { trainAcc.walk = 0; train('resistenza', 1); } }
-  if (st.horse && moving) { trainAcc.ride += dt; if (trainAcc.ride > 30) { trainAcc.ride = 0; train('allevamento', 1); } }
+  if (st.horse && moving) { trainAcc.ride += dt * (st.running ? 2 : st.horse.going === 'trotto' ? 1.5 : 1); if (trainAcc.ride > 30) { trainAcc.ride = 0; train('equitazione', 1); if (Math.random() < .5) train('allevamento', 1); } }
   if ((st.sneak || st.hidden) && npcs.some(n => n.hp > 0 && !NPC_DEF[n.type].dom && n.state !== 'friend' && Math.hypot(n.x - st.x, n.y - st.y) < 25)) { trainAcc.sneak += dt; if (trainAcc.sneak > 10) { trainAcc.sneak = 0; train('furtivita', 1); } }
   riderInside = !!(st.horse && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods));
   if (st.horse && collide(st.x, st.y)) { if ((stuckT += dt) > 0.4) { const sp = horseSpot(st.x, st.y, 6); if (sp) { [st.x, st.y] = sp; path = null; } stuckT = 0; } } else stuckT = 0; // a cavallo incastrato in un muro: ti sposta sul primo punto libero
@@ -4067,7 +4128,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 
 // ================= AVVIO =================
 (async () => {

@@ -1,4 +1,5 @@
-// Effetti sonori, tutti sintetizzati (Web Audio, niente file): passi, porte, pioggia, vento,
+// Effetti sonori: passi, porte, pioggia, vento sintetizzati (Web Audio); i versi degli animali, i rami e i fruscii
+// sono registrazioni vere (CC0, da Freesound: vedi web/audio/CREDITI.md), con la sintesi come ripiego se non caricano.
 // e i rumori della notte. Nei campi e nei boschi, al buio, si sentono allocchi e civette, volpi che urlano,
 // rami che si spezzano, fruscii tra i cespugli, cani lontani. In paese cani, lamiere, qualche sparo lontano.
 // Di giorno i corvi. Al chiuso tutto arriva attutito.
@@ -23,8 +24,27 @@ onAudio((ctx, comp) => {
   const ws = A.createBufferSource(); ws.buffer = noise; ws.loop = true; windF = A.createBiquadFilter(); windF.type = 'lowpass'; windF.frequency.value = 380; windF.Q.value = 3;
   windG = A.createGain(); windG.gain.value = 0; const lfo = A.createOscillator(); lfo.frequency.value = 0.05; const lg = A.createGain(); lg.gain.value = 180; lfo.connect(lg).connect(windF.frequency); lfo.start();
   ws.connect(windF).connect(windG).connect(bus); ws.start();
+  loadClips();
   setInterval(tick, 250);
 });
+
+// ---------- registrazioni vere ----------
+// più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3 };
+const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5 };
+const BUF = {};
+function loadClips() {
+  for (const [k, n] of Object.entries(CLIPS)) for (let i = 1; i <= n; i++)
+    fetch(`audio/${k}-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+      .then(b => A.decodeAudioData(b)).then(buf => (BUF[k] ||= []).push(buf)).catch(() => {});
+}
+// suona una registrazione, se c'è, e ne restituisce la durata: 0 se non è (ancora) caricata
+function clip(k, pan, dist) {
+  const l = BUF[k]; if (!l || !l.length) return 0;
+  const s = A.createBufferSource(); s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = R(.96, 1.04);
+  s.connect(voice(pan, dist, CLIP_GAIN[k])); s.start(A.currentTime + .05); return s.buffer.duration;
+}
+function sound(k, pan, dist) { const d = clip(k, pan, dist); if (!d) SND[k](pan, dist); return d; }
 
 // una voce posizionata: pan (-1..1), distanza (0 vicino .. 1 lontanissimo), al chiuso attutita
 function voice(pan, dist, gain = 1) {
@@ -47,7 +67,7 @@ function burst(t, dur, dest, type, freq, q, lvl, attack = 0.003) {
   s.connect(f).connect(g).connect(dest); s.start(t, Math.random() * 3); s.stop(t + dur + 0.05);
 }
 
-// ---------- i suoni ----------
+// ---------- i suoni sintetizzati (per gli animali: solo ripiego) ----------
 const SND = {
   // l'allocco: «huu... hu-hu-huuuu», con un leggero vibrato
   allocco(pan, dist) { const v = voice(pan, dist, .55), t = A.currentTime + .05;
@@ -108,7 +128,7 @@ export function door(open) { if (!A || !on || A.state !== 'running') return; con
 export function rummage() { if (!A || !on || A.state !== 'running') return; const v = voice(R(-.2, .2), 0, .4), t = A.currentTime;
   for (let i = 0; i < 6; i++) burst(t + i * R(.06, .14), .08, v, i % 2 ? 'bandpass' : 'highpass', R(1500, 4000), 1, R(.2, .4)); }
 // suono singolo dal gioco (es. il lupo che ulula, un cane che abbaia vicino), con direzione
-export function play(kind, pan = 0, dist = .3) { if (!A || !on || A.state !== 'running' || !SND[kind]) return; SND[kind](pan, dist); }
+export function play(kind, pan = 0, dist = .3) { if (!A || !on || A.state !== 'running' || !SND[kind]) return; sound(kind, pan, dist); }
 
 // ---------- la notte ----------
 // probabilità al secondo di ogni rumore, per ambiente
@@ -148,7 +168,7 @@ function tick() {
     if (!p || now < (nextT[k] || 0)) continue;
     if (Math.random() < p * 0.25) {
       const near = k === 'ramo' || k === 'fruscio' ? R(0, .35) : k === 'sparo' || k === 'grido' ? R(.6, .95) : R(.2, .8);
-      SND[k](R(-1, 1), near); nextT[k] = now + 6;
+      const d = sound(k, R(-1, 1), near); nextT[k] = now + Math.max(6, d + 3); // mai due versi uguali sovrapposti
       if (LINES[k] && logFn && S.night > 0.5 && now - lastLog > 90 && Math.random() < .35) { lastLog = now; logFn(LINES[k]); }
     }
   }
@@ -158,4 +178,4 @@ export function sfxUpdate(o) { Object.assign(S, o); S.at = performance.now(); S.
 export function sfxLog(f) { logFn = f; }
 export function toggleSfx() { on = !on; localStorage.setItem('sfx', on ? 'on' : 'off'); if (bus) bus.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); return on; }
 export const sfxOn = () => on;
-export function sfxDebug() { return { ready: !!A, on, S, rates: rates() }; }
+export function sfxDebug() { return { ready: !!A, on, S, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }

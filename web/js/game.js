@@ -406,7 +406,8 @@ function puddleAt(x, y, pk = puddleK()) {
 
 const curfew = () => day() <= 12;
 const vehLights = () => { const v = st.drive && vehOf(st.drive); return !!(v && v.on && !st.lightOff); };
-const lightOn = () => !st.lightOff && (has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria'));
+const hasLight = () => has('torcia') || has('torcia_impro') || has('lampada'); // le pile sono già dentro
+const lightOn = () => !st.lightOff && hasLight();
 // luce del giorno dall'altezza reale del sole (45,7° N, 9,35° E, ora solare italiana): a dicembre
 // il sole tramonta verso le 16:45 e alle 17:45 è già notte; sorge verso le 8
 function sunElev(t) {
@@ -3769,7 +3770,7 @@ function render(dt) {
     const lights = [];
     const s = r.s * zoomK, rox = r.ox * zoomK, roy = r.oy * zoomK;
     if (lightOn()) { // la torcia: un fascio a cono che si ferma contro i muri; al chiuso la luce rimbalza sulle pareti
-      const weak = !(has('torcia') && has('batteria') || has('torcia_impro') || has('lampada') && has('batteria')), lamp = has('lampada') && has('batteria') && !has('torcia');
+      const weak = !hasLight(), lamp = has('lampada') && !has('torcia');
       const pxp = (st.x * s - rox), pyp = (st.y * s - roy), range = weak ? 7 : 16, half = lamp ? Math.PI : weak ? 0.75 : 0.42;
       const toS = ([x, y]) => [x * s - rox, y * s - roy];
       const B = e.b?.poly ? e.b : null, beam = lightRays(st.x, st.y, st.dir, half, range, lamp ? 96 : 72, B);
@@ -3896,7 +3897,7 @@ addEventListener('keydown', e => {
   if (k === 'y') log(toggleSfx() ? 'Effetti sonori accesi.' : 'Effetti sonori spenti.');
   if (k === 'tab') { e.preventDefault(); togglePanel(); }
   if (k === 'x') tryHide();
-  if (k === 't') { gev('light'); st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
+  if (k === 't') { if (!hasLight()) return log('Non hai niente per fare luce: una torcia, una lampada o una torcia improvvisata (ramo, stoffa e benzina).'); gev('light'); st.lightOff = !st.lightOff; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
   if (k === 'i') openInventory();
   if (k === 'o') openAllInventory();
   if (k === 'u') openEquip();

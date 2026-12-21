@@ -183,6 +183,7 @@ export const RECIPES = [
   { struct: 'fuoco', in: { ramo: 5 }, any: ['acciarino', 'accendino', 'fiammiferi'], cat: 'Strutture' },
   { struct: 'giaciglio', in: { ramo: 6, stoffa: 4 }, cat: 'Strutture' },
   { struct: 'cassa', in: { asse: 4, chiodi: 4 }, tools: ['martello'], cat: 'Strutture' },
+  { struct: 'cassa', in: { cassa_legno: 1 }, tools: [], cat: 'Strutture', label: 'Posa la cassa di legno che hai trovato' },
   { struct: 'banco', in: { asse: 6, chiodi: 6, viti: 2 }, tools: ['martello', 'sega'], cat: 'Strutture' },
   { struct: 'barricata', in: { asse: 3, chiodi: 4 }, tools: ['martello'], cat: 'Strutture' },
   { struct: 'muro_legno', in: { asse: 4, chiodi: 6 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
@@ -229,7 +230,7 @@ export const LOOT = {
   scaffale: [['fagioli', .5, 1, 4], ['tonno', .45, 1, 3], ['pasta', .5, 1, 3], ['acqua', .55, 1, 3], ['cracker', .4, 1, 3], ['biscotti', .4, 1, 2], ['cioccolato', .3, 1, 2], ['batteria', .25, 2, 4], ['fiammiferi', .2, 1, 2], ['vino', .2, 1, 2]],
   farmacia: [['bende', .7, 1, 4], ['disinfettante', .6, 1, 2], ['antidolorifici', .6, 1, 3], ['antibiotici', .35, 1, 2], ['ioduro', .45, 1, 3], ['blu_prussia', .15, 1, 1], ['kit_medico', .25, 1, 1], ['maschera', .1, 1, 1]],
   attrezzi: [['martello', .3, 1, 1], ['sega', .25, 1, 1], ['chiodi', .6, 4, 12], ['viti', .6, 4, 10], ['nastro', .5, 1, 2], ['corda', .4, 1, 2], ['chiave_inglese', .25, 1, 1], ['piede_porco', .15, 1, 1], ['ascia', .15, 1, 1], ['pala', .2, 1, 1], ['cavi', .4, 1, 3], ['tubo', .3, 1, 1], ['plastica', .4, 1, 2], ['semi', .2, 1, 2], ['geiger', .03, 1, 1], ['maschera', .06, 1, 1], ['tuta', .08, 1, 1]],
-  bancale: [['asse', .7, 2, 6], ['rottame', .6, 1, 4], ['plastica', .3, 1, 2], ['chiodi', .3, 2, 8], ['corda', .2, 1, 1], ['sacco_sabbia', .1, 1, 3], ['batt_auto', .05, 1, 1], ['motore', .08, 1, 1]],
+  bancale: [['cassa_legno', .18, 1, 1], ['asse', .7, 2, 6], ['rottame', .6, 1, 4], ['plastica', .3, 1, 2], ['chiodi', .3, 2, 8], ['corda', .2, 1, 1], ['sacco_sabbia', .1, 1, 3], ['batt_auto', .05, 1, 1], ['motore', .08, 1, 1]],
   cassa_auto: [['acqua', .25, 1, 1], ['cracker', .2, 1, 1], ['torcia', .1, 1, 1], ['coperta', .15, 1, 1], ['mappa_carta', .3, 1, 1], ['kit_medico', .1, 1, 1], ['tubo', .1, 1, 1], ['chiave_inglese', .1, 1, 1], ['benzina', .1, 1, 2]],
   scrivania: [['carta', .7, 1, 4], ['batteria', .3, 1, 2], ['nastro', .2, 1, 1], ['antidolorifici', .1, 1, 1], ['cavi', .25, 1, 2], ['radio', .03, 1, 1]],
   sacrestia: [['stoffa', .5, 2, 4], ['vino', .5, 1, 3], ['carta', .4, 1, 3], ['coperta', .3, 1, 2], ['fiammiferi', .5, 1, 2]],
@@ -471,6 +472,7 @@ export const HOME_GEAR = [
   ['fornello_bio', 1, ['scaffale']], ['drone', 1, ['scaffale']], ['sacco_pelo_n', 1, ['scaffale']], ['paracord', 1, ['scaffale']], ['bussola_or', 1, ['scaffale']],
 ];
 Object.assign(ITEMS, {
+  cassa_legno: { n: 'Cassa di legno vuota', cat: 'attrezzo', w: 5, v: 40, d: 'Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro.' },
   sella: { n: 'Sella', cat: 'attrezzo', w: 7, v: 30, d: 'Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro.' },
   borse_sella: { n: 'Borse da sella', cat: 'attrezzo', w: 2, v: 6, d: 'Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu.' },
   biada: { n: 'Sacco di biada', cat: 'risorsa', w: 3, v: 4, d: 'Avena e orzo per i cavalli: nutre più del fieno e pesa meno.' },

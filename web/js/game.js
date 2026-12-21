@@ -627,7 +627,7 @@ function openInventory() {
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
       const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k);
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Getta</button></div></div>`;
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button></div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -637,7 +637,7 @@ function openInventory() {
   }
   openModal('Zaino', html, b => {
     b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
-    b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { add(x.dataset.drop, -1); log(`Hai gettato: ${ITEMS[x.dataset.drop].n}.`); openInventory(); });
+    b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => { const k = x.dataset.drop; add(k, -1); dropAt(st.x, st.y, k, 1); log(`Posi a terra: ${ITEMS[k].n}. Lo ritrovi qui (E o clic destro sul mucchietto).`); openInventory(); });
   });
 }
 // ---------- equipaggiamento: il personaggio e cosa indossa, zona per zona ----------
@@ -1040,7 +1040,7 @@ const DOG_FEED = { carne: 35, carne_cotta: 40, carne_salata: 30, tonno: 25, carn
 const PET_WATER = ['acqua', 'acqua_bollita', 'acqua_filtrata', 'acqua_sporca'];
 const PET_MED = { bende: 15, disinfettante: 10, erbe_med: 10, antibiotici_vet: 35, antibiotici: 25, kit_medico: 40, antidolorifici: 4 };
 const STABLES = ['maneggio', 'fienile', 'cascina'];
-const BULKY = new Set(['sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'plastica', 'fieno', 'legna', 'ramo', 'tanica']);
+const BULKY = new Set(['cassa_legno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'plastica', 'fieno', 'legna', 'ramo', 'tanica']);
 const BAG_L = 40, BAG_KG = 30, BACK_N = 4, BACK_KG = 25;
 function petFix(r, kind) { if (!r) return r; r.max ??= NPC_DEF[kind].hp; r.food ??= 70; r.drink ??= 70; r.hp ??= r.max; return r; }
 const pct = v => Math.round(Math.max(0, Math.min(100, v)));
@@ -1378,9 +1378,10 @@ function openContainer(k, name, items, canDeposit) {
   let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
     (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
     `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
-  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><div class="list">` + Object.entries(st.inv).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}</div><div class="row"><button data-put="${id}">Deposita</button></div></div>`).join('') + '</div></div>';
+  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><p class="k">Lascia qui quello che non ti serve: lo ritrovi quando torni.</p><div class="list">` + Object.entries(st.inv).map(([id, n]) => [id, n - (isWorn(id) ? 1 : 0)]).filter(([id, n]) => n > 0 && ITEMS[id]).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${fmtN((ITEMS[id].w || 0) * n)} kg</small></div><div class="row"><button data-put="${id}">Lascia</button>${n > 1 ? `<button data-putall="${id}">Tutti</button>` : ''}</div></div>`).join('') + '</div></div>';
   else html += `<div><h4>Il tuo carico</h4><p class="need">${loadTxt()}</p></div>`;
   html += '</div>';
+  const clearBag = () => { if (Object.keys(items).some(i => items[i] > 0) || !/^-?\d+,-?\d+$/.test(k)) return; const [x, y] = k.split(',').map(Number); if (tileAt(x, y, st.mods).o === O.BAG) { setTile(x, y, null, 0); delete st.cont[k]; closeModal(); log('Hai raccolto tutto.'); return true; } };
   openModal(name, html, b => {
     let warned = false;
     const take = id => {
@@ -1393,9 +1394,10 @@ function openContainer(k, name, items, canDeposit) {
       if (can <= 0) { if (warned) return false; warned = true; log(free < ITEMS[id].w ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); return false; }
       items[id] -= can; if (!items[id]) delete items[id]; add(id, can); st.stats.looted += can; return true;
     };
-    b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); openContainer(k, name, items, canDeposit); });
+    b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); if (!clearBag()) openContainer(k, name, items, canDeposit); });
     b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const id = x.dataset.put; add(id, -1); items[id] = (items[id] || 0) + 1; openContainer(k, name, items, canDeposit); });
-    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) take(id); openContainer(k, name, items, canDeposit); };
+    b.querySelectorAll('[data-putall]').forEach(x => x.onclick = () => { const id = x.dataset.putall, n = st.inv[id] - (isWorn(id) ? 1 : 0); if (n > 0) { add(id, -n); items[id] = (items[id] || 0) + n; } openContainer(k, name, items, canDeposit); });
+    const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) take(id); if (!clearBag()) openContainer(k, name, items, canDeposit); };
   });
 }
 
@@ -1408,7 +1410,7 @@ function nearWater() {
 function describeTarget() {
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   if (t.o === O.CAR) return 'E: perquisisci l\'auto';
-  if (t.o === O.BAG) return 'E: fruga negli effetti personali';
+  if (t.o === O.BAG) return 'E: guarda la roba a terra';
   if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : 'E: apri la porta';
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta';
   if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : ''}`; }
@@ -1432,7 +1434,7 @@ function interact(target, opt = {}) {
   if (t.o === O.DOOR_OPEN) { if (Math.floor(st.x) === fx && Math.floor(st.y) === fy) return; setTile(fx, fy, null, O.DOOR); return; }
   if (t.o === O.DOOR_BROKEN) return log('La porta è sfondata: non si chiude più. Puoi bloccare il passaggio con una barricata.');
   if (t.o === O.DOOR_LOCKED) { st.knownLocked = st.knownLocked || {}; if (!st.knownLocked[k]) { st.knownLocked[k] = 1; log('È chiusa a chiave.'); } return doorPanel(fx, fy); }
-  if (t.o === O.BAG) { const items = st.cont[k] || {}; if (!Object.keys(items).length) { setTile(fx, fy, null, 0); return log('Non c\'è più niente.'); } return openContainer(k, 'Effetti personali', items, false); }
+  if (t.o === O.BAG) { const items = st.cont[k] || {}; return openContainer(k, 'Roba a terra', items, true); }
   if (t.o >= O.STRUCT) return structPanel(fx, fy, STRUCT_IDS[t.o - O.STRUCT]);
   if (CONTAINER_LOOT[t.o]) {
     const bld = buildingAt(fx, fy, st.mods), kind = bld ? bld.kind : lotK;
@@ -1443,7 +1445,7 @@ function interact(target, opt = {}) {
     const sealed = bld && (bld.locked || bld.innerLocked);
     const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && R2 < 0.25 && !sealed, destr, sealed });
     if (fresh && kind !== 'casa_tua' && R2 < 0.25 && !sealed && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
-    return openContainer(k, name, items, false);
+    return openContainer(k, name, items, true);
   }
   const gain = (list, mins, msg) => { const got = []; for (const [id, n] of list) if (n > 0) { add(id, n); got.push(`${n} ${ITEMS[id].n.toLowerCase()}`); } passTime(mins); log(`${msg}: ${got.join(', ') || 'niente'}.`); };
   const R = Math.random;
@@ -1554,7 +1556,7 @@ function carPanel(car) {
     acts.map(([id, d, ok, b]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${id}" ${!ok || done[id] ? 'disabled' : ''}>${done[id] ? 'Fatto' : b}</button></div></div>`).join('') + '</div>';
   openModal('Auto abbandonata', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a; done[a] = 1; st.picked['car' + k] = done;
-    if (a === 'search') { closeModal(); passTime(4); return openContainer('car' + k, 'Auto abbandonata', lootFor(k, 'cassa_auto'), false); }
+    if (a === 'search') { closeModal(); passTime(4); return openContainer('car' + k, 'Auto abbandonata', lootFor(k, 'cassa_auto'), true); }
     const R = rng(Math.floor(hash(k.length, k.charCodeAt(1), 7) * 4e9) + st.t);
     if (a === 'fuel') { train('meccanica', 3); const n = car.burnt ? 0 : 1 + (R() * 4 | 0) + Math.floor(skl('meccanica') / 2); add('benzina', n); passTime(10); log(n ? `Hai recuperato ${n} l di benzina.` : 'Il serbatoio è bruciato.'); }
     if (a === 'parts') { train('meccanica', 5); if (!car.burnt || skl('meccanica') >= 4) { add('batt_auto', 1); add('cavi', 2 + (skl('meccanica') >= 2 ? 1 : 0)); } add('motore', 1); passTime(skl('meccanica') >= 3 ? 15 : 30); log('Hai smontato i pezzi utili.'); }
@@ -2641,7 +2643,7 @@ function npcAtPoint(wx, wy) { return npcs.filter(n => n.hp > 0 && Math.hypot(n.x
 function tileLabel(tx, ty) {
   const t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
   if (t.o === O.CAR) return 'Auto abbandonata';
-  if (t.o === O.BAG) return 'Effetti personali';
+  if (t.o === O.BAG) return 'Roba a terra';
   if (isDoor(t.o)) return t.o === O.DOOR_OPEN ? 'Porta aperta' : t.o === O.DOOR_BROKEN ? 'Porta sfondata' : st.knownLocked?.[k] ? 'Porta chiusa a chiave' : 'Porta chiusa';
   if (t.o >= O.STRUCT) return STRUCTS[STRUCT_IDS[t.o - O.STRUCT]].n;
   if (CONTAINER_LOOT[t.o]) { const name = containerInfo(t.o, buildingAt(tx, ty, st.mods)?.kind)[1]; return name + (st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''); }
@@ -3147,7 +3149,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]) };
+window.dbg = { npcs, subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n) };
 
 // ================= AVVIO =================
 (async () => {

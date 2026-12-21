@@ -20,7 +20,7 @@ export const O = {
 };
 export const CONTAINER_LOOT = { 20: 'armadio', 21: 'frigo', 22: 'dispensa', 23: 'cassetto', 24: 'bagno', 25: 'scaffale', 26: 'farmacia', 27: 'attrezzi', 28: 'bancale', 29: 'scrivania', 30: 'sacrestia', 31: 'rifugio' };
 export const OBJ_NAME = {
-  1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Effetti personali', 17: 'Porta aperta', 18: 'Porta', 19: 'Porta sfondata',
+  1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Roba a terra', 17: 'Porta aperta', 18: 'Porta', 19: 'Porta sfondata',
   20: 'Armadio', 21: 'Frigorifero', 22: 'Dispensa', 23: 'Cassettiera', 24: 'Mobiletto del bagno', 25: 'Scaffale', 26: 'Scaffale della farmacia', 27: 'Banco attrezzi', 28: 'Bancale', 29: 'Scrivania', 30: 'Armadio della sacrestia', 31: 'Armadietto del rifugio',
   40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno',
 };

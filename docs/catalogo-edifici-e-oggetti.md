@@ -207,7 +207,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
 - **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%) · Manuale di primo soccorso (25%)
 - **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%)
-- **bancale**: Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%)
+- **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%)
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%)
 - **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2)
 - **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6)
@@ -378,6 +378,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Cappello da trekking | vestito | 0.1 kg | Tesa larga, paraorecchie: ripara da freddo e cenere. |
 | Scarpe da trekking | vestito | 1.2 kg | Impermeabili, suola Vibram. Camminare costa meno fatica. |
 | Chiave del ripostiglio | varie | 0.02 kg | La chiave della stanza degli attrezzi al piano terra. |
+| Cassa di legno vuota | attrezzo | 5 kg | Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro. |
 | Sella | attrezzo | 7 kg | Sella da maneggio con sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro. |
 | Borse da sella | attrezzo | 2 kg | Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu. |
 | Sacco di biada | risorsa | 3 kg | Avena e orzo per i cavalli: nutre più del fieno e pesa meno. |
@@ -422,6 +423,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Fuoco da campo** (Strutture): 5 Ramo; serve: Acciarino o Accendino o Fiammiferi
 - **Giaciglio** (Strutture): 6 Ramo, 4 Stoffa
 - **Cassa** (Strutture): 4 Asse di legno, 4 Chiodi; attrezzi: Martello
+- **Posa la cassa di legno che hai trovato** (Strutture): 1 Cassa di legno vuota; attrezzi: 
 - **Banco da lavoro** (Strutture): 6 Asse di legno, 6 Chiodi, 2 Viti e bulloni; attrezzi: Martello, Sega
 - **Barricata** (Strutture): 3 Asse di legno, 4 Chiodi; attrezzi: Martello
 - **Muro di legno** (Strutture): 4 Asse di legno, 6 Chiodi; attrezzi: Martello; vicino a: banco

@@ -131,6 +131,9 @@ export function signOf(h, night) {
 
 // notizie che girano tra i sopravvissuti
 export const NEWS = [
+  'Il bunker dello Stato non è l\'unico. Chi aveva soldi se n\'è fatto costruire uno privato, sotto la villa o in montagna: ricchi, industriali, gente importante. Si sono chiusi dentro la sera stessa.',
+  'Dicono che in Valtellina ci siano più bunker che chiese: vecchie gallerie militari, rifugi privati scavati nella roccia, porte d\'acciaio nei boschi. Ognuno coi suoi guardiani.',
+  'Un mio cliente aveva un rifugio antiatomico sotto il giardino, con la porta blindata e l\'aria filtrata. Non ha aperto a nessuno, nemmeno ai vicini.',
   'I carabinieri non entrano nelle case vuote: cercano gente per strada, soprattutto dopo il tramonto.',
   'L\'acqua del rubinetto è finita il secondo giorno. Quella dei pozzi e dei fossi è piena di cenere: va filtrata e bollita.',
   'La farmacia in piazza l\'hanno svuotata la prima notte. Nelle case private qualcosa si trova ancora, negli armadietti dei bagni.',

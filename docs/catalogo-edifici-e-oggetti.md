@@ -17,7 +17,7 @@ Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Espositore**: Munizioni 9 mm (50%, 10-40) · Cartucce cal. 12 (55%, 6-25) · Munizioni da carabina (30%, 5-20) · Dardi per balestra (20%, 4-10) · Frecce (20%, 5-12) · Coltello (35%) · Spray al peperoncino (35%, 1-2) · Binocolo (20%) · Giubbotto antiproiettile (8%) · Torcia elettrica (30%) · Manuale del cacciatore (25%)
-- **Rastrelliera delle armi**: Fucile da caccia (35%) · Pistola semiautomatica (30%) · Carabina (15%) · Balestra (15%) · Arco ricurvo (12%) · Machete (25%) · Elmetto (10%)
+- **Rastrelliera delle armi**: Fucile da caccia (35%) · Pistola semiautomatica (30%) · Carabina (15%) · Balestra (15%) · Arco ricurvo (12%) · Machete (25%) · Elmetto (10%) · Fucile a pompa (10%) · Arco compound (8%) · Ottica di precisione (10%) · Moderatore di suono (6%)
 - **Cassetto del bancone**: Munizioni 9 mm (50%, 10-40) · Cartucce cal. 12 (55%, 6-25) · Munizioni da carabina (30%, 5-20) · Dardi per balestra (20%, 4-10) · Frecce (20%, 5-12) · Coltello (35%) · Spray al peperoncino (35%, 1-2) · Binocolo (20%) · Giubbotto antiproiettile (8%) · Torcia elettrica (30%) · Manuale del cacciatore (25%)
 
 ### Centro bricolage
@@ -234,7 +234,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Sacco di terra | risorsa | 3 kg | Terra scavata con la pala. |
 | Benzina (1 l) | risorsa | 0.8 kg | Combustibile. Si recupera dalle auto con un tubo. |
 | Cavi elettrici | risorsa | 0.3 kg | Rame isolato. |
-| Batterie | risorsa | 0.025 kg | Pile stilo. Alimentano torcia, radio e contatore Geiger. |
+| Batterie | risorsa | 0.025 kg | Pile stilo di ricambio. Alimentano radio e contatore Geiger. |
 | Batteria d'auto | risorsa | 12 kg | Pesante, ma accumula energia. |
 | Motorino elettrico | risorsa | 4 kg | Smontato da un'auto o un elettrodomestico. |
 | Tubo di gomma | risorsa | 0.3 kg | Per travasare liquidi. |
@@ -302,6 +302,10 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Carabina | difesa | 3.6 kg | Precisa sulla distanza. Usa munizioni da carabina. |
 | Balestra | difesa | 2.8 kg | Silenziosa. I dardi si recuperano. |
 | Arco ricurvo | difesa | 1.2 kg | Leggero e silenzioso. Usa frecce. |
+| Fucile a pompa | difesa | 3.3 kg | Calibro 12, devastante da vicino. Usa cartucce. |
+| Arco compound | difesa | 1.8 kg | Carrucole e mirino: più potente e preciso dell'arco ricurvo, sempre silenzioso. Usa frecce. |
+| Ottica di precisione | difesa | 0.4 kg | Si monta da sola su carabina e balestra: 3 m di portata e 10% di precisione in più. |
+| Moderatore di suono | difesa | 0.3 kg | Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45. |
 | Munizioni 9 mm | difesa | 0.012 kg |  |
 | Cartucce cal. 12 | difesa | 0.035 kg |  |
 | Munizioni da carabina | difesa | 0.02 kg |  |
@@ -309,7 +313,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Frecce | difesa | 0.03 kg | Si possono fabbricare con rami e piume... o rami e nastro. |
 | Machete | difesa | 0.6 kg | Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia. |
 | Mazza da baseball | difesa | 0.9 kg |  |
-| Spray al peperoncino | difesa | 0.06 kg |  |
+| Spray al peperoncino | difesa | 0.06 kg | In combattimento, fino a 3 m: acceca il nemico per due turni. |
 | Giubbotto antiproiettile | vestito | 3.5 kg | Protegge il torace. |
 | Elmetto | vestito | 1.2 kg |  |
 | Tenda da campeggio | attrezzo | 2 kg | Si monta come struttura: riparo per dormire ovunque. |
@@ -348,7 +352,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Tuta ignifuga | vestito | 2.5 kg |  |
 | Pannello solare | risorsa | 6 kg | Anche sotto il cielo grigio, qualcosa produce. |
 | Inverter | risorsa | 1.5 kg |  |
-| Lampada LED | attrezzo | 0.2 kg | Illumina a lungo con le batterie. |
+| Lampada LED | attrezzo | 0.2 kg | Illumina tutto intorno (T per accenderla e spegnerla). |
 | Coppia di walkie-talkie | attrezzo | 0.5 kg |  |
 | Battery bank | risorsa | 0.4 kg | 20.000 mAh. Ricarica il drone tre volte (Usa). |
 | Concime | risorsa | 2 kg | L'orto cresce più in fretta. |

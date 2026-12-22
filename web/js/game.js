@@ -4,7 +4,7 @@ import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
-import { LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
+import { ARMERIA_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
@@ -847,7 +847,7 @@ function drawFront(c, W, H) {
 // ---------- armi: quella in mano e quelle a disposizione ----------
 function openWeapons() {
   const cur = wielded(), ws = myWeapons();
-  const row = id => { const i = wInfo(id); return `<tr class="${id === cur ? 'on' : ''}"><td><b>${esc(i.n)}</b></td><td>${i.ranged ? 'a distanza' : 'mischia'}</td><td>${i.dmg}</td><td>${fmtM(i.reach)}</td><td>${i.ranged ? `${i.left} ${esc(ITEMS[i.ammo]?.n.toLowerCase() || '')}` : '—'}</td>
+  const row = id => { const i = wInfo(id); return `<tr class="${id === cur ? 'on' : ''}"><td><b>${esc(i.n)}</b>${i.mods?.length ? `<br><small>con ${i.mods.map(m => ITEMS[m].n.toLowerCase()).join(' e ')}</small>` : ''}</td><td>${i.ranged ? 'a distanza' : 'mischia'}</td><td>${i.dmg}</td><td>${fmtM(i.reach)}</td><td>${i.ranged ? `${i.left} ${esc(ITEMS[i.ammo]?.n.toLowerCase() || '')}` : '—'}</td>
     <td>${id === cur ? 'in mano' : `<button data-w="${id}">Impugna</button>`}</td></tr>`; };
   const thr = [['tomahawk', '34 danni, da 2 a 7 m, si recupera'], ['molotov', 'fuoco su più nemici vicini, da 2,5 a 8 m'], ['carica', 'esplosione, da 4 a 6 m']].filter(([k]) => has(k));
   const html = `<p class="need">L'arma in mano è quella che usi quando attacchi (F) e all'inizio di un combattimento. In combattimento puoi cambiarla, ma costa il turno.</p>
@@ -1003,6 +1003,8 @@ function goalsList() {
   if (st.homeAt) add2('casa', 'Casa', 'La tua casa: le tue cose, un tetto che conosci.', st.homeAt);
   const m = st.stableAt || nearestBld(['maneggio'])?.[0];
   if (m) add2('maneggio', 'Il maneggio', st.horse || st.parkedHorse ? 'Fieno, biada e l\'abbeveratoio per il cavallo.' : 'I cavalli chiusi nei box: un cavallo è il modo più veloce per spostarti. Nella selleria ci sono selle e borse.', m);
+  const ar = nearestBld(['armeria'])?.[2]; // solo nelle partite che partono da Casatenovo
+  if (ar) { const open = ar.stock?.armadio.some(k => st.cont[k]); add2('armeria', 'L\'armeria', open ? 'Ci sei già stato: quello che hai lasciato è ancora lì.' : 'Archi, balestre, fucili, pistole, munizioni, giubbotti antiproiettile. Sarà chiusa a chiave, e le armi da fuoco le tenevano nella stanza blindata sul retro: porta qualcosa per scassinare o sfondare.', bCenter(ar)); }
   const ng = northGoal();
   if (ng) add2('nord', `Un rifugio isolato in montagna (${ng[2]} m)`, `Un posto tranquillo e nascosto, lontano dalle radiazioni e dai controlli, dove sistemarti e prepararti.${st.fam >= 2 ? ' Ed è la direzione giusta: anche la tua famiglia è andata a nord.' : ''} Strada lunga: servono scorte.`, ng);
   if (st.fam >= 3 || st.centro) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'in collina'})`, st.centro ? 'Il capannone vuoto, i registri. Da qui i pullman sono ripartiti verso nord.' : 'Dove hanno portato la gente dei paesi. Ci sono i registri con i nomi. Forse ci sono ancora agenti: avvicinati di notte, di nascosto.', c); }
@@ -1068,7 +1070,7 @@ const hasDetailMap = () => has('carta_topografica') || has('cartina_sentieri');
 const hasCompass = () => has('bussola') || has('bussola_or');
 const ZONE_AREA = { farmland: '#cfc79a', grass: '#b5c99a', meadow: '#b5c99a', garden: '#c2d0a2', park: '#a9c48e', residential: '#d8d0c4', industrial: '#c9c3cc', farmyard: '#d2c4a4', orchard: '#a8c48a', cemetery: '#b9c2ae', pitch: '#a9c995', school: '#dcc9b8', kindergarten: '#dcc9b8', plaza: '#ddd6cc' };
 const ZONE_ROAD = { tertiary: ['#e9b860', 4.5], secondary: ['#e9b860', 5], primary: ['#e39a50', 5.5], residential: ['#ffffff', 2.6], unclassified: ['#ffffff', 2.6], unknown: ['#f4f0e8', 2], service: ['#f4f0e8', 1.6], track: ['#8a6a40', 1.6, [5, 3]], path: ['#c0392b', 1.4, [3, 3]], footway: ['#c0392b', 1.2, [2, 3]], cycleway: ['#3a7ac0', 1.2, [4, 3]], steps: ['#c0392b', 1.2, [1, 2]], rail: ['#555', 2, [8, 4]] };
-const ZONE_LABEL = { maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio' };
+const ZONE_LABEL = { maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio', armeria: 'Armeria' };
 let zoneR = 1000, zoneRoute = false, zoneHover = null;
 const hasOrient = () => has('bussola_or');
 // fattore del terreno per il passo a piedi fuori strada (ESA WorldCover)
@@ -1729,6 +1731,10 @@ function lootFor(k, type, kind, opt = {}) {
     if (type === 'armadio') { out.sella = Math.max(out.sella || 0, 1); out.borse_sella = Math.max(out.borse_sella || 0, 1); if (R() < .6) out.coperta = (out.coperta || 0) + 1; if (R() < .5) out.corda = (out.corda || 0) + 1; }
     if (type === 'dispensa' || type === 'attrezzi') out.biada = (out.biada || 0) + 1 + Math.floor(R() * 3);
   }
+  const ar = kind === 'armeria' && buildingAt(...k.split(',').map(Number), st.mods)?.stock, ak = ar && Object.keys(ar).find(t => ar[t].includes(k));
+  if (ak) ARMERIA_STOCK[ak].forEach((g, j) => { // l'armeria vicino a casa: le armi ci sono di sicuro, un gruppo per contenitore
+    if (j % ar[ak].length === ar[ak].indexOf(k)) for (const [i, n] of Object.entries(g)) out[i] = Math.max(out[i] || 0, n > 1 ? Math.max(1, Math.round(n * DF().loot)) : n);
+  });
   if (kind === 'casa_tua') { // casa tua: la tua roba, dove te la ricordi (più o meno)
     const bonus = { cassetto: { batteria: 4, radio: 1, fiammiferi: 1 }, bagno: { bende: 2, disinfettante: 1, antidolorifici: 1 },
       dispensa: { fagioli: 2, pasta: 2, acqua: 3, tonno: 1 }, armadio: { coperta: 1, stoffa: 2 },
@@ -3092,9 +3098,14 @@ function trySpawn() {
   }
 }
 const WEAPONS = [ // [oggetto, danno, portata, munizione]
-  ['tomahawk', 34, 7, 'tomahawk'], ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco', 30, 12, 'frecce'],
+  ['tomahawk', 34, 7, 'tomahawk'], ['pompa', 68, 11, 'cartucce'], ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco_compound', 40, 15, 'frecce'], ['arco', 30, 12, 'frecce'],
   ['machete', 30, 1.6], ['piccozza', 26, 1.5], ['pala_pieghevole', 24, 1.7], ['tomahawk', 22, 1.5], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
 ];
+// armi che non fanno rumore, e accessori: si montano da soli sull'arma giusta
+const QUIET = new Set(['arco', 'arco_compound', 'balestra']);
+const scoped = w => (w === 'carabina' || w === 'balestra') && has('ottica');
+const hushed = w => (w === 'carabina' || w === 'pistola') && has('moderatore');
+const shotNoise = w => hushed(w) ? 15 : 45;
 let atkCd = 0;
 function attack(target) {
   if (combat) return;
@@ -3107,14 +3118,14 @@ function attack(target) {
   // arma da fuoco o da lancio, se c'è un bersaglio
   for (const [w, dmg, range, ammo] of WEAPONS) {
     if (!ammo || !has(w) || !has(ammo)) continue;
-    const tgt = alive.filter(n => inFront(n, range + (w === 'tomahawk' && skl('tiro') >= 3 ? 2 : 0)) && (w !== 'tomahawk' || Math.hypot(n.x - st.x, n.y - st.y) > 2.2)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+    const tgt = alive.filter(n => inFront(n, range + (scoped(w) ? 3 : 0) + (w === 'tomahawk' && skl('tiro') >= 3 ? 2 : 0)) && (w !== 'tomahawk' || Math.hypot(n.x - st.x, n.y - st.y) > 2.2)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     if (!tgt) break;
-    add(ammo, -1); const thrown = w === 'tomahawk'; flashT = w === 'balestra' || w === 'arco' || thrown ? 0 : performance.now();
-    const silent = w === 'balestra' || w === 'arco' || thrown;
+    add(ammo, -1); const thrown = w === 'tomahawk'; flashT = QUIET.has(w) || thrown ? 0 : performance.now();
+    const silent = QUIET.has(w) || thrown;
     if (thrown) dropAt(tgt.x + (Math.random() - .5) * 2, tgt.y + (Math.random() - .5) * 2, 'tomahawk', 1);
-    if (!silent) for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < 45) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; }
+    if (!silent) for (const n of npcs) if (Math.hypot(n.x - st.x, n.y - st.y) < shotNoise(w)) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; }
     train('tiro', 2);
-    if (Math.random() < 0.8 + 0.04 * skl('tiro')) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
+    if (Math.random() < 0.8 + 0.04 * skl('tiro') + (scoped(w) ? .1 : 0)) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
     return;
   }
   const [w, dmg] = WEAPONS.find(([w, , , ammo]) => !ammo && has(w)) || ['pugni', 6];
@@ -3216,13 +3227,13 @@ function wielded() { if (st.wield && st.wield !== 'pugni' && !has(st.wield)) st.
 function myWeapons() { const out = ['pugni']; for (const [w] of WEAPONS) if (has(w) && !out.includes(w)) out.push(w); return out; }
 function wInfo(id) {
   const r = rangedOf(id), m = meleeOf(id);
-  if (r) return { id, n: ITEMS[id].n, ranged: true, dmg: r[1], reach: r[2], ammo: r[3], left: st.inv[r[3]] || 0, melee: m ? m[1] : 10 };
+  if (r) return { id, n: ITEMS[id].n, ranged: true, dmg: r[1], reach: r[2] + (scoped(id) ? 3 : 0), acc: scoped(id) ? .1 : 0, mods: [scoped(id) && 'ottica', hushed(id) && 'moderatore'].filter(Boolean), ammo: r[3], left: st.inv[r[3]] || 0, melee: m ? m[1] : 10 };
   if (m) return { id, n: ITEMS[id].n, ranged: false, dmg: m[1], reach: m[2] };
   return { id: 'pugni', n: 'Pugni', ranged: false, dmg: 6, reach: 1.4 };
 }
 const fearDistMul = () => 1;
 function meleeChance(f) { return Math.max(.05, Math.min(.95, .72 + .04 * skl('mischia') - cbSpec(f).dodge - (st.stam < 20 ? .15 : 0) - (f.burn ? -.08 : 0))); }
-function rangedChance(f, reach, firearm) { return Math.max(.05, Math.min(.95, .78 + .04 * skl('tiro') - cbSpec(f).dodge - Math.max(0, f.cd / reach - .5) * .4 - (firearm && f.cd < 1.6 ? .15 : 0))); }
+function rangedChance(f, reach, firearm, acc = 0) { return Math.max(.05, Math.min(.95, .78 + acc + .04 * skl('tiro') - cbSpec(f).dodge - Math.max(0, f.cd / reach - .5) * .4 - (firearm && f.cd < 1.6 ? .15 : 0))); }
 function foeChance(f) { const sp = cbSpec(f); return Math.max(.05, Math.min(.95, sp.hit * (combat?.defend ? .55 : 1) * (st.hidden ? .8 : 1))); }
 function fleeChance() {
   const live = combat.foes.filter(f => f.hp > 0), fast = Math.max(0, ...live.map(f => ndef(f).run));
@@ -3235,7 +3246,7 @@ function startCombat(trigger, who) {
   if (combat || view !== 'local' || st.hp <= 0) return;
   path = null; action = null; keys = {}; st.hidden = false;
   const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
-  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; if (n.type === 'bandito' && n.gun === undefined) { const T = BANDIT_TIER[n.tier || 2]; n.gun = Math.random() < T.gun ? (Math.random() < (T.rifle || 0) ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; } if (n.type === 'civile' && n.gun === undefined) n.gun = n.person?.gun ? (n.person.kind === 'diffidente' ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; n.state = 'chase'; }
+  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; if (n.type === 'bandito' && n.gun === undefined) { const T = BANDIT_TIER[n.tier || 2]; n.gun = Math.random() < T.gun ? (Math.random() < (T.rifle || 0) ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; } if (n.type === 'civile' && n.gun === undefined) n.gun = n.person?.gun ? (n.person.kind === 'diffidente' ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; n.state = 'chase'; }
   const dog = npcs.find(m => m.state === 'friend' && m.hp > 0 && Math.hypot(m.x - st.x, m.y - st.y) < 8);
   combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, dog, provoked: who === 'player', fx: {} };
   const D = ndef(trigger);
@@ -3269,9 +3280,9 @@ function cbAct(a, arg) {
     else cbLog(`${ndef(t).n} schiva il colpo.`);
   } else if (a === 'shoot') {
     if (!w.ranged || !w.left || t.cd > w.reach) return;
-    add(w.ammo, -1); train('tiro', 2); flashT = ['arco', 'balestra'].includes(w.id) ? 0 : performance.now(); combat.provoked = true;
-    if (!['arco', 'balestra'].includes(w.id)) noise(45, 'Lo sparo');
-    if (Math.random() < rangedChance(t, w.reach, !['arco', 'balestra'].includes(w.id))) cbDamage(t, w.dmg * (.85 + Math.random() * .3), ITEMS[w.id].n.toLowerCase(), ['arco', 'balestra'].includes(w.id) ? 'Centri' : 'Colpisci');
+    add(w.ammo, -1); train('tiro', 2); flashT = QUIET.has(w.id) ? 0 : performance.now(); combat.provoked = true;
+    if (!QUIET.has(w.id)) noise(shotNoise(w.id), 'Lo sparo');
+    if (Math.random() < rangedChance(t, w.reach, !QUIET.has(w.id), w.acc)) cbDamage(t, w.dmg * (.85 + Math.random() * .3), ITEMS[w.id].n.toLowerCase(), QUIET.has(w.id) ? 'Centri' : 'Colpisci');
     else cbLog(`${ITEMS[w.id].n}: mancato.`);
   } else if (a === 'tomahawk') {
     const reach = 7 + (skl('tiro') >= 3 ? 2 : 0); if (!has('tomahawk') || t.cd > reach || t.cd < 2) return;
@@ -3287,6 +3298,10 @@ function cbAct(a, arg) {
     for (const f of live()) { const dd = Math.abs(f.cd - t.cd) + (f === t ? 0 : 1); if (dd > area) continue;
       const k = (miss ? .4 : 1) * (1 - dd / area * .5); cbDamage(f, (a === 'molotov' ? 30 : 95) * k * (1 + (a === 'carica' && skl('chimica') >= 5 ? .3 : 0)), a === 'molotov' ? 'il fuoco' : 'l\'esplosione', 'Investi');
       if (f.hp > 0 && a === 'molotov') f.burn = 3; if (f.hp > 0 && ndef(f).animal) { f.gone = 'fled'; f.state = 'flee'; f.calm = 60; cbLog(`${ndef(f).n} fugge terrorizzato dal fuoco.`, '#8fb36a'); } }
+  } else if (a === 'spray') {
+    if (!has('spray') || t.cd > 3) return;
+    add('spray', -1); combat.provoked = true;
+    if (Math.random() < .85) { t.blind = 2; cbLog(`Lo spray prende ${ndef(t).n.toLowerCase()} in pieno: per due turni non ci vede.`, '#8fb36a'); } else cbLog('Lo spruzzo si perde nel vento.');
   } else if (a === 'defend') { combat.defend = true; cbLog('Ti metti in guardia: pronto a parare e a rispondere.'); }
   else if (a === 'closer') { t.cd = Math.max(1, t.cd - 3); for (const f of live()) if (f !== t) f.cd = Math.max(1, f.cd - 1.5); cbLog(`Ti avvicini: ${ndef(t).n.toLowerCase()} a ${fmtM(t.cd)}.`); }
   else if (a === 'back') { for (const f of live()) f.cd += 3; st.stam = Math.max(0, st.stam - 6); cbLog('Arretri, cercando spazio.'); }
@@ -3319,6 +3334,7 @@ function enemyTurn(opening) {
   for (const f of live()) {
     const D = ndef(f), sp = cbSpec(f);
     if (f.burn) { f.burn--; cbDamage(f, 8, 'le fiamme', 'Brucia:'); if (f.hp <= 0) continue; if (Math.random() < .5) { cbLog(`${D.n} si rotola a terra per spegnere le fiamme.`, '#ffb070'); continue; } }
+    if (f.blind) { f.blind--; cbLog(`${D.n} tossisce e barcolla, accecato dallo spray.`, '#8fb36a'); continue; }
     if (D.flee && f.hp < f.max * D.flee) { f.gone = 'fled'; f.state = 'flee'; cbLog(`${D.n} è ferito e scappa.`, '#8fb36a'); continue; }
     if (f.type === 'orso' && (f.hits || 0) >= 1 + (f.id % 2)) { f.gone = 'left'; f.state = 'leave'; cbLog('L\'orso sbuffa, si gira e se ne va: non era te che cercava.', '#e8d27a'); continue; }
     // carabinieri e polizia: vogliono fermarti, sparano solo se li hai attaccati
@@ -3384,7 +3400,7 @@ function renderCombat() {
   const meat = ['carne', 'carne_cotta', 'carne_essiccata'].some(x => has(x)), med = ['kit_medico', 'bende', 'antidolorifici'].find(x => has(x));
   const A = [
     ['melee', `Attacca ${w.ranged ? 'col calcio' : 'in mischia'}`, t && t.cd <= mw.reach ? `${pct(meleeChance(t))} · ${Math.round(mw.dmg * .85 * (1 + .1 * skl('mischia')))}–${Math.round(mw.dmg * 1.15 * (1 + .1 * skl('mischia')))} danni` : `serve stare a ${fmtM(mw.reach)}`, t && t.cd <= mw.reach],
-    ['shoot', w.ranged ? (['arco', 'balestra'].includes(w.id) ? 'Scocca' : 'Spara') : 'Spara', w.ranged ? (ammoOk ? (t && t.cd <= w.reach ? `${pct(rangedChance(t, w.reach, !['arco', 'balestra'].includes(w.id)))} · ${w.dmg} danni · ${w.left} colpi` : `portata ${fmtM(w.reach)}`) : 'niente munizioni') : 'impugna un\'arma a distanza', w.ranged && ammoOk && t && t.cd <= w.reach],
+    ['shoot', w.ranged ? (QUIET.has(w.id) ? 'Scocca' : 'Spara') : 'Spara', w.ranged ? (ammoOk ? (t && t.cd <= w.reach ? `${pct(rangedChance(t, w.reach, !QUIET.has(w.id), w.acc))} · ${w.dmg} danni · ${w.left} colpi` : `portata ${fmtM(w.reach)}`) : 'niente munizioni') : 'impugna un\'arma a distanza', w.ranged && ammoOk && t && t.cd <= w.reach],
     ['tomahawk', 'Lancia un tomahawk', has('tomahawk') ? (t && t.cd >= 2 && t.cd <= tomR ? `${pct(rangedChance(t, tomR, false))} · 34 danni · ne hai ${st.inv.tomahawk}` : 'da 2 a ' + tomR + ' m') : 'non ne hai', has('tomahawk') && t && t.cd >= 2 && t.cd <= tomR],
     ['molotov', 'Lancia una molotov', has('molotov') ? (t && t.cd >= 2.5 && t.cd <= 8 ? `fuoco ad area · ${st.inv.molotov}` : 'da 2,5 a 8 m') : 'non ne hai', has('molotov') && t && t.cd >= 2.5 && t.cd <= 8],
     ['carica', 'Lancia una carica', has('carica') ? (t && t.cd >= 4 && t.cd <= 6 ? `esplosione · ${st.inv.carica}` : 'da 4 a 6 m') : 'non ne hai', has('carica') && t && t.cd >= 4 && t.cd <= 6],
@@ -3394,6 +3410,7 @@ function renderCombat() {
     ['heal', 'Curati', med ? ITEMS[med].n : 'niente bende né kit', !!med],
     ['flee', 'Fuggi', `${pct(fleeChance())} di riuscita`, true],
   ];
+  if (has('spray')) A.push(['spray', 'Usa lo spray al peperoncino', t && t.cd <= 3 ? `85% · acceca per due turni · ne hai ${st.inv.spray}` : 'fino a 3 m', t && t.cd <= 3]);
   if (soldier) A.push(['surrender', 'Arrenditi', 'ti arrestano: perdi armi e metà delle provviste', true]);
   if (bandit) A.push(['pay', 'Consegna le provviste', 'metà del cibo e dell\'acqua, se ne vanno', true]);
   if (beast) A.push(['meat', 'Getta della carne', meat ? 'per distrarre cani e lupi' : 'non hai carne', meat]);
@@ -3401,7 +3418,7 @@ function renderCombat() {
   const shake = id => combat.fx[id] && now - combat.fx[id].t < 450 ? ' hit' : '';
   const foeCard = f => {
     const D = ndef(f), sp = cbSpec(f), sel = f === t, tags = [];
-    if (f.burn && !f.gone) tags.push('<em class="t-fire">in fiamme</em>'); if (f.gone === 'fled') tags.push('<em>fuggito</em>'); if (f.gone === 'left') tags.push('<em>se ne va</em>'); if (f.gone === 'dead') tags.push('<em class="t-dead">' + (D.animal ? 'morto' : 'a terra') + '</em>');
+    if (f.burn && !f.gone) tags.push('<em class="t-fire">in fiamme</em>'); if (f.blind && !f.gone) tags.push('<em>accecato</em>'); if (f.gone === 'fled') tags.push('<em>fuggito</em>'); if (f.gone === 'left') tags.push('<em>se ne va</em>'); if (f.gone === 'dead') tags.push('<em class="t-dead">' + (D.animal ? 'morto' : 'a terra') + '</em>');
     if (sp.gun && f.type !== 'agente') tags.push('<em class="t-gun">armato di pistola</em>'); if (f.type === 'agente') tags.push(combat.provoked ? '<em class="t-gun">spara</em>' : '<em>vuole arrestarti</em>');
     if (!f.gone && D.flee && f.hp < f.max * (D.flee + .15)) tags.push('<em>esita</em>');
     return `<button class="cfoe${sel ? ' sel' : ''}${f.gone ? ' out' : ''}${shake(f.id)}" data-foe="${f.id}" ${f.gone ? 'disabled' : ''}>
@@ -3409,7 +3426,7 @@ function renderCombat() {
       <h4>${D.n}</h4>${bar(f.hp, f.max, '#c9524a')}<div class="cnum">${Math.max(0, Math.round(f.hp))} / ${f.max}</div>
       <dl><dt>Distanza</dt><dd>${fmtM(f.cd)}</dd><dt>Portata</dt><dd>${fmtM(sp.reach)}${sp.gun ? ' · fuoco ' + sp.gun[2] + ' m' : ''}</dd>
       <dt>Danno</dt><dd>${sp.dmg[0]}–${sp.dmg[1]}${sp.gun ? ' · arma ' + sp.gun[0] + '–' + sp.gun[1] : ''}</dd><dt>Ti colpisce</dt><dd>${pct(foeChance(f))}</dd>
-      <dt>Lo colpisci</dt><dd>${pct(w.ranged && ammoOk ? rangedChance(f, w.reach, true) : meleeChance(f))}</dd><dt>Corsa</dt><dd>${(D.run * .7).toFixed(1).replace('.', ',')} m/turno</dd>
+      <dt>Lo colpisci</dt><dd>${pct(w.ranged && ammoOk ? rangedChance(f, w.reach, !QUIET.has(w.id), w.acc) : meleeChance(f))}</dd><dt>Corsa</dt><dd>${(D.run * .7).toFixed(1).replace('.', ',')} m/turno</dd>
       <dt>Corazza</dt><dd>${pct(sp.armor)}</dd><dt>Schiva</dt><dd>${pct(sp.dodge)}</dd></dl><div class="ctags">${tags.join('')}</div></button>`;
   };
   const weapons = myWeapons().map(id => { const i = wInfo(id); return `<button class="cw${id === w.id ? ' on' : ''}" data-w="${id}" ${busy ? 'disabled' : ''}>${i.n}<small>${i.dmg} danni · ${fmtM(i.reach)}${i.ranged ? ' · ' + i.left + ' colpi' : ''}</small></button>`; }).join('');
@@ -3581,7 +3598,7 @@ function followPath(dt) {
     const n = action.n;
     if (n.hp <= 0 || !npcs.includes(n)) { action = null; path = null; return false; }
     const d = Math.hypot(n.x - st.x, n.y - st.y), w = bestWeapon(true);
-    const range = w && w[1] ? WEAPONS.find(x => x[0] === w[0])[2] : 1.4;
+    const range = w && w[1] ? WEAPONS.find(x => x[0] === w[0])[2] + (scoped(w[0]) ? 3 : 0) : 1.4;
     if (d <= range && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) { path = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); attack(n); return false; }
     repathT -= dt;
     if (repathT <= 0) { repathT = 0.4; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, true)) { action = null; return false; } }

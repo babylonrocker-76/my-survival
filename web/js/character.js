@@ -1,7 +1,7 @@
 // Personaggi visti dall'alto, disegnati in base all'equipaggiamento.
 // Sistema locale: +x è la direzione in cui il personaggio guarda.
 
-const TWO_HANDED = new Set(['fucile', 'carabina', 'lancia', 'balestra', 'arco', 'mazza', 'ascia']);
+const TWO_HANDED = new Set(['fucile', 'carabina', 'lancia', 'balestra', 'arco', 'mazza', 'ascia', 'pompa', 'arco_compound']);
 
 function cap(c, x0, y0, x1, y1, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
 function rr(c, x, y, w, h, r, col) { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
@@ -18,6 +18,14 @@ function drawWeapon(c, w, hx, hy, u) {
       rr(c, hx + u * .05, hy - u * .035, u * .62, u * .07, u * .02, '#232323'); // canna
       if (w === 'carabina') rr(c, hx + u * .12, hy - u * .06, u * .18, u * .04, u * .01, '#111'); // ottica
       break;
+    case 'pompa':
+      rr(c, hx - u * .22, hy - u * .045, u * .28, u * .09, u * .03, '#1f1f1f'); // calcio
+      rr(c, hx + u * .05, hy - u * .035, u * .55, u * .07, u * .02, '#2c2c2c'); // canna
+      rr(c, hx + u * .24, hy - u * .055, u * .18, u * .11, u * .03, '#3a3a3a'); // astina
+      break;
+    case 'arco_compound': c.strokeStyle = '#2b2f2b'; c.lineWidth = u * .06; c.beginPath(); c.arc(hx - u * .05, hy, u * .28, -1.1, 1.1); c.stroke();
+      for (const k of [-1, 1]) { c.fillStyle = '#6a6f73'; c.beginPath(); c.arc(hx + u * .08, hy + k * u * .25, u * .05, 0, 7); c.fill(); }
+      cap(c, hx + u * .08, hy - u * .25, hx + u * .08, hy + u * .25, 1, '#ddd'); break;
     case 'pistola': rr(c, hx - u * .02, hy - u * .04, u * .24, u * .08, u * .02, '#1f1f1f'); break;
     case 'machete': rr(c, hx - u * .06, hy - u * .03, u * .1, u * .06, u * .02, '#2a2a2a'); c.fillStyle = '#c3c7c9'; c.beginPath(); c.moveTo(hx + u * .04, hy - u * .04); c.lineTo(hx + u * .5, hy - u * .06); c.quadraticCurveTo(hx + u * .56, hy, hx + u * .48, hy + u * .05); c.lineTo(hx + u * .04, hy + u * .03); c.fill(); break;
     case 'coltello': rr(c, hx - u * .04, hy - u * .025, u * .08, u * .05, u * .015, '#3b2a1d'); c.fillStyle = '#d0d3d5'; c.beginPath(); c.moveTo(hx + u * .04, hy - u * .025); c.lineTo(hx + u * .24, hy); c.lineTo(hx + u * .04, hy + u * .025); c.fill(); break;

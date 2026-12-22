@@ -131,7 +131,7 @@ function nearestRoad(x, y, maxD = 80) {
 
 // ---------- interni di un edificio reale (generati una volta, coerenti tra i lotti) ----------
 const OPEN = new Set(['capannone', 'box', 'fienile', 'maneggio', 'chiesa', 'bar', 'ferramenta', 'officina', 'vivaio', 'alimentari', 'elettronica', 'agrario']);
-const LOCK_P = { capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, casa_tua: 0 };
+const LOCK_P = { armeria: 1, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, casa_tua: 0 };
 function buf(b) {
   if (bufs.has(b.i)) return bufs.get(b.i);
   const { O, G } = K;
@@ -143,7 +143,7 @@ function buf(b) {
   const M = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] > 0;
   const R = rng(Math.floor(b.seed * 4294967295));
   const kind = b.kind;
-  const floor = { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, chiesa: G.TILES, bar: G.TILES, ferramenta: G.CONC, officina: G.CONC, vivaio: G.DIRT, alimentari: G.TILES, scuola: G.TILES }[kind] || G.WOOD;
+  const floor = { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, chiesa: G.TILES, bar: G.TILES, ferramenta: G.CONC, officina: G.CONC, vivaio: G.DIRT, alimentari: G.TILES, scuola: G.TILES, armeria: G.TILES }[kind] || G.WOOD;
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const wall = (x, y) => M(x, y) && N4.some(([a, c]) => !M(x + a, y + c));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M(x, y)) { g[y * w + x] = floor; o[y * w + x] = wall(x, y) ? O.WALL : 0; }
@@ -246,6 +246,21 @@ function buf(b) {
     else if (kind === 'bar') { place(all, O.COUNTER, 3); place(all, O.FRIGO); place(all, O.DISPENSA); for (let y = 2; y < h - 2; y += 3) for (let x = 2; x < w - 2; x += 3) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.TABLE; }
     else if (kind === 'capannone' || kind === 'ferramenta' || kind === 'officina' || kind === 'elettronica' || kind === 'agrario') { for (let x = 3; x < w - 3; x += 4) for (let y = 3; y < h - 3; y++) if (inner(x, y) && at(x, y) === 0 && R() < .8) o[y * w + x] = O.SCAFFALE; place(all, O.ATTREZZI, 2); place(all, O.BANCALE, 3); place(all, O.SCRIVANIA); }
     else if (kind === 'alimentari') { for (let x = 3; x < w - 3; x += 3) for (let y = 3; y < h - 3; y++) if (inner(x, y) && at(x, y) === 0) o[y * w + x] = O.SCAFFALE; place(all, O.FRIGO, 2); place(all, O.COUNTER); }
+    else if (kind === 'armeria') { // davanti il negozio con espositori e bancone, dietro la stanza blindata con le rastrelliere
+      const hz = b.facing === 'left' || b.facing === 'right', len = hz ? w : h, wid = hz ? h : w, fromEnd = b.facing === 'right' || b.facing === 'bottom';
+      const P = (u, v) => { const d = fromEnd ? len - 1 - u : u; return hz ? [d, v] : [v, d]; }; // u = profondità dalla porta, v = di traverso
+      const s = Math.round(len * .62), line = [];
+      for (let v = 0; v < wid; v++) { const [x, y] = P(s, v); if (inner(x, y)) { line.push(v); o[y * w + x] = O.WALL; } }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M(x, y) && (hz ? (fromEnd ? w - 1 - x : x) : (fromEnd ? h - 1 - y : y)) > s) { if (inner(x, y)) g[y * w + x] = G.CONC; else o[y * w + x] = O.WALL; } // niente finestre sul retro
+      const pass = line.filter(v => inner(...P(s - 1, v)) && inner(...P(s + 1, v))), dv = pass[pass.length >> 1];
+      if (dv !== undefined) { const [x, y] = P(s, dv); o[y * w + x] = O.DOOR; }
+      const cnt = line.filter(v => inner(...P(s - 3, v)) && v > line[1] && v < line[line.length - 2]);
+      cnt.forEach((v, i) => { const [x, y] = P(s - 3, v); o[y * w + x] = i === 1 ? O.CASSETTO : O.COUNTER; });
+      const box = (u0, u1) => { const [ax, ay] = P(u0, 0), [cx2, cy2] = P(u1, wid - 1); return [Math.min(ax, cx2), Math.min(ay, cy2), Math.max(ax, cx2), Math.max(ay, cy2)]; };
+      place(box(0, s - 4), O.SCAFFALE, 5); place(box(s + 1, len - 1), O.ARMADIO, 4);
+      b.stock = { armadio: [], scaffale: [], cassetto: [] };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = { [O.ARMADIO]: 'armadio', [O.SCAFFALE]: 'scaffale', [O.CASSETTO]: 'cassetto' }[at(x, y)]; if (t) b.stock[t].push((x0 + x) + ',' + (y0 + y)); }
+    }
     else if (kind === 'box') { place(all, O.ATTREZZI); place(all, O.SCAFFALE, 1 + (R() * 2 | 0)); }
     else if (kind === 'fienile') { for (let k = 0; k < 6; k++) { const s = spots(all); if (s.length) { const [x, y] = s[R() * s.length | 0]; o[y * w + x] = O.HAY; } } place(all, O.ATTREZZI); place(all, O.TROUGH); }
     else if (kind === 'maneggio') { // scuderia: box dei cavalli lungo un lato, fieno, finimenti
@@ -272,6 +287,7 @@ function buf(b) {
     if (at(x, y) !== O.DOOR) continue;
     if (wall(x, y)) { if (extLocked) o[y * w + x] = O.DOOR_LOCKED; continue; }
     if (kind === 'casa_tua') { o[y * w + x] = O.DOOR_OPEN; continue; }
+    if (kind === 'armeria') { o[y * w + x] = O.DOOR_LOCKED; b.innerLocked = true; continue; } // la porta blindata
     const r = R(); if (r < .08) { o[y * w + x] = O.DOOR_LOCKED; b.innerLocked = true; } else if (r > .45) o[y * w + x] = O.DOOR_OPEN;
   }
   if (kind === 'casa_tua' && b.door) { // tutto raggiungibile senza chiavi tranne il ripostiglio; la chiave nella prima stanza

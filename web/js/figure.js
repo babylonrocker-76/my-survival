@@ -252,12 +252,13 @@ export function drawFigure(c, W, H, eq, wield) {
 }
 function drawWeapon(c, X, Y, u, hx, hy, w, paint, poly, rrect, line) {
   if (!w || w === 'pugni') return;
-  const LONG = ['fucile', 'carabina', 'balestra'], AXE = ['ascia', 'tomahawk', 'piccozza', 'ascia_pietra'], BLADE = ['machete', 'coltello'];
+  const LONG = ['fucile', 'carabina', 'balestra', 'pompa'], AXE = ['ascia', 'tomahawk', 'piccozza', 'ascia_pietra'], BLADE = ['machete', 'coltello'];
   if (w === 'pistola') { paint(poly([[hx - 1, hy - 1.4], [hx - 7.6, hy - 1.4], [hx - 7.6, hy + .8], [hx - 1, hy + .8]]), '#232323', hx - 8, hx); paint(rrect(hx - 1.6, hy - .6, 2.2, 4, .5), '#2d2a27', hx - 2, hx + 1); return; }
+  if (w === 'arco_compound') { c.beginPath(); c.moveTo(X(hx - 2), Y(hy - 17)); c.quadraticCurveTo(X(hx - 8), Y(hy), X(hx - 2), Y(hy + 17)); c.strokeStyle = '#2b2f2b'; c.lineWidth = 1.7 * u; c.stroke(); line([[hx - 2, hy - 17], [hx - 2, hy + 17]], '#d8d0c0', .25); for (const k of [-17, 17]) paint(rrect(hx - 3.4, hy + k - 1.4, 2.8, 2.8, 1.4), '#6a6f73', hx - 4, hx); return; }
   if (w === 'arco') { c.beginPath(); c.moveTo(X(hx - 2), Y(hy - 22)); c.quadraticCurveTo(X(hx - 9), Y(hy), X(hx - 2), Y(hy + 22)); c.strokeStyle = '#6b4a2a'; c.lineWidth = 1.2 * u; c.stroke(); line([[hx - 2, hy - 22], [hx - 2, hy + 22]], '#d8d0c0', .25); return; }
   if (LONG.includes(w)) { // portato in diagonale lungo il fianco
     c.save(); c.translate(X(hx), Y(hy)); c.rotate(-0.42); c.translate(-X(0), 0);
-    paint(rrect(-1.1, -30, 2.2, 26, .5), '#252525', -1, 1); paint(rrect(-1.8, -6, 3.6, 13, 1.2), w === 'carabina' ? '#2b2b2b' : '#5a3d24', -2, 2);
+    paint(rrect(-1.1, -30, 2.2, 26, .5), '#252525', -1, 1); paint(rrect(-1.8, -6, 3.6, 13, 1.2), w === 'carabina' || w === 'pompa' ? '#2b2b2b' : '#5a3d24', -2, 2);
     if (w === 'balestra') paint(rrect(-7, -28, 14, 1.6, .6), '#3a3a3a', -7, 7);
     c.restore(); return;
   }

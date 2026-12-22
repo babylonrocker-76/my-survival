@@ -9,6 +9,7 @@ LAT0, LON0 = 45.6979, 9.3129                      # origine della proiezione (wo
 KX, KY = 111.32 * math.cos(math.radians(LAT0)) * 1000, 110.57 * 1000
 P = lambda lon, lat: (round((lon - LON0) * KX, 1), round((LAT0 - lat) * KY, 1))
 HOME = (9.35003, 45.672141); STABLE = (9.348698, 45.672803)
+ARMERIA = (9.365004, 45.657746)                    # l'armeria della storia: un edificio a circa 2 km da casa
 W, S, E, N = 9.338, 45.656, 9.368, 45.682
 def rd(n): return pq.read_table(f'{SRC}/{n}.parquet').to_pylist()
 def ring(poly): return [P(x, y) for x, y in poly.exterior.coords]
@@ -57,7 +58,7 @@ for r in rd('places'):
     k = 'maneggio' if 'horse' in n or 'cavall' in n or 'maneggio' in n or 'dressage' in n else PK.get(r['basic_category'])
     if k: places.append((k, g))
 # edifici
-home_pt, stable_pt = Point(*HOME), Point(*STABLE)
+home_pt, stable_pt, arm_pt = Point(*HOME), Point(*STABLE), Point(*ARMERIA)
 blds = []
 for r in rd('buildings'):
     g = wkb.loads(r['geometry'])
@@ -72,6 +73,7 @@ def landuse_at(pt):
         if p.contains(pt): return c
     return None
 home_i = min(range(len(blds)), key=lambda i: blds[i][1].distance(home_pt))
+arm_i = min(range(len(blds)), key=lambda i: blds[i][1].distance(arm_pt))
 stable_near = sorted(range(len(blds)), key=lambda i: blds[i][1].distance(stable_pt))
 for i, (r, p, a) in enumerate(blds):
     cls, nm = r['class'], (((r['names'] or {}).get('primary')) or '').lower()
@@ -96,6 +98,7 @@ for i, (r, p, a) in enumerate(blds):
     elif a > 150: k = 'villa'
     else: k = 'casa'
     if i == home_i: k = 'casa_tua'
+    elif i == arm_i: k = 'armeria'
     elif i in stable_near[:3] and blds[i][1].distance(stable_pt) < 0.0006 and a > 40: k = 'maneggio'
     out['buildings'].append([k, ring(p.simplify(0.000004)), round(a)])
 json.dump(out, open('web/data/real_start.json', 'w'), separators=(',', ':'))

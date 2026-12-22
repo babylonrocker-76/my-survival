@@ -208,6 +208,21 @@ function plate(c, cx, cy, len, s, sign, vertical) {
   c.restore();
 }
 
+// insegna di un edificio reale: lungo il muro della porta, inclinata come il muro (la sagoma vera non è dritta)
+export function drawRealSign(c, b, ox, oy, s) {
+  const st = K[b.kind], P = b.poly; if (!st?.sign || !b.door) return;
+  const dx = b.door[0] + .5, dy = b.door[1] + .5, mx = (b.x0 + b.x1 + 1) / 2, my = (b.y0 + b.y1 + 1) / 2;
+  let best = null;
+  for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], ex = bx - ax, ey = by - ay, l = Math.hypot(ex, ey); if (l < 4) continue;
+    const t = Math.max(0, Math.min(1, ((dx - ax) * ex + (dy - ay) * ey) / (l * l))), d = Math.hypot(dx - ax - t * ex, dy - ay - t * ey);
+    if (!best || d < best.d) best = { d, l, x: (ax + bx) / 2, y: (ay + by) / 2, a: Math.atan2(ey, ex) }; }
+  if (!best) return;
+  let nx = -Math.sin(best.a), ny = Math.cos(best.a); if (nx * (mx - best.x) + ny * (my - best.y) < 0) { nx = -nx; ny = -ny; }
+  let a = best.a; if (Math.cos(a) < -.01) a += Math.PI; if (Math.abs(Math.cos(a)) < .3 && Math.sin(a) > 0) a += Math.PI; // si legge da sinistra a destra, o dal basso in alto
+  c.save(); c.translate((best.x + nx * .8) * s - ox, (best.y + ny * .8) * s - oy); c.rotate(a);
+  plate(c, 0, 0, best.l * s - s * 2, s * 1.5, st.sign, false); c.restore();
+}
+
 // tenda da negozio a strisce, sporgente dalla facciata
 function awning(c, x0, y0, x1, y1, facing, s, cols) {
   const d = s * .9; let rx, ry, rw, rh;
@@ -360,7 +375,7 @@ export function drawBuildingTop(c, b, ox, oy, s, destr, snowy) {
       c.fillStyle = 'rgba(255,255,255,.55)'; for (let j = 0; j < 4; j++) hz ? c.fillRect(gx, gy + j * s / 4, s, s * .07) : c.fillRect(gx + j * s / 4, gy, s * .07, s);
     }
   }
-  if (st.sign && !st.roofLogo) { // insegna sul bordo del tetto, lato strada
+  if (st.sign && !st.roofLogo && !(b.poly && b.kind === 'armeria')) { // insegna sul bordo del tetto, lato strada
     const vertical = !hz, len = hz ? w - s * 2 : h - s * 2;
     const dc = hz ? (b.door[0] + .5) * s - ox : (b.door[1] + .5) * s - oy;
     const along = hz ? (Math.abs(dc - (x + w / 2)) < s * 2 ? x + w / 2 : x + w / 2) : y + h / 2;

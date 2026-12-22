@@ -1,7 +1,7 @@
 // Disegno della schermata di gioco dall'alto.
 import { G, O, L, getLot, STRUCT_IDS, blocks } from './local.js';
 import { drawCharacter } from './character.js';
-import { drawBuildingTop, drawCanopy, shade } from './buildings.js';
+import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
 import { realRoadsIn, realWaterIn, roadHasWalk, roadRuns } from './real.js';
@@ -378,7 +378,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
       c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
       drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2); c.restore();
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
-      roofDoors(c, b, ox, oy, s, mods);
+      roofDoors(c, b, ox, oy, s, mods); if (b.kind === 'armeria') drawRealSign(c, b, ox, oy, s);
     } else drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2);
   }
   if (inB) { // oscura l'esterno

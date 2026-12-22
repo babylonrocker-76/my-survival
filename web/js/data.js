@@ -276,6 +276,10 @@ Object.assign(ITEMS, {
   carabina: { n: 'Carabina', cat: 'difesa', w: 3.6, d: 'Precisa sulla distanza. Usa munizioni da carabina.' },
   balestra: { n: 'Balestra', cat: 'difesa', w: 2.8, d: 'Silenziosa. I dardi si recuperano.' },
   arco: { n: 'Arco ricurvo', cat: 'difesa', w: 1.2, d: 'Leggero e silenzioso. Usa frecce.' },
+  pompa: { n: 'Fucile a pompa', cat: 'difesa', w: 3.3, v: 4, d: 'Calibro 12, devastante da vicino. Usa cartucce.' },
+  arco_compound: { n: 'Arco compound', cat: 'difesa', w: 1.8, v: 4, d: 'Carrucole e mirino: più potente e preciso dell\'arco ricurvo, sempre silenzioso. Usa frecce.' },
+  ottica: { n: 'Ottica di precisione', cat: 'difesa', w: 0.4, v: 0.5, d: 'Si monta da sola su carabina e balestra: 3 m di portata e 10% di precisione in più.' },
+  moderatore: { n: 'Moderatore di suono', cat: 'difesa', w: 0.3, v: 0.3, d: 'Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45.' },
   mun9: { n: 'Munizioni 9 mm', cat: 'difesa', w: 0.012, d: '' },
   cartucce: { n: 'Cartucce cal. 12', cat: 'difesa', w: 0.035, d: '' },
   mun_carabina: { n: 'Munizioni da carabina', cat: 'difesa', w: 0.02, d: '' },
@@ -283,7 +287,7 @@ Object.assign(ITEMS, {
   frecce: { n: 'Frecce', cat: 'difesa', w: 0.03, d: 'Si possono fabbricare con rami e piume... o rami e nastro.' },
   machete: { n: 'Machete', cat: 'difesa', w: 0.7, d: 'Taglia rami e sterpaglie. Vale come ascia leggera.' },
   mazza: { n: 'Mazza da baseball', cat: 'difesa', w: 0.9, d: '' },
-  spray: { n: 'Spray al peperoncino', cat: 'difesa', w: 0.06, d: '' },
+  spray: { n: 'Spray al peperoncino', cat: 'difesa', w: 0.06, d: 'In combattimento, fino a 3 m: acceca il nemico per due turni.' },
   giubbotto: { n: 'Giubbotto antiproiettile', cat: 'vestito', w: 3.5, armor: 0.4, warm: 5, d: 'Protegge il torace.' },
   elmetto: { n: 'Elmetto', cat: 'vestito', w: 1.2, armor: 0.15, d: '' },
   // campeggio e outdoor
@@ -371,7 +375,7 @@ RECIPES.push(
 // Tabelle bottino aggiuntive: [oggetto, probabilità, min, max]
 Object.assign(LOOT, {
   armeria_banco: [['mun9', .5, 10, 40], ['cartucce', .55, 6, 25], ['mun_carabina', .3, 5, 20], ['dardi', .2, 4, 10], ['frecce', .2, 5, 12], ['coltello', .35, 1, 1], ['spray', .35, 1, 2], ['binocolo', .2, 1, 1], ['giubbotto', .08, 1, 1], ['torcia', .3, 1, 1]],
-  armeria_rastrelliera: [['fucile', .35, 1, 1], ['pistola', .3, 1, 1], ['carabina', .15, 1, 1], ['balestra', .15, 1, 1], ['arco', .12, 1, 1], ['machete', .25, 1, 1], ['elmetto', .1, 1, 1]],
+  armeria_rastrelliera: [['fucile', .35, 1, 1], ['pistola', .3, 1, 1], ['carabina', .15, 1, 1], ['balestra', .15, 1, 1], ['arco', .12, 1, 1], ['machete', .25, 1, 1], ['elmetto', .1, 1, 1], ['pompa', .1, 1, 1], ['arco_compound', .08, 1, 1], ['ottica', .1, 1, 1], ['moderatore', .06, 1, 1]],
   brico: [['martello', .3, 1, 1], ['sega', .3, 1, 1], ['pala', .3, 1, 1], ['ascia', .2, 1, 1], ['chiodi', .6, 5, 30], ['viti', .6, 5, 30], ['corda', .45, 1, 3], ['nastro', .5, 1, 3], ['plastica', .45, 1, 3], ['tanica', .3, 1, 1], ['cavi', .35, 1, 4], ['tubo', .35, 1, 2], ['lampada', .2, 1, 1], ['batteria', .3, 2, 8], ['rete', .2, 1, 2], ['sabbia', .15, 1, 2], ['semi', .25, 1, 3], ['estintore', .1, 1, 1], ['chiave_inglese', .2, 1, 1], ['piede_porco', .15, 1, 1]],
   brico_bancale: [['asse', .7, 3, 10], ['mattoni', .3, 4, 12], ['cemento', .2, 1, 1], ['lamiera', .25, 1, 2], ['tondino', .25, 2, 5], ['sabbia', .3, 1, 3], ['pannello', .05, 1, 1]],
   sport: [['sacco_pelo', .35, 1, 1], ['tenda', .25, 1, 1], ['fornello', .3, 1, 1], ['bombola', .4, 1, 3], ['pastiglie', .35, 2, 10], ['bussola', .3, 1, 1], ['binocolo', .2, 1, 1], ['barretta', .5, 2, 8], ['scarponi', .3, 1, 1], ['guanti', .4, 1, 2], ['berretto', .4, 1, 2], ['termico', .35, 1, 2], ['poncho', .3, 1, 1], ['zaino', .2, 1, 1], ['canna_pesca', .2, 1, 1], ['mazza', .15, 1, 1], ['arco', .05, 1, 1], ['acciarino', .2, 1, 1], ['coltello', .2, 1, 1]],
@@ -395,6 +399,12 @@ Object.assign(LOOT, {
   // sorprese rare, ovunque
   raro: [['geiger', 1, 1, 1], ['radio', 1, 1, 1], ['kit_medico', 1, 1, 1], ['pistola', 1, 1, 1], ['sacco_pelo', 1, 1, 1], ['ioduro', 1, 2, 3], ['razione', 1, 1, 2], ['oro', 1, 1, 2], ['maschera', 1, 1, 1], ['fornello', 1, 1, 1]],
 });
+// l'armeria vicino a Casatenovo: roba che c'è di sicuro, divisa fra i suoi contenitori (il resto è a caso, come altrove)
+export const ARMERIA_STOCK = {
+  armadio: [{ fucile: 1, pompa: 1, cartucce: 20 }, { carabina: 1, ottica: 1, mun_carabina: 20 }, { pistola: 1, moderatore: 1, mun9: 40 }, { giubbotto: 1, elmetto: 1, spray: 2 }],
+  scaffale: [{ arco: 1, frecce: 12 }, { balestra: 1, dardi: 10 }, { arco_compound: 1, frecce: 12 }, { coltello: 1, binocolo: 1, torcia: 1, manuale_caccia: 1 }],
+  cassetto: [{ cartucce: 10, spray: 1 }],
+};
 // grimaldelli e cacciaviti
 LOOT.attrezzi.push(['cacciavite', .4, 1, 1], ['grimaldello', .04, 1, 1]); LOOT.cassetto.push(['cacciavite', .15, 1, 1]); LOOT.brico.push(['cacciavite', .4, 1, 2], ['grimaldello', .05, 1, 1]);
 LOOT.officina.push(['cacciavite', .5, 1, 2]); LOOT.carabinieri.push(['grimaldello', .25, 1, 1]); LOOT.raro.push(['grimaldello', 1, 1, 1]); LOOT.cassa_auto.push(['cacciavite', .15, 1, 1]);

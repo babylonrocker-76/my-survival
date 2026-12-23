@@ -1,5 +1,5 @@
 // Genera docs/catalogo-edifici-e-oggetti.md dai dati del gioco: node tools/catalogo.mjs
-import { ITEMS, LOOT, BUILDINGS, RECIPES, STRUCTS } from '../web/js/data.js';
+import { ITEMS, LOOT, BUILDINGS, RECIPES, IN_ALT, STRUCTS } from '../web/js/data.js';
 import { writeFileSync } from 'node:fs';
 const n = id => ITEMS[id]?.n || id;
 const tbl = t => LOOT[t].map(([id, p, a, b]) => `${n(id)} (${Math.round(p * 100)}%${b > 1 ? `, ${a}-${b}` : ''})`).join(' · ');
@@ -16,7 +16,7 @@ for (const [, it] of Object.entries(ITEMS)) md += `| ${it.n} | ${it.cat} | ${it.
 md += `\n## Ricette\n\n`;
 for (const r of RECIPES) {
   const out = r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, q]) => `${q > 1 ? q + '× ' : ''}${n(k)}`).join(', '));
-  md += `- **${out}** (${r.cat}): ${Object.entries(r.in).map(([k, q]) => `${q} ${n(k)}`).join(', ')}${r.tools ? `; attrezzi: ${r.tools.map(n).join(', ')}` : ''}${r.any ? `; serve: ${r.any.map(n).join(' o ')}` : ''}${r.near ? `; vicino a: ${r.near}` : ''}\n`;
+  md += `- **${out}** (${r.cat}): ${Object.entries(r.in).map(([k, q]) => `${q} ${[k, ...(IN_ALT[k] || [])].map(n).join(' o ')}`).join(', ')}${r.tools ? `; attrezzi: ${r.tools.map(n).join(', ')}` : ''}${r.any ? `; serve: ${r.any.map(n).join(' o ')}` : ''}${r.near ? `; vicino a: ${r.near}` : ''}\n`;
 }
 writeFileSync(new URL('../docs/catalogo-edifici-e-oggetti.md', import.meta.url), md);
 console.log('ok', md.length);

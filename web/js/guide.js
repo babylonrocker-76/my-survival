@@ -17,7 +17,7 @@ export const GUIDE = [
     <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
     <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
     <li><b>Carne:</b> dagli animali (cacciandoli, o con una trappola: Crea, Strutture). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
-    <li>Pasta, riso e farina vanno cucinati: servono acqua bollita, una pentola e il fuoco.</li></ul>` },
+    <li>Pasta, riso e farina vanno cucinati: servono acqua in bottiglia o bollita, una pentola e il fuoco.</li></ul>` },
   { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
     t: 'Acqua', when: g => g.water < 55,
     b: `<p>La sete scende più in fretta della fame. Senz'acqua si muore in pochi giorni.</p>
@@ -46,7 +46,7 @@ export const GUIDE = [
     t: 'Cucinare', when: g => g.inv.carne || g.inv.pasta || g.inv.riso || g.inv.farina || g.nearFire,
     b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Sopravvivenza</b>: compaiono le ricette che puoi fare lì.</p>
     <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco.</li>
-    <li><b>Pasta, risotto, polenta, pane:</b> servono acqua bollita e (quasi sempre) una pentola.</li>
+    <li><b>Pasta, risotto, polenta, pane:</b> servono acqua e (quasi sempre) una pentola. Va bene una <b>bottiglia d'acqua</b> sigillata oppure acqua bollita; la bottiglia vuota ti resta.</li>
     <li>Cucinare migliora con la pratica (abilità Cucina, <b>K</b>).</li>
     <li>Il cibo cotto sazia di più e fa meno male del crudo.</li></ul>` },
   { id: 'freddo', steps: [['Indossa un giaccone (armadi, negozi di abbigliamento e sport)', g => g.coat], ['Copri testa e mani: berretto e guanti', g => g.headHands], ['Trova un sacco a pelo o una coperta per le notti fuori', g => g.inv.sacco_pelo || g.inv.coperta], ['Scaldati vicino a un fuoco', g => g.ev.b_fuoco]],

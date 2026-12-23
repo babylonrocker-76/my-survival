@@ -1,18 +1,19 @@
 // Tiro a distanza sulla mappa: portate, tempi e disegno del mirino. La logica (chi vedi, chi colpisci) sta in game.js.
 
 // portata in metri dell'arma impugnata, e quanti metri aggiunge l'ottica di precisione
-export const REACH = { tomahawk: 7, pompa: 25, fucile: 35, carabina: 60, pistola: 25, balestra: 35, arco_compound: 40, arco: 30 };
-export const SCOPE = { carabina: 40, balestra: 15 };
+export const REACH = { tomahawk: 7, pompa: 25, fucile: 35, carabina: 60, fucile_ass: 70, pistola: 25, balestra: 35, arco_compound: 40, arco: 30 };
+export const SCOPE = { carabina: 40, fucile_ass: 30, balestra: 15 };
 // steady: secondi per avere la mira ferma · cd: secondi fra un colpo e l'altro · fall: precisione persa al limite della portata · weak: danno perso al limite della portata
 export const AIM = {
   pistola: { steady: .8, cd: .7, fall: .5, weak: .15 }, pompa: { steady: .8, cd: 1.1, fall: .35, weak: .65 }, fucile: { steady: 1, cd: 1.3, fall: .4, weak: .5 },
+  fucile_ass: { steady: 1.1, cd: .45, fall: .45, weak: .1 },
   carabina: { steady: 1.6, cd: 1.8, fall: .35, weak: 0 }, balestra: { steady: 1.4, cd: 4, fall: .4, weak: .1 }, arco_compound: { steady: 1.3, cd: 1.7, fall: .4, weak: .1 },
   arco: { steady: 1.4, cd: 1.6, fall: .5, weak: .15 }, tomahawk: { steady: .7, cd: 1.2, fall: .4, weak: 0 },
 };
 // La mano con le armi: ogni famiglia si allena da sola, sparando con quelle armi (contro un bersaglio o sul serio).
 // Stessi livelli delle abilità (LEVELS in skills.js): per livello +3% di centrare, mira ferma il 6% prima, ricarica il 5% più svelta.
-export const FAMILIES = { archi: 'Archi', balestre: 'Balestre', pistole: 'Pistole', fucili: 'Fucili a cartucce', carabine: 'Carabine', lancio: 'Tomahawk' };
-export const FAMILY_OF = { arco: 'archi', arco_compound: 'archi', balestra: 'balestre', pistola: 'pistole', fucile: 'fucili', pompa: 'fucili', carabina: 'carabine', tomahawk: 'lancio' };
+export const FAMILIES = { archi: 'Archi', balestre: 'Balestre', pistole: 'Pistole', fucili: 'Fucili a cartucce', carabine: 'Carabine e fucili d\'assalto', lancio: 'Tomahawk' };
+export const FAMILY_OF = { arco: 'archi', arco_compound: 'archi', balestra: 'balestre', pistola: 'pistole', fucile: 'fucili', pompa: 'fucili', carabina: 'carabine', fucile_ass: 'carabine', tomahawk: 'lancio' };
 export const MANO = { acc: .03, steady: .06, cd: .05 };
 // quanto si impara da un colpo d'allenamento: di più da lontano, poco sbagliando, quasi niente a bruciapelo o dopo troppi colpi nello stesso giorno
 export function practiceXp(hit, d, reach, shotsToday) {

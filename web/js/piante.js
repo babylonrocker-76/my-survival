@@ -616,6 +616,28 @@ W.sss.......C.s...W
 #y...............y#
 ###WWW###E###WWW###` },
   ],
+  centro: [ // il centro di accoglienza: brande, infermeria, registri, mensa; dietro la porta chiusa il deposito dell'esercito
+    { r: { 1: 'atrio', 2: 'infermeria', 3: 'ufficio', 4: 'armeria', 5: 'mensa', 6: 'magazzino' }, m: `
+################################
+#A.A.A.A.A#KK.KK.KK#PP.PP#L.L.L#
+#.........#........#.....#L.L.L#
+#..4......#...6....#..2...sssss#
+#.tt.tt...#........#..........B#
+#.tt.tt...#........#Rs...#L.L.L#
+#.........#........#.....#L.L.L#
+#####*#######____#####+#########
+#..............................#
+#.............1................#
+#.L.L.L.L.L.L.......######+#####
+#.L.L.L.L.L.L.......#TTT.R.C.CC#
+#...................#....s.3...#
+#.L.L.L.L.L.L.......######+#####
+#.L.L.L.L.L.L.......#ss..5..ss.#
+W...................#tt.....tt.W
+W.S.S.S.S.S.........+tt.....tt.W
+#...................#ss.Dc..ss.#
+###WWW########EE##########WW####` },
+  ],
   carabinieri: [
     { r: { 1: 'atrio', 2: 'ufficio', 3: 'armeria', 4: 'camerata', 5: 'bagno', 6: 'corridoio' }, m: `
 ###WW####WW#####WW##WW#####

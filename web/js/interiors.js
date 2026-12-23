@@ -43,7 +43,7 @@ export function makeInterior(b, K, dup = 0) {
   const { O, G } = K, kind = b.kind, { p, flip } = pickPlan(kind, areaOf(b), b.x0, b.y0), R = righe(p), w = R[0].length, h = R.length;
   const X0 = pocketX(b.x0, dup), Y0 = pocketY(b.y0);
   const ch = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? '#' : R[y][flip ? w - 1 - x : x];
-  const g = new Uint8Array(w * h), o = new Uint8Array(w * h), cars = [], lots = { armadio: [], scaffale: [], cassetto: [] };
+  const g = new Uint8Array(w * h), o = new Uint8Array(w * h), cars = [], lots = { armadio: [], scaffale: [], cassetto: [], bancale: [] };
   // le stanze: tutto quello che si raggiunge senza passare da muri, porte e varchi
   const room = new Int16Array(w * h).fill(-1), rooms = [], CHIUDE = '#WE+*_';
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -54,7 +54,7 @@ export function makeInterior(b, K, dup = 0) {
       rm.x0 = Math.min(rm.x0, cx); rm.x1 = Math.max(rm.x1, cx); rm.y1 = Math.max(rm.y1, cy);
       for (const [a, c] of N4) { const nx = cx + a, ny = cy + c; if (room[ny * w + nx] < 0 && !CHIUDE.includes(ch(nx, ny))) { room[ny * w + nx] = id; q.push([nx, ny]); } } }
   }
-  const base = G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
+  const base = G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
   for (const rm of rooms) rm.g = rm.t === 'soggiorno' && hash(b.x0, b.y0, 883) < .3 ? G.CARPET : G[PAV_STANZA[rm.t]] || base;
   let start = null, locked = false;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -66,7 +66,7 @@ export function makeInterior(b, K, dup = 0) {
     else if (c === '*') { o[i] = O.DOOR_LOCKED; locked = true; }
     if (c === 'E' && !start) start = [x, y - 1];
     if (c === 'X') cars.push([flip ? x - 1 : x, y]);
-    const t = c === 'A' ? 'armadio' : c === 'S' ? 'scaffale' : c === 'C' ? 'cassetto' : null; if (t) lots[t].push((X0 + x) + ',' + (Y0 + y));
+    const t = c === 'A' ? 'armadio' : c === 'S' ? 'scaffale' : c === 'C' ? 'cassetto' : c === 'K' ? 'bancale' : null; if (t) lots[t].push((X0 + x) + ',' + (Y0 + y));
   }
   for (const rm of rooms) { rm.x0 += X0; rm.x1 += X0; rm.y0 += Y0; rm.y1 += Y0; }
   const inn = Object.assign({}, b, {
@@ -74,7 +74,7 @@ export function makeInterior(b, K, dup = 0) {
     poly: [[X0, Y0], [X0 + w, Y0], [X0 + w, Y0 + h], [X0, Y0 + h]], inside: (tx, ty) => tx >= X0 && ty >= Y0 && tx < X0 + w && ty < Y0 + h,
     door: [X0 + start[0], Y0 + start[1] + 1, 1], start: [X0 + start[0], Y0 + start[1]], stock: null, keySpot: null, ripostiglio: null, geo: null, outG: null, perimT: null,
   });
-  if (kind === 'armeria') inn.stock = lots;
+  if (kind === 'armeria' || kind === 'centro') inn.stock = lots;
   if (kind === 'casa_tua') {
     const rip = rooms.find(r => r.t === 'ripostiglio'); if (rip) inn.ripostiglio = [rip.x0, rip.y0, rip.x1, rip.y1];
     // la chiave: nella cassettiera della stanza d'ingresso, la prima che vedi entrando

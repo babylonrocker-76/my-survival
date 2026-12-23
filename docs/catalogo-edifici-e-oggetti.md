@@ -197,6 +197,20 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Credenza**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%)
 - **Cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%)
 
+### Centro di accoglienza
+
+Il capannone della protezione civile sulle colline, con l'infermeria, i registri e il deposito dell'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse e camion abbandonati. C'è solo lungo la pista della famiglia.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Armadietto militare**: Munizioni 5,56 mm (50%, 10-30) · Munizioni 9 mm (40%, 8-24) · Elmetto balistico (20%) · Tuta mimetica (35%) · Guanti imbottiti (30%) · Coltello (25%) · Scarponi da montagna (20%)
+- **Cassa militare**: Razione militare (60%, 1-4) · Munizioni 5,56 mm (25%, 10-25) · Maschera NBC militare (15%) · Tuta NBC militare (10%) · Granata fumogena (15%) · Tuta mimetica (20%) · Coperta (40%, 1-3) · Corda (30%, 1-2) · Sacco di sabbia (30%, 1-3) · Filo spinato (30%, 1-2) · Tanica vuota (20%) · Bottiglia d'acqua (40%, 2-5)
+- **Scaffale dell'infermeria**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
+- **Armadietto dei medicinali**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
+- **Scaffale delle scorte**: Coperta (60%, 1-3) · Stoffa (50%, 1-4) · Giaccone invernale (15%) · Berretto di lana (25%, 1-2) · Guanti imbottiti (25%) · Bottiglia d'acqua (50%, 1-4) · Cracker (40%, 1-3) · Scatoletta di fagioli (40%, 1-3) · Fotografia (20%)
+- **Banco radio**: Batterie (60%, 2-8) · Coppia di walkie-talkie (30%) · Torcia elettrica (30%) · Cavi elettrici (50%, 1-4) · Nastro adesivo (40%, 1-2) · Chiave inglese (25%) · Battery bank (20%)
+- **Scrivania**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
+- **Schedario**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
+
 ## Edifici comuni
 
 - **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza 60 L (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%) · Chitarra classica (5%)
@@ -439,6 +453,16 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Lampada LED (bruciato) | risorsa | 0.2 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Inverter (bruciato) | risorsa | 1.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Centralina d'auto (bruciato) | risorsa | 0.6 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Fucile d'assalto | difesa | 3.5 kg | In dotazione all'esercito: spara in fretta e arriva a 70 m (100 con l'ottica). Usa munizioni 5,56. Rumorosissimo. |
+| Munizioni 5,56 mm | difesa | 0 kg | Per il fucile d'assalto. |
+| Bomba a mano | difesa | 0.45 kg | Si lancia fino a 12 m: investe tutti quelli vicini al punto in cui cade. Si sente a chilometri. |
+| Granata fumogena | difesa | 0.5 kg | Una cortina di fumo: chi ti insegue ti perde. In combattimento rende molto più facile fuggire e più difficile colpirti. |
+| Visore notturno | attrezzo | 0.6 kg | Vedi al buio senza accendere luci, e puoi mirare di notte fino a 60 m. Si accende da qui o con Maiusc+T. |
+| Giubbotto tattico con piastre | vestito | 7 kg | Piastre balistiche militari: ferma quasi tutto, ma pesa. |
+| Elmetto balistico | vestito | 1.4 kg | In kevlar, dell'esercito. |
+| Tuta mimetica | vestito | 1.6 kg | Giacca e pantaloni militari imbottiti: all'aperto ti notano da più vicino. |
+| Maschera NBC militare | vestito | 0.8 kg | A pieno facciale con filtro militare: contro la ricaduta è meglio di una maschera antigas. |
+| Tuta NBC militare | vestito | 2.2 kg | Strato di carbone attivo contro la contaminazione. Impermeabile: protegge anche sotto la pioggia radioattiva. |
 
 ## Ricette
 

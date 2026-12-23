@@ -10,6 +10,31 @@ export const AIM = {
   carabina: { steady: 1.6, cd: 1.8, fall: .35, weak: 0 }, balestra: { steady: 1.4, cd: 4, fall: .4, weak: .1 }, arco_compound: { steady: 1.3, cd: 1.7, fall: .4, weak: .1 },
   arco: { steady: 1.4, cd: 1.6, fall: .5, weak: .15 }, tomahawk: { steady: .7, cd: 1.2, fall: .4, weak: 0 },
 };
+// La mano con le armi: ogni famiglia si allena da sola, sparando con quelle armi (contro un bersaglio o sul serio).
+// Stessi livelli delle abilità (LEVELS in skills.js): per livello +3% di centrare, mira ferma il 6% prima, ricarica il 5% più svelta.
+export const FAMILIES = { archi: 'Archi', balestre: 'Balestre', pistole: 'Pistole', fucili: 'Fucili a cartucce', carabine: 'Carabine e fucili d\'assalto', lancio: 'Tomahawk' };
+export const FAMILY_OF = { arco: 'archi', arco_compound: 'archi', balestra: 'balestre', pistola: 'pistole', fucile: 'fucili', pompa: 'fucili', carabina: 'carabine', fucile_ass: 'carabine', tomahawk: 'lancio' };
+export const MANO = { acc: .03, steady: .06, cd: .05 };
+// quanto si impara da un colpo d'allenamento: di più da lontano, poco sbagliando, quasi niente a bruciapelo o dopo troppi colpi nello stesso giorno
+export function practiceXp(hit, d, reach, shotsToday) {
+  if (d < 4) return .1;
+  const far = Math.min(1, (d - 4) / Math.max(1, reach * .8 - 4));
+  return (hit ? .7 + 1.5 * far : .3) * (shotsToday < 30 ? 1 : shotsToday < 60 ? .5 : .2);
+}
+// punti sul bersaglio di paglia: da 5 (bordo) a 10 (centro); con la mira buona i colpi si raccolgono al centro
+export const ringPoints = p => Math.max(5, 10 - Math.floor(Math.random() * 7 * (1.25 - p)));
+// frecce, dardi e tomahawk piantati in un bersaglio, dalla parte da cui hai tirato (a). x, y: il centro della casella, in px
+export function drawStuck(c, x, y, s, a, n) {
+  c.save(); c.translate(x, y); c.lineCap = 'round';
+  for (let i = 0, m = Math.min(n, 7); i < m; i++) {
+    c.save(); c.rotate(a + (i - (m - 1) / 2) * .2); const r0 = s * .2, r1 = s * (.85 + (i % 3) * .08);
+    c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = Math.max(2.4, s * .11); c.beginPath(); c.moveTo(r0, 0); c.lineTo(r1, 0); c.stroke();
+    c.strokeStyle = '#e2cf9f'; c.lineWidth = Math.max(1.2, s * .055); c.beginPath(); c.moveTo(r0, 0); c.lineTo(r1, 0); c.stroke();
+    c.strokeStyle = '#d8573f'; c.lineWidth = Math.max(1.6, s * .1); c.beginPath(); c.moveTo(r1 - s * .16, 0); c.lineTo(r1, 0); c.stroke(); // l'impennaggio
+    c.restore();
+  }
+  c.restore();
+}
 // probabilità di centrare. o: { d, reach, acc, skill, dodge, speed (m/s del bersaglio), steady 0..1, wind, bow, moving, horse, tired }
 export function aimChance(id, o) {
   const A = AIM[id];
@@ -79,7 +104,7 @@ export function drawShots(c, shots, toS, now) {
     c.save(); c.lineCap = 'round';
     if (k < 1) { const h = Math.min(1, k * 1.15), b = Math.max(0, h - f.len); c.strokeStyle = f.quiet ? 'rgba(232,222,196,.95)' : 'rgba(255,226,150,.95)'; c.lineWidth = f.quiet ? 2.5 : 2;
       c.beginPath(); c.moveTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b); c.lineTo(x0 + (x1 - x0) * h, y0 + (y1 - y0) * h); c.stroke(); }
-    else { const p = Math.min(1, (now - f.t - f.ms) / 450); c.globalAlpha = 1 - p; c.fillStyle = f.hit ? '#b8322a' : '#b9ab90';
+    else { const p = Math.min(1, (now - f.t - f.ms) / 450); c.globalAlpha = 1 - p; c.fillStyle = f.hit && !f.fixed ? '#b8322a' : '#b9ab90';
       for (let i = 0; i < 7; i++) { const q = i * .9 + f.x1; c.beginPath(); c.arc(x1 + Math.cos(q) * (3 + p * 13), y1 + Math.sin(q) * (3 + p * 13), 2.6 * (1 - p) + .6, 0, 6.283); c.fill(); } }
     c.restore();
   }

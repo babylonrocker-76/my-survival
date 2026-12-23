@@ -157,9 +157,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Pacchi mai consegnati: dentro può esserci di tutto.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Pacchi in giacenza**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%) · Armonica a bocca (4%)
-- **Sportello**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%) · Armonica a bocca (4%)
-- **Cassettiera**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%) · Armonica a bocca (4%)
+- **Pacchi in giacenza**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%) · Armonica a bocca (4%) · Mazzo di carte (5%)
+- **Sportello**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%) · Armonica a bocca (4%) · Mazzo di carte (5%)
+- **Cassettiera**: Carta (80%, 2-6) · Nastro adesivo (50%, 1-3) · Telo di plastica (30%, 1-2) · Stoffa (30%, 1-2) · Banconote (30%) · Manuale di bushcraft (12%) · Manuale di meccanica (8%) · Carta dei sentieri (5%) · Atlante stradale del Nord Italia (20%) · Carta topografica 1:25.000 (15%) · Armonica a bocca (4%) · Mazzo di carte (5%)
 
 ### Banca
 
@@ -177,7 +177,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 
 - **Dispensa del rifugio**: Farina di mais (60%, 1-3) · Pasta secca (50%, 1-3) · Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (35%, 1-3) · Tavoletta di cioccolato (30%, 1-3) · Barretta energetica (30%, 1-4) · Grappa (35%, 1-2) · Bottiglia d'acqua (30%, 1-3) · Fiammiferi (50%, 1-2) · Pentola (40%) · Sale (50%, 1-2)
 - **Armadio del rifugio**: Coperta (70%, 1-3) · Sacco a pelo invernale (30%) · Intimo termico (30%, 1-2) · Berretto di lana (30%, 1-2) · Guanti imbottiti (30%, 1-2) · Scarponi da montagna (15%) · Ramponi (25%) · Piccozza (20%) · Ciaspole (20%) · Corda (30%, 1-2) · Chitarra classica (30%)
-- **Cassetto**: Carta dei sentieri (50%) · Bussola (25%) · Kit di pronto soccorso (25%) · Bende (50%, 1-3) · Torcia elettrica (25%) · Batterie (40%, 1-4) · Radio a manovella (12%) · Carta (50%, 1-3) · Carta topografica 1:25.000 (40%) · Armonica a bocca (25%)
+- **Cassetto**: Carta dei sentieri (50%) · Bussola (25%) · Kit di pronto soccorso (25%) · Bende (50%, 1-3) · Torcia elettrica (25%) · Batterie (40%, 1-4) · Radio a manovella (12%) · Carta (50%, 1-3) · Carta topografica 1:25.000 (40%) · Armonica a bocca (25%) · Mazzo di carte (40%)
 - **Ghiacciaia**: Farina di mais (60%, 1-3) · Pasta secca (50%, 1-3) · Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (35%, 1-3) · Tavoletta di cioccolato (30%, 1-3) · Barretta energetica (30%, 1-4) · Grappa (35%, 1-2) · Bottiglia d'acqua (30%, 1-3) · Fiammiferi (50%, 1-2) · Pentola (40%) · Sale (50%, 1-2)
 
 ### Bivacco fisso
@@ -185,33 +185,47 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Una botte di lamiera rossa ancorata alla roccia: qualche branda, coperte, un registro. Pochi metri quadri che possono salvarti la vita.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Cassone del bivacco**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%)
-- **Cassetta**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%)
+- **Cassone del bivacco**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%) · Mazzo di carte (25%)
+- **Cassetta**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%) · Mazzo di carte (25%)
 
 ### Baita
 
 Pietra e legno, tetto in piode. Chiusa per l'inverno.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Cassapanca**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%)
-- **Credenza**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%)
-- **Cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%)
+- **Cassapanca**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%)
+- **Credenza**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%)
+- **Cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%)
+
+### Centro di accoglienza
+
+Il capannone della protezione civile sulle colline, con l'infermeria, i registri e il deposito dell'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse e camion abbandonati. C'è solo lungo la pista della famiglia.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Armadietto militare**: Munizioni 5,56 mm (50%, 10-30) · Munizioni 9 mm (40%, 8-24) · Elmetto balistico (20%) · Tuta mimetica (35%) · Guanti imbottiti (30%) · Coltello (25%) · Scarponi da montagna (20%)
+- **Cassa militare**: Razione militare (60%, 1-4) · Munizioni 5,56 mm (25%, 10-25) · Maschera NBC militare (15%) · Tuta NBC militare (10%) · Granata fumogena (15%) · Tuta mimetica (20%) · Coperta (40%, 1-3) · Corda (30%, 1-2) · Sacco di sabbia (30%, 1-3) · Filo spinato (30%, 1-2) · Tanica vuota (20%) · Bottiglia d'acqua (40%, 2-5)
+- **Scaffale dell'infermeria**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
+- **Armadietto dei medicinali**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
+- **Scaffale delle scorte**: Coperta (60%, 1-3) · Stoffa (50%, 1-4) · Giaccone invernale (15%) · Berretto di lana (25%, 1-2) · Guanti imbottiti (25%) · Bottiglia d'acqua (50%, 1-4) · Cracker (40%, 1-3) · Scatoletta di fagioli (40%, 1-3) · Fotografia (20%)
+- **Banco radio**: Batterie (60%, 2-8) · Coppia di walkie-talkie (30%) · Torcia elettrica (30%) · Cavi elettrici (50%, 1-4) · Nastro adesivo (40%, 1-2) · Chiave inglese (25%) · Battery bank (20%)
+- **Scrivania**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
+- **Schedario**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 
 ## Edifici comuni
 
 - **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza 60 L (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%) · Chitarra classica (5%)
 - **frigo**: Bottiglia d'acqua (45%, 1-2) · Bottiglia di vino (20%) · Mela (20%, 1-2) · Carne cruda (15%)
 - **dispensa**: Scatoletta di fagioli (50%, 1-3) · Tonno in scatola (40%, 1-2) · Pasta secca (50%, 1-2) · Cracker (35%, 1-2) · Biscotti (30%) · Bottiglia d'acqua (30%, 1-2) · Fiammiferi (25%) · Pentola (20%) · Tavoletta di cioccolato (15%) · Farina di mais (12%)
-- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%)
+- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%)
 - **bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
 - **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
 - **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%) · Manuale di primo soccorso (25%)
 - **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%) · Coppia di remi (3%) · Pagaia (4%)
 - **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%) · Lamiera ondulata (25%, 1-2)
-- **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%) · Armonica a bocca (3%)
-- **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2) · Chitarra classica (25%)
-- **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6)
-- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Catene da neve (8%) · Chitarra classica (2%)
+- **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%) · Armonica a bocca (3%) · Mazzo di carte (4%)
+- **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2) · Chitarra classica (25%) · Mazzo di carte (12%)
+- **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6) · Mazzo di carte (30%)
+- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Catene da neve (8%) · Chitarra classica (2%) · Mazzo di carte (4%)
 
 ## Oggetti
 
@@ -430,6 +444,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Coppia di remi | attrezzo | 4 kg | Per le barche a remi, le Lucie e le lance col motore spento. |
 | Chitarra classica | varie | 1.6 kg | Corde di nylon, qualche graffio, ancora intonata. Suonala quando devi aspettare: il tempo passa e ti stanchi meno. A tracolla, se non hai altro di ingombrante. |
 | Armonica a bocca | varie | 0.1 kg | Sta in tasca e si suona ovunque, anche in sella. Si sente più lontano della chitarra. |
+| Mazzo di carte | varie | 0.1 kg | Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore. |
 | Drone (bruciato) | risorsa | 0.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Contatore Geiger (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Battery bank (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
@@ -438,6 +453,16 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Lampada LED (bruciato) | risorsa | 0.2 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Inverter (bruciato) | risorsa | 1.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Centralina d'auto (bruciato) | risorsa | 0.6 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
+| Fucile d'assalto | difesa | 3.5 kg | In dotazione all'esercito: spara in fretta e arriva a 70 m (100 con l'ottica). Usa munizioni 5,56. Rumorosissimo. |
+| Munizioni 5,56 mm | difesa | 0 kg | Per il fucile d'assalto. |
+| Bomba a mano | difesa | 0.45 kg | Si lancia fino a 12 m: investe tutti quelli vicini al punto in cui cade. Si sente a chilometri. |
+| Granata fumogena | difesa | 0.5 kg | Una cortina di fumo: chi ti insegue ti perde. In combattimento rende molto più facile fuggire e più difficile colpirti. |
+| Visore notturno | attrezzo | 0.6 kg | Vedi al buio senza accendere luci, e puoi mirare di notte fino a 60 m. Si accende da qui o con Maiusc+T. |
+| Giubbotto tattico con piastre | vestito | 7 kg | Piastre balistiche militari: ferma quasi tutto, ma pesa. |
+| Elmetto balistico | vestito | 1.4 kg | In kevlar, dell'esercito. |
+| Tuta mimetica | vestito | 1.6 kg | Giacca e pantaloni militari imbottiti: all'aperto ti notano da più vicino. |
+| Maschera NBC militare | vestito | 0.8 kg | A pieno facciale con filtro militare: contro la ricaduta è meglio di una maschera antigas. |
+| Tuta NBC militare | vestito | 2.2 kg | Strato di carbone attivo contro la contaminazione. Impermeabile: protegge anche sotto la pioggia radioattiva. |
 
 ## Ricette
 
@@ -451,6 +476,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Muro di sacchi di sabbia** (Strutture): 2 Sacco di sabbia
 - **Raccoglitore di pioggia** (Strutture): 2 Telo di plastica, 4 Ramo, 1 Corda
 - **Trappola per animali** (Strutture): 4 Ramo, 2 Corda; attrezzi: Coltello
+- **Bersaglio di paglia** (Strutture): 2 Fieno, 4 Ramo, 1 Corda
 - **Letto rinforzato** (Strutture): 6 Asse di legno, 6 Chiodi, 1 Coperta, 4 Stoffa; attrezzi: Martello; vicino a: banco
 - **Stufa a legna** (Strutture): 10 Rottame metallico, 4 Viti e bulloni, 1 Tubo di gomma; attrezzi: Martello, Chiave inglese; vicino a: banco
 - **Orto** (Strutture): 1 Semi, 3 Sacco di terra, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pala

@@ -53,7 +53,7 @@ export const SKILLS = {
     fx: ['Base', 'Ti vedono il 7% meno', 'Ti vedono il 14% meno', 'Ti vedono il 21% meno', 'Ti vedono il 28% meno', 'Un\'ombra: il 35% meno'] },
   mischia: { n: 'Corpo a corpo', b: 'corpo', tier: 0, d: 'Usare lame, mazze e asce per difendersi.', train: 'Colpisci con armi da mischia.',
     fx: ['Base', '+10% danni', '+20% danni', '+30% danni', '+40% danni', '+50% danni'] },
-  tiro: { n: 'Tiro', b: 'corpo', tier: 1, req: [['mischia', 1]], d: 'Armi da fuoco, arco, balestra e lancio.', train: 'Spara, scocca, lancia.',
+  tiro: { n: 'Tiro', b: 'corpo', tier: 1, req: [['mischia', 1]], d: 'Armi da fuoco, arco, balestra e lancio.', train: 'Spara, scocca, lancia: contro un nemico, o contro un albero o un bersaglio per allenarti.',
     fx: ['Base', '+4% di centrare', '+8% di centrare', '+12% e tomahawk più lontano', '+16% di centrare', '+20% di centrare'] },
   soccorso: { n: 'Primo soccorso', b: 'corpo', tier: 1, req: [['resistenza', 1]], d: 'Fermare un\'emorragia, curare ferite e infezioni.', train: 'Usa bende e medicine.',
     fx: ['Base', 'Le cure rendono il 15% in più', 'Le cure rendono il 30% in più', 'Kit medico improvvisato', 'Le cure rendono il 60% in più', 'Le cure rendono il 75% in più'] },

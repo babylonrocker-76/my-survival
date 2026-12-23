@@ -185,6 +185,7 @@ export const STRUCTS = {
   trappola: { n: 'Trappola per animali', d: 'Ogni tanto cattura qualcosa (E per controllare).' },
   orto: { n: 'Orto', d: 'Dopo 3 giorni produce verdura (E).' },
   rifugio: { n: 'Rifugio schermato', shelter: 0.05, d: 'Dentro (sopra) la dose scende del 95%.' },
+  bersaglio: { n: 'Bersaglio di paglia', d: 'Fieno pressato e legato su un telaio di rami, con i cerchi segnati a carbone. Per allenarti al tiro: frecce e dardi si riprendono quasi sempre interi.' },
   generatore: { n: 'Generatore', heat: 0, light: 10, d: 'Luce elettrica tutta la notte. Alimenta la radio.' },
 };
 
@@ -203,6 +204,7 @@ export const RECIPES = [
   { struct: 'sacchi', in: { sacco_sabbia: 2 }, cat: 'Strutture' },
   { struct: 'raccoglitore', in: { plastica: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
   { struct: 'trappola', in: { ramo: 4, corda: 2 }, tools: ['coltello'], cat: 'Strutture' },
+  { struct: 'bersaglio', in: { fieno: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
   { struct: 'letto', in: { asse: 6, chiodi: 6, coperta: 1, stoffa: 4 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
   { struct: 'stufa', in: { rottame: 10, viti: 4, tubo: 1 }, tools: ['martello', 'chiave_inglese'], near: 'banco', cat: 'Strutture' },
   { struct: 'orto', in: { semi: 1, terra: 3, acqua_bollita: 1 }, tools: ['pala'], cat: 'Strutture' },
@@ -637,6 +639,9 @@ Object.assign(ITEMS, {
 for (const [t, m, p] of [['armadio', 'chitarra', .05], ['sacrestia', 'chitarra', .25], ['rifugio_armadio', 'chitarra', .3], ['baita', 'chitarra', .06], ['cassa_auto', 'chitarra', .02],
   ['cassetto', 'armonica', .03], ['scrivania', 'armonica', .03], ['rifugio_cassetto', 'armonica', .25], ['baita', 'armonica', .12], ['bivacco', 'armonica', .12], ['posta', 'armonica', .04]])
   LOOT[t].push([m, p, 1, 1]);
+// ---------- carte da gioco: il solitario (solitario.js); nei bar vedi game.js ----------
+ITEMS.carte_gioco = { n: 'Mazzo di carte', cat: 'varie', w: 0.1, v: 0.1, d: 'Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore.' };
+for (const [t, p] of [['cassetto', .08], ['scrivania', .04], ['sacrestia', .12], ['cassa_auto', .04], ['posta', .05], ['rifugio', .3], ['rifugio_cassetto', .4], ['baita', .2], ['bivacco', .25]]) LOOT[t].push(['carte_gioco', p, 1, 1]);
 LOOT.sport.push(['pagaia', .18, 1, 1]); LOOT.brico.push(['pagaia', .04, 1, 1]); LOOT.attrezzi.push(['remi', .03, 1, 1], ['pagaia', .04, 1, 1]);
 // ---------- impulso elettromagnetico ----------
 // Gli ordigni speciali esplosi in quota hanno bruciato ogni chip entro EMP_KM dai punti colpiti.

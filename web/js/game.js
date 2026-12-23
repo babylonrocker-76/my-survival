@@ -10,6 +10,7 @@ import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, building
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug, stage as sfxStage } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
+import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
@@ -23,7 +24,7 @@ import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, g
 import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
-import { REACH, SCOPE, AIM, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
+import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
@@ -182,6 +183,20 @@ function train(id, amt, force) {
   for (const [k, d] of Object.entries(SKILLS)) if (d.req && !st.learned[k] && skillReqOk(k)) { st.learned[k] = true; log(`Nuova abilità sbloccata: ${d.n}. Premi K per l'albero delle abilità.`, '#e8d27a'); skillFlash = performance.now(); }
 }
 let skillFlash = 0;
+// la mano con ogni famiglia di armi (archi, balestre, pistole...): cresce usandole, vedi FAMILIES in aim.js
+const manoLvl = id => FAMILY_OF[id] ? levelOf(st.mano?.[FAMILY_OF[id]] || 0) : 0;
+const manoAcc = id => MANO.acc * manoLvl(id);
+const manoFx = l => l ? `+${Math.round(MANO.acc * l * 100)}% di centrare, mira ferma il ${Math.round(MANO.steady * l * 100)}% prima, ricarica il ${Math.round(MANO.cd * l * 100)}% più svelta` : 'nessun vantaggio, per ora';
+const aimCd = id => AIM[id].cd * (1 - MANO.cd * manoLvl(id));
+function trainMano(id, amt) {
+  const f = FAMILY_OF[id]; if (!f) return; st.mano ||= {};
+  const before = levelOf(st.mano[f] || 0); st.mano[f] = (st.mano[f] || 0) + amt; const after = levelOf(st.mano[f]);
+  if (after > before) { sting('level'); log(`${FAMILIES[f]}, la mano migliora: livello ${after}, ${LEVEL_NAMES[after]}. ${manoFx(after)[0].toUpperCase() + manoFx(after).slice(1)}.`, '#e8d27a'); skillFlash = performance.now(); }
+}
+function manoHtml() {
+  return `<div class="mano">${Object.entries(FAMILIES).map(([f, n]) => { const xp = st.mano?.[f] || 0, l = levelOf(xp), p = l >= 5 ? 100 : Math.round((xp - LEVELS[l]) / (LEVELS[l + 1] - LEVELS[l]) * 100);
+    return `<div><b>${n}</b><span>liv. ${l} · ${LEVEL_NAMES[l]}</span><div class="sbar"><i style="width:${p}%"></i></div><small>${manoFx(l)}</small></div>`; }).join('')}</div>`;
+}
 const comfortKg = () => (equippedIn('schiena') ? 26 : 13) + skl('resistenza');
 // con lo zaino porti comodo 26 kg, ce la fai fino a 40 kg; per poco, a fatica, fino a 60 kg (senza zaino 13, 20, 36)
 const heavyKg = () => (equippedIn('schiena') ? 40 : 20) + skl('resistenza') * 2;
@@ -333,7 +348,7 @@ function stamStep(dt, isMoving) {
   if (isMoving && xs > 0) { st.stam -= dt * (1.5 + xs * 0.2); st.energy = Math.max(0, st.energy - dt * xs * 0.004); if (saidOnce('overload')) log(`Sei carico come un mulo: ${weight().toFixed(0)} kg. Riesci a muoverti, piano, ma il fiato se ne va in fretta. Per un tratto breve va bene; poi posa qualcosa, o lo zaino.`, '#d0643a'); }
   if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 12) * (st.hp < 40 ? 1.3 : 1);
   else if (isMoving && xs > 0) {}
-  else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1);
+  else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1) * (calm() ? 1.15 : 1);
   st.stam = Math.max(0, Math.min(maxStam(), st.stam));
   if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
   if (st.winded && st.stam >= 30) st.winded = false;
@@ -901,7 +916,7 @@ function computeEnv() {
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
   const veh = !b && st.drive ? vehOf(st.drive) : null; if (veh) { shelter *= .75; where = 'dentro: ' + vehName(veh).toLowerCase(); }
-  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
+  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, light, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
   e.puddle = puddleAt(tx, ty) ? 90 * puddleK() * iod : 0;
   e.rain = rainRate(e);
   e.rate = outside * shelter * (1 - protect) * iod + e.rain + e.puddle;
@@ -1026,6 +1041,7 @@ const ICO = {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   radio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 14.5a1.5 1.5 0 1 0 0 .01M6 13h4M6 16h4"/>',
   zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 10.5h5M10.5 8v5"/>',
+  cards: '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M8 6 5 7a1.500 1.500 0 0 0-1 2l3.500 10.500a1.500 1.500 0 0 0 2 1l3-1M14 8l2.500 3-2.500 3-2.500-3z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   drone: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
@@ -1082,6 +1098,8 @@ function contextActions() {
   { const r = npcs.find(n => n.hp > 0 && n.state === 'resa' && Math.hypot(n.x - st.x, n.y - st.y) < 8 && !hiddenFrom(n)); if (r) A.push(['use', `${ndef(r).n} si è arreso`, 'Decidi cosa farne', 'Clic dx', () => resaPanel(r), true]);
     const q = npcs.find(n => n.hp > 0 && n.state === 'tratta' && Math.hypot(n.x - st.x, n.y - st.y) < 9 && !hiddenFrom(n)); if (q) A.push(['use', 'Vogliono trattare', 'Se non rispondi, decidono loro', 'Clic dx', () => trattaPanel(q), true]); }
   { const w = aimW(), m = !foe && w?.left ? aimSeen().find(m => m.foe && m.d <= w.reach) : null; if (m) A.push(['target', aim ? 'Abbassa l\'arma' : `Prendi la mira: ${ndef(m.n).n.toLowerCase()} a ${Math.round(m.d)} m`, `${w.n}: arriva a ${fmtM(w.reach)}, ${w.left} colpi`, 'Spazio', ' ']); }
+  if (!foe && !aim) { const q = tiriDaPrendere()[0]; if (q) A.push(['target', `Riprendi ${tiriTxt(tiriAt(q.k))}`, `Al bersaglio, a ${Math.round(q.d)} m`, '', () => goTiri(q)]);
+    else { const w = aimW(); if (w?.left && pagliaVicina(w.reach)) A.push(['target', 'Allenati al tiro', `${w.n}: punta il bersaglio di paglia, ${w.left} colpi`, 'Spazio', ' ']); } }
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg) A.push(['use', tg.replace(/^E: /, '').replace(/ · Maiusc\+E.*/, ''), 'Davanti a te', 'E', 'e']);
@@ -1107,6 +1125,7 @@ function contextActions() {
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (e.b && !foe && !moving && st.energy >= 45) A.push(['sleep', 'Aspetta qui, o dormi', 'Lascia passare qualche ora al riparo', '', openWait]);
   if ((e.b || e.nearFire) && !foe && !moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
+  if ((e.b || e.nearFire) && !foe && !moving && !perf && has('carte_gioco') && !soliNo()) A.push(['cards', st.soli ? 'Riprendi il solitario' : 'Fai un solitario', 'Con le carte: il tempo passa e ti rilassi', '', openSoli]);
   if (st.energy < 45 && !st.horse && !moving && !foe) { const k = sleepKit(); A.push(['sleep', 'Dormi qui', `${k.how[0].toUpperCase() + k.how.slice(1)}: ${k.q >= .8 ? 'riposi quasi come a letto' : k.q >= .6 ? 'riposi abbastanza' : 'riposi male'}`, '', sleepHere, st.energy < 15]); }
   if (st.diff === 'semplice') { const c = guideFocus(), nx = c && nextStep(c); if (nx) A.push(['book', `Guida · ${c.t}`, nx, 'H', () => openGuide(c.id)]); }
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), [dx, dy] = relTo(px + .5, py + .5), d = Math.hypot(dx, dy); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(dx, dy)}`, '', d < 2.5 ? packUp : null, d > 60]); }
@@ -1133,6 +1152,7 @@ function renderChips() {
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
   if (st.bleed) chips.push(['Sanguini', 'bad']);
   if (st.winded) chips.push(['Senza fiato', 'warn']);
+  if (calm()) chips.push(['Rilassato', 'on']);
   if ((st.wet || 0) > 25) chips.push([st.wet > 70 ? 'Fradicio' : 'Bagnato', st.wet > 70 ? 'bad' : 'warn']);
   if (icy() && outdoorsNow()) chips.push(['Ghiaccio', 'warn']);
   if (weight() > heavyKg()) chips.push(['Carico eccessivo: per poco', 'bad']); else if (weight() > comfortKg()) chips.push(['Carico pesante', 'warn']);
@@ -1160,10 +1180,11 @@ function updateHud() {
 }
 
 function openModal(title, html, onBind) {
+  if (soli) endSoli(); // un altro pannello prende il posto del solitario
   modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
   onBind && onBind($('mbody'));
 }
-function closeModal() { modalOpen = false; show('modal', false); }
+function closeModal() { modalOpen = false; show('modal', false); if (soli) endSoli(); }
 $('mclose').onclick = closeModal;
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1178,8 +1199,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k) || !!PLAY[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette', 'carte_gioco'].includes(k) || !!PLAY[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1192,7 +1213,7 @@ function openInventory() {
     const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
     b.querySelector('#sleepHere').onclick = () => { closeModal(); sleepHere(); };
     b.querySelector('#waitHere').onclick = () => openWait();
-    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use]) openInventory(); });
+    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && !soli) openInventory(); });
     b.querySelector('#moveInv').onclick = () => openAllInventory();
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => {
       const k = x.dataset.drop, P = movePlaces(), to = P.find(p => p.id === 'gnd'), [n, why] = moveStuff(P.find(p => p.id === (spareOf(k) > 0 ? 'inv' : 'worn')), to, k, x.dataset.all ? Infinity : 1);
@@ -1234,7 +1255,8 @@ function openWeapons() {
   const html = `<p class="need">L'arma in mano è quella che usi quando attacchi (F), quando prendi la mira (Spazio) e all'inizio di un combattimento. In combattimento puoi cambiarla, ma costa il turno.</p>
     <table class="wtab"><thead><tr><th>Arma</th><th>Tipo</th><th>Danno</th><th>Portata</th><th>Munizioni</th><th></th></tr></thead><tbody>${ws.map(row).join('')}</tbody></table>
     <h4>Da lancio</h4>${thr.length ? '<ul>' + thr.map(([k, d]) => `<li>${esc(ITEMS[k].n)} ×${st.inv[k]}: ${d}</li>`).join('') + '</ul>' : '<p class="k">Niente da lanciare. Le molotov si preparano da Crea (C), con l\'abilità giusta.</p>'}
-    <p class="k">Corazza addosso: ${Math.round(armor() * 100)}% · mischia liv. ${Math.max(0, skl('mischia'))} · tiro liv. ${Math.max(0, skl('tiro'))}</p>`;
+    <p class="k">Corazza addosso: ${Math.round(armor() * 100)}% · mischia liv. ${Math.max(0, skl('mischia'))} · tiro liv. ${Math.max(0, skl('tiro'))}</p>
+    <h4>La mano con le armi</h4><p class="k">Cresce per ogni tipo di arma, usandola. Per allenarti: Spazio, punta un albero, un tronco, una balla di fieno o un bersaglio di paglia (si costruisce da Crea) ad almeno 4 m, e tira. Da più lontano impari di più; dopo una trentina di colpi al giorno rende meno. Frecce e dardi si riprendono.</p>${manoHtml()}`;
   openModal('Armi', html, b => b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { st.wield = x.dataset.w; log(`Ora impugni: ${wInfo(st.wield).n.toLowerCase()}.`); updateAbar(); openWeapons(); }));
 }
 // ---------- inventario: tutto quello che possiedi, addosso, nello zaino e nelle casse ----------
@@ -1374,6 +1396,7 @@ function useItem(k) {
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua (in bottiglia o bollita) e fuoco.');
   if (k === 'drone') return flyDrone();
   if (PLAY[k]) return openPlay(k);
+  if (k === 'carte_gioco') return openSoli();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
@@ -2428,7 +2451,7 @@ function openSkills() {
         <div class="shead"><b>${d.n}</b><span class="slv">${on ? `Liv. ${lvl}` : 'Bloccata'}</span></div>
         <div class="spips">${[1, 2, 3, 4, 5].map(i => `<i class="${on && lvl >= i ? 'f' : ''}"></i>`).join('')}</div>
         ${on ? `<div class="sbar"><i style="width:${pct}%"></i></div><small>${LEVEL_NAMES[lvl]}${lvl < 5 ? ` · prossimo: ${esc(d.fx[lvl + 1])}` : ''}</small>` : `<small>Richiede: ${req}</small>`}
-        <div class="sdet"><p>${esc(d.d)}</p><p><strong>Si allena:</strong> ${esc(d.train)}</p><ol start="0">${d.fx.map((f, i) => `<li class="${on && lvl >= i ? 'got' : ''}">${esc(f)}</li>`).join('')}</ol></div>
+        <div class="sdet"><p>${esc(d.d)}</p><p><strong>Si allena:</strong> ${esc(d.train)}</p><ol start="0">${d.fx.map((f, i) => `<li class="${on && lvl >= i ? 'got' : ''}">${esc(f)}</li>`).join('')}</ol>${id === 'tiro' ? `<p><strong>La mano con ogni arma:</strong></p>${manoHtml()}` : ''}</div>
       </div>`;
     }
     html += '</div></div>';
@@ -2561,6 +2584,7 @@ function lootFor(k, type, kind, opt = {}) {
   if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
   if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
   if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
+  if (kind === 'bar' && R() < .2) out.carte_gioco = 1; // il mazzo dei pomeriggi, sotto il bancone
   if (kind === 'maneggio') { // la selleria: finimenti, selle, borse, biada
     if (type === 'armadio') { out.sella = Math.max(out.sella || 0, 1); out.borse_sella = Math.max(out.borse_sella || 0, 1); if (R() < .6) out.coperta = (out.coperta || 0) + 1; if (R() < .5) out.corda = (out.corda || 0) + 1; }
     if (type === 'dispensa' || type === 'attrezzi') out.biada = (out.biada || 0) + 1 + Math.floor(R() * 3);
@@ -2646,6 +2670,7 @@ function nearWater() {
 const placeKind = (x, y) => buildingAt(x, y, st.mods)?.kind || (!isPocket(x) && lotKind(Math.floor(x / L), Math.floor(y / L)) === 'centro' ? 'centro' : undefined);
 function describeTarget() {
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
+  { const n = tiriAt(k); if (n) return `E: riprendi ${tiriTxt(n)}`; }
   if (t.o === O.CAR) return carAt(fx, fy, st.mods)?.type === 'militare' ? 'E: perquisisci il camion militare' : 'E: perquisisci l\'auto';
   { const vh = vehAtTile(fx, fy); if (vh) return 'E: ' + vehName(vh).toLowerCase(); }
   if (st.boat && landing()) return 'E: scendi a riva';
@@ -2669,6 +2694,7 @@ function interact(target, opt = {}) {
   if (place) { const [fx, fy] = target || frontTile(); return placeStruct(fx, fy); }
   const [fx, fy] = target || frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   const lotK = lotKind(Math.floor(fx / L), Math.floor(fy / L));
+  if (riprendiTiri(k)) return; // prima le frecce piantate lì, poi il resto
   if (t.o === O.CAR) return carPanel(carAt(fx, fy, st.mods));
   { const vh = vehAtTile(fx, fy); if (vh) return vehPanel(vh); }
   if (!target && !keys.shift) { if (st.boat && landing()) return leaveBoat(); if (!st.boat && !t.o) { const b = nearBoat(); if (b) return boatPanel(b); } }
@@ -2857,6 +2883,7 @@ function structPanel(tx, ty, id) {
   if (id === 'raccoglitore') { const ready = st.t - (s.last || s.t) >= 360; btn.push(['rain', ready ? 'Riempi una bottiglia' : 'Si sta riempiendo...', ready && has('bottiglia')]); }
   if (id === 'trappola') { const ready = st.t - (s.last || s.t) >= 480; btn.push(['trap', ready ? 'Controlla la trappola' : 'Ancora niente', ready]); }
   if (id === 'orto') { const grow = (3 - 0.3 * skl('coltivazione')) * 1440, ready = st.t - (s.last || s.t) >= grow; btn.push(['crop', ready ? 'Raccogli la verdura' : `Cresce... (pronto fra ${Math.ceil((grow - (st.t - (s.last || s.t))) / 60)} h)`, ready]); }
+  if (id === 'bersaglio') html += `<p class="need">Allontanati di almeno 4 metri, prendi la mira (Spazio) e punta il bersaglio: da più lontano impari di più. La mano cresce per il tipo di arma che usi.</p>${manoHtml()}`;
   btn.push(['remove', 'Smonta (recuperi metà dei materiali)', true]);
   html += '<div class="list">' + btn.map(([a, d, ok]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${a}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(def.n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
@@ -2901,6 +2928,7 @@ function sleepRisk() { // probabilità all'ora di essere svegliato da qualcosa
   return (st.boat ? .02 : e.b ? (e.destr > .5 ? 0.04 : 0.015) : e.lot.cls === 50 ? 0.08 : 0.05) * (night ? 1.3 : 1) * (day() >= 2 ? 1.2 : 1);
 }
 function sleep(q, where = '') {
+  if (calm()) q = Math.min(1, q * 1.1); // a mente sgombra si dorme meglio
   if (inAssalto()) return log('Con qualcuno che ti dà la caccia non chiudi occhio.', '#d0643a');
   const auto = Math.min(10 * 60, Math.max(60, Math.ceil((100 - st.energy) / 13 * 60 / q))), e = env || computeEnv();
   const rested = st.energy >= 90, opts = [[1, 60], [2, 120], [4, 240], [6, 360], [8, 480]].filter(([, m]) => rested || m < auto - 20);
@@ -2923,8 +2951,8 @@ function openWait() {
   const opts = [['15 minuti', 15], ['30 minuti', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['8 ore', 480], ['Fino all\'alba', dawn], ['Fino al tramonto', dusk]];
   const rain = !e.b && st.t < RAIN0 && st.t >= RAIN0 - 600;
   const html = `<p>Sono le ${fmtTime()}. Resti sveglio e all'erta${e.b ? ', al riparo' : ''}: se arriva qualcuno te ne accorgi.</p><div class="list">${opts.map(([l, m]) => `<div class="it"><div>${l}<small>fino ${clockAt(st.t + m).replace(/^domani /, 'a domani ')}${!e.b && st.t < RAIN0 && st.t + m > RAIN0 - 25 ? ' · <strong style="color:#e07a5a">prima arriva la pioggia</strong>' : ''}</small></div><div class="row"><button data-w="${m}">Aspetta</button></div></div>`).join('')}</div>
-    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
-  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); });
+    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}${has('carte_gioco') ? '<button id="wCa">Fai un solitario con le carte</button>' : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
+  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); const c = b.querySelector('#wCa'); if (c) c.onclick = () => openSoli(); });
 }
 function doWait(mins) {
   closeModal();
@@ -3092,6 +3120,58 @@ function doSleep(q, mins) {
   else log(`Hai dormito ${fmtH(slept / 60)}${dose}. Ti svegli alle ${fmtTime()}, energia ${Math.round(st.energy)}%.`);
 }
 
+// ---------- il solitario ----------
+// Con un mazzo di carte si gioca davvero (regole e tavolo in solitario.js). Il tempo passa a ogni mossa, non mentre pensi: mezzo
+// minuto l'una. Non fa rumore, riposa, e dopo un quarto d'ora sei rilassato: si recupera fiato e si dorme un po' meglio.
+// La partita a metà resta nel mazzo (st.soli) e si riprende quando vuoi. soli: { ui, half, t0, dose, why } mentre stai giocando
+const CALM_MIN = 15, CALM_H = 3, CALM_WIN_H = 8;
+const calm = () => (st.calmUntil || 0) > st.t;
+let soli = null;
+function soliNo() { // perché adesso non puoi giocare. null: puoi
+  const e = env || computeEnv(), v = driving(), w = wx(), out = !e.b && !e.veh;
+  if (inAssalto() || npcs.some(n => n.hp > 0 && (n.state === 'chase' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return 'Non è il momento delle carte: c\'è qualcuno da tenere d\'occhio.';
+  if (v && v.on) return 'Prima spegni il motore.';
+  if (st.horse) return 'In sella non hai dove posare le carte: smonta (V).';
+  if (!myBoat() && waterHere()) return 'Non con i piedi nell\'acqua.';
+  if (out && (rainK() > 0 || w.precip > .05)) return 'Le carte si inzupperebbero: cerca un tetto.';
+  if (out && w.wind > .55) return 'Il vento ti porterebbe via le carte: mettiti al riparo.';
+  if (dayLight() < .3 && !lightOn() && !e.nearFire && !e.light) return 'È troppo buio per distinguere le carte: accendi una luce (T) o un fuoco.';
+  if (st.warm < 20) return 'Hai le dita gelate, le carte ti cadono: prima scaldati.';
+  if (st.water < 8 || st.food < 5) return st.water < 8 ? 'Hai troppa sete per pensare alle carte: prima bevi.' : 'Hai troppa fame per pensare alle carte: prima mangia.';
+  return null;
+}
+function openSoli() {
+  if (!has('carte_gioco')) return log('Non hai un mazzo di carte. Si trova nei cassetti delle case, nei bar, nelle baite e nei rifugi di montagna.');
+  const no = soliNo(); if (no) { closeModal(); return log(no, '#d0643a'); }
+  if (perf) endPerf(); if (aim) endAim();
+  path = null; action = null; moving = false;
+  if (!st.soli || won(st.soli)) st.soli = deal();
+  openModal('Solitario', '', b => {
+    soli = { half: 0, t0: st.t, dose: st.dose };
+    soli.ui = table(b, st.soli, { step: soliStep, win: soliWin, fresh: () => { (st.stats.soli ||= { n: 0, w: 0 }).n++; }, close: () => closeModal(), sound: () => sfxPlay('carta', 0, 0),
+      foot: () => `Sono le ${fmtTime()}. ${calm() ? `Sei rilassato fino ${clockAt(st.calmUntil).replace(/^domani /, 'a domani ')}: recuperi fiato e dormi un po\' meglio.` : `Il tempo passa a ogni mossa. Dopo ${CALM_MIN} minuti di gioco ti rilassi.`}${st.stats.soli?.w ? ` Riusciti finora: ${st.stats.soli.w}.` : ''} Clic su una carta per spostarla, o trascinala dove vuoi.` });
+  });
+}
+function soliStep(kind) { // il tempo di una mossa; le ultime carte, che vanno da sé, volano via in fretta
+  const S = soli; S.half += kind === 'auto' ? .1 : .5; if (S.half < 1 - 1e-6) return; S.half = 0;
+  const hp0 = st.hp; passTime(1, 0); st.energy = Math.min(100, st.energy + 2.6 / 60 * .5); // stare seduti a giocare riposa
+  if (st.t - S.t0 >= CALM_MIN) st.calmUntil = Math.max(st.calmUntil || 0, st.t + CALM_H * 60);
+  updateHud(); if (st.hp <= 0) return closeModal();
+  S.why = waitBreak(sleepRisk() * .8 / 60, true)?.replace('Smetti di aspettare', 'Molli le carte') || (st.hp < hp0 - 5 ? 'Stai male: posi le carte.' : null) || soliNo();
+  if (S.why) closeModal();
+}
+function soliWin() {
+  (st.stats.soli ||= { n: 0, w: 0 }).w++; st.calmUntil = Math.max(st.calmUntil || 0, st.t + CALM_WIN_H * 60); save();
+  log('Il solitario ti è riuscito. Una cosa, almeno una, oggi è andata a posto.', '#8fb36a');
+}
+function endSoli() { // comunque si chiuda il pannello
+  const S = soli; soli = null; S.ui?.stop(); if (won(st.soli)) st.soli = null;
+  if (st.hp <= 0) return; const d = st.t - S.t0; save();
+  if (d < 1) { if (S.why) log(S.why, '#d0643a'); return; }
+  const T = ['Per un po\' il mondo è stato grande come un tavolo.', 'Le mani hanno smesso di tremare, a forza di girare carte.', 'Per un po\' non hai pensato a niente.', 'Rosso su nero, nero su rosso: regole semplici, finalmente.'];
+  log(`${S.why ? S.why + ' ' : ''}Hai giocato a carte per ${fmtH(d / 60)}${doseTxt(S.dose)}. ${S.why || d < CALM_MIN ? '' : T[Math.random() * T.length | 0] + ' '}Sono le ${fmtTime()}.`, S.why ? '#d0643a' : undefined);
+}
+
 // ---------- radio ----------
 // il bollettino dell'Aeronautica: le prossime 24 ore sulla Lombardia
 const WX_RADIO = { sereno: 'cielo sereno, gelate notturne', nuvoloso: 'cielo coperto', vento: 'venti forti da nord, cielo sgombro', nebbia: 'nebbie fitte in pianura, sereno in montagna', gelo: 'irruzione di aria artica, temperature molto basse', perturbazione: 'precipitazioni', bufera: 'bufera di neve con venti forti, fino in pianura', cenere: 'cielo coperto dal fumo' };
@@ -3187,6 +3267,7 @@ function openHelp() {
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
   <tr><td>, (virgola)</td><td>Suona la chitarra o l'armonica, se le hai trovate: scegli la melodia e per quanto, e il tempo passa. Ti stanchi meno, impari nuove melodie e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
+  <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
   <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane o lupo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. A cane e lupo puoi dire «Resta qui» dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
   <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
   <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
@@ -3200,6 +3281,7 @@ function openHelp() {
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire.</p>
   <h4>Tiro a distanza</h4><p>Con un'arma da tiro in mano colpisci dalla mappa chi vedi, prima che ti arrivi addosso. Portata: ${Object.keys(REACH).map(k => `${ITEMS[k].n.toLowerCase()} ${REACH[k]} m`).join(', ')}. Con l'ottica di precisione la carabina arriva a ${REACH.carabina + SCOPE.carabina} m e la balestra a ${REACH.balestra + SCOPE.balestra} m. Tieni fermo il mirino finché il cerchio si stringe: la percentuale sale. Muri, alberi, siepi e auto coprono; nebbia e buio accorciano la vista: di notte vedi solo chi è illuminato (la tua torcia, un fuoco, i fari di un posto di blocco) o vicinissimo. Lo sparo si sente, arco e balestra no. Chi colpisci ti viene a cercare, e se è armato risponde al fuoco.</p>
+  <h4>Allenarsi al tiro</h4><p>Quando non ci sono nemici a tiro, prendi la mira (Spazio) e punta un albero, un ceppo, una balla di fieno o un bersaglio di paglia (Crea: 2 fieno, 4 rami, 1 corda), ad almeno 4 metri. Ogni colpo migliora la mano con quel tipo di arma: archi, balestre, pistole, fucili, carabine e tomahawk hanno ognuno i loro 5 livelli, e per ogni livello centri il 3% in più, fermi la mira prima e ricarichi più in fretta. Da lontano impari di più; dopo 30 colpi in un giorno rende meno. Frecce, dardi e tomahawk restano piantati nel bersaglio o a terra poco oltre: clic destro sul bersaglio e li riprendi tutti insieme (qualcuno si spezza, meno nella paglia). Le munizioni delle armi da fuoco invece si consumano, e lo sparo si sente. I livelli si vedono in Armi (B).</p>
   <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio (un vecchio fuoristrada senza elettronica, o un mezzo militare schermato: tutto il resto, qui, l'impulso l'ha bruciato) e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`, b => { b.querySelector('#hGuide').onclick = () => openGuide(); });
 }
@@ -4138,7 +4220,7 @@ function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]
 // Dopo la pioggia radioattiva della prima notte, per strada e nei campi si trova chi è rimasto fuori: persone e animali.
 // E restano a terra anche i corpi di chi muore negli scontri.
 const bodyCache = new Map();
-const BODY_LOOT = [['sigarette', .35], ['accendino', .3], ['denaro', .4], ['foto', .3], ['bende', .15], ['acqua', .2], ['biscotti', .15], ['torcia', .08], ['batteria', .15], ['antidolorifici', .1], ['mappa_carta', .05], ['coltellino', .05]];
+const BODY_LOOT = [['sigarette', .35], ['accendino', .3], ['denaro', .4], ['foto', .3], ['bende', .15], ['acqua', .2], ['biscotti', .15], ['torcia', .08], ['batteria', .15], ['antidolorifici', .1], ['mappa_carta', .05], ['coltellino', .05], ['carte_gioco', .04]];
 function lotBodies(lx, ly) {
   const k = lx + ',' + ly; if (bodyCache.has(k)) return bodyCache.get(k);
   const out = [], lot = getLot(lx, ly, st.mods), cls = lot.cls, urban = cls === 50, field = cls === 30 || cls === 40 || cls === 20;
@@ -4508,8 +4590,8 @@ function attack(target) {
     const silent = QUIET.has(w) || thrown;
     if (thrown) dropAt(tgt.x + (Math.random() - .5) * 2, tgt.y + (Math.random() - .5) * 2, 'tomahawk', 1);
     if (!silent) alertNear(shotNoise(w));
-    train('tiro', 2);
-    if (Math.random() < 0.8 + 0.04 * skl('tiro') + (scoped(w) ? .1 : 0)) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
+    train('tiro', 2); trainMano(w, 2);
+    if (Math.random() < 0.8 + 0.04 * skl('tiro') + (scoped(w) ? .1 : 0) + manoAcc(w)) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
     return;
   }
   const [w, dmg] = WEAPONS.find(([w, , , ammo]) => !ammo && has(w)) || ['pugni', 6];
@@ -4598,7 +4680,7 @@ function hitNpc(n, dmg, what, kind = 'Colpisci') {
 let aim = null; // { lock: bersaglio scelto con Tab, n: bersaglio nel mirino, x, y: dove miri, steady: 0..1, cd, z: zoom, seen }
 let shots = [], camOff = [0, 0], lensC = null;
 function aimW() { // l'arma da tiro in mano, o niente
-  const id = wielded(); if (id === 'tomahawk') return { id, n: ITEMS[id].n, dmg: 34, reach: REACH.tomahawk + (skl('tiro') >= 3 ? 2 : 0), acc: 0, ammo: id, left: st.inv[id] || 0 };
+  const id = wielded(); if (id === 'tomahawk') return { id, n: ITEMS[id].n, dmg: 34, reach: REACH.tomahawk + (skl('tiro') >= 3 ? 2 : 0), acc: manoAcc(id), ammo: id, left: st.inv[id] || 0 };
   const w = wInfo(id); return w.ranged ? w : null;
 }
 // di notte si vede solo ciò che è illuminato: dalla tua luce, da un fuoco, dai fari di un posto di blocco
@@ -4638,7 +4720,91 @@ function startAim(n) {
   aim.lock = n || (hoverNpc && aim.seen.some(m => m.n === hoverNpc) ? hoverNpc : aim.seen.find(m => m.foe && m.d <= aimW().reach)?.n) || null;
   cv.style.cursor = 'none'; updateAbar(); return true;
 }
-function endAim() { aim = null; updateAbar(); }
+function endAim() {
+  const y = aim?.tally; aim = null; updateAbar();
+  if (y) log(`Allenamento: ${y.hits} a segno su ${y.shots}${y.rings ? `, ${y.pts} punti su ${y.rings * 10} al bersaglio di paglia` : ''}.${y.lost ? ` ${y.lost === 1 ? 'Un colpo è andato rotto o perso' : `${y.lost} colpi sono andati rotti o persi`}.` : ''}${tiriDaPrendere().length ? ' Va\' a riprendere quello che hai tirato (clic destro sul bersaglio).' : ''}`, '#8fb36a');
+}
+// ---------- allenarsi al tiro: alberi, tronchi, balle di fieno, bersagli di paglia ----------
+// quanto spesso una freccia o un dardo resta intero piantandosi lì
+const FIXED = new Map([[O.TREE, .92], [O.DEADTREE, .9], [O.STUMP, .9], [O.HAY, .98], [O.STRUCT + STRUCT_IDS.indexOf('bersaglio'), .98]]);
+const isPaglia = o => o === O.STRUCT + STRUCT_IDS.indexOf('bersaglio');
+const FLY_STOP = new Set([O.WALL, O.WINDOW, O.DOOR, O.DOOR_LOCKED, O.SBARRATA, O.USCITA, O.TREE, O.HEDGE, O.CAR, O.HAY]);
+// il bersaglio fisso sotto il mirino, se lo vedi (la sua casella copre la vista: si guarda fino al bordo)
+function fixedAt(x, y, near) {
+  let best = null, bd = near;
+  for (let ty = Math.floor(y - near); ty <= Math.floor(y + near); ty++) for (let tx = Math.floor(x - near); tx <= Math.floor(x + near); tx++) {
+    const q = Math.hypot(tx + .5 - x, ty + .5 - y); if (q >= bd) continue;
+    const o = tileAt(tx, ty, st.mods).o; if (!FIXED.has(o)) continue;
+    const cx = tx + .5, cy = ty + .5, d = Math.hypot(cx - st.x, cy - st.y); if (d < 1.5 || d > seeRange(cx, cy)) continue;
+    const e = (d - .75) / d; if (!lineOfSight(st.x, st.y, st.x + (cx - st.x) * e, st.y + (cy - st.y) * e, st.mods)) continue;
+    const b = buildingAt(tx, ty, st.mods); if (b && !(env || computeEnv()).b) continue;
+    best = { k: tx + ',' + ty, tx, ty, x: cx, y: cy, o }; bd = q;
+  }
+  return best;
+}
+const pagliaVicina = r => Object.entries(st.structs).some(([k, v]) => { if (v.id !== 'bersaglio') return false; const [x, y] = k.split(',').map(Number); return Math.hypot(x + .5 - st.x, y + .5 - st.y) <= r; });
+const fixedName = o => o >= O.STRUCT ? STRUCTS[STRUCT_IDS[o - O.STRUCT]].n : OBJ_NAME[o];
+// quello che hai tirato a un bersaglio e non hai ancora ripreso: st.tiri[casella] = { a, in: piantati, terra: { mucchio: { cosa: quanti } } }
+function tiriAt(k) {
+  const r = st.tiri?.[k]; if (!r) return null; const n = {};
+  for (const [id, q] of Object.entries(r.in)) n[id] = (n[id] || 0) + q;
+  for (const [b, m] of Object.entries(r.terra)) { const [x, y] = b.split(',').map(Number), here = tileAt(x, y, st.mods).o === O.BAG ? st.cont[b] || {} : {};
+    for (const id of Object.keys(m)) { m[id] = Math.min(m[id], here[id] || 0); if (m[id]) n[id] = (n[id] || 0) + m[id]; else delete m[id]; } // qualcuno l'hai già raccolto a mano
+    if (!Object.keys(m).length) delete r.terra[b]; }
+  if (!Object.keys(n).length) { delete st.tiri[k]; return null; }
+  return n;
+}
+const nTiri = (id, q) => q === 1 ? { frecce: '1 freccia', dardi: '1 dardo' }[id] || '1 tomahawk' : `${q} ${{ frecce: 'frecce', dardi: 'dardi' }[id] || 'tomahawk'}`;
+const tiriTxt = n => Object.entries(n).map(([id, q]) => nTiri(id, q)).join(' e ');
+const tiriDaPrendere = () => Object.keys(st.tiri || {}).map(k => { const [x, y] = k.split(',').map(Number); return { k, x, y, d: Math.hypot(x + .5 - st.x, y + .5 - st.y) }; }).filter(q => q.d < 120 && tiriAt(q.k)).sort((a, b) => a.d - b.d);
+function riprendiTiri(k) {
+  const n = tiriAt(k); if (!n) return false; const r = st.tiri[k], piles = Object.keys(r.terra).length;
+  for (const [b, m] of Object.entries(r.terra)) { const [x, y] = b.split(',').map(Number), c = st.cont[b];
+    for (const [id, q] of Object.entries(m)) { c[id] -= q; if (c[id] <= 0) delete c[id]; }
+    if (!Object.keys(c).length) { setTile(x, y, null, 0); delete st.cont[b]; } }
+  delete st.tiri[k]; for (const [id, q] of Object.entries(n)) add(id, q);
+  passTime(1 + piles); log(`Riprendi ${tiriTxt(n)}${piles ? ', anche da terra lì attorno' : ''}.`, '#8fb36a'); updateAbar(); return true;
+}
+function goTiri(q) { action = { type: 'tile', tx: q.x, ty: q.y }; if (adjacentTo(q.x, q.y)) return doAction(); if (!startPath(q.x, q.y, true, false)) { action = null; log('Non riesco ad arrivarci.'); } }
+// il colpo sbagliato passa oltre: dove finisce la freccia (null: in acqua, persa)
+function flyPast(f, d) {
+  const a = Math.atan2(f.y - st.y, f.x - st.x) + (Math.random() < .5 ? -1 : 1) * (.75 + Math.random() * .7) / d, far = d + 1 + Math.random() * 4;
+  let x = st.x, y = st.y;
+  for (let i = .5; i <= far; i += .25) { const nx = st.x + Math.cos(a) * i, ny = st.y + Math.sin(a) * i; if (FLY_STOP.has(tileAt(Math.floor(nx), Math.floor(ny), st.mods).o)) break; x = nx; y = ny; }
+  return { x, y, wet: groundBlocks(tileAt(Math.floor(x), Math.floor(y), st.mods).g) };
+}
+function shootFixed(w, f) {
+  const d = Math.hypot(f.x - st.x, f.y - st.y); if (d > w.reach) return log(`Troppo lontano: ${w.n.toLowerCase()} arriva a ${fmtM(w.reach)}.`);
+  const p = shotChance(w, d), hit = Math.random() < p, thrown = w.id === 'tomahawk', quiet = QUIET.has(w.id) || thrown, now = performance.now(), fam = FAMILY_OF[w.id];
+  add(w.ammo, -1); st.hidden = false; aim.cd = aimCd(w.id); aim.steady *= .4;
+  if (quiet) st.stam = Math.max(0, (st.stam ?? maxStam()) - 2); // tendere l'arco e caricare la balestra stanca
+  const day = Math.floor(st.t / 1440); if (st.tiriOggi?.day !== day) st.tiriOggi = { day, n: {} };
+  const xp = practiceXp(hit, d, w.reach, st.tiriOggi.n[fam] || 0); st.tiriOggi.n[fam] = (st.tiriOggi.n[fam] || 0) + 1;
+  if (st.tiriOggi.n[fam] === 30) log('Hai già tirato parecchio per oggi: braccia e occhi sono stanchi, da qui in avanti impari meno. Domani rende di più.', '#e8d27a');
+  trainMano(w.id, xp); train('tiro', xp * .4, manoLvl(w.id) > 0);
+  const y = aim.tally ||= { shots: 0, hits: 0, pts: 0, rings: 0, lost: 0, last: '' }; y.shots++; if (hit) y.hits++;
+  const a = Math.atan2(st.y - f.y, st.x - f.x), end = hit ? { x: f.x + Math.cos(a) * .3, y: f.y + Math.sin(a) * .3 } : flyPast(f, d), ms = quiet ? 60 + d * 9 : 40 + d * .8;
+  y.last = hit ? 'a segno' : 'mancato';
+  if (isPaglia(f.o)) { const q = hit ? ringPoints(p) : 0; y.rings++; y.pts += q; if (hit) y.last = q === 10 ? 'centro! 10 punti' : `${q} punti`; }
+  shots.push({ x0: st.x + Math.cos(st.dir) * .9, y0: st.y + Math.sin(st.dir) * .9, x1: end.x, y1: end.y, t: now, ms, len: quiet ? .12 : .5, quiet, hit, fixed: true });
+  if (!quiet) flashT = now; else if (thrown) swingT = now;
+  sfxPlay(quiet ? 'scocco' : hushed(w.id) ? 'soffocato' : 'colpo', 0, 0);
+  if (!quiet) noise(shotNoise(w.id), 'Lo sparo');
+  if (quiet) { // frecce, dardi e tomahawk restano lì: piantati nel bersaglio o a terra poco oltre
+    const whole = thrown || Math.random() < (hit ? FIXED.get(f.o) : .95), r = (st.tiri ||= {})[f.k] ||= { a, in: {}, terra: {} };
+    if (!whole) { y.lost++; y.last += `, ${w.ammo === 'dardi' ? 'dardo spezzato' : 'freccia spezzata'}`; }
+    else if (hit) { r.in[w.ammo] = (r.in[w.ammo] || 0) + 1; r.a = a; }
+    else { const b = end.wet ? null : dropAt(end.x, end.y, w.ammo, 1); if (b) { const m = r.terra[b] ||= {}; m[w.ammo] = (m[w.ammo] || 0) + 1; } else { y.lost++; y.last += end.wet ? ', finito in acqua' : ', perso'; } }
+    tiriAt(f.k);
+  }
+  aim.scan = 0; updateAbar();
+}
+function drawTiri(c, ox, oy, s, inB) {
+  for (const [k, r] of Object.entries(st.tiri || {})) { const n = Object.values(r.in).reduce((a, q) => a + q, 0); if (!n) continue;
+    const [x, y] = k.split(',').map(Number), X = (x + .5) * s - ox, Y = (y + .5) * s - oy; if (X < -60 || Y < -60 || X > c.canvas.width + 60 || Y > c.canvas.height + 60) continue;
+    const b = buildingAt(x, y, st.mods); if (b && b !== inB) continue;
+    drawStuck(c, X, Y, s, r.a, n); }
+}
 function aimNext(k) {
   const w = aimW(), L = aim.seen.filter(m => m.d <= w.reach); if (!L.length) return;
   const i = L.findIndex(m => m.n === aim.n); aim.lock = L[(i < 0 ? 0 : i + k + L.length) % L.length].n; aim.from = hoverMouse && [...hoverMouse];
@@ -4658,24 +4824,31 @@ function aimTick(dt) {
     n = pick(aim.seen.map(m => m.n)) || null;
     if (!n) { const h = pick(npcs.filter(m => targetable(m) && !hiddenFrom(m))); if (h && Math.hypot(h.x - st.x, h.y - st.y) < seeRange(h.x, h.y)) aim.hid = h; } // c'è, ma qualcosa lo copre
   }
-  if (n !== aim.n) { aim.steady *= .35; aim.n = n; }
+  // nessun nemico a tiro: puoi allenarti su un albero, un tronco, una balla di fieno, un bersaglio di paglia
+  aim.fix = !n && !aim.hid && !aim.seen.some(m => m.foe && m.d <= w.reach) ? fixedAt(aim.x, aim.y, Math.max(.75, 14 / (zoom * zoomK))) : null;
+  const on = n || aim.fix?.k || null;
+  if (on !== aim.on) { aim.steady *= .35; aim.on = on; } aim.n = n;
   st.dir = Math.atan2(aim.y - st.y, aim.x - st.x);
-  const t = AIM[w.id].steady + (scopeM(w.id) ? .6 : 0);
+  const t = (AIM[w.id].steady + (scopeM(w.id) ? .6 : 0)) * (1 - MANO.steady * manoLvl(w.id));
   aim.steady = moving ? Math.max(0, aim.steady - dt * 1.6) : Math.min(st.horse ? .7 : 1, aim.steady + dt / t * (st.sneak ? 1.25 : 1));
 }
 function hitChance(n, w) {
   const run = n.moving ? n.speedNow || 0 : 0;
-  return aimChance(w.id, { d: Math.hypot(n.x - st.x, n.y - st.y), reach: w.reach, acc: w.acc || 0, skill: skl('tiro'), dodge: cbSpec(n).dodge * (n.state === 'chase' || n.state === 'flee' ? 1 : .3), speed: run, steady: aim ? aim.steady : 1, wind: isPocket(st.x) ? 0 : wx().wind, bow: QUIET.has(w.id) || w.id === 'tomahawk', horse: !!st.horse, tired: st.stam < 20 });
+  return shotChance(w, Math.hypot(n.x - st.x, n.y - st.y), cbSpec(n).dodge * (n.state === 'chase' || n.state === 'flee' ? 1 : .3), run);
+}
+function shotChance(w, d, dodge = 0, speed = 0) {
+  return aimChance(w.id, { d, reach: w.reach, acc: w.acc || 0, skill: skl('tiro'), dodge, speed, steady: aim ? aim.steady : 1, wind: isPocket(st.x) ? 0 : wx().wind, bow: QUIET.has(w.id) || w.id === 'tomahawk', horse: !!st.horse, tired: st.stam < 20 });
 }
 function aimShoot() {
   const w = aimW(); if (!aim || !w || aim.cd > 0) return;
   if (!w.left) return log(`${w.n}: non hai più ${ITEMS[w.ammo].n.toLowerCase()}.`);
-  const n = aim.n; if (!n) return; // niente nel mirino: non sprechi il colpo
+  const n = aim.n; if (!n && aim.fix) return shootFixed(w, aim.fix);
+  if (!n) return; // niente nel mirino: non sprechi il colpo
   const d = Math.hypot(n.x - st.x, n.y - st.y);
   if (d > w.reach) return log(`Troppo lontano: ${w.n.toLowerCase()} arriva a ${fmtM(w.reach)}.`);
   if (!canSee(n)) return;
   const p = hitChance(n, w), hit = Math.random() < p, quiet = QUIET.has(w.id) || w.id === 'tomahawk', now = performance.now(), D = ndef(n);
-  add(w.ammo, -1); train('tiro', 2); st.hidden = false; aim.cd = AIM[w.id].cd; aim.steady *= .4;
+  add(w.ammo, -1); train('tiro', 2); trainMano(w.id, 2); st.hidden = false; aim.cd = aimCd(w.id); aim.steady *= .4;
   const off = hit ? 0 : .7 + Math.random() * 1.2, oa = Math.random() * 6.283, ex = n.x + Math.cos(oa) * off, ey = n.y + Math.sin(oa) * off, ms = quiet ? 60 + d * 9 : 40 + d * .8;
   shots.push({ x0: st.x + Math.cos(st.dir) * .9, y0: st.y + Math.sin(st.dir) * .9, x1: ex, y1: ey, t: now, ms, len: quiet ? .12 : .5, quiet, hit });
   if (!quiet) flashT = now; else swingT = w.id === 'tomahawk' ? now : swingT;
@@ -4719,7 +4892,7 @@ function renderAim(e, s, rox, roy, snow, dark) {
   const cur = aim && !modalOpen ? 'none' : ''; if (cv.style.cursor !== cur) cv.style.cursor = cur;
   if (!aim) return;
   const w = aimW(); if (!w) return;
-  const n = aim.n, d = n ? Math.hypot(n.x - st.x, n.y - st.y) : 0, ok = !!n && d <= w.reach && w.left > 0, me = toS(st.x, st.y), at = toS(aim.x, aim.y);
+  const n = aim.n, f = aim.fix, tg = n || f, d = tg ? Math.hypot(tg.x - st.x, tg.y - st.y) : 0, ok = !!tg && d <= w.reach && w.left > 0, me = toS(st.x, st.y), at = toS(aim.x, aim.y);
   if (aim.lock) { const [l, r, t, b] = AIM_BOX(); at[0] = Math.max(l, Math.min(r, at[0])); at[1] = Math.max(t, Math.min(b, at[1])); } // bersaglio agganciato oltre il bordo: il mirino resta visibile
   // con l'ottica: una lente tonda che ingrandisce ciò che hai nel mirino
   const R = scopeM(w.id) ? Math.min(92, Math.hypot(at[0] - me[0], at[1] - me[1]) - s * 1.2) : 0; let lens = null;
@@ -4730,12 +4903,13 @@ function renderAim(e, s, rox, roy, snow, dark) {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S); x.setTransform(DPR * k, 0, 0, DPR * k, 0, 0);
     const v = drawLocal(x, R * 2 / k, R * 2 / k, st, st.mods, { cam: [cx, cy], snap: DPR * k, inBuilding: e.b, zoom: k, snow, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.hypot(v.x - cx, v.y - cy) < 15), driving: true });
     for (const cp of isPocket(st.x) ? [] : cpList(140)) { const off = cpCarOff(cp); drawCheckpoint(x, cp, v.ox, v.oy, v.s, now, cpActive(cp) || (off != null && off > 0), off); }
-    drawBodies(x, v.ox, v.oy, v.s, e.b); drawNpcs(x, v.ox, v.oy, v.s, st, st.mods, e.b);
+    drawTiri(x, v.ox, v.oy, v.s, e.b); drawBodies(x, v.ox, v.oy, v.s, e.b); drawNpcs(x, v.ox, v.oy, v.s, st, st.mods, e.b);
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = `rgba(6,8,14,${dark * (litAt(aim.x, aim.y) && dayLight() < .5 ? .25 : 1)})`; x.fillRect(0, 0, S, S);
   }
   const marks = aim.seen.map(m => { const [x, y] = toS(m.n.x, m.n.y); return { x, y, d: m.d, foe: m.foe, far: m.d > w.reach, sel: m.n === n }; });
-  const line1 = n ? d > w.reach ? `${ndef(n).n} · ${Math.round(d)} m · fuori portata` : `${ndef(n).n} · ${Math.round(d)} m · ${Math.round(hitChance(n, w) * 100)}%` : aim.hid ? `${ndef(aim.hid).n} · al riparo` : `${Math.round(Math.hypot(aim.x - st.x, aim.y - st.y))} m`;
-  drawAim(ctx, { W, H, me, at, s, reach: w.reach, marks, ok, steady: aim.steady, reload: aim.cd / AIM[w.id].cd, line1, line2: w.left ? `${w.n}${scopeM(w.id) ? ' con ottica' : ''} · ${w.left} ${w.left === 1 ? 'colpo' : 'colpi'}` : `${w.n} · scarica`, lens, R });
+  const line1 = n ? d > w.reach ? `${ndef(n).n} · ${Math.round(d)} m · fuori portata` : `${ndef(n).n} · ${Math.round(d)} m · ${Math.round(hitChance(n, w) * 100)}%` : aim.hid ? `${ndef(aim.hid).n} · al riparo` : f ? `${fixedName(f.o)} · ${Math.round(d)} m · ${d > w.reach ? 'fuori portata' : Math.round(shotChance(w, d) * 100) + '%'}` : `${Math.round(Math.hypot(aim.x - st.x, aim.y - st.y))} m`;
+  const y = f && aim.tally;
+  drawAim(ctx, { W, H, me, at, s, reach: w.reach, marks, ok, steady: aim.steady, reload: aim.cd / aimCd(w.id), line1, line2: w.left && f ? `${y ? `${y.last} · ${y.hits} su ${y.shots}` : d < 4 ? 'allenamento: allontanati per imparare' : 'allenamento'} · ${w.left} ${w.left === 1 ? 'colpo' : 'colpi'}` : w.left ? `${w.n}${scopeM(w.id) ? ' con ottica' : ''} · ${w.left} ${w.left === 1 ? 'colpo' : 'colpi'}` : `${w.n} · scarica`, lens, R });
 }
 // ================= COMBATTIMENTO A TURNI =================
 // Quando un nemico ti arriva addosso (o lo attacchi tu) il tempo si ferma: si combatte a turni nel pannello dedicato.
@@ -4764,7 +4938,7 @@ function wielded() { if (st.wield && st.wield !== 'pugni' && !has(st.wield)) st.
 function myWeapons() { const out = ['pugni']; for (const [w] of WEAPONS) if (has(w) && !out.includes(w)) out.push(w); return out; }
 function wInfo(id) {
   const r = rangedOf(id), m = meleeOf(id);
-  if (r) return { id, n: ITEMS[id].n, ranged: true, dmg: r[1], reach: r[2] + scopeM(id), acc: scoped(id) ? .1 : 0, mods: [scoped(id) && 'ottica', hushed(id) && 'moderatore'].filter(Boolean), ammo: r[3], left: st.inv[r[3]] || 0, melee: m ? m[1] : 10 };
+  if (r) return { id, n: ITEMS[id].n, ranged: true, dmg: r[1], reach: r[2] + scopeM(id), acc: (scoped(id) ? .1 : 0) + manoAcc(id), mods: [scoped(id) && 'ottica', hushed(id) && 'moderatore'].filter(Boolean), ammo: r[3], left: st.inv[r[3]] || 0, melee: m ? m[1] : 10 };
   if (m) return { id, n: ITEMS[id].n, ranged: false, dmg: m[1], reach: m[2] };
   return { id: 'pugni', n: 'Pugni', ranged: false, dmg: 6, reach: 1.4 };
 }
@@ -4880,14 +5054,14 @@ function cbAct(a, arg) {
     else cbLog(`${ndef(t).n} schiva il colpo.`);
   } else if (a === 'shoot') {
     if (!w.ranged || !w.left || t.cd > w.reach) return;
-    add(w.ammo, -1); train('tiro', 2); flashT = QUIET.has(w.id) ? 0 : performance.now(); combat.provoked = true;
+    add(w.ammo, -1); train('tiro', 2); trainMano(w.id, 2); flashT = QUIET.has(w.id) ? 0 : performance.now(); combat.provoked = true;
     if (!QUIET.has(w.id)) noise(shotNoise(w.id), 'Lo sparo');
     if (Math.random() < rangedChance(t, w.reach, !QUIET.has(w.id), w.acc)) cbDamage(t, w.dmg * (.85 + Math.random() * .3), ITEMS[w.id].n.toLowerCase(), QUIET.has(w.id) ? 'Centri' : 'Colpisci');
     else cbLog(`${ITEMS[w.id].n}: mancato.`);
   } else if (a === 'tomahawk') {
     const reach = 7 + (skl('tiro') >= 3 ? 2 : 0); if (!has('tomahawk') || t.cd > reach || t.cd < 2) return;
-    add('tomahawk', -1); train('tiro', 2); combat.provoked = true; dropAt(t.x + (Math.random() - .5) * 2, t.y + (Math.random() - .5) * 2, 'tomahawk', 1);
-    if (Math.random() < rangedChance(t, reach, false)) cbDamage(t, 34 * (.85 + Math.random() * .3), 'il tomahawk', 'Il tomahawk colpisce'); else cbLog('Il tomahawk vola oltre e si pianta a terra.');
+    add('tomahawk', -1); train('tiro', 2); trainMano('tomahawk', 2); combat.provoked = true; dropAt(t.x + (Math.random() - .5) * 2, t.y + (Math.random() - .5) * 2, 'tomahawk', 1);
+    if (Math.random() < rangedChance(t, reach, false, manoAcc('tomahawk'))) cbDamage(t, 34 * (.85 + Math.random() * .3), 'il tomahawk', 'Il tomahawk colpisce'); else cbLog('Il tomahawk vola oltre e si pianta a terra.');
   } else if (BOMB[a]) {
     const reach = BOMB[a].range, area = a === 'molotov' ? 2.5 : BOMB[a].area, minD = BOMB[a].min;
     if (!has(a) || t.cd > reach || t.cd < minD) return;
@@ -5019,7 +5193,7 @@ function renderCombat() {
   const A = [
     ['melee', `Attacca ${w.ranged ? 'col calcio' : 'in mischia'}`, t && t.cd <= mw.reach ? `${pct(meleeChance(t))} · ${Math.round(mw.dmg * .85 * (1 + .1 * skl('mischia')))}–${Math.round(mw.dmg * 1.15 * (1 + .1 * skl('mischia')))} danni` : `serve stare a ${fmtM(mw.reach)}`, t && t.cd <= mw.reach],
     ['shoot', w.ranged ? (QUIET.has(w.id) ? 'Scocca' : 'Spara') : 'Spara', w.ranged ? (ammoOk ? (t && t.cd <= w.reach ? `${pct(rangedChance(t, w.reach, !QUIET.has(w.id), w.acc))} · ${w.dmg} danni · ${w.left} colpi` : `portata ${fmtM(w.reach)}`) : 'niente munizioni') : 'impugna un\'arma a distanza', w.ranged && ammoOk && t && t.cd <= w.reach],
-    ['tomahawk', 'Lancia un tomahawk', has('tomahawk') ? (t && t.cd >= 2 && t.cd <= tomR ? `${pct(rangedChance(t, tomR, false))} · 34 danni · ne hai ${st.inv.tomahawk}` : 'da 2 a ' + tomR + ' m') : 'non ne hai', has('tomahawk') && t && t.cd >= 2 && t.cd <= tomR],
+    ['tomahawk', 'Lancia un tomahawk', has('tomahawk') ? (t && t.cd >= 2 && t.cd <= tomR ? `${pct(rangedChance(t, tomR, false, manoAcc('tomahawk')))} · 34 danni · ne hai ${st.inv.tomahawk}` : 'da 2 a ' + tomR + ' m') : 'non ne hai', has('tomahawk') && t && t.cd >= 2 && t.cd <= tomR],
     ['molotov', 'Lancia una molotov', has('molotov') ? (t && t.cd >= 2.5 && t.cd <= 8 ? `fuoco ad area · ${st.inv.molotov}` : 'da 2,5 a 8 m') : 'non ne hai', has('molotov') && t && t.cd >= 2.5 && t.cd <= 8],
     ['carica', 'Lancia una carica', has('carica') ? (t && t.cd >= 4 && t.cd <= 6 ? `esplosione · ${st.inv.carica}` : 'da 4 a 6 m') : 'non ne hai', has('carica') && t && t.cd >= 4 && t.cd <= 6],
     ['defend', 'Difenditi', 'dimezzi i danni, puoi contrattaccare', true],
@@ -5147,6 +5321,7 @@ function screenToTile(mx, my) { if (!lastView) return null; return [(mx / lastVi
 function npcAtPoint(wx, wy) { return npcs.filter(n => n.hp > 0 && Math.hypot(n.x - wx, n.y - wy) < 0.9).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0] || null; }
 function tileLabel(tx, ty) {
   const t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
+  { const n = tiriAt(k); if (n) return `${fixedName(t.o) || 'Bersaglio'}: riprendi ${tiriTxt(n)}`; }
   if (t.o === O.CAR) return carAt(tx, ty, st.mods)?.type === 'militare' ? 'Camion militare' : 'Auto abbandonata';
   { const b = boatAt(tx + .5, ty + .5); if (b) return boatN(b) + (b.lock ? ' (incatenata)' : ''); }
   { const vh = vehAtTile(tx, ty); if (vh) return vehName(vh) + (vh.ecu === 0 ? ' (morta)' : ''); }
@@ -5446,7 +5621,7 @@ function render(dt) {
       const x0 = Math.floor(r.ox / r.s) - 1, y0 = Math.floor(r.oy / r.s) - 1, x1 = x0 + Math.ceil(W / zoomK / r.s) + 3, y1 = y0 + Math.ceil(H / zoomK / r.s) + 3;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (puddleAt(x, y, pk)) drawPuddle(ctx, (x + .5) * r.s - r.ox, (y + .5) * r.s - r.oy, r.s, hash(x, y, 77), pk);
     }
-    drawBodies(ctx, r.ox, r.oy, r.s, e.b);
+    drawTiri(ctx, r.ox, r.oy, r.s, e.b); drawBodies(ctx, r.ox, r.oy, r.s, e.b);
     if (!isPocket(st.x)) drawLead(ctx, r);
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b); drawSwimmers(ctx, r);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -5848,11 +6023,12 @@ function die() {
 window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n) });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
+Object.assign(window.dbg, { openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, playNo: k => playNo(k), openWait: () => openWait(), doWait: n => doWait(n) });
 Object.assign(window.dbg, { openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
 Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });
-Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r) });
+Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r), toScreen: (x, y) => [(x * lastView.s - lastView.ox) * lastView.k, (y * lastView.s - lastView.oy) * lastView.k], recipe: (id, x, y) => { place = { r: RECIPES.find(r => r.struct === id) }; placeStruct(x, y); } });
 
 // ================= AVVIO =================
 (async () => {

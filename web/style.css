@@ -197,6 +197,20 @@ div.cmd{cursor:default}
 .cme,.cfoe{position:relative;background:#202325;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:left}
 .cme{align-self:start}
 .cfoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start}
+.cmid{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cpet{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr) minmax(0,230px);gap:14px;align-items:center;background:#1d2622;border:1px solid rgba(143,179,106,.5);border-radius:8px;padding:8px 12px}
+.cpet.out{opacity:.5;filter:grayscale(.8)}
+.cpid{position:relative}
+.cbox .cpet h4 small{font:400 13px "IBM Plex Sans",sans-serif;color:var(--dim);margin-left:4px}
+.cbox .cpet dl{grid-template-columns:auto 1fr auto 1fr;margin:2px 0 6px}
+.cbox .cpet dd{white-space:nowrap;text-align:left}
+.cpord{display:flex;flex-direction:column;gap:4px}
+.cpord p{margin:0}
+.cord{text-align:left;padding:4px 9px;min-height:0;font-size:13px;font-weight:600}
+.cord kbd{float:right;margin:0}
+.cord small{display:block;font-weight:400;color:var(--dim);font-size:11px}
+.cord.on{border-color:#8fb36a;background:#26331f}
+.ctags em.t-pet{background:rgba(143,179,106,.22);color:#b9d99a}
 .cfoe{font-size:13px;cursor:pointer;min-height:0;display:block;align-self:start}
 .cfoe.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 0 18px rgba(232,210,122,.2)}
 .cfoe.out{opacity:.45;filter:grayscale(.8)}
@@ -228,7 +242,7 @@ div.cmd{cursor:default}
 @keyframes cshake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .cdmg{position:absolute;top:30px;left:50%;transform:translateX(-50%);font:400 26px var(--fh);color:#ff6b55;text-shadow:0 2px 6px #000;pointer-events:none;animation:cfloat .9s forwards}
 @keyframes cfloat{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}
-@media (max-width:900px){.cgrid{grid-template-columns:1fr}.clog{max-height:22vh}}
+@media (max-width:900px){.cpet{grid-template-columns:96px minmax(0,1fr)}.cpord{grid-column:1/-1}.cgrid{grid-template-columns:1fr}.clog{max-height:22vh}}
 
 /* pausa e salvataggi */
 .pmenu{display:flex;flex-direction:column;gap:8px;max-width:340px;margin:10px auto 4px}

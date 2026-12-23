@@ -299,7 +299,7 @@ function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st
 function stamStep(dt, isMoving) {
   if (st.stam === undefined) st.stam = maxStam();
   const wd = waterHere(); waterEdge(wd); if (wd) return waterStep(dt, isMoving, wd);
-  if (st.horse) { const h = st.horse; const eq = skl('equitazione'), ek = 1 - 0.1 * eq; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (skl('allevamento') >= 3 ? 0.7 : 1) * ek * (1 + Math.max(0, weight() - 20) / 30) : isMoving && h.going === 'trotto' ? -0.9 * (eq >= 2 ? 0.35 : ek) * (1 + Math.max(0, weight() - 20) / 40) : isMoving ? 3 * (eq >= 3 ? 1.3 : 1) : 8 * (eq >= 3 ? 1.3 : 1)) * (h.food < 20 || h.drink < 20 ? (isMoving && st.running ? 1 : 0.4) : 1)));
+  if (st.horse) { const h = st.horse; const eq = skl('equitazione'), ek = 1 - 0.1 * eq; h.stam = Math.max(0, Math.min(100, (h.stam ?? 100) + dt * (isMoving && st.running ? -7 * (skl('allevamento') >= 3 ? 0.7 : 1) * ek * (1 + Math.max(0, weight() - RIDER_KG) / 30) : isMoving && h.going === 'trotto' ? -0.9 * (eq >= 2 ? 0.35 : ek) * (1 + Math.max(0, weight() - RIDER_KG) / 40) : isMoving ? 3 * (eq >= 3 ? 1.3 : 1) : 8 * (eq >= 3 ? 1.3 : 1)) * (h.food < 20 || h.drink < 20 ? (isMoving && st.running ? 1 : 0.4) : 1)));
     if (h.stam <= 0 && !h.winded) { h.winded = true; log('Il cavallo schiuma e rallenta: non può più galoppare per ora.', '#d0643a'); } if (h.winded && h.stam >= 35) h.winded = false;
     st.stam = Math.min(maxStam(), st.stam + dt * 10); if (!isMoving) st.running = false; return; }
   const over = Math.max(0, weight() - comfortKg());
@@ -924,9 +924,9 @@ function openAllInventory() {
   const carried = Object.fromEntries(Object.entries(st.inv).filter(([k, n]) => n > (isWorn(k) ? 1 : 0)).map(([k, n]) => [k, n - (isWorn(k) ? 1 : 0)]));
   sec.push([equippedIn('schiena') ? 'Nello zaino e nelle tasche' : 'In mano e nelle tasche', list(carried, 'Vuoto.')]);
   const r = st.horse || st.parkedHorse;
-  if (r) { r.bagsIn ??= {}; r.back ??= {}; const n = horseNpc(), far = !st.horse && n ? ` · ${where(n.x, n.y)}${r.tied ? ', legato' : ''}` : st.horse ? ' · ci sei in sella' : '';
+  if (r) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; const n = horseNpc(), far = !st.horse && n ? ` · ${where(n.x, n.y)}${r.tied ? ', legato' : ''}` : st.horse ? ' · ci sei in sella' : '';
     if (r.bags) sec.push([`${esc(r.name)}: borse da sella <small class="k">${kg(r.bagsIn)}/${BAG_KG} kg${far}</small>`, list(r.bagsIn, 'Vuote.')]);
-    if (r.saddle) sec.push([`${esc(r.name)}: dietro la sella <small class="k">${sumN(r.back)}/${BACK_N} colli${r.bags ? '' : far}</small>`, list(r.back, 'Niente.')]);
+    if (r.saddle) sec.push([`${esc(r.name)}: appeso alla sella <small class="k">${sumN(r.hang)}/${HANG_N} pezzi, ${kg(r.hang)}/${HANG_KG} kg${r.bags ? '' : far}</small>`, list(r.hang, 'Niente.')], [`${esc(r.name)}: dietro la sella <small class="k">${sumN(r.back)}/${BACK_N} colli, ${kg(r.back)}/${BACK_KG} kg</small>`, list(r.back, 'Niente.')]);
     else sec.push([esc(r.name), `<p class="k">Senza sella non porta niente: mettigli sella e borse per caricarlo.</p>`]); }
   if (st.packAt) { const [x, y] = st.packAt.split(',').map(Number); sec.push([`Il tuo zaino, posato a terra <small class="k">${where(x + .5, y + .5)}</small>`, list(st.cont[st.packAt], 'Vuoto.')]); }
   for (const [k] of Object.entries(st.structs || {}).filter(([, v]) => v.id === 'cassa')) { const c = st.cont[k] || {}; if (!Object.keys(c).length) continue; const [x, y] = k.split(',').map(Number); sec.push([`Cassa <small class="k">${where(x + .5, y + .5)}</small>`, list(c, '')]); }
@@ -1417,8 +1417,12 @@ const DOG_FEED = { carne: 35, carne_cotta: 40, carne_salata: 30, tonno: 25, carn
 const PET_WATER = ['acqua', 'acqua_bollita', 'acqua_filtrata', 'acqua_sporca'];
 const PET_MED = { bende: 15, disinfettante: 10, erbe_med: 10, antibiotici_vet: 35, antibiotici: 25, kit_medico: 40, antidolorifici: 4 };
 const STABLES = ['maneggio', 'fienile', 'cascina'];
-const BULKY = new Set(['cassa_legno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'plastica', 'fieno', 'legna', 'ramo', 'tanica']);
-const BAG_L = 40, BAG_KG = 30, BACK_N = 4, BACK_KG = 25;
+// appesi alla sella: armi lunghe e attrezzi col manico, nelle custodie e alle cinghie (si possono legare anche dietro)
+const SADDLE_HANG = new Set(['fucile', 'carabina', 'pompa', 'balestra', 'arco', 'arco_compound', 'lancia', 'machete', 'mazza', 'tomahawk', 'piccozza', 'ascia', 'ascia_pietra', 'martello', 'sega', 'pala', 'pala_pieghevole', 'zappa', 'piede_porco', 'chiave_inglese', 'canna_pesca', 'corda', 'pentola', 'lampada', 'ciaspole', 'catene', 'estintore', 'tanica']);
+// legati dietro la sella: i colli ingombranti, più tutto quello che si può appendere
+const BULKY = new Set([...SADDLE_HANG, 'cassa_legno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'plastica', 'fieno', 'biada', 'ramo', 'legno', 'asse', 'tubo', 'tondino', 'lamiera', 'rete', 'filo_spinato', 'pannello', 'batt_auto', 'motore', 'ruota', 'cemento', 'sabbia', 'sacco_sabbia', 'terra']);
+const BAG_L = 80, BAG_KG = 60, HANG_N = 8, HANG_KG = 25, BACK_N = 8, BACK_KG = 50;
+const RIDER_KG = 35; // quello che hai addosso tu: fino a qui il cavallo non se ne accorge
 function petFix(r, kind) { if (!r) return r; r.max ??= NPC_DEF[kind].hp; r.food ??= 70; r.drink ??= 70; r.hp ??= r.max; return r; }
 const pct = v => Math.round(Math.max(0, Math.min(100, v)));
 const needTxt = (v, w) => v < 10 ? `<strong style="color:#d04a3a">${w} grave</strong>` : v < 30 ? `<strong style="color:#e8a03a">${w}</strong>` : '';
@@ -1510,17 +1514,17 @@ function petCareBind(b, kind, r, src, again) {
 // il pannello del tuo cavallo: stato, cure, sella e borse, legalo o portalo con te
 function horsePanel(n) {
   const r = petFix(st.horse || st.parkedHorse, 'cavallo'); if (!r) return;
-  r.bagsIn ??= {}; r.back ??= {};
+  r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {};
   const near = st.horse || (n && Math.hypot(n.x - st.x, n.y - st.y) < 4);
   let html = `<p>${st.horse ? `Sei in sella a ${esc(r.name)}.` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
   html += `<h4>Cure</h4>` + petCareHtml('cavallo', r, near && r.bags ? r.bagsIn : null);
   { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
     html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.'}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button></div></div></div>`; }
   html += '<h4>Sella e carico</h4><div class="list">';
-  if (!r.saddle) html += `<div class="it"><div>Mettigli la sella<small>${has('sella') ? 'Con la sella puoi appendere le borse e legare il carico dietro.' : 'Non hai una sella: nei maneggi, nell\'armadio dei finimenti.'}</small></div><div class="row"><button data-h="sella" ${has('sella') && near ? '' : 'disabled'}>Sella</button></div></div>`;
+  if (!r.saddle) html += `<div class="it"><div>Mettigli la sella<small>${has('sella') ? 'Con la sella puoi appendere borse, armi e attrezzi e legare il carico dietro.' : 'Non hai una sella: nei maneggi, nell\'armadio dei finimenti.'}</small></div><div class="row"><button data-h="sella" ${has('sella') && near ? '' : 'disabled'}>Sella</button></div></div>`;
   if (r.saddle && !r.bags) html += `<div class="it"><div>Appendi le borse da sella<small>${has('borse_sella') ? `Due bisacce: ${BAG_L} litri, fino a ${BAG_KG} kg che porta lui.` : 'Non hai borse da sella: nei maneggi, con i finimenti.'}</small></div><div class="row"><button data-h="borse" ${has('borse_sella') && near ? '' : 'disabled'}>Appendi</button></div></div>`;
-  if (r.saddle) html += `<div class="it"><div>Borse e carico legato dietro<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
-  if (r.saddle && !st.horse) html += `<div class="it"><div>Togligli la sella<small>${Object.keys(r.bagsIn).length || Object.keys(r.back).length ? 'Prima svuota borse e carico.' : 'Sella e borse tornano nello zaino: pesano.'}</small></div><div class="row"><button data-h="togli" ${!Object.keys(r.bagsIn).length && !Object.keys(r.back).length && near ? '' : 'disabled'}>Togli</button></div></div>`;
+  if (r.saddle) html += `<div class="it"><div>Borse, armi e attrezzi, carico dietro<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
+  if (r.saddle && !st.horse) html += `<div class="it"><div>Togligli la sella<small>${cargoN(r) ? 'Prima togli tutto il carico.' : 'Sella e borse tornano nello zaino: pesano.'}</small></div><div class="row"><button data-h="togli" ${!cargoN(r) && near ? '' : 'disabled'}>Togli</button></div></div>`;
   html += '</div><div class="row" style="margin-top:10px">';
   if (!st.horse && n) html += `<button class="pri" data-h="monta" ${near ? '' : 'disabled'}>Monta</button><button data-h="${r.tied ? 'slega' : 'lega'}" ${near ? '' : 'disabled'}>${r.tied ? 'Slegalo: seguimi' : 'Legalo qui'}</button>`;
   html += '<button data-h="chiudi">Chiudi</button></div>';
@@ -1545,31 +1549,35 @@ const sumKg = o => Object.entries(o).reduce((a, [k, q]) => a + (ITEMS[k]?.w || 0
 const sumL = o => Object.entries(o).reduce((a, [k, q]) => a + volOf(k) * q, 0);
 const sumN = o => Object.values(o).reduce((a, q) => a + q, 0);
 const fmtN = v => v.toFixed(1).replace('.', ',').replace(/,0$/, '');
-function bagSummary(r) { return `${r.bags ? `Borse ${fmtN(sumL(r.bagsIn))}/${BAG_L} L, ${fmtN(sumKg(r.bagsIn))}/${BAG_KG} kg · ` : 'Niente borse · '}dietro la sella ${sumN(r.back)}/${BACK_N} colli (sacco a pelo, coperte, tenda, fieno...)`; }
-// trasferire la roba tra zaino, borse da sella e carico legato dietro
+const cargoN = r => sumN(r.bagsIn || {}) + sumN(r.hang || {}) + sumN(r.back || {});
+function bagSummary(r) { return `${r.bags ? `Borse ${fmtN(sumL(r.bagsIn))}/${BAG_L} L, ${fmtN(sumKg(r.bagsIn))}/${BAG_KG} kg` : 'Niente borse'} · alla sella ${sumN(r.hang)}/${HANG_N} pezzi, ${fmtN(sumKg(r.hang))}/${HANG_KG} kg (armi, pale, seghe, asce...) · dietro ${sumN(r.back)}/${BACK_N} colli, ${fmtN(sumKg(r.back))}/${BACK_KG} kg (sacco a pelo, tenda, fieno, assi...)`; }
+// trasferire la roba tra zaino, borse da sella (b), attrezzi appesi alla sella (s) e carico legato dietro (d)
 function cargoPanel(n, from) {
   const r = st.horse || st.parkedHorse; if (!r) return;
-  r.bagsIn ??= {}; r.back ??= {};
+  r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {};
   if (!horseHere()) { closeModal(); return log(`${r.name} è troppo lontano: avvicinati per prendere o mettere roba.`); }
   const spare = k => (st.inv[k] || 0) - (isWorn(k) ? 1 : 0);
-  const line = (k, q, btn) => `<div class="it"><div>${esc(ITEMS[k].n)} ×${q}<small>${fmtN((ITEMS[k].w || 0) * q)} kg · ${fmtN(volOf(k) * q)} L</small></div><div class="row">${btn}</div></div>`;
+  const line = (k, q, btn) => `<div class="it" style="display:flex;flex-wrap:wrap"><div style="flex:1 1 130px">${esc(ITEMS[k].n)} ×${q}<small>${fmtN((ITEMS[k].w || 0) * q)} kg · ${fmtN(volOf(k) * q)} L</small></div><div class="row">${btn}</div></div>`;
   const all = (attr, v, q) => q > 1 ? `<button data-${attr}="${v}" data-all="1">Tutti ×${q}</button>` : '';
   const inv = Object.keys(st.inv).filter(k => spare(k) > 0 && ITEMS[k] && !['sella', 'borse_sella'].includes(k));
   let html = `<p class="need">${bagSummary(r)}. Quello che porta il cavallo non pesa su di te, ma lo hai a disposizione solo quando lui è con te.</p><div class="cols"><div>`;
-  if (r.bags) html += `<h4>Borse da sella</h4><div class="list">${Object.entries(r.bagsIn).map(([k, q]) => line(k, q, `<button data-take="b:${k}">Prendi</button>${all('take', 'b:' + k, q)}${BULKY.has(k) ? `<button data-mv="b:${k}">Lega dietro</button>` : ''}`)).join('') || '<p class="k">Vuote.</p>'}</div>`;
-  html += `<h4>Legato dietro la sella</h4><div class="list">${Object.entries(r.back).map(([k, q]) => line(k, q, `<button data-take="d:${k}">Prendi</button>${all('take', 'd:' + k, q)}${r.bags ? `<button data-mv="d:${k}">Nelle borse</button>` : ''}`)).join('') || '<p class="k">Niente.</p>'}</div></div>`;
-  html += `<div><h4>Addosso a te</h4><div class="list">${inv.map(k => line(k, spare(k), `${r.bags ? `<button data-put="b:${k}">Nelle borse</button>${all('put', 'b:' + k, spare(k))}` : ''}${BULKY.has(k) ? `<button data-put="d:${k}">Lega dietro</button>` : ''}`)).join('') || '<p class="k">Niente da mettere.</p>'}</div></div></div>`;
+  const boxes = { b: r.bagsIn, s: r.hang, d: r.back }, PUT = { b: 'Nelle borse', s: 'Alla sella', d: 'Lega dietro' };
+  const goes = (w, k) => w === 'b' ? r.bags : w === 's' ? SADDLE_HANG.has(k) : BULKY.has(k);
+  const stowed = (w, empty) => `<div class="list">${Object.entries(boxes[w]).map(([k, q]) => line(k, q, `<button data-take="${w}:${k}">Prendi</button>${all('take', w + ':' + k, q)}${Object.keys(PUT).filter(d => d !== w && goes(d, k)).map(d => `<button data-mv="${w}:${k}:${d}">${PUT[d]}</button>`).join('')}`)).join('') || `<p class="k">${empty}</p>`}</div>`;
+  if (r.bags) html += `<h4>Borse da sella</h4>${stowed('b', 'Vuote.')}`;
+  html += `<h4>Appeso alla sella</h4>${stowed('s', 'Niente: qui vanno fucili, archi, asce, pale, seghe e altri attrezzi.')}<h4>Legato dietro la sella</h4>${stowed('d', 'Niente.')}</div>`;
+  html += `<div><h4>Addosso a te</h4><div class="list">${inv.map(k => line(k, spare(k), Object.keys(PUT).filter(d => goes(d, k)).map(d => `<button data-put="${d}:${k}">${PUT[d]}</button>${d === 's' ? '' : all('put', d + ':' + k, spare(k))}`).join(''))).join('') || '<p class="k">Niente da mettere.</p>'}</div></div></div>`;
   html += `<div class="row" style="margin-top:10px">${from === 'inv' ? '<button data-inv="1">Torna all\'inventario</button>' : ''}<button data-back="1">Torna al cavallo</button></div>`;
-  const fits = (w, k, box) => w === 'b' ? !(sumL(box) + volOf(k) > BAG_L + 1e-6 || sumKg(box) + (ITEMS[k].w || 0) > BAG_KG + 1e-6) : !(sumN(box) >= BACK_N || sumKg(box) + (ITEMS[k].w || 0) > BACK_KG + 1e-6);
-  const full = w => log(w === 'b' ? 'Le borse da sella sono piene.' : 'Dietro la sella non c\'è più posto.');
+  const fits = (w, k, box) => { const kgs = sumKg(box) + (ITEMS[k].w || 0) - 1e-6; return w === 'b' ? sumL(box) + volOf(k) <= BAG_L + 1e-6 && kgs <= BAG_KG : w === 's' ? sumN(box) < HANG_N && kgs <= HANG_KG : sumN(box) < BACK_N && kgs <= BACK_KG; };
+  const full = w => log(w === 'b' ? 'Nelle borse da sella non ci sta.' : w === 's' ? 'Alla sella non puoi appendere altro.' : 'Dietro la sella non c\'è più posto.');
   openModal(`${r.name}: borse e carico`, html, b => {
     b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => {
-      const [w, k] = x.dataset.put.split(':'), box = w === 'b' ? r.bagsIn : r.back; let moved = 0;
+      const [w, k] = x.dataset.put.split(':'), box = boxes[w]; let moved = 0;
       do { if (!fits(w, k, box)) { if (!moved) full(w); break; } add(k, -1); box[k] = (box[k] || 0) + 1; moved++; } while (x.dataset.all && spare(k) > 0);
       cargoPanel(n, from);
     });
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => {
-      const [w, k] = x.dataset.take.split(':'), box = w === 'b' ? r.bagsIn : r.back, it = ITEMS[k]; let moved = 0;
+      const [w, k] = x.dataset.take.split(':'), box = boxes[w], it = ITEMS[k]; let moved = 0;
       do {
         if (weight() + (it.w || 0) > capacity() + 1e-6) { if (!moved) log('Troppo peso: non riesci a portare altro.'); break; }
         if (volume() + volOf(k) > volCap() + 1e-6) { if (!moved) log(`Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); break; }
@@ -1577,8 +1585,8 @@ function cargoPanel(n, from) {
       } while (x.dataset.all && box[k] > 0);
       cargoPanel(n, from);
     });
-    b.querySelectorAll('[data-mv]').forEach(x => x.onclick = () => { // dalle borse a dietro la sella e viceversa
-      const [w, k] = x.dataset.mv.split(':'), src = w === 'b' ? r.bagsIn : r.back, dw = w === 'b' ? 'd' : 'b', dst = dw === 'b' ? r.bagsIn : r.back;
+    b.querySelectorAll('[data-mv]').forEach(x => x.onclick = () => { // da un posto all'altro sul cavallo
+      const [w, k, dw] = x.dataset.mv.split(':'), src = boxes[w], dst = boxes[dw];
       if (!fits(dw, k, dst)) return full(dw);
       src[k]--; if (!src[k]) delete src[k]; dst[k] = (dst[k] || 0) + 1; cargoPanel(n, from);
     });

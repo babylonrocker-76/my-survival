@@ -684,3 +684,49 @@ export const CENTRO_STOCK = {
   armadio: [{ fucile_ass: 1, mun556: 60 }, { giubbotto_tattico: 1, elmetto_bal: 1 }, { visore: 1, batteria: 4 }, { granata: 3, fumogeno: 1 }, { pistola: 1, mun9: 30, ottica: 1 }],
   bancale: [{ razione: 6 }, { tuta_nbc: 1, maschera_nbc: 1 }, { mimetica: 1, fumogeno: 2 }, { geiger: 1, ioduro: 2 }, { sacco_pelo: 1, acqua: 6 }, { binocolo: 1, walkie: 1 }],
 };
+// ---------- la corrente: generatori, pannelli portatili, batterie e quello che ci si attacca (energia.js) ----------
+Object.assign(ITEMS, {
+  generatore_p: { n: 'Generatore portatile', cat: 'attrezzo', w: 21, v: 30, d: 'A benzina, 2000 watt, avviamento a strappo: niente elettronica, l\'impulso non gli ha fatto nulla. Va tenuto all\'aperto: i gas di scarico uccidono. Si sente da lontano.' },
+  pannello_p: { n: 'Pannello solare portatile', cat: 'attrezzo', w: 4.5, v: 9, d: 'Pieghevole, da campeggio, 100 watt col sole pieno. Silenzioso e non consuma niente: rarissimo. Si apre all\'aperto e si collega a una batteria da accumulo.' },
+  accumulo: { n: 'Batteria da accumulo', cat: 'attrezzo', w: 13, v: 11, d: 'Un chilowattora in una cassetta di metallo con le prese. Si carica con i pannelli o col generatore e dà corrente quando serve.' },
+  lampadina: { n: 'Lampadine e portalampada', cat: 'risorsa', w: 0.15, v: 0.4, d: 'Vecchie lampadine a filamento, con attacco e portalampada. Con un po\' di cavo diventano un impianto luci.' },
+  stufetta: { n: 'Stufetta elettrica', cat: 'attrezzo', w: 2.5, v: 8, d: 'Una resistenza e una griglia. Scalda senza fumo, ma beve 700 watt: con il generatore va, una batteria la svuota in poco più di un\'ora.' },
+  piastra: { n: 'Piastra elettrica', cat: 'attrezzo', w: 2.2, v: 5, d: 'Due piastre in ghisa. Collegata alla corrente, cucina e bolle come il fuoco, senza fumo e senza legna.' },
+  cb: { n: 'Baracchino CB a valvole', cat: 'attrezzo', w: 6, v: 9, d: 'Una radio ricetrasmittente da camionisti, così vecchia da non avere un chip. Con la corrente senti chi parla nella zona.' },
+});
+STRUCTS.generatore.d = 'Un motore, una dinamo e tanta pazienza: 1000 watt a benzina. Va tenuto all\'aperto, fa rumore.'; STRUCTS.generatore.n = 'Generatore fatto in casa';
+STRUCTS.solare.d = 'Pannello da tetto, inverter e batteria d\'auto su un telaio: 150 watt col sole pieno. Si monta all\'aperto.';
+Object.assign(STRUCTS, {
+  generatore_p: { n: 'Generatore portatile', d: 'A benzina, 2000 watt. Va tenuto all\'aperto: i gas di scarico uccidono.' },
+  pannello_p: { n: 'Pannello solare portatile', d: '100 watt col sole pieno, molto meno con le nuvole. Tienilo pulito da cenere e neve.' },
+  accumulo: { n: 'Batteria da accumulo', d: 'Tiene da parte 1000 wattora: carica di giorno, corrente di notte.' },
+  accu_auto: { n: 'Batteria d\'auto collegata', d: 'Un accumulo di fortuna: 400 wattora, e non regge apparecchi pesanti.' },
+  luci: { n: 'Lampade elettriche', light: 9, d: 'Luce stabile attorno al punto in cui le metti, dentro o fuori. 20 watt.' },
+  stufetta: { n: 'Stufetta elettrica', heat: 16, light: 1.5, d: 'Scalda chi le sta vicino, senza fumo e senza legna. 700 watt.' },
+  piastra: { n: 'Piastra elettrica', d: 'Cucini e bolli l\'acqua senza fuoco: 150 wattora a pentola.' },
+  pompa: { n: 'Pompa dell\'acqua', d: 'Pesca dalla falda e filtra: un litro ogni 10 minuti, fino a 20. L\'acqua va solo bollita. Va messa all\'aperto, sulla terra. 300 watt.' },
+  cb: { n: 'Baracchino CB', d: 'Ascolti chi trasmette nella zona: una volta al giorno può uscirne una notizia. 15 watt.' },
+  allarme: { n: 'Allarme alla porta', d: 'Un contatto sulla porta e una sirena: se qualcuno forza l\'ingresso ti sveglia subito, e spesso scappano. 5 watt.' },
+});
+{ const E = 'Elettricità'; for (const r of RECIPES) if (r.struct === 'generatore' || r.struct === 'solare') r.cat = E;
+  RECIPES.push(
+    { struct: 'generatore_p', in: { generatore_p: 1, cavi: 1 }, cat: E, label: 'Piazza il generatore portatile' },
+    { struct: 'pannello_p', in: { pannello_p: 1, cavi: 1 }, cat: E, label: 'Apri il pannello solare portatile' },
+    { struct: 'accumulo', in: { accumulo: 1 }, cat: E, label: 'Piazza la batteria da accumulo' },
+    { struct: 'accu_auto', in: { batt_auto: 1, cavi: 1 }, cat: E, label: 'Usa una batteria d\'auto come accumulo' },
+    { struct: 'luci', in: { lampadina: 2, cavi: 1 }, cat: E },
+    { struct: 'stufetta', in: { stufetta: 1 }, cat: E, label: 'Piazza la stufetta elettrica' },
+    { struct: 'piastra', in: { piastra: 1 }, cat: E, label: 'Piazza la piastra elettrica' },
+    { struct: 'pompa', in: { motore: 1, tubo: 2, filtro: 1, cavi: 1 }, tools: ['chiave_inglese'], cat: E },
+    { struct: 'cb', in: { cb: 1 }, cat: E, label: 'Piazza il baracchino CB' },
+    { struct: 'allarme', in: { motore: 1, rottame: 1, cavi: 2 }, tools: ['cacciavite'], cat: E }); }
+// dove si trovano. Il pannello portatile è fra le cose più rare del gioco
+for (const [t, k, p, a = 1, b = 1] of [
+  ['cantiere', 'generatore_p', .07], ['agrario', 'generatore_p', .06], ['officina', 'generatore_p', .05], ['brico_bancale', 'generatore_p', .06], ['pompieri', 'generatore_p', .1], ['attrezzi', 'generatore_p', .02],
+  ['sport', 'pannello_p', .008], ['elettronica', 'pannello_p', .012], ['bivacco', 'pannello_p', .04], ['rifugio_armadio', 'pannello_p', .05], ['centro_tecnico', 'pannello_p', .06],
+  ['elettronica', 'accumulo', .025], ['officina', 'accumulo', .015], ['centro_tecnico', 'accumulo', .12], ['rifugio_armadio', 'accumulo', .06], ['baita', 'accumulo', .02], ['pompieri', 'accumulo', .03],
+  ['cassetto', 'lampadina', .07, 1, 2], ['brico', 'lampadina', .3, 1, 4], ['elettronica', 'lampadina', .4, 1, 4], ['attrezzi', 'lampadina', .1, 1, 2], ['supermercato_extra', 'lampadina', .12, 1, 3],
+  ['armadio', 'stufetta', .035], ['elettronica', 'stufetta', .15], ['brico', 'stufetta', .06], ['sacrestia', 'stufetta', .1], ['centro_scorte', 'stufetta', .08],
+  ['dispensa', 'piastra', .03], ['elettronica', 'piastra', .14], ['brico', 'piastra', .04],
+  ['officina', 'cb', .03], ['elettronica', 'cb', .03], ['attrezzi', 'cb', .015], ['cassa_auto', 'cb', .01]]) LOOT[t].push([k, p, a, b]);
+CENTRO_STOCK.bancale.push({ generatore_p: 1, benzina: 4, cavi: 2 }); // il gruppo elettrogeno del centro, ancora nella cassa

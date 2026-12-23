@@ -105,6 +105,15 @@ export const GUIDE = [
     b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
     <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
     <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li></ul>` },
+  { id: 'corrente', steps: [['Piazza un generatore, un pannello solare o una batteria', g => g.ev.b_generatore_p || g.ev.b_generatore || g.ev.b_pannello_p || g.ev.b_solare || g.ev.b_accumulo || g.ev.b_accu_auto], ['Alimenta qualcosa: le luci di casa, una stufetta, una piastra', g => g.ev.power]],
+    t: 'Corrente elettrica', when: g => g.power,
+    b: `<ul><li>Il <b>generatore</b> beve benzina e dà tanta corrente: regge stufetta e piastra. Tienilo <b>sempre all'aperto</b>, i gas di scarico al chiuso uccidono. Si sente da lontano e attira gente.</li>
+    <li>I <b>pannelli solari portatili</b> sono rarissimi: silenziosi, non consumano niente, ma d'inverno rendono poche ore e con le nuvole quasi nulla. Puliscili da cenere e neve.</li>
+    <li>La <b>batteria da accumulo</b> si carica di giorno e ti dà corrente di notte. In mancanza, va bene anche una batteria d'auto.</li>
+    <li>Metti generatore e pannelli fuori, entro 15 metri dalla porta: il cavo passa sotto e tutto quello che c'è dentro è collegato. Clic destro su un apparecchio per vedere l'impianto.</li>
+    <li>Cosa alimentare: il quadro della luce di un edificio, lampade, stufetta, piastra per cucinare, pompa dell'acqua, baracchino CB, allarme alla porta; e puoi ricaricare drone, battery bank, pile e batterie delle auto.</li>
+    <li>Vicino a un <b>distributore</b>, con la corrente la pompa di benzina torna a funzionare.</li>
+    <li>Le finestre illuminate di notte si vedono: più luce, più visite.</li></ul>` },
   { id: 'barche', t: 'Barche', when: g => g.nearBoat,
     b: `<ul><li>Sulle rive di <b>fiumi e laghi</b> puoi trovare kayak, canoe, barche a remi, pedalò, gommoni e lance a motore. Vicino alle case ce ne sono di più.</li>
     <li><b>Clic destro</b> sulla barca (o <b>E</b> da vicino): vedi com'è lo scafo e cosa manca. Alcune sono incatenate: serve un piede di porco, un'ascia o una sega.</li>

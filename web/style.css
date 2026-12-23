@@ -327,3 +327,4 @@ div.cmd{cursor:default}
 .swin b{display:block;font:400 28px/1.1 var(--fh);color:var(--acc);margin-bottom:4px}
 .sfoot{margin:10px 0}
 @media(max-width:620px){.sboard{padding:7px}}
+.bar.pw{grid-template-columns:74px 1fr 118px}

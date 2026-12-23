@@ -2895,7 +2895,7 @@ function playSel() { // l'ultima scelta fatta, se vale ancora
 }
 function playNo(ins) { // perché adesso non puoi suonare questo strumento. null: puoi
   const e = env || computeEnv(), v = driving(), w = wx(), gui = ins === 'chitarra';
-  if (inAssalto() || npcs.some(n => n.hp > 0 && n.state === 'chase' && distTo(n.x, n.y) < 40)) return 'Non è il momento di suonare: c\'è chi ti cerca.';
+  if (inAssalto() || npcs.some(n => n.hp > 0 && (n.state === 'chase' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return 'Non è il momento di suonare: c\'è qualcuno da tenere d\'occhio.';
   if (v && v.on) return 'Prima spegni il motore.';
   if (v && gui && !(VEH[v.type].sleep >= .8)) return 'Qui dentro la chitarra non ci sta: serve più spazio.';
   if (st.horse && gui) return 'In sella non riesci a tenere la chitarra: smonta (V).';
@@ -2955,7 +2955,7 @@ function perfGo(n) {
 function heardBy(R0) {
   const w = wx(), r = R0 * Math.max(.5, 1 - .35 * w.wind - .25 * w.precip); let why = null;
   for (const n of npcs) {
-    const same = isPocket(n.x) === isPocket(st.x); if (n.hp <= 0 || n.state === 'friend' || distTo(n.x, n.y) >= r * (same ? 1 : .5)) continue;
+    const same = isPocket(n.x) === isPocket(st.x); if (n.hp <= 0 || n.state === 'friend' || PIANI.has(n.state) || distTo(n.x, n.y) >= r * (same ? 1 : .5)) continue; // chi si è arreso o se ne sta andando non torna indietro per questo
     const p = n.person;
     if (n.type === 'agente' || n.type === 'bandito' || p && p.kind === 'delinquente' && n.hostile) {
       if (n.state !== 'chase') { n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; }
@@ -2984,7 +2984,7 @@ function endPerf(why) {
 }
 function perfTick(dt) { // a ogni fotogramma, finché suoni
   if (view !== 'local' || modalOpen || combat || st.hp <= 0 || moving || path) return endPerf();
-  if (npcs.some(n => n.hp > 0 && n.state === 'chase' && distTo(n.x, n.y) < 40)) return endPerf('Smetti di colpo: ti hanno visto.');
+  if (npcs.some(n => n.hp > 0 && (n.state === 'chase' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return endPerf('Smetti di colpo: ti hanno visto.');
   const P = perf; P.el += dt; P.pl?.pump();
   const due = Math.min(P.mins, Math.floor(P.mins * P.el / P.real)); if (due > P.done) perfGo(due - P.done);
   if (perf !== P) return; if (P.done >= P.mins) return endPerf();

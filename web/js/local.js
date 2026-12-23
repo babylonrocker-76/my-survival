@@ -16,6 +16,7 @@ export const O = {
   ARMADIO: 20, FRIGO: 21, DISPENSA: 22, CASSETTO: 23, BAGNO: 24, SCAFFALE: 25, FARMACIA: 26, ATTREZZI: 27, BANCALE: 28, SCRIVANIA: 29, SACRESTIA: 30, RIFUGIO: 31,
   // arredi
   BED: 40, TABLE: 41, SOFA: 42, PEW: 43, COUNTER: 44, ALTAR: 45, STOVE: 46, WC: 47, TROUGH: 48, SEDIA: 49, LAVELLO: 50, DOCCIA: 51, PIANTA: 52, CASSA: 53, TV: 54, CAFFE: 55, LIBRERIA: 56, LAVATRICE: 57, FORNO: 58, LAVAGNA: 59, SGABELLO: 32, CARRELLO: 33,
+  SBARRATA: 35, // porta (o uscita) barricata dall'interno: vedi barricate.js
   USCITA: 34, // la soglia, vista da dentro: ci metti piede e sei fuori
   STRUCT: 60, // + indice struttura (vedi STRUCT_IDS)
 };
@@ -23,11 +24,11 @@ export const CONTAINER_LOOT = { 20: 'armadio', 21: 'frigo', 22: 'dispensa', 23: 
 export const OBJ_NAME = {
   1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Roba a terra', 17: 'Porta aperta', 18: 'Porta', 19: 'Porta sfondata',
   20: 'Armadio', 21: 'Frigorifero', 22: 'Dispensa', 23: 'Cassettiera', 24: 'Mobiletto del bagno', 25: 'Scaffale', 26: 'Scaffale della farmacia', 27: 'Banco attrezzi', 28: 'Bancale', 29: 'Scrivania', 30: 'Armadio della sacrestia', 31: 'Armadietto del rifugio',
-  40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno', 48: 'Abbeveratoio', 49: 'Sedia', 50: 'Lavello', 51: 'Doccia', 52: 'Pianta', 53: 'Registratore di cassa', 54: 'Televisore', 55: 'Macchina del caffè', 56: 'Libreria', 57: 'Lavatrice', 58: 'Forno', 59: 'Lavagna', 32: 'Sgabello', 33: 'Carrelli', 34: 'Uscita',
+  40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno', 48: 'Abbeveratoio', 49: 'Sedia', 50: 'Lavello', 51: 'Doccia', 52: 'Pianta', 53: 'Registratore di cassa', 54: 'Televisore', 55: 'Macchina del caffè', 56: 'Libreria', 57: 'Lavatrice', 58: 'Forno', 59: 'Lavagna', 32: 'Sgabello', 33: 'Carrelli', 34: 'Uscita', 35: 'Porta barricata',
 };
 export const STRUCT_IDS = ['fuoco', 'giaciglio', 'letto', 'banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'raccoglitore', 'stufa', 'trappola', 'orto', 'rifugio', 'generatore', 'tenda', 'muro_mattoni', 'filo', 'solare'];
 
-const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
+const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
 export function blocks(o) {
   if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare'].includes(STRUCT_IDS[o - O.STRUCT]);
   return BLOCK.has(o);

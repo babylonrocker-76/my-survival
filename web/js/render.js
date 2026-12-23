@@ -1,6 +1,7 @@
 // Disegno della schermata di gioco dall'alto.
 import { G, O, L, getLot, STRUCT_IDS, blocks } from './local.js';
 import { drawCharacter } from './character.js';
+import { drawBarricata } from './barricate.js';
 import { drawArredi, drawIngresso, isArredo } from './arredi.js';
 import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js';
 // colore dei muri secondo l'edificio
@@ -125,6 +126,8 @@ function wallTile(c, px, py, s, tx, ty, lot) {
 function box(c, px, py, s, col, inset = 2, top) { c.fillStyle = col; c.fillRect(px + inset, py + inset, s - inset * 2, s - inset * 2); if (top) { c.fillStyle = top; c.fillRect(px + inset + 2, py + inset + 2, s - inset * 2 - 4, (s - inset * 2) / 3); } }
 let doorKnown = () => false;
 export const setDoorKnown = f => { doorKnown = f; };
+let barrOf = () => null; // la barricata su una casella (game.js)
+export const setBarrLookup = f => { barrOf = f; };
 // orientamento della porta: muri a destra/sinistra => porta orizzontale
 function doorHoriz(tx, ty, lot) {
   const L0 = lot.lx * 30, T0 = lot.ly * 30, get = (x, y) => { const lx = x - L0, ly = y - T0; return lx < 0 || ly < 0 || lx >= 30 || ly >= 30 ? 0 : lot.o[ly * 30 + lx]; };
@@ -351,7 +354,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const o = lot.o[(y - by) * L + (x - bx)];
       if (o && (o === O.WALL || o === O.WINDOW || o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN) && PB.length && polyAt(PB, x, y)) continue; // muri veri: dentro li disegna l'interno, fuori il tetto
-      if (pocket && (o <= O.WINDOW || o === O.USCITA || isArredo(o))) continue; // già disegnati con l'interno
+      if (pocket && (o <= O.WINDOW || o === O.USCITA || o === O.SBARRATA || isArredo(o))) continue; // già disegnati con l'interno
       if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
     }
     for (const car of lot.cars) {
@@ -527,7 +530,7 @@ function drawInterior(c, b, ox, oy, s, mods) {
   c.lineWidth = 1; c.lineCap = 'butt'; c.lineJoin = 'miter';
 }
 // gli interni a sé: muri pieni quanto la casella (quello che vedi è quello che ti ferma), arredi, finestre, porte e l'uscita
-const DOORS = new Set([O.DOOR, O.DOOR_OPEN, O.DOOR_LOCKED, O.DOOR_BROKEN]);
+const DOORS = new Set([O.DOOR, O.DOOR_OPEN, O.DOOR_LOCKED, O.DOOR_BROKEN, O.SBARRATA]);
 function drawPocket(c, b, ox, oy, s, tAt) {
   const isW = (x, y) => { if (!b.inside(x, y)) return true; const o = tAt(x, y).o; return o === O.WALL || o === O.WINDOW; }, wcol = WALL_IN[b.kind] || '#e3dbcc', X = x => x * s - ox, Y = y => y * s - oy;
   const each = f => { for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) f(x, y, tAt(x, y).o); };
@@ -548,15 +551,21 @@ function drawPocket(c, b, ox, oy, s, tAt) {
     if (broken) { c.fillStyle = 'rgba(18,24,28,.7)'; c.beginPath(); c.moveTo(-s * .3, -s * .2); c.lineTo(s * .3, -s * .15); c.lineTo(s * .1, s * .2); c.lineTo(-s * .15, s * .1); c.fill(); }
     c.restore(); });
   // porte interne
-  each((x, y, o) => { if (!DOORS.has(o)) return; const hz = isW(x - 1, y) || isW(x + 1, y); c.save(); c.translate(X(x) + s / 2, Y(y) + s / 2); if (!hz) c.rotate(Math.PI / 2); drawDoorV(c, s, o, x, y, true); c.restore(); });
+  const isEx = (x, y) => { const o = tAt(x, y).o; return o === O.USCITA || o === O.SBARRATA && !!barrOf(x, y)?.ex; };
+  each((x, y, o) => { if (!DOORS.has(o) || isEx(x, y)) return; if (o === O.SBARRATA) o = O.DOOR; const hz = isW(x - 1, y) || isW(x + 1, y); c.save(); c.translate(X(x) + s / 2, Y(y) + s / 2); if (!hz) c.rotate(Math.PI / 2); drawDoorV(c, s, o, x, y, true); c.restore(); });
   // l'uscita: il vano aperto sulla luce di fuori, lo zerbino e una freccia
-  const [ex, ey] = b.door; let ew = 1; while (tAt(ex + ew, ey).o === O.USCITA) ew++;
+  const [ex, ey] = b.door; let ew = 1; while (isEx(ex + ew, ey)) ew++;
   const gx = X(ex), gy = Y(ey), gw = ew * s; c.fillStyle = '#2c241d'; c.fillRect(gx, gy, gw, s);
   { const g = c.createLinearGradient(0, gy, 0, gy + s); g.addColorStop(0, '#7c8a90'); g.addColorStop(1, '#dfe9ec'); c.fillStyle = g; c.fillRect(gx + s * .1, gy + s * .1, gw - s * .2, s * .95); }
   { const g = c.createLinearGradient(0, gy, 0, gy - s * 2.2); g.addColorStop(0, 'rgba(225,238,242,.34)'); g.addColorStop(1, 'rgba(225,238,242,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(gx + s * .1, gy); c.lineTo(gx + gw - s * .1, gy); c.lineTo(gx + gw + s * .5, gy - s * 2.2); c.lineTo(gx - s * .5, gy - s * 2.2); c.fill(); }
   c.fillStyle = '#6a4a30'; c.fillRect(gx - s * .04, gy, s * .14, s); c.fillRect(gx + gw - s * .1, gy, s * .14, s);
   c.fillStyle = '#6b3a2c'; c.fillRect(gx + s * .08, gy - s * .72, gw - s * .16, s * .56); c.strokeStyle = '#c9a36a'; c.lineWidth = Math.max(1, s * .05); c.strokeRect(gx + s * .16, gy - s * .64, gw - s * .32, s * .4);
   c.fillStyle = '#2a5a3a'; c.beginPath(); c.moveTo(gx + gw / 2 - s * .22, gy + s * .35); c.lineTo(gx + gw / 2 + s * .22, gy + s * .35); c.lineTo(gx + gw / 2, gy + s * .72); c.fill();
+  // le barricate: una per ogni tratto di porta
+  each((x, y, o) => { if (o !== O.SBARRATA) return; const r = barrOf(x, y); if (!r) return;
+    const sb = (a, d) => tAt(a, d).o === O.SBARRATA, vert = !(isW(x - 1, y) || isW(x + 1, y)) && !sb(x - 1, y) && !sb(x + 1, y), [dx, dy] = vert ? [0, 1] : [1, 0];
+    if (sb(x - dx, y - dy)) return; let w = 1; while (sb(x + dx * w, y + dy * w)) w++;
+    c.save(); c.translate(X(x) + (vert ? 1 : w) * s / 2, Y(y) + (vert ? w : 1) * s / 2); if (vert) c.rotate(Math.PI / 2); drawBarricata(c, w, s, r, performance.now()); c.restore(); });
 }
 function drawDecor(c, b, ox, oy, s, tAt) {
   const free = (x, y) => b.inside(x, y) && tAt(x, y).o === 0;

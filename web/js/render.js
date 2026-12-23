@@ -5,14 +5,14 @@ import { drawArredi, drawIngresso, isArredo } from './arredi.js';
 import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
-import { realRoadsIn, realWaterIn, roadHasWalk, roadRuns } from './real.js';
+import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
 
 const GROUND = {
   [G.GRASS]: ['#59633a', '#636d40', '#4f5934'], [G.FIELD]: ['#7a6a48', '#6f5f40', '#84734f'], [G.ROAD]: ['#3e3f41', '#434446', '#3a3b3d'],
   [G.WALK]: ['#8a8781', '#827f79', '#918e88'], [G.WOOD]: ['#6e5038', '#77573d', '#684a33'], [G.TILES]: ['#a8a49a', '#9f9b91', '#b0aca2'],
-  [G.CONC]: ['#76767a', '#6f6f73', '#7c7c80'], [G.WATER]: ['#2c4a5e', '#2f5064', '#29465a'], [G.SNOW]: ['#d8dcdf', '#cfd4d8', '#e2e5e7'],
+  [G.CONC]: ['#76767a', '#6f6f73', '#7c7c80'], [G.WATER]: ['#27597a', '#2a5f81', '#245373'], [G.SNOW]: ['#d8dcdf', '#cfd4d8', '#e2e5e7'],
   [G.GRAVEL]: ['#8b8476', '#837c6e', '#958e80'], [G.MARSH]: ['#4a5a44', '#44543f', '#52624b'], [G.ASH]: ['#4b4a47', '#55534f', '#423f3c'],
   [G.SEA]: ['#1f3646', '#223a4b', '#1c3342'], [G.DIRT]: ['#6a5539', '#5f4c33', '#735e40'], [G.CARPET]: ['#6e3434', '#743838', '#683131'],
 };
@@ -369,6 +369,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
   if (!extra.driving) {
   if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
   drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
+  if (extra.water) drawInWater(c, camX * s - ox, camY * s - oy, s, st.dir, extra.water, !!extra.mount, extra.moving);
   }
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
@@ -611,12 +612,20 @@ function pat(c, g, ox, oy) {
   const k = 'p' + g + '_' + T; if (!pats[k]) pats[k] = c.createPattern(sprites['g' + g][0], 'repeat');
   pats[k].setTransform(new DOMMatrix().translate(-ox, -oy)); return pats[k];
 }
+// nell'acqua: un velo sopra il corpo (dove è alta restano fuori la testa e il collo, del cavallo la groppa) e i cerchi che si allargano
+function drawInWater(c, x, y, s, dir, depth, horse, moving) {
+  const deep = depth > 1, u = s * 1.4, t = performance.now() / 1000;
+  c.save(); c.translate(x, y); c.rotate(dir);
+  const rx = horse ? u * 1.25 : u * .62, ry = horse ? u * .5 : u * .5;
+  c.fillStyle = `rgba(39,89,122,${deep ? (horse ? .5 : .78) : .32})`;
+  c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, 6.283); c.ellipse(horse ? 0 : u * .02, 0, horse ? u * .34 : u * .19, horse ? u * .3 : u * .19, 0, 0, 6.283); c.fill('evenodd');
+  c.lineWidth = Math.max(1, s * .05);
+  for (let i = 0; i < 3; i++) { const k = (t * (moving ? .9 : .4) + i / 3) % 1; c.strokeStyle = `rgba(200,225,235,${(1 - k) * .45})`; c.beginPath(); c.ellipse(moving ? -rx * .3 * k : 0, 0, rx * (.8 + k * .8), ry * (.8 + k * .8), 0, 0, 6.283); c.stroke(); }
+  c.restore();
+}
 function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
   const roads = realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8); if (!roads.length) return;
-  const isW = (x, y) => groundAt(Math.floor(x), Math.floor(y), mods) === G.WATER;
-  const vis = []; // sopra l'acqua solo i ponti; le gallerie non si vedono
-  for (const r of roads) { if (!(r.box[2] + 12 > tx0 && r.box[0] - 12 < tx1 && r.box[3] + 12 > ty0 && r.box[1] - 12 < ty1)) continue;
-    for (const run of roadRuns(r, isW)) vis.push(run === r[2] ? r : [r[0], r[1], run]); }
+  const vis = roads.filter(r => r.f !== 't' && r.box[2] + 12 > tx0 && r.box[0] - 12 < tx1 && r.box[3] + 12 > ty0 && r.box[1] - 12 < ty1); // le gallerie non si vedono
   const path = p => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); };
   const seg = (a, b) => { c.beginPath(); c.moveTo(a[0] * s - ox, a[1] * s - oy); c.lineTo(b[0] * s - ox, b[1] * s - oy); };
   const gAt = (x, y) => groundAt(Math.floor(x), Math.floor(y), mods);
@@ -627,13 +636,23 @@ function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
   for (const lot of lotsV) for (const b of lot.blds) if (b.poly && !seenB.has(b)) { seenB.add(b); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); }
   c.clip('evenodd');
   c.lineCap = 'round'; c.lineJoin = 'round';
-  // 0. acque: rogge, fossi e laghetti con le sponde morbide
-  for (const w of realWaterIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8)) {
-    if (w.box[2] + 10 < tx0 || w.box[0] - 10 > tx1 || w.box[3] + 10 < ty0 || w.box[1] - 10 > ty1) continue;
-    if (w[0] === 'area') { path(w[1]); c.closePath(); c.strokeStyle = 'rgba(70,60,40,.55)'; c.lineWidth = s * 1.6; c.stroke(); c.fillStyle = pat(c, G.WATER, ox, oy); c.fill(); c.strokeStyle = pat(c, G.WATER, ox, oy); c.lineWidth = s * 1.1; c.stroke(); }
-    else { path(w[2]); c.strokeStyle = 'rgba(70,60,40,.55)'; c.lineWidth = (w[1] + 1.9) * s; c.stroke(); c.strokeStyle = pat(c, G.WATER, ox, oy); c.lineWidth = (w[1] + 1.4) * s; c.stroke();
-      c.strokeStyle = 'rgba(170,200,215,.12)'; c.lineWidth = s * .25; c.setLineDash([s * .8, s * 1.6]); c.stroke(); c.setLineDash([]); }
-  }
+  // 0. acque: prima tutte le sponde, poi l'acqua, così le linee di mezzo di un fiume largo non lasciano righe sull'acqua
+  const waters = realWaterIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8).filter(w => w.box[2] + 10 > tx0 && w.box[0] - 10 < tx1 && w.box[3] + 10 > ty0 && w.box[1] - 10 < ty1);
+  const wPath = w => { if (w[0] !== 'area') return path(w[2]); c.beginPath(); for (const p of [w[1], ...(w[2] || [])]) { p.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); } };
+  for (const [col, wide] of [['rgba(58,66,34,.55)', 2.6], ['rgba(96,82,54,.8)', 1.7], ['#4d7f8e', 1.1]]) for (const w of waters) { // erba umida, riva di terra, acqua bassa sul bordo
+    wPath(w); c.strokeStyle = col; c.lineWidth = ((w[0] === 'area' ? 0 : w[1]) + wide) * s; c.stroke(); }
+  c.strokeStyle = c.fillStyle = pat(c, G.WATER, ox, oy);
+  for (const w of waters) { wPath(w); if (w[0] === 'area') c.fill('evenodd'); else { c.lineWidth = w[1] * s; c.stroke(); } }
+  // ponti: dove la strada passa sull'acqua, parapetti di cemento ai lati (di legno per i sentieri)
+  const overAt = (x, y) => { const lx = Math.floor(x / L), ly = Math.floor(y / L), lot = lotsV.find(l => l.lx === lx && l.ly === ly); return !!lot?.over?.[(Math.floor(y) - ly * L) * L + Math.floor(x) - lx * L]; };
+  if (lotsV.some(l => l.over)) { c.lineCap = 'butt';
+    for (const [cls, wd, p] of vis) { const small = cls === 'path' || cls === 'footway' || cls === 'track' || cls === 'bridleway' || cls === 'cycleway' || cls === 'steps';
+      for (let k = 1; k < p.length; k++) { const a = p[k - 1], b = p[k]; if (Math.max(a[0], b[0]) < tx0 || Math.min(a[0], b[0]) > tx1 || Math.max(a[1], b[1]) < ty0 || Math.min(a[1], b[1]) > ty1) continue;
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(l)), at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; let j0 = -1;
+        for (let j = 0; j <= n; j++) { const on = j < n && overAt(...at((j + .5) / n)); if (on && j0 < 0) j0 = j; if (!on && j0 >= 0) {
+          const e = .8 / (l || 1), q = [at(Math.max(0, j0 / n - e)), at(Math.min(1, j / n + e))];
+          seg(...q); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = (wd + 3) * s; c.stroke(); seg(...q); c.strokeStyle = small ? '#7a5f3e' : '#a19d92'; c.lineWidth = (wd + 2.5) * s; c.stroke(); j0 = -1; } } } }
+    c.lineCap = 'round'; }
   // 1. marciapiedi: solo dove il gioco li ha messi (centri abitati), tratto per tratto
   const walkSegs = [];
   for (const r of vis) { const [cls, wd, p] = r; if (!roadHasWalk(cls)) continue;

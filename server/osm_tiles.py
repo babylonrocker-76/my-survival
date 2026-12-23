@@ -22,7 +22,7 @@ BASE = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
 TYPES = {  # nome: (tema, tipo, colonne)
     'buildings': ('buildings', 'building', ['geometry', 'bbox', 'subtype', 'class', 'names']),
     'segments': ('transportation', 'segment', ['geometry', 'bbox', 'subtype', 'class', 'road_flags', 'rail_flags']),
-    'water': ('base', 'water', ['geometry', 'bbox', 'subtype', 'class']),
+    'water': ('base', 'water', ['geometry', 'bbox', 'subtype', 'class', 'source_tags']),
     'landuse': ('base', 'land_use', ['geometry', 'bbox', 'subtype', 'class']),
     'places': ('places', 'place', ['geometry', 'bbox', 'names', 'basic_category']),
 }
@@ -122,14 +122,36 @@ def _rows(idx, name, W, S, E, N):
     def read(j):
         f = _pf(j[0], j[1]); t = f.read_row_groups(j[2], columns=[c for c in cols if c in f.schema_arrow.names])
         bb = t.column('bbox').to_pylist()
-        return t.take([i for i, b in enumerate(bb) if b['xmin'] <= E and b['xmax'] >= W and b['ymin'] <= N and b['ymax'] >= S])
+        # il tipo va detto: con una lista vuota (nessun oggetto nel pezzo) take() dava errore e l'intero pezzo restava senza mappa vera
+        return t.take(pa.array([i for i, b in enumerate(bb) if b['xmin'] <= E and b['xmax'] >= W and b['ymin'] <= N and b['ymax'] >= S], type=pa.int64()))
     with ThreadPoolExecutor(6) as ex:
         ts = [t for t in ex.map(read, jobs) if t.num_rows]
     return pa.concat_tables(ts, promote_options='default').to_pylist() if ts else []
 
 
 # ---------- conversione, come tools/build_real.py ----------
-VERSION = 3  # 2: ponti e gallerie (road_flags). I pezzi in cache di una versione più vecchia si rifanno
+VERSION = 4  # 2: ponti e gallerie (road_flags); 4: niente acque intubate, isole nei fiumi, larghezze. I pezzi in cache di una versione più vecchia si rifanno
+WATER_W = {'river': 6, 'canal': 5, 'stream': 2.5}  # larghezza (m) dei corsi d'acqua disegnati come linee; fossi e rogge 1,5
+
+
+def water_items(r, g, P, clip=None):
+    """Un'acqua di Overture nel formato del gioco: ['area', contorno, [isole]] oppure [classe, larghezza, linea].
+    Le acque sotto terra (rogge intubate, tombini sotto le strade) non si vedono e non bloccano: si saltano."""
+    from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString
+    tags = dict(r.get('source_tags') or [])
+    if tags.get('tunnel', 'no') != 'no' or tags.get('covered') == 'yes' or tags.get('location') == 'underground': return []  # non 'level': tanti torrenti all'aperto hanno layer=-1
+    polys = lambda g: [g] if isinstance(g, Polygon) else list(g.geoms) if isinstance(g, MultiPolygon) else []
+    lines = [g] if isinstance(g, LineString) else list(g.geoms) if isinstance(g, MultiLineString) else []
+    out = []
+    for p in polys(g):
+        if clip is not None and p.area > clip.area * 0.3: p = p.intersection(clip)  # laghi e fiumi grandi: solo il pezzo che serve
+        for q in polys(p):
+            q = q.simplify(0.000005); e = ['area', [P(x, y) for x, y in q.exterior.coords]]
+            if q.interiors: e.append([[P(x, y) for x, y in h.coords] for h in q.interiors])
+            out.append(e)
+    try: w = min(40, max(1, float(tags['width'])))
+    except (KeyError, ValueError): w = WATER_W.get(r['class'], 1.5)
+    return out + [[r['class'], w, [P(x, y) for x, y in l.coords]] for l in lines]
 
 
 def split_flags(g, flags):
@@ -163,7 +185,7 @@ PK = {'bar': 'bar', 'restaurant': 'bar', 'coffee_shop': 'bar', 'casual_eatery': 
 
 def build(cache, tx, ty):
     from shapely import wkb
-    from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, box
+    from shapely.geometry import Polygon, MultiPolygon, box
     from shapely.strtree import STRtree
     x0, y0 = tx * TILE, ty * TILE
     W, N = LL(x0, y0); E, S = LL(x0 + TILE, y0 + TILE)
@@ -171,7 +193,6 @@ def build(cache, tx, ty):
     idx = _index(cache)
     clip = box(W - pad, S - pad, E + pad, N + pad)
     polys = lambda g: [g] if isinstance(g, Polygon) else list(g.geoms) if isinstance(g, MultiPolygon) else []
-    lines = lambda g: [g] if isinstance(g, LineString) else list(g.geoms) if isinstance(g, MultiLineString) else []
     ring = lambda p: [P(x, y) for x, y in p.exterior.coords]
     out = {'v': VERSION, 'tile': [tx, ty], 'size': TILE, 'release': idx['release'], 'roads': [], 'water': [], 'areas': [], 'buildings': []}
     for r in _rows(idx, 'segments', W - pad, S - pad, E + pad, N + pad):
@@ -183,11 +204,7 @@ def build(cache, tx, ty):
             if f: e.append(f)  # 'b' ponte, 't' galleria: un ponte passa sopra l'acqua, una galleria non si vede
             out['roads'].append(e)
     for r in _rows(idx, 'water', W - pad, S - pad, E + pad, N + pad):
-        g = wkb.loads(r['geometry'])
-        for p in polys(g):
-            p = p.intersection(clip) if p.area > clip.area * 0.3 else p  # laghi e fiumi grandi: solo il pezzo che serve
-            for q in polys(p): out['water'].append(['area', ring(q.simplify(0.000005))])
-        for l in lines(g): out['water'].append([r['class'], 3 if r['class'] in ('stream', 'river') else 1.5, [P(x, y) for x, y in l.coords]])
+        out['water'] += water_items(r, wkb.loads(r['geometry']), P, clip)
     lu = []
     for r in _rows(idx, 'landuse', W - pad, S - pad, E + pad, N + pad):
         g = wkb.loads(r['geometry'])
@@ -265,7 +282,8 @@ def get_tile(cache, tx, ty, o=None):
         print(f'osm: pezzo {tx},{ty}: {len(d["buildings"])} edifici, {len(d["roads"])} strade, {len(d["water"])} acque in {time.time() - t0:.0f} s', flush=True)
         return p
     except Exception as e:
-        print(f'osm: pezzo {tx},{ty} non riuscito: {e}', flush=True); return None
+        print(f'osm: pezzo {tx},{ty} non riuscito: {e}', flush=True)
+        return p if os.path.exists(p) else None  # senza rete: meglio il pezzo di una versione più vecchia che niente
     finally:
         with _lock: _busy.pop(p, None)
         ev.set()

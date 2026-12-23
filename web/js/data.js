@@ -496,8 +496,8 @@ export const HOME_GEAR = [
 ];
 Object.assign(ITEMS, {
   cassa_legno: { n: 'Cassa di legno vuota', cat: 'attrezzo', w: 5, v: 40, d: 'Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro.' },
-  sella: { n: 'Sella e briglie', cat: 'attrezzo', w: 6, v: 30, d: 'Sella da maneggio con briglie, sottosella e sottopancia. Sul cavallo ci appendi le borse e leghi il carico dietro.' },
-  borse_sella: { n: 'Borse da sella', cat: 'attrezzo', w: 2, v: 6, d: 'Due bisacce di cuoio da appendere alla sella: 40 litri e fino a 30 kg che porta il cavallo, non tu.' },
+  sella: { n: 'Sella e briglie', cat: 'attrezzo', w: 6, v: 30, d: 'Sella da maneggio con briglie, sottosella e sottopancia. Sul cavallo ci appendi borse, armi e attrezzi (8 pezzi, 25 kg) e leghi il carico dietro (8 colli, 50 kg).' },
+  borse_sella: { n: 'Borse da sella', cat: 'attrezzo', w: 2, v: 6, d: 'Due bisacce di cuoio da appendere alla sella: 80 litri e fino a 60 kg che porta il cavallo, non tu.' },
   biada: { n: 'Sacco di biada', cat: 'risorsa', w: 3, v: 4, d: 'Avena e orzo per i cavalli: nutre più del fieno e pesa meno.' },
 });
 RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });

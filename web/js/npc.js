@@ -30,9 +30,9 @@ export const DROPS = {
 let nextId = 1;
 export const npcs = [];
 
-function free(x, y, soldier, mods, animal) {
+function free(x, y, soldier, mods, animal, swims) {
   const tx = Math.floor(x), ty = Math.floor(y), t = tileAt(tx, ty, mods);
-  if (groundBlocks(t.g)) return false;
+  if (groundBlocks(t.g) && !(swims && t.g === G.WATER)) return false;
   if (vehOcc.size && vehOcc.has(tx + ',' + ty)) return false;
   if (blocks(t.o) && !(t.o === 3 && !soldier && !animal)) return false; // i predoni aprono le porte non chiuse a chiave, gli animali no
   if (t.o === O.USCITA || (isDoor(t.o) && !isPocket(tx))) return false; // dalle porte degli edifici passa solo chi ti insegue
@@ -40,8 +40,8 @@ function free(x, y, soldier, mods, animal) {
   return true;
 }
 function collideN(n, x, y, mods) {
-  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'agente', an = NPC_DEF[n.type].animal;
-  for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods, an)) return true;
+  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'agente', an = NPC_DEF[n.type].animal, sw = n.state === 'friend' || n.follow; // chi ti segue passa anche l'acqua; tutti gli altri si fermano sulla riva
+  for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods, an, sw)) return true;
   return false;
 }
 // linea di vista libera da muri

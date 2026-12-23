@@ -66,7 +66,7 @@ export function drawAim(c, o) {
   }
   c.fillStyle = col; c.beginPath(); c.arc(x, y, 2.2, 0, 6.283); c.fill();
   if (o.reload > 0) { c.lineWidth = 3.5; c.strokeStyle = '#6fa3c9'; c.beginPath(); c.arc(x, y, r + (o.lens ? 9 : 13), -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - o.reload)); c.stroke(); } // sta ricaricando
-  const below = y + r + 62 < o.H - 90, ty = below ? y + r + 30 : y - r - 34;
+  const below = y + r + 62 < o.H - 140, ty = below ? y + r + 30 : y - r - 34;
   if (o.line1) label(c, o.line1, Math.max(120, Math.min(o.W - 120, x)), ty, o.ok ? '#ffd9c9' : '#efe7d6', 15);
   if (o.line2) label(c, o.line2, Math.max(120, Math.min(o.W - 120, x)), ty + 18, '#cfc8b8', 12);
   c.restore();

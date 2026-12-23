@@ -9,6 +9,7 @@ const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', ch
 import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
+import { drawBoat } from './barche.js';
 
 const GROUND = {
   [G.GRASS]: ['#59633a', '#636d40', '#4f5934'], [G.FIELD]: ['#7a6a48', '#6f5f40', '#84734f'], [G.ROAD]: ['#3e3f41', '#434446', '#3a3b3d'],
@@ -369,11 +370,13 @@ export function drawLocal(c, W, H, st, mods, extra) {
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
   if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2, 0, 7); c.fill(); } }
   for (const v of extra.vehicles || []) drawVehicle(c, v, v.x * s - ox, v.y * s - oy, s);
+  for (const [b, o] of extra.boats || []) drawBoat(c, b, b.x * s - ox, b.y * s - oy, s, o);
   if (!extra.driving) {
   if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
   drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
   if (extra.water) drawInWater(c, camX * s - ox, camY * s - oy, s, st.dir, extra.water, !!extra.mount, extra.moving);
   }
+  if (extra.crew) extra.crew(c, camX * s - ox, camY * s - oy, s);
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
   const seenB = new Set();
@@ -622,7 +625,7 @@ function pat(c, g, ox, oy) {
   pats[k].setTransform(new DOMMatrix().translate(-ox, -oy)); return pats[k];
 }
 // nell'acqua: un velo sopra il corpo (dove è alta restano fuori la testa e il collo, del cavallo la groppa) e i cerchi che si allargano
-function drawInWater(c, x, y, s, dir, depth, horse, moving) {
+export function drawInWater(c, x, y, s, dir, depth, horse, moving) {
   const deep = depth > 1, u = s * 1.4, t = performance.now() / 1000;
   c.save(); c.translate(x, y); c.rotate(dir);
   const rx = horse ? u * 1.25 : u * .62, ry = horse ? u * .5 : u * .5;

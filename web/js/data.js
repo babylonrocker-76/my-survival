@@ -616,6 +616,17 @@ Object.assign(ITEMS, {
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
 LOOT.cassa_auto.push(['catene', .08, 1, 1]); LOOT.brico.push(['catene', .15, 1, 1]);
 if (LOOT.agrario) LOOT.agrario.push(['gasolio', .35, 3, 10]);
+// ---------- barche ----------
+Object.assign(ITEMS, {
+  pagaia: { n: 'Pagaia', cat: 'attrezzo', w: 1.1, v: 3, d: 'Per kayak, canoe, gommoni e zattere. Senza, si va avanti con le mani: lentissimi.' },
+  remi: { n: 'Coppia di remi', cat: 'attrezzo', w: 4, v: 7, d: 'Per le barche a remi, le Lucie e le lance col motore spento.' },
+});
+STRUCTS.zattera = { n: 'Zattera', d: 'Tronchi legati con la corda. Lenta, ma attraversa fiumi e laghi con te e il cane. Si costruisce sulla riva.' };
+RECIPES.push(
+  { struct: 'zattera', in: { legno: 6, corda: 4 }, tools: ['ascia'], cat: 'Strutture' },
+  { out: { pagaia: 1 }, in: { asse: 1, ramo: 1, chiodi: 3 }, tools: ['coltello'], cat: 'Attrezzi', label: 'Pagaia di fortuna' },
+  { out: { remi: 1 }, in: { asse: 3, chiodi: 6 }, tools: ['sega', 'coltello'], cat: 'Attrezzi', label: 'Coppia di remi' });
+LOOT.sport.push(['pagaia', .18, 1, 1]); LOOT.brico.push(['pagaia', .04, 1, 1]); LOOT.attrezzi.push(['remi', .03, 1, 1], ['pagaia', .04, 1, 1]);
 // ---------- impulso elettromagnetico ----------
 // Gli ordigni speciali esplosi in quota hanno bruciato ogni chip entro EMP_KM dai punti colpiti.
 // Quello che trovi lì dentro è fuori uso, a meno che non fosse schermato (bunker, la scatola di latta di casa tua).

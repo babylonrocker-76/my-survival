@@ -1143,7 +1143,7 @@ function openInventory() {
   gev('inv');
   const cats = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
   const items = Object.entries(st.inv).filter(([, n]) => n > 0);
-  let html = `<p class="need">${loadTxt()}. Quello che indossi, zaino compreso, non conta né nel peso né nello spazio. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
+  let html = `<p class="need">${loadTxt()}. Quello che indossi, zaino compreso, non conta né nel peso né nello spazio. Le munizioni non pesano. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
   for (const [c, n] of Object.entries(cats)) {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
@@ -1239,7 +1239,7 @@ function movePlaces() {
       const wears = wouldWear(k); if (wears) st.eq[SLOT_OF[k]] = k;
       while (n < q) { st.inv[k] = (had || 0) + n + 1; if (weight() > capacity() + 1e-6 || volume() > volCap() + 1e-6) break; n++; }
       if (had) st.inv[k] = had; else delete st.inv[k]; if (wears) delete st.eq[SLOT_OF[k]]; return n; },
-    full: k => weight() + (ITEMS[k].w || 0) > capacity() ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${equippedIn('schiena') ? ' nello zaino' : ': ti serve uno zaino'}.`,
+    full: k => ITEMS[k].w && weight() + ITEMS[k].w > capacity() ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${equippedIn('schiena') ? ' nello zaino' : ': ti serve uno zaino'}.`,
     take: (k, q) => add(k, -q), put: (k, q) => add(k, q) });
   P.push({ id: 'worn', h: 'Addosso', empty: 'Niente.', all: () => Object.fromEntries(worn().map(k => [k, 1])), ok: () => false, take: k => add(k, -1) });
   P.push({ id: 'gnd', h: 'A terra, vicino a te', btn: 'A terra', ok: () => true, hideEmpty: true,
@@ -1520,7 +1520,7 @@ function homeGearPanel() {
   openModal('La tua roba', `<p>Ti siedi un momento sul gradino della cucina. Poi ti guardi intorno, e cominci a ragionare.</p>
     <p>In casa ci sono cose utili di tutti i giorni: i vestiti pesanti, gli scarponi, una torcia, lo zaino. E poi c'è l'altra roba. Quella che per anni hai comprato quasi per scherzo, la sera, dopo aver guardato un video di bushcraft di troppo: il machete, i tomahawk, la pala pieghevole, il sacco a pelo da spedizione, il fornelletto a legna, il paracord. In famiglia ti prendevano in giro. Sta quasi tutta nel ripostiglio al piano terra, chiuso a chiave.</p>
     <p>Adesso non ride più nessuno. Provi a ricordare dove tenevi tutto:</p>${homeMemory()}
-    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: con lo zaino porti comodo 26 kg, fino a 40 a fatica, e per un tratto breve anche 60. Quello che indossi non conta.</p>`);
+    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: con lo zaino porti comodo 26 kg, fino a 40 a fatica, e per un tratto breve anche 60. Quello che indossi e le munizioni non contano.</p>`);
 }
 // terzo pannello: trovata la roba, prima di uscire ti viene in mente il maneggio
 const DIR8 = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
@@ -2445,10 +2445,10 @@ function openContainer(k, name, items, canDeposit) {
       const free = capacity() - weight(), vfree = volCap() - volume();
       const armsFree = ARMS.has(id) && !Object.keys(st.inv).some(k => ARMS.has(k) && st.inv[k] - (isWorn(k) ? 1 : 0) > 0);
       const wears = wouldWear(id) ? 1 : 0, unitV = armsFree ? 0 : volOf(id);
-      let can = Math.min(n, wears + Math.max(0, Math.floor(free / (ITEMS[id].w || 0.01) + 1e-9)));
+      let can = Math.min(n, ITEMS[id].w ? wears + Math.max(0, Math.floor(free / ITEMS[id].w + 1e-9)) : n);
       if (ITEMS[id].vol) can = Math.min(can, 1); // lo zaino si indossa
       else can = Math.min(can, unitV ? wears + Math.max(0, Math.floor(vfree / unitV + 1e-9)) : armsFree ? 1 : can);
-      if (can <= 0) { if (warned) return false; warned = true; log(free < ITEMS[id].w ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); return false; }
+      if (can <= 0) { if (warned) return false; warned = true; log(ITEMS[id].w && free < ITEMS[id].w ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); return false; }
       items[id] -= can; if (!items[id]) delete items[id]; add(id, can); st.stats.looted += can; depoNote(k, name, id, -can); return true;
     };
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); if (!clearBag()) openContainer(k, name, items, canDeposit); });

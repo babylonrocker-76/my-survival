@@ -306,11 +306,11 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Arco compound | difesa | 1.8 kg | Carrucole e mirino: più potente e preciso dell'arco ricurvo, sempre silenzioso. Usa frecce. |
 | Ottica di precisione | difesa | 0.4 kg | Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più. |
 | Moderatore di suono | difesa | 0.3 kg | Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45. |
-| Munizioni 9 mm | difesa | 0.012 kg |  |
-| Cartucce cal. 12 | difesa | 0.035 kg |  |
-| Munizioni da carabina | difesa | 0.02 kg |  |
-| Dardi per balestra | difesa | 0.03 kg |  |
-| Frecce | difesa | 0.03 kg | Si possono fabbricare con rami e piume... o rami e nastro. |
+| Munizioni 9 mm | difesa | 0 kg |  |
+| Cartucce cal. 12 | difesa | 0 kg |  |
+| Munizioni da carabina | difesa | 0 kg |  |
+| Dardi per balestra | difesa | 0 kg |  |
+| Frecce | difesa | 0 kg | Si possono fabbricare con rami e piume... o rami e nastro. |
 | Machete | difesa | 0.6 kg | Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia. |
 | Mazza da baseball | difesa | 0.9 kg |  |
 | Spray al peperoncino | difesa | 0.06 kg | In combattimento, fino a 3 m: acceca il nemico per due turni. |

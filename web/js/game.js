@@ -7,8 +7,9 @@ import { startTitleFx } from './titlefx.js';
 import { ARMERIA_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo , vehOcc } from './local.js';
-import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
-import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug } from './sfx.js';
+import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene, duckMusic } from './music.js';
+import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug, stage as sfxStage } from './sfx.js';
+import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
 import { GUIDE, guideById } from './guide.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
@@ -118,7 +119,7 @@ function ensureEq() { // partite vecchie: indossa il meglio che hai
 }
 const worn = () => EQ_SLOTS.map(([sl]) => equippedIn(sl)).filter(Boolean);
 // per il disegno del personaggio: solo ciò che indossi, più gli oggetti che si vedono addosso
-const lookInv = () => { const o = {}; for (const k of worn()) o[k] = 1; for (const k of ['sacco_pelo', 'sacco_pelo_n', 'coperta', 'torcia', 'lampada', 'telefono']) if (has(k)) o[k] = 1; return o; };
+const lookInv = () => { const o = {}; for (const k of worn()) o[k] = 1; for (const k of ['sacco_pelo', 'sacco_pelo_n', 'coperta', 'torcia', 'lampada', 'telefono', 'chitarra']) if (has(k)) o[k] = 1; return o; };
 // ================= CONOSCENZA DEL TERRITORIO =================
 // Le mappe sono nella memoria del protagonista solo a grandi linee: si svelano esplorando o trovando delle carte.
 // livelli: 0 ignoto, 1 sentito dire, 2 carta semplice (paesi e strade), 3 conosciuto (esplorato, carta accurata, la tua zona)
@@ -187,7 +188,7 @@ const capacity = () => equippedIn('schiena') ? 60 : 36;
 const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
 // una cosa ingombrante (una sella, una cassa, una balla di fieno) la porti in braccio, fuori dallo zaino
-const ARMS = new Set(['sella', 'borse_sella', 'cassa_legno', 'fieno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'tanica', 'biada', 'batt_auto', 'pannello', 'lamiera', 'sabbia', 'cemento', 'legno']);
+const ARMS = new Set(['chitarra', 'sella', 'borse_sella', 'cassa_legno', 'fieno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'tanica', 'biada', 'batt_auto', 'pannello', 'lamiera', 'sabbia', 'cemento', 'legno']);
 const volume = () => { let big = 0; const v = Object.entries(st.inv).reduce((a, [k, n]) => { const q = isWorn(k) ? n - 1 : n; if (q > 0 && ARMS.has(k)) big = Math.max(big, volOf(k)); return a + volOf(k) * q; }, 0); return v - big; };
 const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
 const loadSlow = () => { const w = weight(), c = comfortKg(), hv = heavyKg(), m = capacity(); return w <= c ? 1 : w <= hv ? 1 - 0.38 * (w - c) / (hv - c) : Math.max(0.3, 0.62 - 0.32 * (w - hv) / (m - hv)) * (st.winded ? 0.6 : 1); };
@@ -1027,7 +1028,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Suona uno strumento', 'Chitarra o armonica, se le hai trovate: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -1080,6 +1081,7 @@ function contextActions() {
   else if (stoveOk() && st.home) A.push(['hammer', 'Cucina col fornello a biomassa', 'Bolli l\'acqua, cuoci il cibo: consuma un ramo', 'C', 'c']);
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (e.b && !foe && !moving && st.energy >= 45) A.push(['sleep', 'Aspetta qui, o dormi', 'Lascia passare qualche ora al riparo', '', openWait]);
+  if ((e.b || e.nearFire) && !foe && !moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
   if (st.energy < 45 && !st.horse && !moving && !foe) { const k = sleepKit(); A.push(['sleep', 'Dormi qui', `${k.how[0].toUpperCase() + k.how.slice(1)}: ${k.q >= .8 ? 'riposi quasi come a letto' : k.q >= .6 ? 'riposi abbastanza' : 'riposi male'}`, '', sleepHere, st.energy < 15]); }
   if (st.diff === 'semplice') { const c = guideFocus(), nx = c && nextStep(c); if (nx) A.push(['book', `Guida · ${c.t}`, nx, 'H', () => openGuide(c.id)]); }
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), [dx, dy] = relTo(px + .5, py + .5), d = Math.hypot(dx, dy); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(dx, dy)}`, '', d < 2.5 ? packUp : null, d > 60]); }
@@ -1151,8 +1153,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k);
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k) || !!PLAY[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : PLAY[k] ? 'Suona' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1165,7 +1167,7 @@ function openInventory() {
     const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
     b.querySelector('#sleepHere').onclick = () => { closeModal(); sleepHere(); };
     b.querySelector('#waitHere').onclick = () => openWait();
-    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); openInventory(); });
+    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use]) openInventory(); });
     b.querySelector('#moveInv').onclick = () => openAllInventory();
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => {
       const k = x.dataset.drop, P = movePlaces(), to = P.find(p => p.id === 'gnd'), [n, why] = moveStuff(P.find(p => p.id === (spareOf(k) > 0 ? 'inv' : 'worn')), to, k, x.dataset.all ? Infinity : 1);
@@ -1346,6 +1348,7 @@ function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua (in bottiglia o bollita) e fuoco.');
   if (k === 'drone') return flyDrone();
+  if (PLAY[k]) return openPlay(k);
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
@@ -2846,28 +2849,146 @@ function openWait() {
   const opts = [['15 minuti', 15], ['30 minuti', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['8 ore', 480], ['Fino all\'alba', dawn], ['Fino al tramonto', dusk]];
   const rain = !e.b && st.t < RAIN0 && st.t >= RAIN0 - 600;
   const html = `<p>Sono le ${fmtTime()}. Resti sveglio e all'erta${e.b ? ', al riparo' : ''}: se arriva qualcuno te ne accorgi.</p><div class="list">${opts.map(([l, m]) => `<div class="it"><div>${l}<small>fino ${clockAt(st.t + m).replace(/^domani /, 'a domani ')}${!e.b && st.t < RAIN0 && st.t + m > RAIN0 - 25 ? ' · <strong style="color:#e07a5a">prima arriva la pioggia</strong>' : ''}</small></div><div class="row"><button data-w="${m}">Aspetta</button></div></div>`).join('')}</div>
-    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row"><button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
-  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; });
+    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
+  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); });
 }
 function doWait(mins) {
   closeModal();
   const t0 = st.t, before = st.dose, risk = sleepRisk() * 0.8; let why = null;
-  for (let left = mins; left > 0 && st.hp > 0;) {
-    const step = Math.min(30, left), e0 = env || computeEnv(); passTime(step, 0); left -= step;
-    const e = env || computeEnv();
-    if (st.siege) { why = 'Smetti di aspettare e ti alzi di scatto.'; break; }
-    if (!e.b && rainK() > 0) { why = 'Comincia a piovere: la pioggia radioattiva. Mettiti al chiuso, subito!'; break; }
-    if (st.water < 8 || st.food < 5) { why = st.water < 8 ? 'La sete non ti dà pace: devi bere.' : 'La fame ti torce lo stomaco: devi mangiare.'; break; }
-    if (st.warm < 15) { why = 'Stai gelando: muoviti, accendi un fuoco o copriti.'; break; }
-    if (left > 0 && Math.random() < risk * step / 60) {
-      const wild = !e.b && e.lot.cls !== 50;
-      if (!e.b && !e.veh && day() >= 2 && Math.random() < 0.5) { const t = wild ? (day() >= 3 && Math.random() < 0.4 ? 'lupo' : 'cane') : Math.random() < 0.5 ? 'cane' : 'bandito', a = Math.random() * 6.283; spawnGroup(t, st.x + Math.cos(a) * 28, st.y + Math.sin(a) * 28, 1, Math.random, {}); why = t === 'bandito' ? 'Qualcuno si avvicina: passi, una sagoma tra le case.' : t === 'lupo' ? 'Un lupo, al limite del bosco. Ti ha fiutato.' : 'Un cane randagio ti gira intorno, a distanza.'; }
-      else { const L2 = WAKE[e.b ? 'inside' : wild ? 'wild' : 'town']; why = L2[Math.random() * L2.length | 0].replace(/Ti svegli[^.]*\.|Apri gli occhi[^.]*\.|ti strappa dal sonno/g, m => m.startsWith('ti strappa') ? 'ti mette in allarme' : '').trim() + ' Ti metti all\'erta.'; }
-      break;
+  for (let left = mins; left > 0 && st.hp > 0 && !why;) { const step = Math.min(30, left); passTime(step, 0); left -= step; why = waitBreak(risk * step / 60, left > 0); }
+  log(`${why ? why + ' ' : ''}Hai aspettato ${fmtH((st.t - t0) / 60)}${doseTxt(before)}. Sono le ${fmtTime()}.`, why ? '#d0643a' : undefined);
+}
+const doseTxt = before => st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : '';
+// cosa interrompe chi aspetta sveglio (o suona): p è la probabilità che succeda qualcosa in questo pezzo di attesa. null: niente
+function waitBreak(p, more) {
+  const e = env || computeEnv();
+  if (st.siege) return 'Smetti di aspettare e ti alzi di scatto.';
+  if (!e.b && rainK() > 0) return 'Comincia a piovere: la pioggia radioattiva. Mettiti al chiuso, subito!';
+  if (st.water < 8 || st.food < 5) return st.water < 8 ? 'La sete non ti dà pace: devi bere.' : 'La fame ti torce lo stomaco: devi mangiare.';
+  if (st.warm < 15) return 'Stai gelando: muoviti, accendi un fuoco o copriti.';
+  if (!more || Math.random() >= p) return null;
+  const wild = !e.b && e.lot.cls !== 50;
+  if (!e.b && !e.veh && day() >= 2 && Math.random() < 0.5) { const t = wild ? (day() >= 3 && Math.random() < 0.4 ? 'lupo' : 'cane') : Math.random() < 0.5 ? 'cane' : 'bandito', a = Math.random() * 6.283; spawnGroup(t, st.x + Math.cos(a) * 28, st.y + Math.sin(a) * 28, 1, Math.random, {}); return t === 'bandito' ? 'Qualcuno si avvicina: passi, una sagoma tra le case.' : t === 'lupo' ? 'Un lupo, al limite del bosco. Ti ha fiutato.' : 'Un cane randagio ti gira intorno, a distanza.'; }
+  const L2 = WAKE[e.b ? 'inside' : wild ? 'wild' : 'town'];
+  return L2[Math.random() * L2.length | 0].replace(/Ti svegli[^.]*\.|Apri gli occhi[^.]*\.|ti strappa dal sonno/g, m => m.startsWith('ti strappa') ? 'ti mette in allarme' : '').trim() + ' Ti metti all\'erta.';
+}
+// ---------- suonare per passare il tempo ----------
+// Con una chitarra o un'armonica l'attesa si suona: la melodia si sente davvero e intanto l'orologio corre. Suonare riposa
+// (si perde meno energia), allena Musica (nuove melodie) e scioglie chi ascolta; ma ti sente anche chi non dovrebbe.
+// perf: { ins, list: melodie, mins: quanto, done: minuti già passati, el, real: secondi veri, pl: chi suona, dose, t0 }
+let perf = null;
+const myInstr = () => Object.keys(PLAY).filter(k => has(k));
+const knows = m => skl('musica') >= m.lev;
+function playSel() { // l'ultima scelta fatta, se vale ancora
+  const S = st.play ||= {}, own = myInstr(); if (!own.includes(S.ins)) S.ins = own[0];
+  const M = MELODIES[(S.mel ||= {})[S.ins]]; if (S.mel[S.ins] !== 'tutte' && !(M && knows(M))) S.mel[S.ins] = S.ins && melodiesOf(S.ins)[0].id;
+  return S;
+}
+function playNo(ins) { // perché adesso non puoi suonare questo strumento. null: puoi
+  const e = env || computeEnv(), v = driving(), w = wx(), gui = ins === 'chitarra';
+  if (inAssalto() || npcs.some(n => n.hp > 0 && n.state === 'chase' && distTo(n.x, n.y) < 40)) return 'Non è il momento di suonare: c\'è chi ti cerca.';
+  if (v && v.on) return 'Prima spegni il motore.';
+  if (v && gui && !(VEH[v.type].sleep >= .8)) return 'Qui dentro la chitarra non ci sta: serve più spazio.';
+  if (st.horse && gui) return 'In sella non riesci a tenere la chitarra: smonta (V).';
+  if (!st.horse && !myBoat() && waterHere()) return 'Non con i piedi nell\'acqua.';
+  if (!gui && worn().some(k => ['maschera', 'maschera_impro', 'autorespiratore'].includes(k))) return 'Con la maschera sul viso non puoi soffiare nell\'armonica: toglila (U).';
+  if (!e.b && !e.veh && rainK() > 0) return 'Sotto questa pioggia no: mettiti al chiuso.';
+  if (gui && !e.b && !e.veh && w.precip > .05) return 'L\'acqua rovinerebbe la chitarra: cerca un tetto.';
+  if (gui && st.warm < 20) return 'Hai le dita gelate, non senti le corde: prima scaldati.';
+  return null;
+}
+function openPlay(ins) {
+  const own = myInstr(); if (!own.length) return log('Non hai niente da suonare. Una chitarra o un\'armonica si trovano negli armadi e nei cassetti delle case, in chiesa, nei rifugi di montagna.');
+  if (perf) endPerf();
+  const S = playSel(); if (own.includes(ins)) S.ins = ins; playSel();
+  const I = PLAY[S.ins], no = playNo(S.ins), L2 = melodiesOf(S.ins), cur = S.mel[S.ins], e = env || computeEnv(), lv = skl('musica');
+  const row = (id, n, d, ok, why) => `<div class="it"${ok ? '' : ' style="opacity:.55"'}><div>${esc(n)}<small>${esc(d)}</small></div><div class="row">${ok ? `<button data-mel="${id}" aria-pressed="${id === cur}"${id === cur ? ' class="pri"' : ''}>${id === cur ? 'Scelta' : 'Scegli'}</button>` : `<span class="need">${why}</span>`}</div></div>`;
+  const opts = [['15 min', 15], ['30 min', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['Fino all\'alba', untilHour(7.5)], ['Fino al tramonto', untilHour(16.75)]];
+  const html = `${own.length > 1 ? `<div class="tabs">${own.map(k => `<button data-ins="${k}"${k === S.ins ? ' class="on"' : ''}>${PLAY[k].n}</button>`).join('')}</div>` : ''}
+    <p>Sono le ${fmtTime()}. ${no ? `<strong style="color:#e07a5a">${esc(no)}</strong>` : 'Suoni mentre aspetti: il tempo passa e ti stanchi meno. Se succede qualcosa smetti subito.'}</p>
+    <h4>Cosa suoni</h4><div class="list">${L2.map(m => row(m.id, m.n, m.d, knows(m), `Musica ${m.lev}`)).join('')}${L2.filter(knows).length > 1 ? row('tutte', 'Una dopo l\'altra', 'Tutto quello che sai suonare, a giro.', true) : ''}</div>
+    <h4>Per quanto</h4><div class="row">${opts.map(([l, m]) => `<button data-pl="${m}"${no ? ' disabled' : ''} title="Fino ${clockAt(st.t + m)}">${l}</button>`).join('')}</div>
+    <p class="need">Abilità Musica: ${LEVEL_NAMES[lv].toLowerCase()} (livello ${lv}). ${e.b ? `Ti sente chi è qui dentro; da fuori, chi passa a meno di ${Math.round(I.r / 2)} m.` : `Ti sente chi è a meno di ${I.r} m.`}${raidHint(e)}</p>
+    <div class="row"><button id="plNo">Annulla</button></div>`;
+  openModal(`Suona ${I.art}`, html, b => {
+    b.querySelectorAll('[data-ins]').forEach(x => x.onclick = () => openPlay(x.dataset.ins));
+    b.querySelectorAll('[data-mel]').forEach(x => x.onclick = () => { const y = b.scrollTop; S.mel[S.ins] = x.dataset.mel; openPlay(); b.scrollTop = y; });
+    b.querySelectorAll('[data-pl]').forEach(x => x.onclick = () => startPerf(S.ins, S.mel[S.ins], +x.dataset.pl));
+    b.querySelector('#plNo').onclick = () => closeModal();
+  });
+}
+function startPerf(ins, mel, mins) {
+  const no = playNo(ins); if (no) return log(no, '#d0643a');
+  closeModal(); if (aim) endAim();
+  const list = mel === 'tutte' ? melodiesOf(ins).filter(knows).map(m => m.id) : [mel], s = sfxStage(isPocket(st.x));
+  path = null; action = null; moving = false; st.hidden = false; if (!st.horse && !st.boat && !st.drive) st.dir = Math.PI / 2; // si gira verso di te
+  // almeno una melodia intera; per le attese lunghe l'orologio corre di più
+  perf = { ins, list, mins, done: 0, el: 0, real: Math.min(100, Math.max(score(list[0]).len + 1, 20 + mins * .4)), pl: s && player(s.A, s.dest, ins, list), t0: st.t, dose: st.dose, bpm: MELODIES[list[0]].bpm };
+  duckMusic(.12); $('perf').innerHTML = `<div><b></b><small></small><i><u></u></i></div><button id="pfSkip">Vai alla fine</button><button id="pfStop">Smetti</button>`; show('perf', true);
+  $('pfSkip').onclick = () => { while (perf && perf.done < perf.mins) perfGo(Math.min(10, perf.mins - perf.done)); if (perf) endPerf(); };
+  $('pfStop').onclick = () => endPerf();
+  log(`${ins === 'chitarra' ? 'Ti siedi, accordi la chitarra a orecchio e cominci a suonare' : 'Batti l\'armonica sul palmo, la porti alla bocca e cominci a suonare'}${list.length > 1 ? '' : ` «${MELODIES[list[0]].n}»`}.`, '#e8d27a');
+}
+// passano n minuti suonando
+function perfGo(n) {
+  const P = perf, t = st.t, e0 = env || computeEnv(), hp0 = st.hp;
+  passTime(n, 0); const d = st.t - t; P.done += n;
+  st.energy = Math.min(100, st.energy + d * 2.6 / 60 * [.4, .5, .6, .7, .9, .9][skl('musica')]); // ti riposa
+  P.xp = (P.xp || 0) + d / 6; if (P.xp >= 1) { const l0 = skl('musica'); train('musica', Math.floor(P.xp)); P.xp %= 1; if (skl('musica') > l0) { const nw = Object.values(MELODIES).filter(m => m.lev > l0 && knows(m) && has(m.ins)); if (nw.length) log(`A forza di provare ti viene in mente qualcosa di nuovo: ${nw.map(m => `«${m.n}»`).join(' e ')}.`, '#e8d27a'); } }
+  if (st.hp <= 0) return endPerf();
+  let why = heardBy(PLAY[P.ins].r);
+  if (!why) why = waitBreak(sleepRisk() * (e0.b ? .9 : 1.1) * d / 60, P.done < P.mins)?.replace('Smetti di aspettare', 'Smetti di suonare');
+  if (!why && st.hp < hp0 - 5) why = 'Stai male: posi lo strumento.';
+  if (why) return endPerf(why);
+  if (!P.said && P.done >= P.mins / 2) { P.said = 1; log(playThought(P)); }
+}
+// chi ti sente: gli ostili arrivano, la gente onesta si scioglie un po' (una volta al giorno)
+function heardBy(R0) {
+  const w = wx(), r = R0 * Math.max(.5, 1 - .35 * w.wind - .25 * w.precip); let why = null;
+  for (const n of npcs) {
+    const same = isPocket(n.x) === isPocket(st.x); if (n.hp <= 0 || n.state === 'friend' || distTo(n.x, n.y) >= r * (same ? 1 : .5)) continue;
+    const p = n.person;
+    if (n.type === 'agente' || n.type === 'bandito' || p && p.kind === 'delinquente' && n.hostile) {
+      if (n.state !== 'chase') { n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; }
+      why = 'La musica ha attirato qualcuno: smetti di colpo.';
+    } else if (p && p.kind !== 'delinquente' && p.tune !== day()) {
+      p.tune = day(); p.trust = (p.trust || 0) + (skl('musica') >= 5 ? 2 : 1); n.scared = false;
+      log(`${whoIs(p)} ${p.child ? 'si avvicina piano e resta ad ascoltarti a bocca aperta.' : 'si ferma ad ascoltare. Per un momento non ha paura.'}`, '#8fb36a');
     }
   }
-  const dose = st.dose - before > 5 ? `, assorbendo ${Math.round(st.dose - before)} mSv` : '';
-  log(`${why ? why + ' ' : ''}Hai aspettato ${fmtH((st.t - t0) / 60)}${dose}. Sono le ${fmtTime()}.`, why ? '#d0643a' : undefined);
+  return why;
+}
+function playThought(P) {
+  const e = env || computeEnv(), gui = P.ins === 'chitarra', L2 = [gui ? 'Le dita si ricordano da sole dove andare. Tu puoi pensare ad altro, o a niente.' : 'Il fiato diventa musica, e per un po\' respiri più piano.', 'Pensi a casa, a chi ti ascoltava dall\'altra stanza. Suoni un po\' più forte, poi più piano.', 'Sbagli una nota e ricominci. Non c\'è nessuna fretta.'];
+  if (st.dog && dogNpc() && distTo(dogNpc().x, dogNpc().y) < 10) L2.push(`${st.dog.name} si sdraia lì accanto, il muso sulle zampe, e muove un orecchio a tempo.`, !gui && petKind() !== 'orso' ? `${st.dog.name} alza il muso e ti viene dietro con un ululato lungo, stonato.` : `${st.dog.name} sospira e chiude gli occhi.`);
+  if (st.horse || horseNpc() && distTo(horseNpc().x, horseNpc().y) < 10) L2.push(`${(st.horse || st.parkedHorse).name} gira le orecchie verso di te e smette di raspare.`);
+  if (e.nearFire) L2.push('Il fuoco scoppietta fuori tempo. Va bene lo stesso.');
+  if (dayLight() < .3) L2.push('Fuori è buio e non risponde nessuno. Ma il silenzio, dopo, fa meno paura.');
+  return L2[Math.random() * L2.length | 0];
+}
+function endPerf(why) {
+  const P = perf; if (!P) return; perf = null; P.pl?.stop(why ? .08 : 1.2); duckMusic(1); show('perf', false);
+  if (st.hp <= 0) return;
+  const d = st.t - P.t0, n = P.list.length > 1 ? 'tutto quello che sai' : `«${MELODIES[P.list[0]].n}»`;
+  if (d < 1) return log(why || 'Smetti quasi subito: non era il momento.', why ? '#d0643a' : undefined);
+  gev('played'); log(`${why ? why + ' ' : ''}Hai suonato ${n} ${PLAY[P.ins].con} per ${fmtH(d / 60)}${doseTxt(P.dose)}. Sono le ${fmtTime()}.`, why ? '#d0643a' : undefined);
+}
+function perfTick(dt) { // a ogni fotogramma, finché suoni
+  if (view !== 'local' || modalOpen || combat || st.hp <= 0 || moving || path) return endPerf();
+  if (npcs.some(n => n.hp > 0 && n.state === 'chase' && distTo(n.x, n.y) < 40)) return endPerf('Smetti di colpo: ti hanno visto.');
+  const P = perf; P.el += dt; P.pl?.pump();
+  const due = Math.min(P.mins, Math.floor(P.mins * P.el / P.real)); if (due > P.done) perfGo(due - P.done);
+  if (perf !== P) return; if (P.done >= P.mins) return endPerf();
+  const m = MELODIES[P.pl?.mel || P.list[0]], el = $('perf'), t = `${m.n} · ${PLAY[P.ins].n.toLowerCase()}`, s = `${fmtTime()} · fino ${clockAt(P.t0 + P.mins)}`; P.bpm = m.bpm;
+  const b = el.querySelector('b'), sm = el.querySelector('small'); if (b.textContent !== t) b.textContent = t; if (sm.textContent !== s) sm.textContent = s;
+  el.querySelector('u').style.width = P.el / P.real * 100 + '%';
+}
+function drawPerf(c, x, y, s) { // le note che salgono dallo strumento
+  const T = perf.el; c.save(); c.lineWidth = Math.max(1.5, s * .05); c.lineCap = 'round';
+  for (let i = 0; i < 4; i++) { const q = (T / 2.6 + i / 4) % 1, id = Math.floor(T / 2.6 + i / 4) * 4 + i, nx = x + s * ((id * 37 % 10) / 10 - .5) * 1.6 + Math.sin(q * 6 + id) * s * .15, ny = y - s * (.7 + q * 1.7), r = s * .11;
+    c.globalAlpha = Math.sin(q * Math.PI) * .85; c.fillStyle = c.strokeStyle = '#e8d27a'; c.beginPath(); c.ellipse(nx, ny, r * 1.25, r * .9, -.4, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(nx + r * 1.1, ny - r * .2); c.lineTo(nx + r * 1.1, ny - r * 4); if (id % 2) c.quadraticCurveTo(nx + r * 2.6, ny - r * 3.2, nx + r * 2.2, ny - r * 1.8); c.stroke(); }
+  c.restore();
 }
 const WAKE = { wild: ['Un ramo si spezza, vicino. Ti svegli di colpo, il cuore in gola.', 'Un fruscio tra i cespugli, a pochi metri. Apri gli occhi e resti immobile.', 'Un ululato lontano ti strappa dal sonno.'],
   town: ['Voci in strada, passi che si fermano e ripartono. Ti svegli di soprassalto.', 'Un vetro che va in frantumi, da qualche parte. Non riesci più a dormire.', 'Una lamiera sbatte nel vento. Ti svegli e non riprendi sonno.'],
@@ -2991,6 +3112,7 @@ function openHelp() {
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
+  <tr><td>, (virgola)</td><td>Suona la chitarra o l'armonica, se le hai trovate: scegli la melodia e per quanto, e il tempo passa. Ti stanchi meno, impari nuove melodie e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
   <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane o lupo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. A cane e lupo puoi dire «Resta qui» dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
   <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
   <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
@@ -4947,6 +5069,7 @@ function frame(now) {
   if (view === 'local' && st) osmTick(dt);
   if (view === 'local' && st) { empTick(dt); guideTick(); }
   if (view === 'local' && !osmWaiting) stepLocal(dt);
+  if (perf && !(osmWaiting && view === 'local')) perfTick(dt);
   render(dt);
   requestAnimationFrame(frame);
 }
@@ -5000,7 +5123,7 @@ function stepLocal(dt) {
   // cliccare su un oggetto) scorrono come il tempo reale del cammino; solo se resti fermo più a lungo il tempo accelera
   idleT = moving || aim ? 0 : idleT + dt; // anche mentre prendi la mira
   const idleK = idleT < 4 ? MOVE_CLOCK / 60 : Math.min(1, MOVE_CLOCK / 60 + (idleT - 4) / 8);
-  minuteAcc += moving ? dt * MOVE_CLOCK / 60 : dt * idleK;
+  minuteAcc += perf ? 0 : moving ? dt * MOVE_CLOCK / 60 : dt * idleK; // mentre suoni il tempo lo fa passare perfTick
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
@@ -5030,10 +5153,10 @@ function render(dt) {
     const [fx, fy] = frontTile();
     let ghost = null;
     if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: !t.o && !groundBlocks(t.g) }; }
-    const bw = bestWeapon(false), now = performance.now();
-    const look = playerLook(lookInv(), bw ? bw[0] : null, lightOn());
+    const bw = perf ? null : bestWeapon(false), now = performance.now();
+    const look = playerLook(lookInv(), bw ? bw[0] : null, lightOn()); if (perf) look.torch = false;
     const mount = st.horse ? (c2, x, y, s) => drawMount(c2, x, y, s * 1.3, st.dir, st.horse.coat, moving, walkPhase * 0.6) : null;
-    const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving: moving && !st.boat, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
+    const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving: moving && !st.boat, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90, play: perf?.ins, beat: perf ? perf.el * perf.bpm / 60 : 0 };
     // dentro gli edifici la visuale si avvicina
     if (doorFx) { zoomK = e.b && !e.b.noRoof ? 1.6 : 1; doorFx = false; }
     const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * (dv ? 1.5 : 4)); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto la vista si allarga con la velocità
@@ -5120,6 +5243,7 @@ function render(dt) {
       }
     }
     drawWhistle(ctx, { s, ox: rox, oy: roy });
+    if (perf) drawPerf(ctx, meX, meY, s);
     if (bombFx && performance.now() - bombFx.t < 1400) { // vampata della molotov o dell'esplosione
       const k = (performance.now() - bombFx.t) / 1400, bx = bombFx.x * s - rox, by = bombFx.y * s - roy, r = bombFx.area * s * (0.4 + k * 0.9);
       const gr = ctx.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, `rgba(255,240,200,${(1 - k) * .95})`); gr.addColorStop(.4, `rgba(255,${bombFx.k === 'molotov' ? 120 : 170},40,${(1 - k) * .8})`); gr.addColorStop(1, 'rgba(80,30,10,0)');
@@ -5166,7 +5290,7 @@ function render(dt) {
     }
     if (view === 'local') {
       if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
-      const hint = aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
+      const hint = perf ? null : aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
@@ -5183,10 +5307,11 @@ addEventListener('keydown', e => {
   initMusic();
   const k = e.key.toLowerCase();
   if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
-  if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
+  if (k === 'escape') { if (perf) return endPerf(); if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
   if (k === 'p' && !combat && ['local', 'sub', 'main'].includes(view)) { if (modalOpen && $('mtitle').textContent === 'In pausa') return closeModal(); if (!modalOpen) return openPause(); }
   if (view === 'sub' && k === 'm') return backToLocal();
   if (view !== 'local') return;
+  if (perf && !'ny+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) { endPerf(); if (k === ' ' || k === ',') return e.preventDefault(); } // qualunque altra azione: smetti di suonare
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }
   if (k === ' ') { e.preventDefault(); if (!e.repeat) aim ? endAim() : startAim(); return; }
@@ -5200,6 +5325,7 @@ addEventListener('keydown', e => {
   if (k === 'g') forage();
   if (k === 'v') toggleHorse();
   if (k === '.') whistle();
+  if (k === ',') openPlay();
   if (k === 'n') log(toggleMusic() ? 'Musica accesa.' : 'Musica spenta.');
   if (k === 'y') log(toggleSfx() ? 'Effetti sonori accesi.' : 'Effetti sonori spenti.');
   if (k === 'tab') { e.preventDefault(); togglePanel(); }
@@ -5250,6 +5376,7 @@ let hoverMouse = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
+  if (perf) endPerf();
   if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
   if (e.button === 0 && onRadar(cvX(e), e.clientY)) return openScout();
   if (e.button === 0) onLeftClick(cvX(e), e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
@@ -5441,6 +5568,7 @@ function die() {
 // accesso per i test dalla console
 window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n) });
+Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, playNo: k => playNo(k), openWait: () => openWait(), doWait: n => doWait(n) });
 Object.assign(window.dbg, { openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
 Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r) });

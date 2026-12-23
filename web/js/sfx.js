@@ -231,6 +231,8 @@ export function sfxUpdate(o) { Object.assign(S, o); S.at = performance.now(); S.
 export function sfxLog(f) { logFn = f; }
 export function toggleSfx() { on = !on; localStorage.setItem('sfx', on ? 'on' : 'off'); if (bus) { bus.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); amb.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); } return on; }
 export const sfxOn = () => on;
+// chi suona uno strumento: il contesto audio e un'uscita con un po' di stanza attorno (più eco al chiuso). null se l'audio non c'è
+export function stage(room) { if (!A || A.state !== 'running') return null; const g = A.createGain(), wet = A.createGain(); wet.gain.value = room ? .3 : .1; g.connect(bus); g.connect(wet).connect(rev); return { A, dest: g }; }
 export function sfxDebug() { return { ready: !!A, on, S, inside, rainOut: rainOut?.gain.value, rainInd: rainInd?.gain.value, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }
 // il motore di un mezzo: due oscillatori a dente di sega (scoppi e ronzio), filtrati; il giro sale con la velocità.
 // I mezzi vecchi e i trattori battono più bassi e irregolari, il motorino è acuto

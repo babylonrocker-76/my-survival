@@ -29,7 +29,7 @@ function noiseBuf(sec) { const n = A.sampleRate * sec, b = A.createBuffer(1, n, 
 export function initMusic() {
   if (A) { if (A.state === 'suspended') A.resume(); return; }
   try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  out = A.createGain(); out.gain.value = on ? vol : 0;
+  out = A.createGain(); out.gain.value = on ? vol * ducked : 0;
   const comp = A.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
   out.connect(comp).connect(A.destination);
   sfxComp = comp; sfxReady.forEach(f => f(A, comp)); sfxReady.length = 0;
@@ -201,8 +201,11 @@ export function sting(kind) {
     heartbeat(t, 1);
   }
 }
-export function toggleMusic() { on = !on; localStorage.setItem('music', on ? 'on' : 'off'); initMusic(); if (out) out.gain.setTargetAtTime(on ? vol : 0, A.currentTime, 0.4); return on; }
-export function setVolume(v) { vol = v; localStorage.setItem('musicVol', v); if (out && on) out.gain.setTargetAtTime(v, A.currentTime, 0.2); }
+export function toggleMusic() { on = !on; localStorage.setItem('music', on ? 'on' : 'off'); initMusic(); if (out) out.gain.setTargetAtTime(on ? vol * ducked : 0, A.currentTime, 0.4); return on; }
+export function setVolume(v) { vol = v; localStorage.setItem('musicVol', v); if (out && on) out.gain.setTargetAtTime(v * ducked, A.currentTime, 0.2); }
+// la colonna sonora si fa da parte mentre il personaggio suona uno strumento
+let ducked = 1;
+export function duckMusic(v) { if (v === ducked) return; ducked = v; if (out) out.gain.setTargetAtTime(on ? vol * v : 0, A.currentTime, v < 1 ? .5 : 1.5); }
 export const musicOn = () => on;
 export const musicVol = () => vol;
 // per i test: stato e livello del segnale in uscita

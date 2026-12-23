@@ -1206,18 +1206,19 @@ function openAllInventory() {
   const carried = Object.fromEntries(Object.entries(st.inv).filter(([k, n]) => n > (isWorn(k) ? 1 : 0)).map(([k, n]) => [k, n - (isWorn(k) ? 1 : 0)]));
   sec.push([equippedIn('schiena') ? 'Nello zaino e nelle tasche' : 'In mano e nelle tasche', list(carried, 'Vuoto.')]);
   const herd = [[st.horse || st.parkedHorse, st.horse ? null : horseNpc()], [st.cargoHorse, cargoNpc()]].filter(([r]) => r);
-  for (const [r, n] of herd) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; const M = maxLoad(r), nm = esc(r.name) + (r === st.cargoHorse ? ' (da trasporto)' : ''), far = r === st.horse ? ' · ci sei in sella' : n ? ` · ${where(n.x, n.y)}${r.tied ? ', legato' : ''}` : r.x != null ? ` · ${where(r.x, r.y)}` : '';
+  for (const [r, n] of herd) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; const M = LOAD_MAIN, nm = esc(r.name) + (r === st.cargoHorse ? ' (da trasporto)' : ''), far = r === st.horse ? ' · ci sei in sella' : n ? ` · ${where(n.x, n.y)}${r.tied ? ', legato' : ''}` : r.x != null ? ` · ${where(r.x, r.y)}` : '';
+    if (r === st.cargoHorse) { sec.push([`${nm}: legato sulla schiena <small class="k">${kg(r.back)}/${CARGO_KG} kg${far}</small>`, list(r.back, 'Niente.')]); continue; }
     if (r.bags) sec.push([`${nm}: borse da sella <small class="k">${kg(r.bagsIn)}/${M.bagKg} kg${far}</small>`, list(r.bagsIn, 'Vuote.')]);
-    if (r.saddle) sec.push([`${nm}: appeso alla sella <small class="k">${sumN(r.hang)}/${M.hangN} pezzi, ${kg(r.hang)}/${M.hangKg} kg${r.bags ? '' : far}</small>`, list(r.hang, 'Niente.')], [`${nm}: ${r === st.cargoHorse ? 'legato sulla groppa' : 'dietro la sella'} <small class="k">${sumN(r.back)}/${M.backN} colli, ${kg(r.back)}/${M.backKg} kg</small>`, list(r.back, 'Niente.')]);
+    if (r.saddle) sec.push([`${nm}: appeso alla sella <small class="k">${sumN(r.hang)}/${M.hangN} pezzi, ${kg(r.hang)}/${M.hangKg} kg${r.bags ? '' : far}</small>`, list(r.hang, 'Niente.')], [`${nm}: dietro la sella <small class="k">${sumN(r.back)}/${M.backN} colli, ${kg(r.back)}/${M.backKg} kg</small>`, list(r.back, 'Niente.')]);
     else sec.push([nm, `<p class="k">Senza sella non porta niente: mettigli sella e borse per caricarlo.</p>`]); }
   if (st.packAt) { const [x, y] = st.packAt.split(',').map(Number); sec.push([`Il tuo zaino, posato a terra <small class="k">${where(x + .5, y + .5)}</small>`, list(st.cont[st.packAt], 'Vuoto.')]); }
   for (const [k] of Object.entries(st.structs || {}).filter(([, v]) => v.id === 'cassa')) { const c = st.cont[k] || {}; if (!Object.keys(c).length) continue; const [x, y] = k.split(',').map(Number); sec.push([`Cassa <small class="k">${where(x + .5, y + .5)}</small>`, list(c, '')]); }
   for (const [k, d] of Object.entries(st.depo || {})) { if (!Object.keys(d.it).length) continue; const v = k.startsWith('vc') && (vlive.get(k.slice(2)) || st.veh?.[k.slice(2)]), x = v ? v.x : d.x, y = v ? v.y : d.y;
     sec.push([`${esc(d.n)} <small class="k">${where(x, y)} · ci hai lasciato</small>`, list(d.it, '')]); }
   let html = `<p class="need">${loadTxt()}.</p>`;
-  const close = herd.filter(([r, n]) => r.saddle && horseHere(n));
+  const close = herd.filter(([r, n]) => canLoad(r) && horseHere(n));
   if (close.length) html += `<div class="row" style="margin:0 0 8px">${close.map(([r], i) => `<button class="pri" data-tohorse="${i}">Sposta roba fra te e ${esc(r.name)}</button>`).join('')}</div>`;
-  else if (herd.some(([r]) => r.saddle)) html += '<p class="k">Per spostare roba fra te e il cavallo devi essergli accanto.</p>';
+  else if (herd.some(([r]) => canLoad(r))) html += '<p class="k">Per spostare roba fra te e il cavallo devi essergli accanto.</p>';
   html += sec.map(([h, b]) => `<h4>${h}</h4>${b}`).join('');
   if (!Object.values(st.structs || {}).some(v => v.id === 'cassa')) html += '<p class="k">Non hai casse. Puoi costruirne una (C) per lasciare la roba al sicuro.</p>';
   openModal('Inventario: dov\'è la tua roba', html, b => b.querySelectorAll('[data-tohorse]').forEach(t => t.onclick = () => cargoPanel(close[+t.dataset.tohorse][1], 'inv')));
@@ -1624,7 +1625,7 @@ function animalPanel(n) {
   if (t === 'gallina') html += `<div class="it"><div>Cerca le uova nel pollaio<small>${st.farm[fk + 'u'] ? 'Oggi le hai già prese.' : 'Più ne nutri, più ne trovi.'}</small></div><div class="row"><button data-act="uova" ${st.farm[fk + 'u'] ? 'disabled' : ''}>Cerca</button></div></div>`;
   if (t === 'mucca' || t === 'capra') html += `<div class="it"><div>Mungi<small>${st.farm[fk + 'm'] ? 'Già munta oggi.' : has('bottiglia') ? 'Riempie una bottiglia vuota di latte.' : 'Ti serve una bottiglia vuota.'}</small></div><div class="row"><button data-act="mungi" ${st.farm[fk + 'm'] || !has('bottiglia') ? 'disabled' : ''}>Mungi</button></div></div>`;
   if (t === 'cavallo') html += `<div class="it"><div>Monta in sella<small>${n.tame ? 'Ti conosce: si lascia montare. Passo 6,5 km/h, trotto 14 (Z), galoppo 30 km/h (come correre: Maiusc o doppio clic).' : 'Non si fida ancora: prima dagli da mangiare.'}</small></div><div class="row"><button data-act="monta" ${n.tame && !st.horse ? '' : 'disabled'}>Monta</button></div></div>`;
-  if (t === 'cavallo' && (st.horse || st.parkedHorse)) { const no = cargoTieNo(n), m = (st.horse || st.parkedHorse).name; html += `<div class="it"><div>Legalo dietro a ${esc(m)}: cavallo da trasporto<small>${no || `Lo segue ovunque. Senza nessuno in sella porta fino a ${LOAD_CARGO.bagKg + LOAD_CARGO.hangKg + LOAD_CARGO.backKg} kg, contro i ${LOAD_MAIN.bagKg + LOAD_MAIN.hangKg + LOAD_MAIN.backKg} di ${esc(m)}: gli servono una sella e un paio di borse sue.`}</small></div><div class="row"><button data-act="trasporto" ${no ? 'disabled' : ''}>Lega</button></div></div>`; }
+  if (t === 'cavallo' && (st.horse || st.parkedHorse)) { const no = cargoTieNo(n), m = (st.horse || st.parkedHorse).name; html += `<div class="it"><div>Legalo dietro a ${esc(m)}: cavallo da trasporto<small>${no || `Lo segue ovunque. Porta fino a ${CARGO_KG} kg legati sulla schiena, contro i ${LOAD_MAIN.bagKg + LOAD_MAIN.hangKg + LOAD_MAIN.backKg} di ${esc(m)}. Non gli serve niente: né sella né borse.`}</small></div><div class="row"><button data-act="trasporto" ${no ? 'disabled' : ''}>Lega</button></div></div>`; }
   if (t === 'cavallo') { const wn = petWaterNear(n.x, n.y); html += `<div class="it"><div>Fallo bere<small>${n.drank ? 'Ha già bevuto.' : wn ? `C'è ${wn} qui vicino.` : 'Niente acqua qui vicino.'}</small></div><div class="row"><button data-act="abbevera" ${wn && !n.drank ? '' : 'disabled'}>Bevi</button></div></div>`; }
   if (t !== 'cavallo') { const wo = waterOpts(); html += `<div class="it"><div>Dagli da bere<small>${n.drank ? 'Ha già bevuto.' : wo.length ? `Dalla tua ${esc(ITEMS[wo[0]].n.toLowerCase())}, in una ciotola.` : 'Non hai acqua con te.'}</small></div><div class="row"><button data-act="acqua" ${wo.length && !n.drank ? '' : 'disabled'}>Dai acqua</button></div></div>`; }
   if (n.chiuso) html += `<div class="it"><div>Lascialo libero<small>Non è più chiuso qui: se trova una porta aperta esce e se ne va per la sua strada. Non lo ritroverai più qui.</small></div><div class="row"><button data-act="libera">Libera</button></div></div>`;
@@ -1661,7 +1662,7 @@ function mountHorse(n) {
   closeModal();
   if (n.lead) { // il cavallo da trasporto si monta solo se è rimasto l'unico, e non carico come un mulo
     const c = st.cargoHorse; if (st.parkedHorse) return log(`${c.name} porta il carico, non te: monta ${st.parkedHorse.name}.`);
-    if (tooLoaded(c)) return log(`${c.name} è troppo carico per portare anche te: alleggeriscilo (borse ${LOAD_MAIN.bagKg} kg, sella ${LOAD_MAIN.hangKg} kg, groppa ${LOAD_MAIN.backKg} kg).`, '#e8d27a');
+    if (sumN(c.back || {})) return log(`${c.name} è carico: per montarlo togligli prima tutto dalla schiena.`, '#e8d27a');
     n.lead = false; st.parkedHorse = c; st.cargoHorse = null;
   } else if (st.parkedHorse && n.hname !== st.parkedHorse.name && horseNpc() && distTo(horseNpc().x, horseNpc().y) < 60) // il tuo è qui: montarne un altro vorrebbe dire perderlo, con tutto il carico
     return log(`Hai già ${st.parkedHorse.name} qui con te. ${st.cargoHorse ? 'Due cavalli bastano: prima lasciane andare uno.' : `Clic destro su questo cavallo: puoi legarlo dietro a ${st.parkedHorse.name} come cavallo da trasporto.`}`, '#e8d27a');
@@ -1728,7 +1729,7 @@ function tieCargoHorse(n) {
   st.cargoHorse = { coat: n.coat, hp: n.hp, max: NPC_DEF.cavallo.hp, stam: 100, food: Math.min(100, 15 + (n.fedFood || 0)), drink: Math.min(100, 25 + (n.drank || 0)), name: horseName(n), tied: false };
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   const inside = isPocket(n.x); ensureCargo(); passTime(5);
-  log(`${inside ? 'Lo porti fuori per la cavezza e leghi' : 'Leghi'} ${st.cargoHorse.name} dietro a ${h.name}: da adesso lo segue ovunque. Clic destro su di lui per sella, borse e carico.`, '#8fb36a');
+  log(`${inside ? 'Lo porti fuori per la cavezza e leghi' : 'Leghi'} ${st.cargoHorse.name} dietro a ${h.name}: da adesso lo segue ovunque. Per caricarlo, clic destro su di lui: si lega tutto sulla schiena.`, '#8fb36a');
 }
 function leadAnchor() { // a cosa è legata la corda: il cavallo su cui sei, o quello che tieni per le redini
   if (st.horse) return isPocket(st.x) ? null : [st.x, st.y, st.dir];
@@ -1740,6 +1741,9 @@ function behindSpot([x, y, dir]) { // un posto alla corda, meglio dietro, dalla 
 }
 function ensureCargo() {
   const p = st.cargoHorse; if (!p || view !== 'local') return;
+  if (p.saddle || p.bagsIn || p.hang) { // partite di prima, quando gli servivano sella e borse: tutto finisce sulla schiena, finimenti compresi
+    const B = p.back ||= {}; for (const o of [p.bagsIn, p.hang, p.saddle && { sella: 1 }, p.bags && { borse_sella: 1 }]) for (const [k, q] of Object.entries(o || {})) B[k] = (B[k] || 0) + q;
+    delete p.saddle; delete p.bags; delete p.bagsIn; delete p.hang; }
   const main = st.horse || st.parkedHorse;
   if (p.wait && main?.name !== p.with) p.tied = true; // il cavallo a cui era legato non c'è più: resta dove l'avevi lasciato
   p.with = main?.name; p.wait = !st.horse && !!st.parkedHorse?.tied;
@@ -1750,7 +1754,7 @@ function ensureCargo() {
     [n] = spawnGroup('cavallo', x, y, 1, Math.random, { tame: true, coat: p.coat, hname: p.name, lead: true }); n.hp = p.hp; n.max = p.max || n.max;
   }
   n.follow = !p.tied && !p.wait; // chi ti segue non si perde per strada; chi è legato resta lì
-  p.x = n.x; p.y = n.y; n.load = p.saddle ? { bags: !!p.bags, k: Math.min(1, cargoKg(p) / 120) } : null;
+  p.x = n.x; p.y = n.y; const kg = cargoKg(p); n.load = kg ? Math.min(1, kg / 120) : 0;
 }
 // dove passa un cavallo alla corda (anche a guado)
 function leadFree(x, y) {
@@ -1788,8 +1792,7 @@ function drawLead(c, r) { // la corda, dalla groppa del principale al muso dell'
 }
 function loseCargoHorse() { // muore: il carico resta a terra, in un sacco, e te lo ritrovi nell'inventario
   const p = st.cargoHorse; if (!p) return; const n = npcs.find(m => m.lead), [x, y] = n ? [n.x, n.y] : p.x != null ? [p.x, p.y] : [gx(), gy()];
-  st.cargoHorse = null; const all = {};
-  for (const o of [p.bagsIn, p.hang, p.back, p.saddle && { sella: 1 }, p.bags && { borse_sella: 1 }]) for (const [k, q] of Object.entries(o || {})) all[k] = (all[k] || 0) + q;
+  st.cargoHorse = null; const all = p.back || {};
   for (const [k, q] of Object.entries(all)) { const at = dropAt(x, y, k, q); if (at) { depoNote(at, `Il carico di ${p.name}`, k, q); if (st.depo?.[at]) { st.depo[at].x = x; st.depo[at].y = y; } } }
   if (Object.keys(all).length) log(`Il carico di ${p.name} è rimasto a terra: lo ritrovi nell'inventario (O).`, '#e8d27a');
 }
@@ -1803,11 +1806,10 @@ const STABLES = ['maneggio', 'fienile', 'cascina'];
 const SADDLE_HANG = new Set(['fucile', 'carabina', 'pompa', 'balestra', 'arco', 'arco_compound', 'lancia', 'machete', 'mazza', 'tomahawk', 'piccozza', 'ascia', 'ascia_pietra', 'martello', 'sega', 'pala', 'pala_pieghevole', 'zappa', 'piede_porco', 'chiave_inglese', 'canna_pesca', 'corda', 'pentola', 'lampada', 'ciaspole', 'catene', 'estintore', 'tanica']);
 // legati dietro la sella: i colli ingombranti, più tutto quello che si può appendere
 const BULKY = new Set([...SADDLE_HANG, 'cassa_legno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'plastica', 'fieno', 'biada', 'ramo', 'legno', 'asse', 'tubo', 'tondino', 'lamiera', 'rete', 'filo_spinato', 'pannello', 'batt_auto', 'motore', 'ruota', 'cemento', 'sabbia', 'sacco_sabbia', 'terra']);
-// quanto porta il cavallo principale (con te in sella) e quanto quello da trasporto (tutta la groppa è per il carico)
-const LOAD_MAIN = { bagL: 80, bagKg: 60, hangN: 8, hangKg: 25, backN: 8, backKg: 50 }, LOAD_CARGO = { bagL: 130, bagKg: 90, hangN: 12, hangKg: 40, backN: 16, backKg: 90 };
-const maxLoad = r => r && r === st.cargoHorse ? LOAD_CARGO : LOAD_MAIN;
-const cargoKg = r => sumKg(r.bagsIn || {}) + sumKg(r.hang || {}) + sumKg(r.back || {});
-const tooLoaded = r => { const M = LOAD_MAIN, b = r.bagsIn || {}, h = r.hang || {}, k = r.back || {}, e = 1e-6; return sumL(b) > M.bagL + e || sumKg(b) > M.bagKg + e || sumN(h) > M.hangN || sumKg(h) > M.hangKg + e || sumN(k) > M.backN || sumKg(k) > M.backKg + e; };
+// quanto porta il cavallo principale (con sella e borse) e quanto quello da trasporto: a lui si lega qualsiasi cosa sulla schiena, senza sella né borse
+const LOAD_MAIN = { bagL: 80, bagKg: 60, hangN: 8, hangKg: 25, backN: 8, backKg: 50 }, CARGO_KG = 220;
+const canLoad = r => r === st.cargoHorse || r.saddle;
+const cargoKg = r => sumKg(r.back || {});
 const RIDER_KG = 35; // quello che hai addosso tu: fino a qui il cavallo non se ne accorge
 function petFix(r, kind) { if (!r) return r; r.max ??= NPC_DEF[kind].hp; r.food ??= 70; r.drink ??= 70; r.hp ??= r.max; return r; }
 const pct = v => Math.round(Math.max(0, Math.min(100, v)));
@@ -1870,7 +1872,7 @@ function petCareHtml(kind, r, src) {
   const foods = Object.keys(kind === 'cavallo' ? HORSE_FOOD : DOG_FEED).filter(k => ITEMS[k] && (has(k) || (src?.[k] > 0)) && (!TAME[kind] || TAME[kind].food.includes(k)));
   const wat = PET_WATER.filter(k => ITEMS[k] && has(k)), meds = Object.keys(PET_MED).filter(k => ITEMS[k] && has(k));
   let h = '<div class="list">';
-  h += foods.length ? foods.map(k => `<div class="it"><div>Dagli ${esc(ITEMS[k].n.toLowerCase())}<small>${has(k) ? 'ne hai ' + st.inv[k] : ''}${src?.[k] ? `${has(k) ? ' · ' : ''}nelle borse ${src[k]}` : ''}</small></div><div class="row"><button data-pfeed="${k}">Dai</button></div></div>`).join('')
+  h += foods.length ? foods.map(k => `<div class="it"><div>Dagli ${esc(ITEMS[k].n.toLowerCase())}<small>${has(k) ? 'ne hai ' + st.inv[k] : ''}${src?.[k] ? `${has(k) ? ' · ' : ''}${r === st.cargoHorse ? 'sulla schiena' : 'nelle borse'} ${src[k]}` : ''}</small></div><div class="row"><button data-pfeed="${k}">Dai</button></div></div>`).join('')
     : `<p class="need">Non hai niente da dargli${kind === 'cavallo' ? ': fieno (dalle balle nei fienili e nei maneggi), biada, mele o pane' : ': carne, scatolette, pane, cracker'}.</p>`;
   const wn = petWaterNear(...petPos(kind, r));
   h += `<div class="it"><div>Fallo bere<small>${wn ? `C'è ${wn} qui vicino: beve finché vuole.` : wat.length ? (kind === 'cavallo' ? 'Una bottiglia per un cavallo è poco: meglio un fosso o un abbeveratoio.' : 'Gli versi una bottiglia in una ciotola improvvisata.') : 'Niente acqua qui: cerca un fosso, un fiume o l\'abbeveratoio di una stalla.'}</small></div><div class="row"><button data-pdrink="1" ${wn || wat.length ? '' : 'disabled'}>Bevi</button></div></div>`;
@@ -1904,25 +1906,26 @@ function petCareBind(b, kind, r, src, again) {
 // il pannello del tuo cavallo: stato, cure, sella e borse, legalo o portalo con te
 function horsePanel(n) {
   const r = petFix(horseRec(n), 'cavallo'); if (!r) return;
-  const soma = r === st.cargoHorse, main = st.horse || st.parkedHorse, up = r === st.horse, M = maxLoad(r);
-  r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {};
+  const soma = r === st.cargoHorse, main = st.horse || st.parkedHorse, up = r === st.horse, M = LOAD_MAIN, feedBox = soma ? r.back ??= {} : r.bags ? r.bagsIn : null;
+  if (!soma) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; }
   const near = horseHere(n);
-  let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni.` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : soma ? 'Senza sella non può portare carico.' : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
-  html += `<h4>Cure</h4>` + petCareHtml('cavallo', r, near && r.bags ? r.bagsIn : null);
+  let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni.` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${soma ? `Porta fino a ${CARGO_KG} kg, legati sulla schiena.` : r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
+  html += `<h4>Cure</h4>` + petCareHtml('cavallo', r, near ? feedBox : null);
   { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
     html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.'}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button></div></div></div>`; }
-  html += '<h4>Sella e carico</h4><div class="list">';
-  if (!r.saddle) html += `<div class="it"><div>Mettigli la sella<small>${has('sella') ? 'Con la sella puoi appendere borse, armi e attrezzi e legare il carico dietro.' : 'Non hai una sella: nei maneggi, nell\'armadio dei finimenti.'}</small></div><div class="row"><button data-h="sella" ${has('sella') && near ? '' : 'disabled'}>Sella</button></div></div>`;
+  html += `<h4>${soma ? 'Carico' : 'Sella e carico'}</h4><div class="list">`;
+  if (soma) html += `<div class="it"><div>Roba legata sulla schiena<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
+  if (!r.saddle && !soma) html += `<div class="it"><div>Mettigli la sella<small>${has('sella') ? 'Con la sella puoi appendere borse, armi e attrezzi e legare il carico dietro.' : 'Non hai una sella: nei maneggi, nell\'armadio dei finimenti.'}</small></div><div class="row"><button data-h="sella" ${has('sella') && near ? '' : 'disabled'}>Sella</button></div></div>`;
   if (r.saddle && !r.bags) html += `<div class="it"><div>Appendi le borse da sella<small>${has('borse_sella') ? `Due bisacce: ${M.bagL} litri, fino a ${M.bagKg} kg che porta lui.` : 'Non hai borse da sella: nei maneggi, con i finimenti.'}</small></div><div class="row"><button data-h="borse" ${has('borse_sella') && near ? '' : 'disabled'}>Appendi</button></div></div>`;
   if (r.saddle) html += `<div class="it"><div>Borse, armi e attrezzi, carico dietro<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
   if (r.saddle && !up) html += `<div class="it"><div>Togligli la sella<small>${cargoN(r) ? 'Prima togli tutto il carico.' : 'Sella e borse tornano nello zaino: pesano.'}</small></div><div class="row"><button data-h="togli" ${!cargoN(r) && near ? '' : 'disabled'}>Togli</button></div></div>`;
   html += '</div><div class="row" style="margin-top:10px">';
   const dis = near ? '' : 'disabled';
-  if (n && !up) html += `${soma && main ? '' : `<button class="pri" data-h="monta" ${dis}>Monta</button>`}<button data-h="${r.tied ? 'slega' : 'lega'}" ${dis}>${!r.tied ? 'Legalo qui' : soma && main ? `Legalo dietro a ${esc(main.name)}` : 'Slegalo: seguimi'}</button><button data-h="libera" ${near && !r.saddle ? '' : 'disabled'} title="Prima togli carico e sella">Lascialo andare</button>`;
+  if (n && !up) html += `${soma && main ? '' : `<button class="pri" data-h="monta" ${dis}>Monta</button>`}<button data-h="${r.tied ? 'slega' : 'lega'}" ${dis}>${!r.tied ? 'Legalo qui' : soma && main ? `Legalo dietro a ${esc(main.name)}` : 'Slegalo: seguimi'}</button><button data-h="libera" ${near && !r.saddle && !(soma && cargoN(r)) ? '' : 'disabled'} title="Prima togli il carico${soma ? '' : ' e la sella'}">Lascialo andare</button>`;
   html += '<button data-h="chiudi">Chiudi</button></div>';
   openModal(r.name, html, b => {
     const again = () => horsePanel(n);
-    petCareBind(b, 'cavallo', r, near && r.bags ? r.bagsIn : null, again);
+    petCareBind(b, 'cavallo', r, near ? feedBox : null, again);
     b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => {
       const a = x.dataset.h;
       if (a === 'sella') { add('sella', -1); r.saddle = true; passTime(5); log(`Selli ${r.name}: sottosella, sella, sottopancia tirato.`, '#8fb36a'); return again(); }
@@ -1946,27 +1949,28 @@ const sumL = o => Object.entries(o).reduce((a, [k, q]) => a + volOf(k) * q, 0);
 const sumN = o => Object.values(o).reduce((a, q) => a + q, 0);
 const fmtN = v => v.toFixed(1).replace('.', ',').replace(/,0$/, '');
 const cargoN = r => sumN(r.bagsIn || {}) + sumN(r.hang || {}) + sumN(r.back || {});
-function bagSummary(r) { const M = maxLoad(r); return `${r.bags ? `Borse ${fmtN(sumL(r.bagsIn))}/${M.bagL} L, ${fmtN(sumKg(r.bagsIn))}/${M.bagKg} kg` : 'Niente borse'} · alla sella ${sumN(r.hang)}/${M.hangN} pezzi, ${fmtN(sumKg(r.hang))}/${M.hangKg} kg (armi, pale, seghe, asce...) · ${r === st.cargoHorse ? 'sulla groppa' : 'dietro'} ${sumN(r.back)}/${M.backN} colli, ${fmtN(sumKg(r.back))}/${M.backKg} kg (sacco a pelo, tenda, fieno, assi...)`; }
+function bagSummary(r) { const M = LOAD_MAIN; if (r === st.cargoHorse) return `${fmtN(cargoKg(r))}/${CARGO_KG} kg legati sulla schiena`; return `${r.bags ? `Borse ${fmtN(sumL(r.bagsIn))}/${M.bagL} L, ${fmtN(sumKg(r.bagsIn))}/${M.bagKg} kg` : 'Niente borse'} · alla sella ${sumN(r.hang)}/${M.hangN} pezzi, ${fmtN(sumKg(r.hang))}/${M.hangKg} kg (armi, pale, seghe, asce...) · dietro ${sumN(r.back)}/${M.backN} colli, ${fmtN(sumKg(r.back))}/${M.backKg} kg (sacco a pelo, tenda, fieno, assi...)`; }
 // trasferire la roba tra zaino, borse da sella (b), attrezzi appesi alla sella (s) e carico legato dietro (d)
 function cargoPanel(n, from) {
-  const r = horseRec(n); if (!r) return; const M = maxLoad(r), soma = r === st.cargoHorse;
-  r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {};
+  const r = horseRec(n); if (!r) return; const M = LOAD_MAIN, soma = r === st.cargoHorse;
+  r.back ??= {}; if (!soma) { r.bagsIn ??= {}; r.hang ??= {}; }
   if (!horseHere(n)) { closeModal(); return log(`${r.name} è troppo lontano: avvicinati per prendere o mettere roba.`); }
   const spare = k => (st.inv[k] || 0) - (isWorn(k) ? 1 : 0);
   const line = (k, q, btn) => `<div class="it" style="display:flex;flex-wrap:wrap"><div style="flex:1 1 130px">${esc(ITEMS[k].n)} ×${q}<small>${fmtN((ITEMS[k].w || 0) * q)} kg · ${fmtN(volOf(k) * q)} L</small></div><div class="row">${btn}</div></div>`;
   const all = (attr, v, q) => q > 1 ? `<button data-${attr}="${v}" data-all="1">Tutti ×${q}</button>` : '';
-  const inv = Object.keys(st.inv).filter(k => spare(k) > 0 && ITEMS[k] && !['sella', 'borse_sella'].includes(k));
+  const inv = Object.keys(st.inv).filter(k => spare(k) > 0 && ITEMS[k] && (soma || !['sella', 'borse_sella'].includes(k)));
   let html = `<p class="need">${bagSummary(r)}. Quello che porta il cavallo non pesa su di te, ma lo hai a disposizione solo quando lui è con te.</p><div class="cols"><div>`;
-  const boxes = { b: r.bagsIn, s: r.hang, d: r.back }, PUT = { b: 'Nelle borse', s: 'Alla sella', d: soma ? 'Sulla groppa' : 'Lega dietro' };
-  const goes = (w, k) => w === 'b' ? r.bags : w === 's' ? SADDLE_HANG.has(k) : BULKY.has(k);
+  const boxes = soma ? { d: r.back } : { b: r.bagsIn, s: r.hang, d: r.back }, PUT = soma ? { d: 'Lega' } : { b: 'Nelle borse', s: 'Alla sella', d: 'Lega dietro' };
+  const goes = (w, k) => soma ? true : w === 'b' ? r.bags : w === 's' ? SADDLE_HANG.has(k) : BULKY.has(k);
   const stowed = (w, empty) => `<div class="list">${Object.entries(boxes[w]).map(([k, q]) => line(k, q, `<button data-take="${w}:${k}">Prendi</button>${all('take', w + ':' + k, q)}${Object.keys(PUT).filter(d => d !== w && goes(d, k)).map(d => `<button data-mv="${w}:${k}:${d}">${PUT[d]}</button>`).join('')}`)).join('') || `<p class="k">${empty}</p>`}</div>`;
   if (r.bags) html += `<h4>Borse da sella</h4>${stowed('b', 'Vuote.')}`;
-  html += `<h4>Appeso alla sella</h4>${stowed('s', 'Niente: qui vanno fucili, archi, asce, pale, seghe e altri attrezzi.')}<h4>${soma ? 'Legato sulla groppa' : 'Legato dietro la sella'}</h4>${stowed('d', 'Niente.')}</div>`;
+  if (!soma) html += `<h4>Appeso alla sella</h4>${stowed('s', 'Niente: qui vanno fucili, archi, asce, pale, seghe e altri attrezzi.')}`;
+  html += `<h4>${soma ? 'Legato sulla schiena' : 'Legato dietro la sella'}</h4>${stowed('d', 'Niente.')}</div>`;
   html += `<div><h4>Addosso a te</h4><div class="list">${inv.map(k => line(k, spare(k), Object.keys(PUT).filter(d => goes(d, k)).map(d => `<button data-put="${d}:${k}">${PUT[d]}</button>${d === 's' ? '' : all('put', d + ':' + k, spare(k))}`).join(''))).join('') || '<p class="k">Niente da mettere.</p>'}</div></div></div>`;
   html += `<div class="row" style="margin-top:10px">${from === 'inv' ? '<button data-inv="1">Torna all\'inventario</button>' : ''}<button data-back="1">Torna al cavallo</button></div>`;
-  const fits = (w, k, box) => { const kgs = sumKg(box) + (ITEMS[k].w || 0) - 1e-6; return w === 'b' ? sumL(box) + volOf(k) <= M.bagL + 1e-6 && kgs <= M.bagKg : w === 's' ? sumN(box) < M.hangN && kgs <= M.hangKg : sumN(box) < M.backN && kgs <= M.backKg; };
-  const full = w => log(w === 'b' ? 'Nelle borse da sella non ci sta.' : w === 's' ? 'Alla sella non puoi appendere altro.' : soma ? 'Sulla groppa non c\'è più posto.' : 'Dietro la sella non c\'è più posto.');
-  openModal(`${r.name}: borse e carico`, html, b => {
+  const fits = (w, k, box) => { const kgs = sumKg(box) + (ITEMS[k].w || 0) - 1e-6; return soma ? kgs <= CARGO_KG : w === 'b' ? sumL(box) + volOf(k) <= M.bagL + 1e-6 && kgs <= M.bagKg : w === 's' ? sumN(box) < M.hangN && kgs <= M.hangKg : sumN(box) < M.backN && kgs <= M.backKg; };
+  const full = w => log(w === 'b' ? 'Nelle borse da sella non ci sta.' : w === 's' ? 'Alla sella non puoi appendere altro.' : soma ? `${r.name} porta già tutto quello che può: ${CARGO_KG} kg.` : 'Dietro la sella non c\'è più posto.');
+  openModal(`${r.name}: ${soma ? 'carico' : 'borse e carico'}`, html, b => {
     b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => {
       const [w, k] = x.dataset.put.split(':'), box = boxes[w]; let moved = 0;
       do { if (!fits(w, k, box)) { if (!moved) full(w); break; } add(k, -1); box[k] = (box[k] || 0) + 1; moved++; } while (x.dataset.all && spare(k) > 0);

@@ -137,6 +137,9 @@ const SND = {
   colpo(pan) { const v = voice(pan, 0, 1), t = A.currentTime + .005; burst(t, .07, v, 'highpass', 1400, .7, 1, .001); burst(t, .3, v, 'lowpass', 700, .8, 1, .001); burst(t + .3, .7, v, 'lowpass', 420, .7, .25, .02); },
   soffocato(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; burst(t, .09, v, 'bandpass', 900, .9, .8, .001); burst(t + .05, .04, v, 'highpass', 2600, 1, .3); },
   scocco(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; osc('triangle', t, .14, v, 210, 120, [.004, .5]); burst(t + .02, .16, v, 'bandpass', 2400, 1.2, .3, .02); },
+  // il drone che si alza: un ronzio che sale di tono e si allontana
+  drone(pan) { const v = voice(pan, 0, .22), t = A.currentTime + .02, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 5); f.connect(v);
+    for (const k of [1, 1.03, 1.52]) osc('sawtooth', t, 5, f, 150 * k, 215 * k, [.4, .22]); },
   // un grido lontano, di notte in paese
   grido(pan, dist) { const v = voice(pan, Math.max(.7, dist), .35), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1000; f.Q.value = 3; f.connect(v); osc('sawtooth', t, 1.1, f, 700, 520, [0.15, 0.5]); },
 };

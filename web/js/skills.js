@@ -19,6 +19,8 @@ export const SKILLS = {
     fx: ['Base', '-12% radiazioni dall\'acqua sporca', 'Filtro a carbone più efficace', '-36% radiazioni dall\'acqua sporca', 'Bollire richiede meno tempo', '-60% radiazioni dall\'acqua sporca'] },
   ripari: { n: 'Ripari', b: 'sopravvivenza', tier: 1, req: [['legna', 2]], d: 'Costruire giacigli, muri, barricate e rifugi.', train: 'Costruisci strutture.',
     fx: ['Muri di legno', 'Costruisci il 15% più in fretta', 'Rifugio schermato', 'Smontando recuperi tutto', 'Costruisci il 40% più in fretta', 'Ripari perfetti: il rifugio scherma di più'] },
+  musica: { n: 'Musica', b: 'sopravvivenza', tier: 0, d: 'Suonare per far passare le ore, e per non pensarci. Chi ti ascolta si fida un po\' di più.', train: 'Suona la chitarra o l\'armonica mentre aspetti (virgola).',
+    fx: ['Due melodie per strumento', 'Una melodia nuova per strumento', 'Un\'altra melodia per strumento', 'L\'ultima melodia, la più difficile', 'Suonando non ti stanchi quasi più', 'Chi ti ascolta si fida il doppio'] },
   cucina: { n: 'Cucina da campo', b: 'cibo', tier: 0, d: 'Cucinare quello che trovi senza buttare niente.', train: 'Cucina sul fuoco o sul fornello.',
     fx: ['Base', 'Il cibo nutre il 6% in più', 'Il cibo nutre il 12% in più', 'Il cibo cotto ha il 30% di radiazioni in meno', 'Il cibo nutre il 24% in più', 'Il cibo nutre il 30% in più'] },
   allevamento: { n: 'Animali', b: 'cibo', tier: 0, d: 'Nutrire, mungere, guadagnarsi la fiducia degli animali, cavalcare.', train: 'Nutri gli animali, mungi, raccogli uova, cavalca, addestra il tuo cane o il tuo lupo.',

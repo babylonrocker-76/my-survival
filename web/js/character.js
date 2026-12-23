@@ -47,6 +47,17 @@ function drawWeapon(c, w, hx, hy, u) {
   }
 }
 
+// chitarra classica vista dall'alto: (0,0) è la buca, il manico va verso -y
+function drawGuitar(c, u) {
+  c.save(); c.lineWidth = Math.max(1, u * .02); c.strokeStyle = 'rgba(40,20,8,.8)';
+  rr(c, -u * .035, -u * .62, u * .07, u * .56, u * .01, '#3a2416'); rr(c, -u * .055, -u * .74, u * .11, u * .14, u * .02, '#5a3820'); // manico e paletta
+  c.fillStyle = '#c58a45'; c.beginPath(); c.moveTo(0, -u * .14); c.bezierCurveTo(u * .19, -u * .15, u * .17, u * .02, u * .125, u * .06); c.bezierCurveTo(u * .24, u * .1, u * .23, u * .36, 0, u * .36);
+  c.bezierCurveTo(-u * .23, u * .36, -u * .24, u * .1, -u * .125, u * .06); c.bezierCurveTo(-u * .17, u * .02, -u * .19, -u * .15, 0, -u * .14); c.fill(); c.stroke();
+  c.fillStyle = '#2a170c'; c.beginPath(); c.arc(0, 0, u * .055, 0, 7); c.fill(); rr(c, -u * .08, u * .2, u * .16, u * .03, u * .01, '#4a2c18'); // buca e ponte
+  c.strokeStyle = 'rgba(245,235,215,.55)'; c.lineWidth = Math.max(.5, u * .008); for (const k of [-.02, 0, .02]) { c.beginPath(); c.moveTo(u * k, -u * .62); c.lineTo(u * k, u * .21); c.stroke(); }
+  c.restore();
+}
+
 // look: { jacket, pants, skin, hair, hat, mask, vest, pack, roll, weapon, gloves, torch }
 // anim: { walk: 0..1 fase, moving, swing: 0..1 (attacco), flash }
 export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
@@ -70,6 +81,7 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   } else if (look.pack === 'borsa') {
     rr(c, -u * .3, u * .06, u * .2, u * .22, u * .04, look.packCol || '#2f2a27');
   }
+  if (look.guitar && anim.play !== 'chitarra') { c.save(); c.translate(-u * (look.pack === 'zaino' ? .42 : .24), u * .04); c.rotate(.5); c.scale(.8, .8); drawGuitar(c, u); c.restore(); } // a tracolla sulla schiena
   // braccia (dietro il busto se non armate)
   const two = look.weapon && TWO_HANDED.has(look.weapon);
   const sw = anim.swing || 0;
@@ -81,6 +93,8 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
     else { rh = [u * .34 + sw * u * .18, u * .16 - sw * u * .14]; lh = [u * .06 - ph * u * .1, -u * .3]; }
   } else { rh = [u * .08 + ph * u * .14, u * .3]; lh = [u * .08 - ph * u * .14, -u * .3]; }
   if (look.torch && !two) lh = [u * .3, -u * .2];
+  if (anim.play === 'chitarra') { rh = [u * (.3 + .035 * Math.sin(anim.beat * 6.283)), u * .1]; lh = [u * .27, -u * (.34 + .07 * Math.sin(anim.beat * .8))]; } // una mano sulle corde, l'altra sul manico
+  if (anim.play === 'armonica') { const k = Math.sin(anim.beat * 3.1) * .05; rh = [u * .27, u * (.12 + k)]; lh = [u * .27, u * (-.12 + k)]; } // mani attorno alla bocca
   cap(c, 0, u * .24, rh[0], rh[1], armW + 2, 'rgba(0,0,0,.45)'); cap(c, 0, -u * .24, lh[0], lh[1], armW + 2, 'rgba(0,0,0,.45)');
   cap(c, 0, u * .24, rh[0], rh[1], armW, shade(armCol, .85));
   cap(c, 0, -u * .24, lh[0], lh[1], armW, shade(armCol, .85));
@@ -94,6 +108,8 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   if (look.vest) { rr(c, -u * .12, -u * .22, u * .3, u * .44, u * .06, look.vestCol || '#2f3328'); c.fillStyle = look.vestCol ? shade(look.vestCol, 1.2) : '#3d4234'; c.fillRect(u * .04, -u * .16, u * .1, u * .12); c.fillRect(u * .04, u * .04, u * .1, u * .12); }
   if (look.hood && !look.hat) rr(c, -u * .26, -u * .17, u * .14, u * .34, u * .07, shade(armCol, .8)); // cappuccio abbassato
   if (look.badge) { c.fillStyle = look.badge; c.fillRect(-u * .02, u * .2, u * .08, u * .06); }
+  if (anim.play === 'chitarra') { c.save(); c.translate(u * .28, u * .1); c.rotate(.12); drawGuitar(c, u * .92); c.restore(); }
+  if (anim.play === 'armonica') rr(c, u * .2, (rh[1] + lh[1]) / 2 - u * .17, u * .075, u * .34, u * .02, '#c9ced2');
   // mani
   for (const [hx, hy] of [rh, lh]) { c.fillStyle = hand; c.beginPath(); c.arc(hx, hy, u * .07, 0, 7); c.fill(); }
   // torcia nella sinistra
@@ -148,7 +164,7 @@ export function playerLook(inv, weapon, torchOn) {
     hood: has('giacca') || has('poncho'),
     mask: has('autorespiratore') ? 'resp' : has('maschera') ? 'gas' : has('maschera_impro') ? 'cloth' : null,
     vest: has('giubbotto'), pack: has('zaino') ? 'zaino' : 'borsa', roll: has('sacco_pelo') || has('sacco_pelo_n') || has('coperta'),
-    weapon, gloves: has('guanti'), boots: has('scarponi') ? '#4a3626' : has('scarpe_trek') ? '#5a4a36' : '#1e1c1b',
+    weapon, guitar: has('chitarra'), gloves: has('guanti'), boots: has('scarponi') ? '#4a3626' : has('scarpe_trek') ? '#5a4a36' : '#1e1c1b',
     torch: has('torcia') || has('lampada') || has('telefono'), torchOn,
   };
 }

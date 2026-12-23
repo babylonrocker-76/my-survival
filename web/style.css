@@ -81,6 +81,11 @@ h1{font:400 clamp(56px,11vw,112px)/.95 var(--ft);margin:0 0 14px;letter-spacing:
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--dim);margin-top:10px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c);vertical-align:-1px}
 
+#perf{position:fixed;left:calc((100vw - var(--pwn)) / 2);bottom:100px;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;width:min(560px,calc(100vw - var(--pwn) - 24px));background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 12px}
+body:has(#perf:not([hidden])) #log{bottom:184px}
+#perf div{flex:1}#perf b,#perf small{display:block}#perf small{color:var(--dim);font-size:12px;margin-bottom:6px}
+#perf i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#perf u{display:block;height:100%;width:0;background:var(--acc)}
+#perf button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap}
 #modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.45)}
 .mbox{width:min(760px,94vw);max-height:86vh;display:flex;flex-direction:column;background:#1b1e20;border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .mbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}

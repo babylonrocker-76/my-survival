@@ -1,0 +1,139 @@
+// Barche: tipi, dove si trovano, stato (scafo, remi, catena, motore) e disegno visto dall'alto.
+// Coordinate in caselle (1 casella = 1 m), velocità in km/h di gioco. Il gioco (game.js) le mette sulle rive e le fa muovere.
+import { hash, rng } from './world.js';
+
+// l = lunghezza, w = larghezza (m); kmh = a remi (o a pedali); mot = a motore; load = kg che regge, te compreso;
+// oar = cosa serve per spingerla; dog = c'è posto per il cane; land = si trova tirata in secco; drag = si può trascinare a terra;
+// sleep = come ci si dorme; wind = quanto la frena il vento
+export const BOATS = {
+  kayak: { n: 'Kayak', f: 0, l: 3.9, w: .75, kmh: 7.5, load: 130, oar: 'pagaia', land: true, drag: .75, wind: .35, cols: ['#c9482e', '#d9a521', '#2f7f9e', '#5c8a3a'] },
+  canoa: { n: 'Canoa', f: 1, l: 4.8, w: .95, kmh: 6.5, load: 250, oar: 'pagaia', dog: true, land: true, drag: .6, wind: .45, sleep: .3, cols: ['#3f6b45', '#8c2f26', '#a9743c'] },
+  barca: { n: 'Barca a remi', f: 1, l: 4.2, w: 1.5, kmh: 5, load: 380, oar: 'remi', dog: true, lock: .45, wind: .3, sleep: .45, cols: ['#4d7391', '#7f9a78', '#b9b2a0', '#8c4a35'] },
+  lucia: { n: 'Lucia', f: 1, l: 5.8, w: 1.8, kmh: 4.2, load: 700, oar: 'remi', dog: true, lock: .4, wind: .3, sleep: .6, cols: ['#7a5230', '#6a4526'] },
+  pedalo: { n: 'Pedalò', f: 0, l: 3.4, w: 1.7, kmh: 4.5, load: 320, oar: null, dog: true, lock: .55, wind: .4, sleep: .4, cols: ['#e2c23a', '#d8654a', '#5aa3bd'] },
+  gommone: { n: 'Gommone', f: 0, l: 3.2, w: 1.6, kmh: 3, mot: 22, load: 400, oar: 'pagaia', dog: true, land: true, drag: .55, wind: .55, sleep: .5, tank: 12, cons: 25, cols: ['#4a4f55', '#6d7a4c', '#b8bcbd'] },
+  lancia: { n: 'Lancia a motore', f: 1, l: 5, w: 1.9, kmh: 2.5, mot: 28, load: 500, oar: 'remi', dog: true, lock: .5, wind: .35, sleep: .55, tank: 25, cons: 40, cols: ['#d9d5c8', '#7a4a2a', '#c4cdd2'] },
+  zattera: { n: 'Zattera', f: 1, l: 3, w: 2.2, kmh: 2.4, load: 280, oar: 'pagaia', dog: true, wind: .5, sleep: .45, cols: ['#8a6a45'] },
+};
+export const YOU_KG = 75, DOG_KG = 30;
+
+// quante ce ne sono: una casella di riva ogni CELL metri; più vicino alle case e sui laghi
+export const CELL = 100;
+export const boatChance = (open, houses) => (open >= 130 ? .15 : .09) * (houses ? 1.8 : 1);
+const MIX = {
+  lago: [['barca', 4], ['kayak', 2], ['pedalo', 1.7], ['canoa', 1.5], ['gommone', 1.5], ['lucia', 1.3], ['lancia', 1.1]],
+  fiume: [['kayak', 3], ['canoa', 3], ['barca', 3], ['gommone', 1.2]],
+};
+const pick = (R, list) => { let t = list.reduce((a, [, p]) => a + p, 0) * R(); for (const [k, p] of list) if ((t -= p) <= 0) return k; return list[0][0]; };
+
+// stato iniziale, deterministico: la stessa barca ogni volta che passi di lì
+export function makeBoat(id, seed, open) {
+  const R = rng(Math.floor(seed * 4294967295) || 5), type = pick(R, open >= 130 ? MIX.lago : MIX.fiume), d = BOATS[type];
+  const b = { id, type, x: 0, y: 0, ang: 0, c: d.cols[R() * d.cols.length | 0], cond: 25 + Math.round(R() * 75), fill: 0, cargo: {} };
+  b.oar = !!d.oar && R() < .6;
+  b.lock = R() < (d.lock || .1);
+  b.eng = d.mot && (type === 'lancia' || R() < .45) ? (R() < .7 ? 1 : -1) : 0; // fuoribordo: 1 buono, -1 guasto, 0 non c'è
+  if (b.eng) b.fuel = Math.round(d.tank * R() * .6);
+  for (const [k, p, n] of [['corda', .3, 1], ['bottiglia', .25, 1], ['canna_pesca', .12, 1], ['nastro', .1, 1], ['coperta', .06, 1], ['plastica', .15, 1]]) if (R() < p) b.cargo[k] = n;
+  if (b.eng && R() < .4) b.cargo.benzina = 1 + (R() * 4 | 0);
+  return b;
+}
+export const cellRoll = (cx, cy) => hash(cx, cy, 1201);
+export const cellSeed = (cx, cy) => hash(cx, cy, 1202);
+export const cellPoint = (cx, cy) => [(cx + hash(cx, cy, 1203)) * CELL, (cy + hash(cx, cy, 1204)) * CELL];
+
+// acqua che entra (punti su 100 al minuto di gioco): scafo malridotto o troppo carico
+export const leakOf = (b, kg) => Math.max(0, 50 - b.cond) / 50 * 10 + (kg > BOATS[b.type].load ? 4 + (kg / BOATS[b.type].load - 1) * 20 : 0);
+export const hullTxt = b => b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 30 ? 'crepato: fa acqua' : 'malridotto: fa molta acqua';
+// velocità massima (km/h). oars = ha di che remare; o.sneak, o.hard, o.winded, o.wind (0..1), o.kg
+export function boatKmh(b, oars, o) {
+  const d = BOATS[b.type], motor = b.on && b.eng === 1;
+  let v = motor ? d.mot : d.kmh * (d.oar && !oars ? .3 : 1);
+  if (!motor) v *= (o.sneak ? .55 : o.hard && !o.winded ? 1.35 : 1) * (o.winded ? .6 : 1);
+  else if (o.sneak) v *= .35;
+  v *= 1 - d.wind * Math.max(0, o.wind - .3) * (motor ? .5 : 1);
+  if (o.kg > d.load) v *= .6;
+  return v * (1 - .5 * (b.fill || 0) / 100);
+}
+// distanza di un punto dalla sagoma
+export function boatDist(b, x, y) {
+  const d = BOATS[b.type], dx = x - b.x, dy = y - b.y, c = Math.cos(b.ang), s = Math.sin(b.ang);
+  return Math.hypot(Math.max(0, Math.abs(dx * c + dy * s) - d.l / 2), Math.max(0, Math.abs(-dx * s + dy * c) - d.w / 2));
+}
+
+// ---------- disegno (la prua è verso +x) ----------
+const shade = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+function hull(c, l, w, bow, stern) { // scafo a punta: bow e stern dicono dove comincia a stringersi, da 0 (tozzo) a 1
+  const a = l / 2, b = w / 2; c.beginPath(); c.moveTo(a, 0);
+  c.quadraticCurveTo(a - l * bow * .45, -b, a - l * bow, -b); c.lineTo(-a + l * stern, -b);
+  if (stern > .15) { c.quadraticCurveTo(-a + l * stern * .45, -b, -a, 0); c.quadraticCurveTo(-a + l * stern * .45, b, -a + l * stern, b); }
+  else { c.lineTo(-a, -b * .8); c.lineTo(-a, b * .8); c.lineTo(-a + l * stern, b); }
+  c.lineTo(a - l * bow, b); c.quadraticCurveTo(a - l * bow * .45, b, a, 0); c.closePath();
+}
+const LOOK = { kayak: [.5, .5], canoa: [.36, .36], barca: [.42, .08], lucia: [.42, .36], lancia: [.42, .06] };
+export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o.afloat: è in acqua
+  const d = BOATS[b.type]; if (!d) return;
+  const l = d.l * s, w = d.w * s, col = b.c || d.cols[0], t = performance.now() / 1000, wood = '#a98556';
+  c.save(); c.translate(px, py); c.rotate(b.ang); c.lineJoin = 'round';
+  if (o.afloat) { // cerchi e scia
+    c.lineWidth = Math.max(1, s * .05);
+    if (o.wake > .05) for (let i = 0; i < 5; i++) { const k = (t * .8 + i / 5) % 1; c.strokeStyle = `rgba(215,232,238,${(1 - k) * .5 * Math.min(1, .35 + o.wake)})`; for (const q of [-1, 1]) { c.beginPath(); c.moveTo(l * .32 - k * l * .9, q * w * (.45 + k * .5)); c.quadraticCurveTo(-l * .3 - k * l * .9, q * w * (.6 + k * .8), -l * .55 - k * l * 1.1, q * w * (.8 + k * 1.3)); c.stroke(); } }
+    else { const k = (t * .3) % 1; c.strokeStyle = `rgba(200,225,235,${(1 - k) * .3})`; c.beginPath(); c.ellipse(0, 0, l * (.52 + k * .08), w * (.6 + k * .35), 0, 0, 6.283); c.stroke(); }
+  }
+  c.save(); c.translate(s * .08, s * .1); c.fillStyle = 'rgba(0,0,0,.28)'; if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .2); } c.fill(); c.restore();
+  const edge = () => { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = Math.max(1, s * .04); c.stroke(); };
+  const bench = (x, h = .2) => { c.fillStyle = wood; c.fillRect(x * l - h * s / 2, -w * .4, h * s, w * .8); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x * l + h * s / 2, -w * .4, s * .05, w * .8); };
+  if (b.type === 'kayak') {
+    const g = c.createLinearGradient(0, -w / 2, 0, w / 2); g.addColorStop(0, shade(col, .2)); g.addColorStop(.5, col); g.addColorStop(1, shade(col, -.3));
+    hull(c, l, w, .5, .5); c.fillStyle = g; c.fill(); edge();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = s * .04; c.beginPath(); c.moveTo(l * .2, 0); c.lineTo(l * .46, 0); c.moveTo(-l * .2, 0); c.lineTo(-l * .46, 0); c.stroke();
+    c.fillStyle = '#17191b'; c.beginPath(); c.ellipse(-s * .05, 0, s * .52, w * .34, 0, 0, 6.283); c.fill(); c.strokeStyle = shade(col, -.45); c.lineWidth = s * .06; c.stroke();
+    c.strokeStyle = 'rgba(20,20,20,.7)'; c.lineWidth = s * .03; for (const q of [.24, .3]) { c.beginPath(); c.moveTo(l * q, -w * .28); c.lineTo(l * (q + .05), w * .22); c.stroke(); } // elastici
+  } else if (b.type === 'pedalo') {
+    for (const q of [-1, 1]) { c.fillStyle = col; c.beginPath(); c.roundRect(-l / 2, q * w * .34 - w * .16, l, w * .32, w * .16); c.fill(); edge(); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-l * .4, q * w * .34 - w * .1, l * .8, w * .06); }
+    c.fillStyle = '#e8e6de'; c.beginPath(); c.roundRect(-l * .36, -w * .34, l * .62, w * .68, s * .1); c.fill(); edge();
+    for (const q of [-1, 1]) { c.fillStyle = shade(col, -.15); c.beginPath(); c.roundRect(-l * .2, q * w * .17 - w * .13, l * .2, w * .26, s * .08); c.fill(); c.fillStyle = shade(col, -.4); c.fillRect(-l * .22, q * w * .17 - w * .13, l * .05, w * .26); }
+    c.fillStyle = '#333'; c.fillRect(l * .1, -w * .22, s * .08, w * .44); c.fillStyle = '#555'; c.fillRect(-l * .46, -w * .13, l * .1, w * .26); // pedali e ruota a pale
+  } else if (b.type === 'gommone') {
+    c.fillStyle = shade(col, -.1); c.beginPath(); c.moveTo(-l / 2, -w / 2); c.lineTo(l * .2, -w / 2); c.quadraticCurveTo(l / 2, -w * .42, l / 2, 0); c.quadraticCurveTo(l / 2, w * .42, l * .2, w / 2); c.lineTo(-l / 2, w / 2); c.closePath(); c.fill(); edge();
+    c.strokeStyle = shade(col, .22); c.lineWidth = w * .07; c.beginPath(); c.moveTo(-l * .46, -w * .4); c.lineTo(l * .18, -w * .4); c.quadraticCurveTo(l * .42, -w * .33, l * .42, 0); c.stroke();
+    c.fillStyle = shade(col, -.5); c.beginPath(); c.moveTo(-l * .43, -w * .27); c.lineTo(l * .16, -w * .27); c.quadraticCurveTo(l * .32, -w * .2, l * .32, 0); c.quadraticCurveTo(l * .32, w * .2, l * .16, w * .27); c.lineTo(-l * .43, w * .27); c.closePath(); c.fill();
+    c.fillStyle = shade(col, .1); c.fillRect(-l * .1, -w * .28, l * .11, w * .56);
+    c.strokeStyle = 'rgba(230,226,210,.7)'; c.lineWidth = s * .04; c.beginPath(); c.moveTo(-l * .3, -w * .49); c.lineTo(l * .2, -w * .49); c.moveTo(-l * .3, w * .49); c.lineTo(l * .2, w * .49); c.stroke();
+  } else if (b.type === 'zattera') {
+    for (let i = 0; i < 6; i++) { const y = -w / 2 + (i + .5) * w / 6, k = hash(i, 7, 3); c.fillStyle = shade(col, k * .3 - .2); c.beginPath(); c.roundRect(-l / 2 + k * s * .2, y - w / 12, l - k * s * .3, w / 6.3, w * .06); c.fill(); edge(); c.fillStyle = '#c9a878'; c.beginPath(); c.arc(l / 2 - k * s * .15, y, w * .05, 0, 7); c.fill(); }
+    c.strokeStyle = '#d8c79a'; c.lineWidth = s * .08; for (const x of [-.33, .33]) { c.beginPath(); c.moveTo(x * l, -w / 2); c.lineTo(x * l, w / 2); c.stroke(); }
+  } else { // scafi aperti: canoa, barca, lucia, lancia
+    const [bow, st] = LOOK[b.type], inner = b.type === 'lancia' ? '#8d8678' : shade(wood, -.35);
+    hull(c, l, w, bow, st); c.fillStyle = col; c.fill(); edge();
+    c.save(); c.scale(.9, .8); hull(c, l, w, bow, st); c.fillStyle = inner; c.fill(); c.clip();
+    c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = s * .04; for (let x = -.45; x < .48; x += .09) { c.beginPath(); c.moveTo(x * l, -w / 2); c.lineTo(x * l, w / 2); c.stroke(); } // ordinate
+    c.strokeStyle = 'rgba(255,230,190,.14)'; for (const y of [-.2, 0, .2]) { c.beginPath(); c.moveTo(-l / 2, y * w); c.lineTo(l / 2, y * w); c.stroke(); }
+    if (b.type === 'lancia') { c.fillStyle = shade(col, -.08); c.fillRect(l * .16, -w / 2, l * .4, w); }
+    c.restore();
+    if (b.type === 'canoa') { bench(-.3, .16); bench(.28, .16); bench(0, .07); }
+    else if (b.type === 'barca') { bench(-.34); bench(-.02); bench(.26); }
+    else if (b.type === 'lancia') { bench(-.3, .3); bench(-.02, .26); c.fillStyle = 'rgba(150,190,205,.75)'; c.fillRect(l * .14, -w * .34, s * .1, w * .68); }
+    else { bench(-.3, .24); bench(0); bench(.24); // la Lucia: i tre archi di legno che reggevano il telo
+      c.strokeStyle = '#caa36a'; c.lineWidth = s * .09; for (const x of [-.2, .06, .3]) { const h = w * (x > .2 ? .36 : .5); c.beginPath(); c.moveTo(x * l, -h); c.quadraticCurveTo(x * l + s * .3, 0, x * l, h); c.stroke(); } }
+  }
+  if (b.eng) { c.fillStyle = '#26282b'; c.beginPath(); c.roundRect(-l / 2 - s * .32, -s * .17, s * .45, s * .34, s * .08); c.fill(); c.fillStyle = '#b3261e'; c.fillRect(-l / 2 - s * .22, -s * .12, s * .08, s * .24); c.strokeStyle = '#444'; c.lineWidth = s * .06; c.beginPath(); c.moveTo(-l / 2 + s * .1, 0); c.lineTo(-l / 2 + s * .55, s * .1); c.stroke(); }
+  if (b.fill > 8) { c.fillStyle = `rgba(52,104,134,${Math.min(.75, b.fill / 110)})`; c.beginPath(); c.ellipse(0, 0, l * (.2 + b.fill / 500), w * (.16 + b.fill / 600), 0, 0, 6.283); c.fill(); }
+  if (b.oar && !o.crew) for (const q of d.oar === 'remi' ? [-1, 1] : [1]) { c.save(); c.translate(-l * .05, q * w * .24); c.rotate(q * .06); paddle(c, s, d.oar === 'remi' ? 2.2 : 1.7, b.type === 'kayak'); c.restore(); }
+  if (b.lock) { c.strokeStyle = '#9aa0a5'; c.lineWidth = s * .07; c.setLineDash([s * .12, s * .07]); c.beginPath(); c.moveTo(l * .44, 0); c.quadraticCurveTo(l * .56, -w * .3, l * .5 + s * .7, -w * .1); c.stroke(); c.setLineDash([]); c.fillStyle = '#5a4630'; c.beginPath(); c.arc(l * .5 + s * .75, -w * .1, s * .13, 0, 7); c.fill(); c.fillStyle = '#d8b53c'; c.fillRect(l * .5 + s * .3, -w * .28, s * .16, s * .16); }
+  c.restore();
+}
+function paddle(c, s, len, twin) {
+  c.strokeStyle = '#caa872'; c.lineCap = 'round'; c.lineWidth = Math.max(1.5, s * .07); c.beginPath(); c.moveTo(-len / 2 * s, 0); c.lineTo(len / 2 * s, 0); c.stroke();
+  c.fillStyle = '#e0c48e'; for (const q of twin ? [-1, 1] : [1]) { c.beginPath(); c.ellipse(q * len * .47 * s, 0, s * .22, s * .1, 0, 0, 6.283); c.fill(); }
+}
+// sopra il personaggio: remi e pagaia in movimento. stroke = fase della vogata, rowing = sta remando
+export function drawCrew(c, b, px, py, s, stroke, rowing, oars) {
+  const d = BOATS[b.type]; if (!d.oar || !oars || b.on) return;
+  c.save(); c.translate(px, py); c.rotate(b.ang);
+  const a = rowing ? Math.sin(stroke) : 0;
+  if (d.oar === 'remi') for (const q of [-1, 1]) { c.save(); c.translate(s * .1, q * d.w * .46 * s); c.rotate(q * (1.35 + a * .5)); c.translate(s * .45, 0); paddle(c, s, 2.3); c.restore(); }
+  else if (b.type === 'kayak') { c.translate(s * .3, 0); c.rotate(Math.PI / 2 + a * .6); paddle(c, s, 2.2, true); }
+  else { const q = Math.sin(stroke / 6) >= 0 ? 1 : -1; c.translate(s * .3, q * s * .5); c.rotate(q * (1.2 + a * .55)); c.translate(s * .3, 0); paddle(c, s, 1.7); }
+  c.restore();
+}

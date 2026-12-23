@@ -191,7 +191,7 @@ function reaction(n, d, dist, api) {
 const STUCK_T = 5, LOST_D = 60; // secondi passati a sbattere contro un ostacolo senza raggiungerti; metri oltre i quali ti ha perso
 // un posto accanto al personaggio, dalla sua stessa parte di muri e recinzioni: si allarga da lui casella per casella
 function besideSpot(n, api) {
-  const { st, mods } = api, sx = Math.floor(st.x), sy = Math.floor(st.y), min = st.drive ? 4 : 1, R = min + 5; // se guidi, fuori dalla sagoma del mezzo
+  const { st, mods } = api, sx = Math.floor(st.x), sy = Math.floor(st.y), min = st.drive ? 4 : st.boat ? 3 : 1, R = min + 5; // se guidi, fuori dalla sagoma del mezzo
   const bx = st.x - Math.cos(st.dir) * (min + .5), by = st.y - Math.sin(st.dir) * (min + .5); // meglio alle spalle: non ti taglia la strada
   const q = [[sx, sy]], seen = new Set([sx + ',' + sy]); let best = null, bd = 1e9;
   for (const [x, y] of q) {
@@ -220,7 +220,7 @@ function followStep(n, dt, api, dist, d) {
   const { st, mods } = api;
   if (api.playerInside?.()) { n.moving = false; n.stuckT = 0; return; } // ti aspetta fuori
   if (dist > LOST_D && rejoin(n, api)) return;
-  const back = st.drive ? 4.5 : 2; // dietro al mezzo, non sotto
+  const back = st.drive ? 4.5 : st.boat ? 3.6 : 2; // dietro al mezzo, non sotto
   if (dist > back + 1) { move(n, st.x - Math.cos(st.dir) * back, st.y - Math.sin(st.dir) * back, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods); unstick(n, dt, api); }
   else { n.moving = false; n.stuckT = 0; }
 }
@@ -255,7 +255,7 @@ function friendStep(n, dt, api, dist) {
     return;
   }
   if (dist > LOST_D) { if (!rejoin(n, api)) { n.x = st.x; n.y = st.y; } return; } // ti ritrova sempre
-  const back = st.drive ? 4.5 : 1.2; // dietro al mezzo, non sotto
+  const back = st.drive ? 4.5 : st.boat ? 3 : 1.2; // dietro al mezzo, non sotto
   if (dist > back + 1) { move(n, st.x - Math.cos(st.dir) * back, st.y - Math.sin(st.dir) * back, dist > 6 ? d.run : d.speed * 1.6, dt, mods); unstick(n, dt, api); }
   else { n.moving = false; n.stuckT = 0; }
 }

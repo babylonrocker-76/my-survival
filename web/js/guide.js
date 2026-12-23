@@ -103,5 +103,13 @@ export const GUIDE = [
     b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
     <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
     <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li></ul>` },
+  { id: 'barche', t: 'Barche', when: g => g.nearBoat,
+    b: `<ul><li>Sulle rive di <b>fiumi e laghi</b> puoi trovare kayak, canoe, barche a remi, pedalò, gommoni e lance a motore. Vicino alle case ce ne sono di più.</li>
+    <li><b>Clic destro</b> sulla barca (o <b>E</b> da vicino): vedi com'è lo scafo e cosa manca. Alcune sono incatenate: serve un piede di porco, un'ascia o una sega.</li>
+    <li>Senza <b>remi o pagaia</b> vai pianissimo: si trovano nei negozi di sport o si fanno con le assi.</li>
+    <li>In acqua clicca dove vuoi andare. <b>Clicca sulla riva</b> per arrivarci e scendere, oppure premi <b>E</b> quando sei vicino a terra.</li>
+    <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
+    <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
+    <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

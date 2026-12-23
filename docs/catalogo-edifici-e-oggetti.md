@@ -463,17 +463,17 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **3× Stoffa** (Materiali): 1 Coperta; attrezzi: Coltello
 - **2× Bende** (Sopravvivenza): 2 Stoffa
 - **Torcia improvvisata** (Sopravvivenza): 1 Ramo, 1 Stoffa, 1 Benzina (1 l)
-- **Filtro per acqua** (Sopravvivenza): 1 Bottiglia vuota, 2 Stoffa, 2 Carbone di legna; attrezzi: Coltello
+- **Filtro per acqua** (Cibo e acqua): 1 Bottiglia vuota, 2 Stoffa, 2 Carbone di legna; attrezzi: Coltello
 - **Maschera improvvisata** (Sopravvivenza): 2 Stoffa, 1 Carbone di legna, 1 Nastro adesivo
-- **Acqua filtrata** (Sopravvivenza): 1 Acqua contaminata; attrezzi: Filtro per acqua
-- **Prima filtrata dell'acqua radioattiva (resta contaminata)** (Sopravvivenza): 1 Acqua radioattiva; attrezzi: Filtro per acqua
-- **Acqua bollita** (Sopravvivenza): 1 Acqua filtrata; attrezzi: Pentola; vicino a: fuoco
-- **Acqua bollita (da contaminata, resta un po' radioattiva)** (Sopravvivenza): 1 Acqua contaminata; attrezzi: Pentola; vicino a: fuoco
-- **Piatto di pasta** (Sopravvivenza): 1 Pasta secca, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
-- **Carne cotta** (Sopravvivenza): 1 Carne cruda; vicino a: fuoco
+- **Acqua filtrata** (Cibo e acqua): 1 Acqua contaminata; attrezzi: Filtro per acqua
+- **Prima filtrata dell'acqua radioattiva (resta contaminata)** (Cibo e acqua): 1 Acqua radioattiva; attrezzi: Filtro per acqua
+- **Acqua bollita** (Cibo e acqua): 1 Acqua filtrata; attrezzi: Pentola; vicino a: fuoco
+- **Acqua bollita (da contaminata, resta un po' radioattiva)** (Cibo e acqua): 1 Acqua contaminata; attrezzi: Pentola; vicino a: fuoco
+- **Piatto di pasta** (Cibo e acqua): 1 Pasta secca, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
+- **Carne cotta** (Cibo e acqua): 1 Carne cruda; vicino a: fuoco
 - **Ascia di pietra** (Attrezzi): 2 Ramo, 2 Sasso, 1 Corda
 - **Lancia** (Attrezzi): 2 Ramo, 1 Corda; attrezzi: Coltello
-- **Pentola** (Attrezzi): 3 Rottame metallico; attrezzi: Martello; vicino a: banco
+- **Pentola** (Cibo e acqua): 3 Rottame metallico; attrezzi: Martello; vicino a: banco
 - **Pala** (Attrezzi): 2 Rottame metallico, 1 Ciocco di legno, 2 Viti e bulloni; attrezzi: Martello; vicino a: banco
 - **Radio a manovella (da recupero)** (Attrezzi): 2 Cavi elettrici, 2 Batterie, 1 Motorino elettrico, 1 Telo di plastica; attrezzi: Coltello; vicino a: banco
 - **Monta la tenda** (Strutture): 1 Tenda da campeggio
@@ -482,17 +482,17 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Impianto solare** (Strutture): 1 Pannello solare, 1 Inverter, 1 Batteria d'auto, 2 Cavi elettrici; attrezzi: Chiave inglese; vicino a: banco
 - **Sacchi di sabbia (da sabbia sfusa)** (Materiali): 2 Stoffa, 1 Sacco di sabbia sfusa
 - **5× Frecce** (Attrezzi): 3 Ramo, 1 Nastro adesivo; attrezzi: Coltello
-- **Acqua con pastiglia (resta un po' radioattiva)** (Sopravvivenza): 1 Acqua contaminata, 1 Pastiglie potabilizzanti
-- **Acqua bollita col fornello (consuma la bombola)** (Sopravvivenza): 1 Acqua filtrata, 1 Bombola di gas; attrezzi: Fornello da campo, Pentola
-- **3× Pane azzimo** (Sopravvivenza): 1 Farina, 1 Acqua bollita o Bottiglia d'acqua, 1 Sale; vicino a: fuoco
-- **Carne salata** (Sopravvivenza): 1 Carne cruda, 1 Sale; attrezzi: Coltello
-- **Pesce alla brace** (Sopravvivenza): 1 Pesce crudo; vicino a: fuoco
-- **Risotto (2 piatti)** (Sopravvivenza): 1 Riso, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
+- **Acqua con pastiglia (resta un po' radioattiva)** (Cibo e acqua): 1 Acqua contaminata, 1 Pastiglie potabilizzanti
+- **Acqua bollita col fornello (consuma la bombola)** (Cibo e acqua): 1 Acqua filtrata, 1 Bombola di gas; attrezzi: Fornello da campo, Pentola
+- **3× Pane azzimo** (Cibo e acqua): 1 Farina, 1 Acqua bollita o Bottiglia d'acqua, 1 Sale; vicino a: fuoco
+- **Carne salata** (Cibo e acqua): 1 Carne cruda, 1 Sale; attrezzi: Coltello
+- **Pesce alla brace** (Cibo e acqua): 1 Pesce crudo; vicino a: fuoco
+- **Risotto (2 piatti)** (Cibo e acqua): 1 Riso, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
 - **Disinfettante** (Sopravvivenza): 1 Alcol denaturato
 - **Taglia il paracord in 3 spezzoni di corda** (Materiali): 1 Paracord 15 m; attrezzi: Coltello
-- **Castagne arrosto** (Sopravvivenza): 2 Castagne; vicino a: fuoco
-- **Funghi trifolati** (Sopravvivenza): 2 Funghi; attrezzi: Pentola; vicino a: fuoco
-- **Carne essiccata al fumo (2)** (Sopravvivenza): 2 Carne cruda; vicino a: fuoco
+- **Castagne arrosto** (Cibo e acqua): 2 Castagne; vicino a: fuoco
+- **Funghi trifolati** (Cibo e acqua): 2 Funghi; attrezzi: Pentola; vicino a: fuoco
+- **Carne essiccata al fumo (2)** (Cibo e acqua): 2 Carne cruda; vicino a: fuoco
 - **Kit medico improvvisato** (Sopravvivenza): 2 Bende, 1 Disinfettante, 2 Erbe medicinali
 - **Impacco di erbe (2 bende)** (Sopravvivenza): 2 Erbe medicinali, 1 Stoffa
 - **Concia la pelle (cuoio)** (Materiali): 1 Pelle di animale, 1 Sale; attrezzi: Coltello
@@ -506,7 +506,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Molotov** (Armi improvvisate): 1 Bottiglia vuota, 1 Benzina (1 l), 1 Stoffa
 - **Composto instabile** (Armi improvvisate): 2 Concime, 1 Prodotti chimici; vicino a: banco
 - **Carica esplosiva** (Armi improvvisate): 1 Composto instabile, 1 Tubo di gomma, 1 Innesco elettrico, 1 Nastro adesivo; vicino a: banco
-- **Polenta** (Sopravvivenza): 1 Farina di mais, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
+- **Polenta** (Cibo e acqua): 1 Farina di mais, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
 - **Zattera** (Strutture): 6 Ciocco di legno, 4 Corda; attrezzi: Ascia
 - **Pagaia di fortuna** (Attrezzi): 1 Asse di legno, 1 Ramo, 3 Chiodi; attrezzi: Coltello
 - **Coppia di remi** (Attrezzi): 3 Asse di legno, 6 Chiodi; attrezzi: Sega, Coltello

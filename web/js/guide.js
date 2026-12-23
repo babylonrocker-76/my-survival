@@ -28,7 +28,7 @@ export const GUIDE = [
     <li>Dopo la pioggia radioattiva l'acqua di superficie è <b>radioattiva</b> per giorni: le pozzanghere vanno evitate.</li></ul>` },
   { id: 'sterilizza', steps: [['Raccogli 2 pezzi di stoffa (o tagliali da una coperta)', g => g.inv.stoffa >= 2 || g.inv.filtro], ['Fai 2 carboni: un ciocco di legno vicino al fuoco', g => g.inv.carbone >= 2 || g.inv.filtro], ['Costruisci il filtro (bottiglia, stoffa, carbone, coltello)', g => g.inv.filtro], ['Filtra l\'acqua contaminata', g => g.inv.acqua_filtrata || g.ev.c_acqua_filtrata], ['Trova una pentola', g => g.inv.pentola], ['Bolli l\'acqua filtrata sul fuoco', g => g.inv.acqua_bollita && g.ev.c_acqua_bollita]],
     t: 'Rendere l\'acqua sicura', when: g => g.inv.acqua_sporca || g.inv.acqua_radioattiva,
-    b: `<p>L'acqua contaminata va <b>filtrata</b> e poi <b>bollita</b>. Tutto si fa da Crea (<b>C</b>), scheda Sopravvivenza.</p>
+    b: `<p>L'acqua contaminata va <b>filtrata</b> e poi <b>bollita</b>. Tutto si fa da Crea (<b>C</b>), scheda <b>Cibo e acqua</b>.</p>
     <ol><li><b>Carbone:</b> un ciocco di legno vicino al fuoco dà 2 carboni (Materiali).</li>
     <li><b>Filtro:</b> bottiglia + 2 stoffa + 2 carbone, con un coltello. Si usa più volte.</li>
     <li><b>Filtrare:</b> acqua contaminata → acqua filtrata (serve il filtro).</li>
@@ -42,9 +42,9 @@ export const GUIDE = [
     <li>Apri Crea (<b>C</b>), scheda <b>Strutture</b>, scegli Fuoco e clicca dove metterlo. Meglio all'aperto o in un posto riparato: il fumo e la luce si vedono di notte.</li>
     <li>Il fuoco si spegne: clic destro per aggiungere un ramo (+1 h) o un ciocco (+3 h).</li>
     <li>Senza fuoco, il <b>fornello a biomassa</b> o il <b>fornello da campo</b> cucinano e bollono lo stesso.</li></ul>` },
-  { id: 'cucina', steps: [['Procurati qualcosa da cuocere: carne, pesce, pasta, riso', g => g.inv.carne || g.inv.pesce || g.inv.pasta || g.inv.riso || g.ev.cooked], ['Accendi un fuoco', g => g.ev.b_fuoco], ['Cucina vicino al fuoco: Crea (C), Sopravvivenza', g => g.ev.cooked]],
+  { id: 'cucina', steps: [['Procurati qualcosa da cuocere: carne, pesce, pasta, riso', g => g.inv.carne || g.inv.pesce || g.inv.pasta || g.inv.riso || g.ev.cooked], ['Accendi un fuoco', g => g.ev.b_fuoco], ['Cucina vicino al fuoco: Crea (C), Cibo e acqua', g => g.ev.cooked]],
     t: 'Cucinare', when: g => g.inv.carne || g.inv.pasta || g.inv.riso || g.inv.farina || g.nearFire,
-    b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Sopravvivenza</b>: compaiono le ricette che puoi fare lì.</p>
+    b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Cibo e acqua</b>: compaiono le ricette che puoi fare lì.</p>
     <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco.</li>
     <li><b>Pasta, risotto, polenta, pane:</b> servono acqua e (quasi sempre) una pentola. Va bene una <b>bottiglia d'acqua</b> sigillata oppure acqua bollita; la bottiglia vuota ti resta.</li>
     <li>Cucinare migliora con la pratica (abilità Cucina, <b>K</b>).</li>
@@ -73,6 +73,7 @@ export const GUIDE = [
     <li><b>Scappa</b> (doppio clic o Maiusc per correre) ed <b>entra in un edificio</b>: loro non entrano.</li>
     <li><b>Nasconditi</b> con <b>X</b> vicino a cespugli, auto, siepi, mobili: ti vedono solo da vicino. <b>Z</b> per muoverti furtivo.</li>
     <li>Dal giorno 3 compaiono i <b>predoni</b>: loro entrano negli edifici. <b>F</b> per combattere, se non puoi evitarli.</li>
+    <li>Pesano le forze: un'arma in mano e un cane accanto spesso bastano a farli scappare o trattare. A mani nude ti saltano addosso. Non metterti fra loro e la porta, se vuoi che se ne vadano. Chi si arrende ha le mani alzate: <b>clic destro</b> per decidere cosa farne.</li>
     <li>Prima di dormire in un edificio, <b>barrica la porta</b>: accanto all'uscita premi <b>Maiusc+E</b> (o il pulsante in «Qui e ora»). Servono martello, 6 chiodi e 3 assi, oppure 8 chiodi e 2 lamiere, che tengono più del doppio. I colpi ti svegliano e hai il tempo di reagire; se tieni duro, dopo un po' se ne vanno.</li></ul>` },
   { id: 'ferite', steps: [['Fai delle bende con 2 stoffa (Crea, Sopravvivenza) o trovale', g => g.inv.bende || g.inv.kit_medico]],
     t: 'Ferite e salute', when: g => g.bleed || g.hp < 60,
@@ -93,7 +94,7 @@ export const GUIDE = [
     <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (4 rami, 2 corde, coltello)', g => g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
-    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, trappola, raccoglitore d'acqua...), materiali, sopravvivenza, attrezzi e armi.</li>
+    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, trappola, raccoglitore d'acqua...), materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
     <li>Le ricette mostrano cosa ti manca. Alcune vanno fatte vicino al fuoco o al banco da lavoro.</li>
     <li>Fare le cose allena le <b>abilità</b> (<b>K</b>): con la pratica lavori più in fretta e meglio.</li></ul>` },
   { id: 'meteo', t: 'Il tempo', when: g => g.precip,

@@ -77,6 +77,7 @@ export function updateNpcs(dt, api) {
     n.cd = Math.max(0, n.cd - dt);
     if (n.calm) n.calm = Math.max(0, n.calm - dt);
     // i tuoi animali legati restano fermi; il cavallo che porti per le redini ti segue
+    if (n.lead && api.leadStep?.(n, dt)) continue; // il cavallo da trasporto, alla corda del principale
     if (n.tied) { n.moving = false; continue; }
     if (n.follow) { followStep(n, dt, api, dist, d); continue; }
     // il tuo cane: ti segue, ringhia e difende
@@ -348,6 +349,13 @@ function drawDomestic(c, x, y, s, n, swing) {
   if (t === 'mucca') { let k = n.id * 977 + 1; const R = () => (k = (k * 16807) % 2147483647) / 2147483647; c.save(); c.beginPath(); c.ellipse(0, 0, u * bl, u * bwid, 0, 0, 6.283); c.clip(); for (let i = 0; i < 4; i++) E((R() - .5) * u * .8, (R() - .5) * u * .4, u * (.1 + R() * .1), u * (.07 + R() * .08), dark, R() * 3); c.restore(); }
   if (t === 'cavallo') { c.strokeStyle = '#1a120c'; c.lineWidth = u * .08; c.beginPath(); c.moveTo(u * .05, 0); c.lineTo(u * .55, 0); c.stroke(); }
   if (t === 'gatto' && n.coat < .25) { c.strokeStyle = dark; c.lineWidth = u * .03; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * u * .09, -u * .13); c.lineTo(i * u * .09 + u * .02, u * .13); c.stroke(); } }
+  if (n.load) { // il carico legato sulla schiena del cavallo da trasporto: coperta, fagotti, corde. Più è carico, più è largo
+    const w = .2 + .12 * n.load, h = .15 + .08 * n.load;
+    c.fillStyle = '#7a4a2a'; c.beginPath(); c.roundRect(-u * (.08 + w), -u * .17, u * w * 2, u * .34, u * .05); c.fill();
+    for (const sd of [-1, 1]) E(-u * .08, sd * u * h * .75, u * w * .85, u * .08, '#57523c');
+    E(-u * .08, 0, u * w * .95, u * .12, '#6e6a4e');
+    c.strokeStyle = '#c8a86a'; c.lineWidth = u * .02; for (const lx of [-.5, .5]) { c.beginPath(); c.moveTo(u * (w * lx - .08), -u * (h * .75 + .07)); c.lineTo(u * (w * lx - .08), u * (h * .75 + .07)); c.stroke(); }
+  }
   const hx = u * (t === 'cavallo' ? .62 : t === 'mucca' ? .58 : t === 'maiale' ? .5 : t === 'gatto' ? .38 : .46);
   const hr = t === 'cavallo' ? [.2, .1] : t === 'mucca' ? [.16, .14] : t === 'maiale' ? [.15, .16] : t === 'gatto' ? [.12, .12] : [.13, .1];
   E(hx, 0, u * hr[0], u * hr[1], col);

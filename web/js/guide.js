@@ -89,7 +89,7 @@ export const GUIDE = [
   { id: 'peso', t: 'Peso e zaino', when: g => g.heavy,
     b: `<ul><li>Ogni oggetto pesa e occupa spazio. Oltre il peso <b>comodo</b> rallenti e ti stanchi; oltre il <b>pesante</b> regge solo per poco.</li>
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
-    <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo.</li></ul>` },
+    <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (4 rami, 2 corde, coltello)', g => g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
     b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, trappola, raccoglitore d'acqua...), materiali, sopravvivenza, attrezzi e armi.</li>

@@ -18,7 +18,8 @@ import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, dra
 import { isPocket, geo } from './interiors.js';
 import { besideSpot, petFree, drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
-import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
+import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, gridoPorta } from './cervello.js';
+import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
 import { REACH, SCOPE, AIM, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
@@ -741,6 +742,7 @@ function barrPanel(x, y) {
   }));
 }
 function barrActions(A) { // per «Qui e ora»
+  if (st.siege && !st.siege.gridato) A.push(['warn', 'Grida che sei armato', dogNpc() ? 'La voce e il cane possono farli desistere' : 'A volte basta la voce per farli desistere', '', gridaPorta, true]);
   if (st.siege) { const n = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), r = n?.pocket && exitBarr(n); A.push(['warn', r ? `Colpi alla porta: tiene al ${barrPct(r)}%` : 'Stanno forzando la porta', r ? 'Riparala, oppure preparati' : 'Preparati, o chiuditi in un\'altra stanza', '', r ? () => { Math.hypot(n.start[0] + .5 - st.x, n.start[1] + .5 - st.y) < 3 ? barrPanel(...n.door) : startPath(...n.start, false, true); } : null, true]); }
   const d = doorHere(); if (!d) return; const r = barrAt(...d), o = tileAt(...d, st.mods).o;
   if (r) { if (barrAt(...frontTile()) !== r) A.push(['hammer', `Porta barricata: tiene al ${barrPct(r)}%`, 'Rinforza, ripara o togli', '', () => barrPanel(...d)]); }
@@ -755,12 +757,16 @@ function raidRate(e) { // probabilità all'ora
   return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && lightOn() ? 1.4 : 1) * DF().foes;
 }
 function raidMinute(e, sleeping) {
-  if (inViaggio || combat || inAssalto() || !e?.b?.pocket || Math.random() >= raidRate(e) / 60) return false;
+  if (inViaggio || combat || inAssalto() || !e?.b?.pocket) return false;
+  const T = st.torna; if (T && st.t > T.t + 5 * 1440) st.torna = null; // hanno trovato di meglio
+  else if (T && st.t > T.t && T.k === outer(e.b).x0 + ',' + outer(e.b).y0 && !stormOff() && Math.random() < .5 / 60) { st.torna = null; raidStart(e.b, sleeping, T.n); if (st.siege) { st.siege.tier = Math.max(2, st.siege.tier); log('Riconosci la voce, là fuori: sono quelli dell\'altra volta. E sono di più.', '#d04a3a'); } return true; }
+  if (Math.random() >= raidRate(e) / 60) return false;
   raidStart(e.b, sleeping); return true;
 }
 function raidStart(b, sleeping, count) {
   const tier = Math.max(1, banditTier(day())), T = BANDIT_TIER[tier], P = RAID[tier];
   st.siege = { k: b.x0 + ',' + b.y0, n: count || T.size[0] + (Math.random() * (T.size[1] - T.size[0] + 1) | 0), tier, left: P.patience * (.8 + Math.random() * .5), cd: 1, door: sleeping && !st.dog ? 6 : 16 };
+  { const d = dogNpc(); st.siege.cane = d && !d.tied && isPocket(d.x) && Math.random() < ({ 1: .4, 2: .15 }[tier] || 0) ? 1 : 0; if (st.siege.cane) st.siege.left = 4; } // il cane abbaia: i meno decisi lasciano perdere
   st.raidT = st.t + 18 * 60; sting('danger');
   if (!sleeping && !modalOpen) log(siegeTxt(), '#d04a3a'); else st.siege.quiet = sleeping ? 0 : 1; // dormendo lo dice il risveglio
 }
@@ -781,7 +787,7 @@ function siegeTick(dt) {
       if (p0 >= 66 && p1 < 66) log(r.l ? 'La lamiera si piega a ogni colpo.' : 'Un\'asse si spacca. Le altre tengono.', '#e8d27a'); else if (p0 >= 33 && p1 < 33) log('La barricata sta per cedere!', '#d04a3a');
     } else { s.door -= dmg; sfxBang(false, 0, .3); if (s.door <= 0) { breakIn(n, 'La porta si spalanca: sono dentro!'); return; } }
     if (s.left <= 0) break; }
-  if (st.siege && s.left <= 0) { st.siege = null; log(exitBarr(n) ? 'I colpi smettono. Una bestemmia, passi che si allontanano: la barricata ha tenuto.' : 'Più niente. Hanno lasciato perdere.', '#8fb36a'); }
+  if (st.siege && s.left <= 0) { st.siege = null; log(s.cane ? `${st.dog?.name || 'Il cane'} abbaia come un matto contro la porta. «C'è un cane grosso, lascia stare.» Se ne vanno.` : exitBarr(n) ? 'I colpi smettono. Una bestemmia, passi che si allontanano: la barricata ha tenuto.' : 'Più niente. Hanno lasciato perdere.', '#8fb36a'); }
 }
 function breakIn(n, msg) {
   const s = st.siege, T = BANDIT_TIER[s.tier], [x, y] = inSpot(n); st.siege = null; env = null;
@@ -1055,6 +1061,8 @@ function contextActions() {
     return A; } }
   const foe = npcs.find(n => n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 9);
   if (foe) A.push(['warn', `${ndef(foe).n}: ti sta addosso`, foe.type === 'agente' ? 'Scappa: se ti prendono ti catturano' : 'F per attaccare, oppure scappa', 'F', 'f', true]);
+  { const r = npcs.find(n => n.hp > 0 && n.state === 'resa' && Math.hypot(n.x - st.x, n.y - st.y) < 8 && !hiddenFrom(n)); if (r) A.push(['use', `${ndef(r).n} si è arreso`, 'Decidi cosa farne', 'Clic dx', () => resaPanel(r), true]);
+    const q = npcs.find(n => n.hp > 0 && n.state === 'tratta' && Math.hypot(n.x - st.x, n.y - st.y) < 9 && !hiddenFrom(n)); if (q) A.push(['use', 'Vogliono trattare', 'Se non rispondi, decidono loro', 'Clic dx', () => trattaPanel(q), true]); }
   { const w = aimW(), m = !foe && w?.left ? aimSeen().find(m => m.foe && m.d <= w.reach) : null; if (m) A.push(['target', aim ? 'Abbassa l\'arma' : `Prendi la mira: ${ndef(m.n).n.toLowerCase()} a ${Math.round(m.d)} m`, `${w.n}: arriva a ${fmtM(w.reach)}, ${w.left} colpi`, 'Spazio', ' ']); }
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
@@ -2695,6 +2703,7 @@ function alertNear(radius) {
   let any = false;
   for (const n of npcs) { const same = isPocket(n.x) === isPocket(st.x); if (n.hp <= 0 || distTo(n.x, n.y) >= radius * (same ? 1 : .5)) continue;
     if (n.state === 'friend' || n.follow || n.tied || n.tame || n.hname) continue; // i tuoi animali non ti si rivoltano contro
+    if (PIANI.has(n.state)) continue; // chi sta scappando non torna indietro per uno sparo
     if (shy(n)) { if (n.state !== 'flee') n.state = 'flee'; continue; } // chi ha paura scappa, non viene a vedere
     n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; any = true; }
   return any;
@@ -2812,7 +2821,7 @@ function sleepHere() {
   if (st.horse) return log('Prima smonta da cavallo (V).');
   const bt = myBoat(); if (bt && !BOATS[bt.type].sleep) return log('Seduto in un kayak non si dorme: scendi a riva.');
   if (!bt && (t.g === G.WATER || t.g === G.MARSH)) return log('Qui è tutto bagnato: cerca un posto asciutto.');
-  if (npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.state === 'wary') && distTo(n.x, n.y) < 40)) return log('Con qualcuno qui intorno non chiudi occhio.', '#d0643a');
+  if (npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.state === 'wary' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return log('Con qualcuno qui intorno non chiudi occhio.', '#d0643a');
   if (!e.b && !e.veh && (rainK() > 0 || stormOff() && st.t >= RAIN0 - 25 && st.t < RAIN1)) return log('Sta per piovere, o piove: la pioggia è radioattiva. Dormi al coperto.', '#d04a3a');
   const k = sleepKit(); sleep(k.q * (e.b ? 1 : 0.92) * (bt ? 0.6 + BOATS[bt.type].sleep / 2 : 1), `ti sistemi ${k.how}${e.b ? '' : ', all\'aperto'}`);
 }
@@ -3111,6 +3120,165 @@ function travelTo(tkx, tky, after) {
   after && after();
 }
 
+// ================= COME RAGIONANO GLI UOMINI =================
+// Sbandati, predoni, razziatori e delinquenti pesano le forze (cervello.js) e scelgono: scappano, si arrendono, indietreggiano,
+// trattano, implorano, ti scippano, ti accerchiano, sparano da lontano. Il gruppo decide insieme e ci ripensa se qualcosa cambia.
+const uomo = n => n.type === 'bandito' || n.type === 'civile' && n.person?.kind === 'delinquente';
+const ceduto = n => PIANI.has(n.state) && n.state !== 'tratta'; // non ce l'ha più con te
+const compagni = n => npcs.filter(m => m.hp > 0 && m.group === n.group && uomo(m) && !ceduto(m));
+function tuVisto() { // quello che vedono di te
+  const w = wielded(), gun = rangedOf(w), d = dogNpc();
+  return { hp: st.hp, arma: gun ? QUIET.has(w) ? 'tiro' : 'fuoco' : w === 'pugni' ? 'pugni' : 'lama', dmg: wInfo(w).dmg, mira: !!aim, armor: armor(),
+    pet: d && !d.tied && d.hp > d.max * .25 && Math.hypot(d.x - st.x, d.y - st.y) < 12 ? { type: d.type, lvl: petLvl() } : null };
+}
+function menteDi(n) { // la testa del gruppo, una per tutti
+  const g = npcs.filter(m => m.group === n.group && uomo(m)), M = g.find(m => m.mente)?.mente || { indole: indoleDi(n.tier || 0), n0: g.length, sig: '', piano: '', att: 0 };
+  for (const m of g) m.mente = M; return M;
+}
+function pauraDi(n, L2 = compagni(n)) {
+  const M = menteDi(n); for (const m of L2) armFoe(m);
+  return paura(forzaTua(tuVisto()), forzaLoro(L2.map(m => ({ hp: m.hp, max: m.max, tier: m.tier, gun: m.gun }))), { indole: M.indole, persi: Math.max(0, M.n0 - L2.length), spari: L2.some(m => m.shotAt) });
+}
+// la strada fino alla porta, senza passarti accanto. Se non c'è, è all'angolo
+function viaRoute(n) {
+  const sx = Math.floor(n.x), sy = Math.floor(n.y), same = isPocket(st.x), prev = new Map([[sx + ',' + sy, null]]), q = [[sx, sy]];
+  const d0 = Math.hypot(n.x - st.x, n.y - st.y), R0 = Math.min(1.7, d0 - .3);
+  const ok = (x, y) => { const o = tileAt(x, y, st.mods).o; return (o === O.USCITA || o === O.DOOR || walkable(x, y)) && !(same && Math.hypot(x + .5 - st.x, y + .5 - st.y) < R0); };
+  for (let i = 0; i < q.length && i < 6000; i++) { const [x, y] = q[i];
+    if (tileAt(x, y, st.mods).o === O.USCITA) { const out = []; let k = x + ',' + y; while (k) { const [a, c] = k.split(',').map(Number); out.unshift([a + .5, c + .5]); k = prev.get(k); } return out.length > 1 ? out.slice(1) : out; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (prev.has(k) || !ok(x + dx, y + dy)) continue; prev.set(k, x + ',' + y); q.push([x + dx, y + dy]); } }
+  return null;
+}
+function setVia(n, passo) { n.state = 'via'; n.passo = passo ? 1 : 0; n.via = null; n.viaT = 0; n.viaA = 0; n.viaD = n.viaK = n.viaB = undefined; n.fianco = 0; n.spara = n.scippo = n.esita = false; n.hunt = null; n.shotAt = false; }
+function setResa(n) { n.state = 'resa'; n.resaT = 40; n.fianco = 0; n.spara = n.scippo = n.esita = false; n.shotAt = false; }
+function viaOut(n) { // ha passato la porta: è fuori
+  const b = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (!b?.out) { n.sheltered = true; return; }
+  [n.x, n.y] = outSpot(b.out); n.viaT = 0; n.viaA = 0; n.home = null; if (n.person) { n.person.gone = true; n.bldKey = null; }
+  const last = !npcs.some(m => m !== n && m.hp > 0 && m.group === n.group && isPocket(m.x)), raid = n.raid; n.raid = 0;
+  if (last) { sfxDoor(false); if (isPocket(st.x)) log('La porta sbatte. Passi di corsa che si allontanano: se ne sono andati.', '#8fb36a');
+    // una banda umiliata ogni tanto torna, più numerosa
+    if (raid && n.tier >= 2 && Math.random() < .3) st.torna = { k: b.x0 + ',' + b.y0, t: st.t + (20 + Math.random() * 14) * 60, n: Math.min(5, n.mente.n0 + 1) }; }
+}
+function onAngolo(n) { // voleva andarsene, ma gli chiudi la strada
+  if (hiddenFrom(n) || Math.hypot(n.x - st.x, n.y - st.y) > 7 || !lineOfSight(n.x, n.y, st.x, st.y, st.mods)) return; // non lo vedi: resta nascosto finché la strada non si libera
+  const M = menteDi(n), t = tuVisto(), s = pauraDi(n, [n]);
+  if (scegli({ s: Math.max(1.6, s), angolo: true, arma: t.arma }) === 'resa') { setResa(n); if (saidOnce('ang' + n.id)) log(`${ndef(n).n} non ha più dove scappare: butta a terra quello che ha in mano e alza le mani. «Mi arrendo!»`, '#8fb36a'); }
+  else { n.state = 'chase'; n.lost = 0; n.lx = st.x; n.ly = st.y; M.piano = 'attacca'; M.sig = firma(n, t); if (saidOnce('angA' + n.id)) log('Gli hai chiuso l\'unica via d\'uscita: con le spalle al muro ti si butta addosso.', '#d04a3a'); }
+}
+const firma = (n, t = tuVisto()) => [t.arma, t.mira, t.pet?.type, t.hp < 35, compagni(n).length, npcs.some(m => m.group === n.group && m.shotAt)].join();
+function mindStep(dt) {
+  const seen = new Set();
+  for (const n of [...npcs]) {
+    if (combat || modalOpen) return;
+    if (n.hp <= 0 || !uomo(n) || !(n.state === 'chase' || PIANI.has(n.state) && n.state !== 'via')) continue;
+    const dist = Math.hypot(n.x - st.x, n.y - st.y), via = dist > 16 || hiddenFrom(n), vede = !via && lineOfSight(n.x, n.y, st.x, st.y, st.mods) && (dist < 5 || dist < ndef(n).sight * visibility(n));
+    if (n.state === 'resa' && ((n.resaT -= dt) <= 0 || via)) { if (!via && isPocket(n.x) && !viaRoute(n)) { n.resaT = 3; continue; } setVia(n, 1); if (!via) log(`${ndef(n).n} si allontana piano, le mani ancora in vista.`, '#8fb36a'); continue; }
+    if (n.state === 'tratta') { if ((n.pianoT -= dt) <= 0 || via) { if (via) setVia(n, 1); else trattaFine(n, 'no'); continue; }
+      if (vede && dist < 7 && !n.mente.detto) { n.mente.detto = 1; trattaPanel(n); return; } }
+    if (!vede || seen.has(n.group)) continue; seen.add(n.group);
+    const M = menteDi(n), sig = firma(n);
+    if (sig === M.sig) { if (!M.piano) M.sig = ''; continue; }
+    if (n.state === 'chase' && !M.piano && dist > 2.4 && (M.att += dt) < .7) { for (const m of compagni(n)) m.esita = true; continue; } // un attimo per capire chi hanno davanti
+    decidi(n, dist, sig);
+  }
+}
+function decidi(n, dist, sig = firma(n)) {
+  const M = menteDi(n), t = tuVisto(), L2 = compagni(n), arresi = npcs.filter(m => m.hp > 0 && m.group === n.group && m.state === 'resa'), who = L2.length ? L2 : arresi; M.sig = sig;
+  for (const m of L2) m.esita = false;
+  if (!who.length) return M.piano;
+  const s = pauraDi(n, who);
+  if (n.state === 'resa' || n.state === 'arretra') { // ci ripensano solo se non fai più paura
+    if (s >= .9) { if (n.state === 'arretra' && s >= 1.6) for (const m of npcs) if (m.group === n.group && m.state === 'arretra') setVia(m); return M.piano; }
+    for (const m of npcs) if (m.hp > 0 && m.group === n.group && (m.state === 'resa' || m.state === 'arretra')) { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; }
+    M.piano = 'attacca'; log(`${ndef(n).n} ti guarda le mani. «Adesso non fai più tanta paura...» Ci ha ripensato.`, '#d04a3a'); return M.piano;
+  }
+  const c = { s, n: L2.length, tier: n.tier || 0, indole: M.indole, dist, angolo: isPocket(n.x) && !viaRoute(n), arma: t.arma, gun: L2.some(m => m.gun), trattato: !!M.trattato };
+  return applica(n, L2, scegli(c), t);
+}
+const DICE = { // cosa si vede e si sente quando decidono. [da solo, in gruppo]
+  fuga: { fuoco: ['«È armato!» Si gira e scappa.', '«Ha un fucile! Via, via, via!» Scappano spingendosi l\'un l\'altro.'], pet: ['Guarda l\'animale che ringhia, poi te. Scappa.', '«Hai visto che bestia? Io me ne vado!» Scappano.'], x: ['Ti squadra, capisce che gli va male e scappa.', 'Si guardano un istante. «Non ne vale la pena. Via!»'] },
+  arretra: { x: ['«Calma. Calma... me ne vado.» Indietreggia con le mani bene in vista, senza darti le spalle.', '«Calma, amico. Ce ne andiamo.» Indietreggiano senza toglierti gli occhi di dosso.'] },
+  resa: { x: ['Fa cadere quello che ha in mano. «Non sparare! Mi arrendo!»', 'Il più vicino alza le mani: «Non sparare!» Gli altri scappano.'] },
+  tratta: { x: ['Si ferma a qualche metro. «Aspetta. Parliamone.»', 'Si fermano a qualche metro. Uno fa un passo avanti: «Parliamone.»'] },
+  supplica: { x: ['Abbassa il bastone. Gli tremano le mani. «Ti prego... non mangio da tre giorni.»', 'Si fermano. «Non vogliamo farti male... abbiamo solo fame.»'] },
+  scippo: { x: ['Ti fissa lo zaino, non te. Sta per scattare.', ''] },
+  accerchia: { x: ['', 'Uno indica a sinistra, l\'altro a destra: si allargano per prenderti in mezzo.'] },
+  spara: { x: ['Si ferma, si mette di lato e alza un\'arma da fuoco.', 'Uno resta indietro e alza un\'arma da fuoco: gli altri gli lasciano libera la linea di tiro.'] },
+};
+function applica(n, L2, piano, t = tuVisto()) {
+  const M = menteDi(n), prima = M.piano; M.piano = piano;
+  const set = f => { for (const m of L2) f(m); }, near = [...L2].sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y));
+  if (piano === 'fuga') set(m => setVia(m));
+  else if (piano === 'resa') { const ang = isPocket(n.x) && !viaRoute(n); near.forEach((m, i) => i === 0 || ang ? setResa(m) : setVia(m)); }
+  else if (piano === 'arretra') set(m => { setVia(m); m.state = 'arretra'; m.pianoT = 4; });
+  else if (piano === 'tratta' || piano === 'supplica') { M.trattato = 1; M.detto = 0; M.supplica = piano === 'supplica'; set(m => { m.state = 'tratta'; m.pianoT = 25; m.fianco = 0; m.spara = false; }); }
+  else set(m => { m.state = 'chase'; m.lost = 0; m.lx = st.x; m.ly = st.y; m.fianco = 0; m.spara = false; m.scippo = piano === 'scippo'; });
+  if (piano === 'accerchia' || piano === 'spara') near.forEach((m, i) => { if (m.gun) m.spara = true; else if (i) m.fianco = i % 2 ? 1 : -1; });
+  if (piano !== prima && DICE[piano]) { const D = DICE[piano], txt = (piano === 'fuga' && (t.arma === 'fuoco' ? D.fuoco : t.pet && D.pet) || D.x)[L2.length > 1 ? 1 : 0]; if (txt) log(txt, ['fuga', 'arretra', 'resa'].includes(piano) ? '#8fb36a' : ['tratta', 'supplica'].includes(piano) ? '#e8d27a' : '#d04a3a'); }
+  return piano;
+}
+// ti è arrivato addosso prima di aver deciso, o per strapparti qualcosa: true se non si combatte
+function mindContact(n) {
+  if (!uomo(n)) return false;
+  if (!menteDi(n).piano) decidi(n, Math.hypot(n.x - st.x, n.y - st.y));
+  if (PIANI.has(n.state)) return true;
+  if (!n.scippo) return false;
+  const pool = Object.keys(st.inv).filter(k => ['cibo', 'acqua'].includes(ITEMS[k]?.cat) || k === 'sigarette'); if (!pool.length) { n.scippo = false; return false; }
+  const k = pool[Math.random() * pool.length | 0], q = Math.max(1, Math.ceil(st.inv[k] / 2)); add(k, -q); n.refurtiva = [k, q]; setVia(n); n.mente.piano = 'fuga'; n.swingT = performance.now();
+  log(`Ti dà uno spintone, ti strappa ${ITEMS[k].n.toLowerCase()}${q > 1 ? ' ×' + q : ''} e scappa. Se lo fermi, te lo riprendi.`, '#d04a3a'); return true;
+}
+function rendi(n) { if (!n.refurtiva) return; const [k, q] = n.refurtiva; n.refurtiva = null; dropAt(n.x, n.y, k, q); }
+// ---------- trattare ----------
+const cibarie = () => Object.keys(st.inv).filter(k => ['cibo', 'acqua'].includes(ITEMS[k]?.cat));
+function trattaPanel(n) {
+  const M = menteDi(n), L2 = compagni(n), solo = L2.length === 1, t = tuVisto(), sup = M.supplica, food = cibarie(), q = food.reduce((a, k) => a + Math.ceil(st.inv[k] / (sup ? 6 : 3)), 0);
+  const gun = L2.some(m => m.gun), row = (id, a, b, dis) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-t="${id}" ${dis ? 'disabled' : ''}>${{ dai: 'Dai', minaccia: 'Minaccia', no: 'Rifiuta', att: 'Attacca' }[id]}</button></div></div>`;
+  const chi = solo ? `${ndef(n).n}, da solo` : `Sono in ${['', '', 'due', 'tre', 'quattro', 'cinque'][L2.length] || L2.length}`;
+  openModal(sup ? 'Hanno fame' : 'Vogliono trattare', `<p>${chi}, a pochi metri da te. ${sup ? `«Ti prego. Qualcosa da mangiare, qualsiasi cosa, e ${solo ? 'me ne vado' : 'ce ne andiamo'}.»` : `«Facciamo così: tu ci lasci un po\' di roba da mangiare e nessuno si fa male.»`}</p>
+    <p class="k">${gun ? 'Uno di loro ha un\'arma da fuoco.' : 'Non vedi armi da fuoco.'} ${t.arma === 'pugni' ? 'Tu sei a mani nude.' : `${solo ? 'Guarda' : 'Guardano'} l\'arma che hai in mano: ${wInfo(wielded()).n.toLowerCase()}.`}${t.pet ? ` ${esc(st.dog?.name || 'Il cane')} ringhia.` : ''}</p>
+    <div class="list">${row('dai', sup ? 'Dai qualcosa da mangiare' : 'Dai un terzo di cibo e acqua', q ? `Consegni ${q} ${q === 1 ? 'pezzo' : 'pezzi'}.${sup ? ' Aiutare si sa in giro.' : ''}` : 'Non hai niente da dare.', !q)}
+    ${row('minaccia', t.pet ? 'Mostra l\'arma e lascia ringhiare il cane' : 'Mostra che fai sul serio', t.arma === 'pugni' && !t.pet ? 'A mani nude è un bluff.' : 'Più sei armato e meno sono loro, più funziona.')}
+    ${row('no', 'Di\' di no', sup ? 'Probabilmente se ne andranno.' : 'Potrebbero andarsene, o provarci lo stesso.')}
+    ${row('att', 'Attacca per primo', 'Hai l\'iniziativa.')}</div>`, b => b.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { closeModal(); trattaFine(n, x.dataset.t); }));
+}
+function trattaFine(n, a) {
+  const M = menteDi(n), L2 = compagni(n), t = tuVisto(), s = pauraDi(n, L2), sup = M.supplica, solo = L2.length === 1; if (!L2.length) return;
+  const via = passo => { M.piano = 'fuga'; for (const m of L2) setVia(m, passo); }, batti = () => applica(n, L2, scegli({ s: Math.min(s, .6), n: L2.length, tier: n.tier || 0, indole: M.indole, dist: 5, arma: t.arma, gun: L2.some(m => m.gun), trattato: true }));
+  M.sig = firma(n);
+  if (a === 'att') return startCombat(n, 'player');
+  if (a === 'dai') {
+    let q = 0; for (const k of cibarie()) { const v = Math.ceil(st.inv[k] / (sup ? 6 : 3)); add(k, -v); q += v; }
+    if (sup) { st.rep = (st.rep || 0) + 1; via(1); return log(`${solo ? 'Prende' : 'Prendono'} il cibo con tutte e due le mani. «Grazie. Dio ti benedica.» ${solo ? 'Se ne va' : 'Se ne vanno'} mangiando.`, '#8fb36a'); }
+    if (M.indole === 'spavaldo' && s < .6 && Math.random() < .35) { batti(); return log('Prendono la roba, si guardano e sorridono. «E adesso il resto.»', '#d04a3a'); }
+    via(1); return log(`Consegni ${q} pezzi. «Visto? Tra persone ragionevoli...» ${solo ? 'Se ne va' : 'Se ne vanno'}.`, '#e8d27a');
+  }
+  const p = a === 'minaccia' ? Math.max(.08, Math.min(.92, .2 + (s - .5) * .7)) : sup ? .85 : Math.max(.05, Math.min(.8, (s - .5) * .6));
+  if (Math.random() < p) { via(a !== 'minaccia'); return log(sup ? `${solo ? 'Abbassa' : 'Abbassano'} la testa e ${solo ? 'se ne va' : 'se ne vanno'}.` : a === 'minaccia' ? `«Va bene, va bene!» ${solo ? 'Se la dà' : 'Se la danno'} a gambe.` : `Sputa per terra. «Non ne vale la pena.» ${solo ? 'Se ne va' : 'Se ne vanno'}.`, '#8fb36a'); }
+  log(sup ? '«Allora me lo prendo!»' : a === 'minaccia' ? '«Secondo me non hai il coraggio.»' : '«Risposta sbagliata.»', '#d04a3a'); batti();
+}
+// ---------- chi si è arreso ----------
+function resaPanel(n) {
+  if (hiddenFrom(n) || !lineOfSight(st.x, st.y, n.x, n.y, st.mods) || Math.hypot(n.x - st.x, n.y - st.y) > 8) return log('È troppo lontano: avvicinati.');
+  const row = (id, a, b, l, dis) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-r="${id}" ${dis ? 'disabled' : ''}>${l}</button></div></div>`;
+  openModal('Si è arreso', `<p>${ndef(n).n}, in ginocchio, le mani dietro la testa. ${n.hp < n.max * .5 ? 'Perde sangue. ' : ''}«Non ho più niente contro di te. Lasciami andare.»</p><div class="list">
+    ${row('roba', 'Fagli svuotare le tasche', n.vuoto ? 'Non ha più niente.' : 'Mette tutto a terra, davanti a sé.', 'Svuota', n.vuoto)}
+    ${row('info', 'Chiedigli cosa sa', n.chiesto ? 'Ti ha già detto tutto.' : 'Di altre bande, di posti pericolosi, di cosa succede in giro.', 'Chiedi', n.chiesto)}
+    ${row('via', 'Lascialo andare', 'Se ne va e non torna.', 'Lascia')}
+    ${row('att', 'Attaccalo', 'È disarmato. La voce girerà.', 'Attacca')}</div>`, b => b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => {
+    const a = x.dataset.r; closeModal(); if (n.hp <= 0 || !npcs.includes(n)) return; n.resaT = 40;
+    if (a === 'roba') { n.vuoto = 1; rendi(n); let q = 0; const L2 = n.person ? Object.entries(n.person.inv || {}) : DROPS[n.type].filter(([, p]) => Math.random() < p).map(([id, , a, c]) => [id, a + Math.floor(Math.random() * (c - a + 1))]);
+      for (const [id, v] of L2) if (v > 0) { dropAt(n.x, n.y, id, v); q++; } if (n.person) n.person.inv = {}; passTime(1); return log(q ? 'Si svuota le tasche: la sua roba è a terra.' : 'Rovescia le tasche: vuote.', '#8fb36a'); }
+    if (a === 'info') { n.chiesto = 1; passTime(3); st.newsHeard = st.newsHeard || []; const free = NEWS.map((_, i) => i).filter(i => !st.newsHeard.includes(i)); if (!free.length) return log('«Non so altro, te lo giuro.»');
+      const i = free[Math.random() * free.length | 0]; st.newsHeard.push(i); diaryAdd('notizia', NEWS[i], `${ndef(n).n}, dopo essersi arreso`); return log(`«${NEWS[i]}» (È nel diario, J.)`, '#e8d27a'); }
+    if (a === 'via') { setVia(n); return log('«Grazie... grazie.» Si alza e corre via senza voltarsi.', '#8fb36a'); }
+    startCombat(n, 'player'); }));
+}
+// ---------- dalla porta chiusa ----------
+function gridaPorta() {
+  const s = st.siege; if (!s || s.gridato) return; s.gridato = 1; const t = tuVisto(), d = t.pet; passTime(0);
+  if (Math.random() < gridoPorta(s.tier, !!d, t.arma === 'fuoco')) { st.siege = null; return log(`«Sono armato! Il primo che entra è morto!»${d ? ` ${st.dog?.name || 'Il cane'} abbaia furioso.` : ''} Dall'altra parte, silenzio. Poi passi che si allontanano.`, '#8fb36a'); }
+  log(s.tier === 3 ? '«Sono armato!» Una risata, fuori. «Anche noi.» E riprendono a colpire.' : '«Sono armato!» Si fermano un momento. «Sta mentendo. Spingi!»', '#d04a3a');
+}
 // ================= OSTILI: pattuglie e predoni =================
 let spawnT = 0;
 // dentro un edificio sei nascosto: chi sta fuori non ti vede. Chi si nasconde in casa, a sua volta, non guarda la strada
@@ -3375,7 +3543,7 @@ function trailerStep(v) { // la roulotte segue il gancio
 }
 function vehNoise(v) { // il motore si sente: gli agenti vengono a vedere, i predoni pure
   const R2 = (VEH[v.type]?.x4 || VEH[v.type]?.farm ? 110 : 80) * (v.old ? 1.3 : 1) * Math.max(.5, 1 - .35 * wx().wind);
-  for (const n of npcs) { if (n.hp <= 0 || n.state === 'friend' || !['agente', 'bandito'].includes(n.type)) continue; const dd = Math.hypot(n.x - v.x, n.y - v.y); if (dd < R2 && n.state !== 'chase') { n.state = 'chase'; n.lx = v.x; n.ly = v.y; n.lost = 0; if (saidOnce('vNoise' + day())) log(n.type === 'agente' ? 'Gli agenti hanno sentito il motore: vengono a vedere.' : 'Il rumore del motore ha attirato qualcuno.', '#d04a3a'); } }
+  for (const n of npcs) { if (n.hp <= 0 || n.state === 'friend' || PIANI.has(n.state) || !['agente', 'bandito'].includes(n.type)) continue; const dd = Math.hypot(n.x - v.x, n.y - v.y); if (dd < R2 && n.state !== 'chase') { n.state = 'chase'; n.lx = v.x; n.ly = v.y; n.lost = 0; if (saidOnce('vNoise' + day())) log(n.type === 'agente' ? 'Gli agenti hanno sentito il motore: vengono a vedere.' : 'Il rumore del motore ha attirato qualcuno.', '#d04a3a'); } }
 }
 // ---------- barche ----------
 // Sulle rive di fiumi e laghi veri (o dell'acqua satellitare, dove manca la mappa di dettaglio) c'è ogni tanto una barca, sempre la stessa.
@@ -3639,6 +3807,7 @@ function npcStep(dt) {
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - gx(), (b.y0 + b.y1) / 2 - gy()) < 40) { const n = innerOf(b, st.mods); if (n) lockedAnimals(n); } // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
+    px: gx(), py: gy(), viaRoute, viaOut, onAngolo, openDoor: (x, y) => { x = Math.floor(x); y = Math.floor(y); if (tileAt(x, y, st.mods).o === O.DOOR) setTile(x, y, null, O.DOOR_OPEN); },
     st, mods: st.mods, leadStep, callStep, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - gx(), n.y - gy()) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseFits: (x, y) => horseFits(x, y),
     onRejoin: n => { if (performance.now() - rejoinT < 60000) return; rejoinT = performance.now(); log(`${n.state === 'friend' ? st.dog?.name || 'Il cane' : n.hname || 'Il cavallo'} era rimasto indietro: ha trovato un'altra strada ed è di nuovo accanto a te.`, '#8fb36a'); },
     raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
@@ -3649,7 +3818,7 @@ function npcStep(dt) {
     smell: st.hidden ? 0.25 : st.sneak ? 0.45 : 0.7, night: dayLight() < 0.5, day: day(), hasMeatSmell: has('carne') || has('carne_cotta') || has('carne_salata'),
     onSpot: n => {
       if (performance.now() - (dangerSting || 0) > 20000) { dangerSting = performance.now(); sting('danger'); }
-      for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { m.state = 'chase'; m.lost = 0; m.lx = gx(); m.ly = gy(); }
+      for (const m of npcs) if (m.group === n.group && m.state !== 'flee' && m.state !== 'friend' && !PIANI.has(m.state)) { m.state = 'chase'; m.lost = 0; m.lx = gx(); m.ly = gy(); }
       if (!saidOnce('spot' + n.group)) return;
       const L = {
         agente: n.corps === 'ps' ? ['«Polizia! Fermo dove sei!»', '«Alt! Coprifuoco! Mani in vista!»', '«Ehi tu! Fermo, polizia!»'] : ['«Alt! Carabinieri! Fermo dove sei!»', '«Coprifuoco! Mani in vista, non muoverti!»', '«Ehi tu! Fermo! Carabinieri!»'],
@@ -3673,10 +3842,10 @@ function npcStep(dt) {
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
     onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
-    friendBite: (dog, foe, dmg) => { dmg *= 1 + 0.15 * petLvl(); foe.hp -= dmg; if (foe.state !== 'flee') { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (foe.type === 'bandito' && Math.random() < 0.35) { foe.state = 'flee'; } },
+    friendBite: (dog, foe, dmg) => { dmg *= 1 + 0.15 * petLvl(); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log('Ti hanno perso di vista.'); },
     onCapture: capture,
-    onContact: n => { if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'agente') capture(n); },
+    onContact: n => { if (mindContact(n)) return; if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'agente') capture(n); },
     onHit: n => {
       const D = NPC_DEF[n.type];
       // il tuo cane si mette in mezzo
@@ -3698,6 +3867,7 @@ function npcStep(dt) {
       if (st.hp <= 0) st.cause = 'una banda di predoni';
     },
   });
+  mindStep(dt);
   env = null;
   if (st.hp <= 0) die();
 }
@@ -3995,6 +4165,7 @@ function personAct(a, p, n, rec, door, gifts) {
   }
   if (a === 'minaccia') {
     if (wielded() === 'pugni') { p.trust -= 1; p.last = p.kind === 'delinquente' ? '«Ah sì? E con cosa?» Ride. Poi smette di ridere.' : '«Vattene!» Non hai niente in mano: non fai paura.'; if (p.kind === 'delinquente' && n) { closeModal(); n.hostile = true; return startCombat(n, 'enemy'); } }
+    else if (p.kind === 'delinquente' && n && pauraDi(n) >= 1.2) { closeModal(); n.hostile = true; return void applica(n, compagni(n), pauraDi(n) >= 1.6 ? 'resa' : 'arretra'); }
     else if (p.kind === 'delinquente' || (p.kind === 'diffidente' && Math.random() < .5)) { closeModal(); if (n) { n.hostile = true; n.attackedYou = true; log('«Hai sbagliato persona.»', '#d04a3a'); return startCombat(n, 'enemy'); } return; }
     else { const it = Object.entries(p.inv).sort((x, y) => val(y[0]) - val(x[0])).slice(0, 2); for (const [k, q] of it) { add(k, q); delete p.inv[k]; }
       st.rep = (st.rep || 0) - 1; p.trust = -3; closeModal(); log(`${whoIs(p)} ti consegna ${it.map(([k, q]) => ITEMS[k].n.toLowerCase() + (q > 1 ? ' ×' + q : '')).join(' e ') || 'niente: non ha niente'}, piangendo. Poi scappa.`, '#d04a3a');
@@ -4017,7 +4188,7 @@ function personLeave(p, n) {
     const k = pool[Math.random() * pool.length | 0]; add(k, -1); p.inv[k] = (p.inv[k] || 0) + 1; n.state = 'flee'; n.calm = 30;
     return log(`Mentre ti giri, ${whoIs(p, false)} ti sfila ${ITEMS[k].n.toLowerCase()} dallo zaino e scappa.`, '#d04a3a');
   }
-  if (p.kind === 'delinquente' && ((p.greed || 0) >= 1 || st.hp < 50 || wielded() === 'pugni') && Math.random() < .55) {
+  if (p.kind === 'delinquente' && ((p.greed || 0) >= 1 || st.hp < 50 || wielded() === 'pugni') && Math.random() < .55 && pauraDi(n) < 1.2) {
     n.hostile = true; n.attackedYou = true; log('«Aspetta, amico. Dove vai con tutta quella roba?» Ti hanno chiuso la strada.', '#d04a3a'); return startCombat(n, 'enemy');
   }
 }
@@ -4131,7 +4302,7 @@ const shotNoise = w => hushed(w) ? 15 : 45;
 let atkCd = 0;
 function attack(target) {
   if (combat) return;
-  { const foe = target || npcs.filter(n => isCombatant(n) && Math.hypot(n.x - st.x, n.y - st.y) < FIGHT_M && lineOfSight(st.x, st.y, n.x, n.y, st.mods)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+  { const foe = target || npcs.filter(n => isCombatant(n) && Math.hypot(n.x - st.x, n.y - st.y) < FIGHT_M && lineOfSight(st.x, st.y, n.x, n.y, st.mods)).sort((a, b) => ceduto(a) - ceduto(b) || Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     if (isCombatant(foe)) return startCombat(foe, 'player');
     const w = aimW(); if (!target && w?.left) { const far = aimSeen().find(m => m.foe && m.d <= w.reach); if (far) return startAim(far.n); } } // nessuno vicino, ma qualcuno a tiro: prendi la mira
   if (performance.now() < atkCd) return;
@@ -4216,16 +4387,19 @@ function hitNpc(n, dmg, what, kind = 'Colpisci') {
   const D = NPC_DEF[n.type];
   if (n.state === 'friend') { st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
   const Df = ndef(n);
+  if (n.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso.', '#d04a3a'); }
+  const vaVia = ceduto(n) || uomo(n) && Df.flee && n.hp - dmg < n.max * Df.flee;
   n.hp -= dmg; n.state = Df.flee && n.hp < n.max * Df.flee ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y; n.calm = 0;
+  if (vaVia && n.hp > 0) setVia(n);
   if (n.person) { n.person.hp = Math.max(0, n.hp); if (n.state === 'chase') n.hostile = true; }
   // tutto il gruppo reagisce (la gente onesta scappa, i bambini anche)
-  for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend') { const run = m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
+  for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend' && !ceduto(m)) { const run = m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
   if (n.person && n.hp <= 0) personDown(n);
-  if (n.hp <= 0) addBody(n);
+  if (n.hp <= 0) { addBody(n); rendi(n); }
   if (n.hp > 0) return log(`${kind} ${D.n.toLowerCase()} con ${what.toLowerCase()}.`);
   log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.`, '#e8d27a'); animalGone(n);
   const tx = Math.floor(n.x), ty = Math.floor(n.y), k = tx + ',' + ty;
-  for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
+  if (!n.vuoto) for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
   if (D.animal && DROPS[n.type].some(([id]) => id === 'carne')) { train('macellazione', 5); if (skl('macellazione') >= 2) dropAt(n.x, n.y, 'pelle', 1); }
 }
 // ================= TIRO A DISTANZA: IL MIRINO SULLA MAPPA =================
@@ -4322,7 +4496,9 @@ function aimShoot() {
   if (hit) hitNpc(n, Math.round(aimDamage(w.id, w.dmg, d, w.reach) * (.85 + Math.random() * .3) * (1 - cbSpec(n).armor)), `${ITEMS[w.id].n}, a ${Math.round(d)} m`);
   else log(`${ITEMS[w.id].n}: mancato, ${D.n.toLowerCase()} a ${Math.round(d)} m.`);
   // come reagisce chi è stato preso di mira: chi ha paura e gli animali lontani scappano, gli altri corrono dove hanno sentito il colpo
-  for (const m of pack) { if (m.hp <= 0 || m.state === 'flee') continue;
+  // sotto tiro da lontano, chi non può rispondere non ti corre incontro: scappa
+  if (d > 12 && uomo(n)) { const L2 = compagni(n); if (L2.length && pauraDi(n, L2) >= (L2.some(m => m.gun) ? 1.2 : .7)) { for (const m of L2) setVia(m); menteDi(n).piano = 'fuga'; log(L2.length > 1 ? '«Ci sparano addosso!» Si sparpagliano e scappano.' : 'Si butta di lato e scappa a zigzag.', '#8fb36a'); } }
+  for (const m of pack) { if (m.hp <= 0 || m.state === 'flee' || ceduto(m)) continue;
     if (shy(m) || !hit && NPC_DEF[m.type].animal && d > 12) { m.state = 'flee'; continue; }
     const j = quiet ? 14 : 2; m.state = 'chase'; m.calm = 0; m.lx = st.x + (Math.random() - .5) * j; m.ly = st.y + (Math.random() - .5) * j; m.lost = -Math.hypot(m.x - st.x, m.y - st.y) / ndef(m).run; } // il tempo di arrivare fin lì
   aim.scan = 0; updateAbar();
@@ -4330,7 +4506,7 @@ function aimShoot() {
 // chi è armato e si è visto sparare addosso, appena ti ha a tiro risponde: si apre il combattimento a turni
 function returnFire() {
   if (combat || modalOpen || view !== 'local') return;
-  for (const n of npcs) { if (!n.shotAt || n.state !== 'chase' || !isCombatant(n)) continue; armFoe(n); const gun = cbSpec(n).gun, d = Math.hypot(n.x - st.x, n.y - st.y);
+  for (const n of npcs) { if (!(n.shotAt || n.spara) || n.state !== 'chase' || !isCombatant(n)) continue; armFoe(n); const gun = cbSpec(n).gun, d = Math.hypot(n.x - st.x, n.y - st.y);
     if (gun && d <= gun[2] && d > 1.6 && !hiddenFrom(n) && lineOfSight(n.x, n.y, st.x, st.y, st.mods)) return startCombat(n, 'enemy'); }
 }
 // mentre miri la vista si allarga fin dove arriva l'arma e si sposta verso il mirino
@@ -4389,7 +4565,7 @@ const CB_SPEC = { // statistiche di combattimento di persone e animali
   lupo: { reach: 1.5, hit: .72, dodge: .2, armor: 0 }, orso: { reach: 1.9, hit: .76, dodge: .03, armor: .3 },
 };
 const cbSpec = n => { const b = CB_SPEC[n.type] || { reach: 1.4, hit: .5, dodge: .1, armor: 0 }; return { ...b, ...(n.ov?.cb || {}), dmg: n.ov?.dmg || ndef(n).dmg || b.dmg || [4, 8], gun: n.gun || b.gun }; };
-const isCombatant = n => n && n.hp > 0 && !n.lost && !n.person?.child && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
+const isCombatant = n => n && n.hp > 0 && n.lost !== true && !n.person?.child && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
 // armi: la mischia usa l'arma in mano, a distanza servono munizioni
 const meleeOf = id => WEAPONS.find(([w, , , a]) => w === id && !a);
 const rangedOf = id => WEAPONS.find(([w, , , a]) => w === id && a && w !== 'tomahawk');
@@ -4462,7 +4638,7 @@ function fleeChance() {
   const live = combat.foes.filter(f => f.hp > 0), fast = Math.max(0, ...live.map(f => ndef(f).run));
   const my = st.horse ? 11.5 : RUN * Math.sqrt(loadSlow());
   let p = .45 + (my - fast) * .12;
-  if (live.some(f => f.cd <= 1.6)) p -= .25; if (live.every(f => f.cd > 6)) p += .2; if (st.stam < 20) p -= .2;
+  if (combat.lati && live.length > 1) p -= .15; if (live.some(f => f.cd <= 1.6)) p -= .25; if (live.every(f => f.cd > 6)) p += .2; if (st.stam < 20) p -= .2;
   return Math.max(.05, Math.min(.92, p));
 }
 // chi ha un'arma da fuoco si decide la prima volta che serve
@@ -4473,13 +4649,16 @@ function armFoe(n) {
 function startCombat(trigger, who) {
   if (combat || view !== 'local' || st.hp <= 0) return;
   path = null; action = null; keys = {}; st.hidden = false; aim = null;
-  const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
+  const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group && !ceduto(n) && isPocket(n.x) === isPocket(st.x) || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
+  if (trigger.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso. La voce girerà.', '#d04a3a'); }
+  const lati = grp.filter(n => n.fianco && Math.hypot(n.x - st.x, n.y - st.y) < 7).length;
   for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; armFoe(n); n.state = 'chase'; }
   const pn = npcs.find(m => m.state === 'friend' && m.hp > 0 && !m.tied && Math.hypot(m.x - st.x, m.y - st.y) < 12); // legato non può difenderti
   const hurt = pn && pn.hp < pn.max * .25, pet = pn ? { n: pn, name: st.dog?.name || 'Il cane', order: hurt ? 'stay' : 'guard', hurt, target: null, on: null, at: 1 } : null;
-  combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, pet, provoked: who === 'player' || grp.some(n => n.shotAt), fx: {} };
+  combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, pet, provoked: who === 'player' || grp.some(n => n.shotAt), fx: {}, lati: who !== 'player' && lati > 0, prove: 0 };
   const D = ndef(trigger);
   cbLog(who === 'player' ? `Affronti ${D.n.toLowerCase()}${grp.length > 1 ? ` e altri ${grp.length - 1}` : ''}. Hai l'iniziativa.` : `${D.n} ${trigger.cd > 4 ? `è a ${fmtM(trigger.cd)} e ti punta l'arma` : 'ti è addosso'}!${grp.length > 1 ? ` Sono ${grp.length}.` : ''}`, who === 'player' ? '#e8d27a' : '#d04a3a');
+  if (combat.lati) cbLog('Ti hanno preso ai lati: scappare sarà più difficile.', '#d04a3a');
   if (pet) cbLog(hurt ? `${pet.name} è con te, ma è troppo ferito per combattere.` : `${pet.name} si mette davanti a te e ringhia.`, '#8fc7e8');
   sting('danger'); musicUpdate({ danger: 1 });
   show('combat', true);
@@ -4547,9 +4726,14 @@ function cbAct(a, arg) {
   } else if (a === 'pay') {
     const food = Object.keys(st.inv).filter(k => ['cibo', 'acqua'].includes(ITEMS[k]?.cat)); let n = 0;
     for (const k of food) { const q = Math.ceil(st.inv[k] / 2); add(k, -q); n += q; }
-    if (Math.random() < .85 && n) { for (const f of live()) if (f.type === 'bandito') { f.gone = 'left'; f.state = 'leave'; f.calm = 600; } cbLog(`Consegni metà delle provviste (${n} pezzi). Se ne vanno ridendo.`, '#e8d27a'); }
+    if (Math.random() < .85 && n) { for (const f of live()) if (uomo(f)) { f.gone = 'left'; setVia(f, 1); } cbLog(`Consegni metà delle provviste (${n} pezzi). Se ne vanno ridendo.`, '#e8d27a'); }
     else cbLog(n ? 'Prendono le provviste... e restano. Non basta.' : 'Non hai niente da dargli.', '#d04a3a');
   } else if (a === 'surrender') { const s = live().find(f => f.type === 'agente'); endCombat('captured'); return capture(s); }
+  else if (a === 'intima') {
+    const L2 = live().filter(uomo), ok = Math.random() < intimaP(); combat.prove++;
+    if (ok) { cbLog('«Giù le armi! Adesso!» Si guardano. È finita.', '#8fb36a'); L2.sort((x, y) => x.cd - y.cd).forEach((f, i) => cede(f, i === 0 || Math.random() < .4)); }
+    else cbLog('«Giù le armi!» Non si muovono.', '#d04a3a');
+  }
   else if (a === 'flee') {
     if (Math.random() < fleeChance()) { st.stam = Math.max(0, st.stam - 25); return endCombat('fled'); }
     cbLog('Provi a scappare, ma ti tagliano la strada!', '#d04a3a');
@@ -4557,6 +4741,11 @@ function cbAct(a, arg) {
   combat.busy = true; renderCombat();
   if (!live().length) return setTimeout(() => endCombat('won'), 500);
   setTimeout(() => enemyTurn(false), 550);
+}
+const intimaP = () => { const L2 = live().filter(uomo); return L2.length ? intimazione(pauraDi(L2[0], L2), combat.prove) : 0; };
+function cede(f, resa) { // uno di loro molla: si arrende o scappa
+  if (resa) { f.gone = 'resa'; setResa(f); cbLog(`${ndef(f).n} lascia cadere l'arma e alza le mani: «Basta! Mi arrendo!»`, '#8fb36a'); }
+  else { f.gone = 'fled'; setVia(f); cbLog(`${ndef(f).n} si guarda intorno, capisce che si mette male e scappa.`, '#8fb36a'); }
 }
 const fmtM = d => `${String(Math.round(d * 2) / 2).replace('.', ',')} m`;
 function enemyTurn(opening) {
@@ -4566,7 +4755,8 @@ function enemyTurn(opening) {
     const D = ndef(f), sp = cbSpec(f);
     if (f.burn) { f.burn--; cbDamage(f, 8, 'le fiamme', 'Brucia:'); if (f.hp <= 0) continue; if (Math.random() < .5) { cbLog(`${D.n} si rotola a terra per spegnere le fiamme.`, '#ffb070'); continue; } }
     if (f.blind) { f.blind--; cbLog(`${D.n} tossisce e barcolla, accecato dallo spray.`, '#8fb36a'); continue; }
-    if (D.flee && f.hp < f.max * D.flee) { f.gone = 'fled'; f.state = 'flee'; cbLog(`${D.n} è ferito e scappa.`, '#8fb36a'); continue; }
+    if (!opening && uomo(f)) { const L2 = live().filter(uomo); if (Math.random() < cedimento(pauraDi(f, L2), f.hp / f.max)) { cede(f, f.cd < 3 && Math.random() < .5 || isPocket(f.x) && !viaRoute(f)); continue; } }
+    if (D.flee && f.hp < f.max * D.flee) { f.gone = 'fled'; uomo(f) ? setVia(f) : f.state = 'flee'; cbLog(`${D.n} è ferito e scappa.`, '#8fb36a'); continue; }
     if (f.type === 'orso' && (f.hits || 0) >= 1 + (f.id % 2)) { f.gone = 'left'; f.state = 'leave'; cbLog('L\'orso sbuffa, si gira e se ne va: non era te che cercava.', '#e8d27a'); continue; }
     if (foeOnPet(f, D, sp)) continue;
     // carabinieri e polizia: vogliono fermarti, sparano solo se li hai attaccati
@@ -4582,6 +4772,7 @@ function enemyTurn(opening) {
         else cbLog(`${D.n} spara e ti manca di poco.`);
         continue;
       }
+      if (sp.gun && uomo(f) && f.cd <= sp.gun[2] && f.cd > 3) { cbLog(`${D.n} resta al riparo e ti tiene sotto tiro.`, '#e8d27a'); continue; } // chi ha un'arma da fuoco non ti corre incontro
       const step = D.run * .7; f.cd = Math.max(1, f.cd - step);
       if (D.animal && f.cd <= sp.reach && Math.random() < .5) cbLog(`${D.n} ti si avventa contro!`, '#d04a3a');
       else { cbLog(`${D.n} si avvicina (${fmtM(f.cd)}).`); continue; }
@@ -4593,10 +4784,10 @@ function enemyTurn(opening) {
       if (P?.order === 'guard' && Math.random() < petSpec().block) { if (f.type === 'orso') f.hits = (f.hits || 0) + 1; petHit(f, sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0]), `${P.name} si mette in mezzo e prende il colpo al posto tuo!`); continue; }
       let dmg = (sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0])) * (1 - armor() * (D.animal ? .6 : 1)) * (combat.defend ? .5 : 1) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; if (f.type === 'orso') f.hits = (f.hits || 0) + 1;
-      cbLog({ cane: 'Il cane ti azzanna il braccio!', branco: 'Un morso alla gamba!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata ti scaraventa a terra!', agente: 'L\'agente ti colpisce col manganello!', bandito: 'Il predone ti colpisce!' }[f.type] + ` −${Math.round(dmg)}`, '#d04a3a');
+      cbLog({ cane: 'Il cane ti azzanna il braccio!', branco: 'Un morso alla gamba!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata ti scaraventa a terra!', agente: 'L\'agente ti colpisce col manganello!', bandito: `${D.n} ti colpisce!`, civile: 'Ti colpisce!' }[f.type] + ` −${Math.round(dmg)}`, '#d04a3a');
       if (D.animal && Math.random() < (f.type === 'orso' ? .6 : .15)) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini: ti servono bende.', '#d04a3a'); }
       if (f.type === 'bandito' && Math.random() < .2) { const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k)); if (pool.length) { const it = pool[Math.random() * pool.length | 0], q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); cbLog(`Ti strappa di mano: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); } }
-      if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso', agente: 'una pattuglia', bandito: 'una banda di predoni' }[f.type];
+      if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso', agente: 'una pattuglia', bandito: 'una banda di predoni', civile: 'qualcuno che non voleva visite' }[f.type];
     } else if (combat.defend && meleeOf(wielded()) && Math.random() < .35 + .05 * skl('mischia')) { cbLog(`Pari e rispondi!`, '#8fb36a'); cbDamage(f, wInfo(wielded()).dmg * .7, ITEMS[wielded()]?.n.toLowerCase() || 'i pugni', 'Contrattacchi:'); }
     else cbLog(`${D.n} ti manca.`);
     if (st.hp <= 0) break;
@@ -4611,8 +4802,8 @@ function endCombat(how) {
   if (!combat) return;
   const c = combat; combat = null; show('combat', false); musicUpdate({ danger: 0 });
   if (c.pet?.n.hp > 0 && st.dog) { st.dog.hp = c.pet.n.hp; if (c.pet.n.hp < c.pet.n.max * .5 && how !== 'dead') log(`${c.pet.name} è ferito: clic destro su di lui per curarlo.`, '#e8a03a'); }
-  for (const f of c.foes) { delete f.cd; if (f.gone === 'fled') f.state = 'flee'; }
-  if (how === 'won') { log(c.foes.some(f => f.gone === 'dead') ? 'Lo scontro è finito. Respiri, ti tremano le mani.' : 'Se ne sono andati. Lo scontro è finito.', '#8fb36a'); train('resistenza', 2); }
+  for (const f of c.foes) { delete f.cd; if (f.gone === 'fled') uomo(f) ? setVia(f) : f.state = 'flee'; if (uomo(f) && !f.gone) { const M = menteDi(f); M.piano = 'attacca'; M.sig = ''; } }
+  if (how === 'won') { log(c.foes.some(f => f.gone === 'dead') ? 'Lo scontro è finito. Respiri, ti tremano le mani.' : c.foes.some(f => f.gone === 'resa') ? 'Si sono arresi. Clic destro su chi ha le mani alzate per decidere cosa farne.' : 'Se ne sono andati. Lo scontro è finito.', '#8fb36a'); train('resistenza', 2); }
   if (how === 'fled') {
     const n = c.foes.filter(f => f.hp > 0).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     const a = n ? Math.atan2(st.y - n.y, st.x - n.x) : st.dir;
@@ -4629,7 +4820,7 @@ function renderCombat() {
   const pct = p => Math.round(p * 100) + '%';
   const ammoOk = w.ranged && w.left > 0, tomR = 7 + (skl('tiro') >= 3 ? 2 : 0);
   const mw = w.ranged ? { reach: 1.5, dmg: w.melee || 10 } : w;
-  const soldier = L.some(f => f.type === 'agente'), bandit = L.some(f => f.type === 'bandito'), beast = L.some(f => ndef(f).animal && f.type !== 'orso');
+  const soldier = L.some(f => f.type === 'agente'), bandit = L.some(uomo), beast = L.some(f => ndef(f).animal && f.type !== 'orso');
   const meat = ['carne', 'carne_cotta', 'carne_essiccata'].some(x => has(x)), med = ['kit_medico', 'bende', 'antidolorifici'].find(x => has(x));
   const A = [
     ['melee', `Attacca ${w.ranged ? 'col calcio' : 'in mischia'}`, t && t.cd <= mw.reach ? `${pct(meleeChance(t))} · ${Math.round(mw.dmg * .85 * (1 + .1 * skl('mischia')))}–${Math.round(mw.dmg * 1.15 * (1 + .1 * skl('mischia')))} danni` : `serve stare a ${fmtM(mw.reach)}`, t && t.cd <= mw.reach],
@@ -4645,15 +4836,16 @@ function renderCombat() {
   ];
   if (has('spray')) A.push(['spray', 'Usa lo spray al peperoncino', t && t.cd <= 3 ? `85% · acceca per due turni · ne hai ${st.inv.spray}` : 'fino a 3 m', t && t.cd <= 3]);
   if (soldier) A.push(['surrender', 'Arrenditi', 'ti arrestano: perdi armi e metà delle provviste', true]);
+  if (bandit) A.push(['intima', 'Intima la resa', `${pct(intimaP())} · dipende da armi, compagno e quanti sono`, true]);
   if (bandit) A.push(['pay', 'Consegna le provviste', 'metà del cibo e dell\'acqua, se ne vanno', true]);
   if (beast) A.push(['meat', 'Getta della carne', meat ? 'per distrarre cani e lupi' : 'non hai carne', meat]);
   const now = performance.now(), hitFx = id => combat.fx[id] && now - combat.fx[id].t < 900 ? `<b class="cdmg">−${combat.fx[id].dmg}</b>` : '';
   const shake = id => combat.fx[id] && now - combat.fx[id].t < 450 ? ' hit' : '';
   const foeCard = f => {
     const D = ndef(f), sp = cbSpec(f), sel = f === t, tags = [];
-    if (f.burn && !f.gone) tags.push('<em class="t-fire">in fiamme</em>'); if (f.blind && !f.gone) tags.push('<em>accecato</em>'); if (f.gone === 'fled') tags.push('<em>fuggito</em>'); if (f.gone === 'left') tags.push('<em>se ne va</em>'); if (f.gone === 'dead') tags.push('<em class="t-dead">' + (D.animal ? 'morto' : 'a terra') + '</em>');
+    if (f.burn && !f.gone) tags.push('<em class="t-fire">in fiamme</em>'); if (f.blind && !f.gone) tags.push('<em>accecato</em>'); if (f.gone === 'fled') tags.push('<em>fuggito</em>'); if (f.gone === 'resa') tags.push('<em>si è arreso</em>'); if (f.gone === 'left') tags.push('<em>se ne va</em>'); if (f.gone === 'dead') tags.push('<em class="t-dead">' + (D.animal ? 'morto' : 'a terra') + '</em>');
     if (sp.gun && f.type !== 'agente') tags.push('<em class="t-gun">armato di pistola</em>'); if (f.type === 'agente') tags.push(combat.provoked ? '<em class="t-gun">spara</em>' : '<em>vuole arrestarti</em>');
-    if (!f.gone && D.flee && f.hp < f.max * (D.flee + .15)) tags.push('<em>esita</em>');
+    if (!f.gone && (uomo(f) ? cedimento(pauraDi(f, L.filter(uomo)), f.hp / f.max) > .25 : D.flee && f.hp < f.max * (D.flee + .15))) tags.push('<em>esita</em>');
     return `<button class="cfoe${sel ? ' sel' : ''}${f.gone ? ' out' : ''}${shake(f.id)}" data-foe="${f.id}" ${f.gone ? 'disabled' : ''}>
       <canvas class="cport" data-port="${f.id}" width="120" height="120"></canvas>${hitFx(f.id)}
       <h4>${D.n}</h4>${bar(f.hp, f.max, '#c9524a')}<div class="cnum">${Math.max(0, Math.round(f.hp))} / ${f.max}</div>
@@ -4813,6 +5005,8 @@ function onRightClick(mx, my, run) {
   if (st.drive) { const v = driving(); const o = [...vlive.values()].find(o => o !== v && vehHas(o, p[0], p[1], .3)); return vehPanel(o && VEH[o.type].trailer && hitchNear(v, o) ? o : v); }
   const n = npcAtPoint(p[0], p[1]);
   if (n) {
+    if (n.state === 'resa') return resaPanel(n);
+    if (n.state === 'tratta' && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) return trattaPanel(n);
     if (n.state === 'friend') return dogPanel(n);
     if (n.lead || n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) return horsePanel(n);
     if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom || tameable(n)) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
@@ -5443,6 +5637,7 @@ window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boa
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n) });
 Object.assign(window.dbg, { openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
+Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });
 Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r) });
 
 // ================= AVVIO =================

@@ -66,6 +66,38 @@ export function spawnGroup(type, x, y, n, R, extra = {}) {
 }
 const groupSize = n => npcs.filter(m => m.group === n.group && m.hp > 0).length;
 
+// quello che un uomo ha deciso di fare (la scelta la prende game.js, con cervello.js)
+export const PIANI = new Set(['via', 'arretra', 'tratta', 'resa']);
+function pianoStep(n, dt, api, d) {
+  const { st, mods } = api, dx = st.x - n.x, dy = st.y - n.y, dist = Math.hypot(dx, dy), near = dist < 40;
+  const guarda = () => { if (near) n.dir = Math.atan2(dy, dx); };
+  if (n.state === 'resa') { n.moving = false; return guarda(); }
+  if (n.state === 'tratta') { // si ferma a qualche metro, senza darti le spalle
+    if (near && dist > 5) move(n, st.x, st.y, d.speed, dt, mods); else if (dist < 2.2) move(n, n.x - dx * 3, n.y - dy * 3, d.speed * .7, dt, mods); else n.moving = false;
+    return guarda();
+  }
+  const back = n.state === 'arretra', sp = back ? d.speed * .55 : n.passo ? d.speed * 1.2 : d.run;
+  if (back && (n.pianoT -= dt) <= 0) { n.state = 'via'; n.passo = 1; }
+  if (isPocket(n.x)) { // dentro un edificio: segue le stanze fino alla porta, girando alla larga da te
+    if (tileAt(Math.floor(n.x), Math.floor(n.y), mods).o === O.USCITA) return api.viaOut(n);
+    if ((n.viaT = (n.viaT || 0) - dt) <= 0 || !n.via?.length) { n.viaT = .5; n.via = api.viaRoute(n); if (!n.via) { n.moving = false; return api.onAngolo(n); } }
+    const w = n.via[0]; if (!w) { n.moving = false; return; }
+    const ex = w[0] - n.x, ey = w[1] - n.y, dd = Math.hypot(ex, ey), k = Math.min(dd, sp * dt);
+    if (dd < .15) { n.via.shift(); return; }
+    api.openDoor(w[0], w[1]); n.dir = Math.atan2(ey, ex); n.x += ex / dd * k; n.y += ey / dd * k; n.moving = true; n.speedNow = sp;
+  } else { // all'aperto: sceglie la direzione che lo allontana di più senza finire contro un muro
+    const px = api.px, py = api.py, away = Math.atan2(n.y - py, n.x - px), D = Math.hypot(n.x - px, n.y - py);
+    n.viaA = (n.viaA || 0) + dt; if (D > (api.playerInside() ? 25 : 48) || n.viaA > 60 && D > 25) { n.sheltered = true; return; } // sparito
+    if ((n.viaK = (n.viaK ?? 3) - dt) <= 0) { n.viaK = 3; if (D < (n.viaB || 0) + 2) { n.viaD = away + (Math.random() < .5 ? 1.6 : -1.6) + Math.random() - .5; n.viaT = 2.5; n.bump = false; } n.viaB = D; } // chiuso in un angolo: aggira l'ostacolo
+    if ((n.viaT = (n.viaT || 0) - dt) <= 0 || n.bump) { n.viaT = .6; let best = -1e9;
+      for (let i = 0; i < 16; i++) { const a = i * .3927, c = Math.cos(a), s = Math.sin(a); let f = 0; while (f < 6 && !collideN(n, n.x + c * (f + .5), n.y + s * (f + .5), mods)) f += .5;
+        const v = f + Math.cos(a - away) * 5 + Math.cos(a - (n.viaD ?? away)) * 1.5; if (f > .4 && v > best) { best = v; n.viaN = a; } }
+      n.viaD = n.viaN ?? away; }
+    move(n, n.x + Math.cos(n.viaD) * 3, n.y + Math.sin(n.viaD) * 3, sp, dt, mods);
+  }
+  if (back) guarda();
+}
+
 // aggiorna i PNG. api: { st, mods, playerVisible(n) -> detection factor, onCapture(n), onHit(n), onShout(n) }
 export function updateNpcs(dt, api) {
   const { st, mods } = api;
@@ -105,6 +137,7 @@ export function updateNpcs(dt, api) {
       else move(n, n.x - dx, n.y - dy, d.run * .85, dt, mods);
       continue;
     }
+    if (PIANI.has(n.state)) { pianoStep(n, dt, api, d); continue; } // ha già deciso: scappa, indietreggia, tratta o si arrende
     const vis = hid ? 0 : d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
     const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
@@ -121,7 +154,8 @@ export function updateNpcs(dt, api) {
     if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
     // movimento
     let tx, ty, sp = d.speed;
-    if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run; }
+    if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run * (n.esita ? .25 : 1);
+      if (n.fianco && sees && dist > 3.2) { const k = Math.min(5, dist * .7) * n.fianco; tx -= dy / dist * k; ty += dx / dist * k; } } // si allargano per prenderti ai lati
     else if (n.state === 'flee' && n.type === 'civile' && n.home) { // chi è in casa scappa in un'altra stanza, non fuori
       tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;
       if ((n.fleeT = (n.fleeT || 0) + dt) > 6) { n.fleeT = 0; n.state = 'wander'; n.calm = 3; }
@@ -246,7 +280,7 @@ function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];
   // cerca un nemico vicino. Non sono nemici il tuo cavallo, gli animali che hai addomesticato o liberato,
   // né gli animali da cortile e da stalla: il cane li conosce e li lascia stare (e non ringhia contro di loro)
-  const pal = m => m.follow || m.tied || m.tame || m.freed || m.hname || NPC_DEF[m.type].dom || m.type === 'cavallo' || m.type === 'gatto' && m.state !== 'chase';
+  const pal = m => m.follow || m.tied || m.tame || m.freed || m.hname || NPC_DEF[m.type].dom || m.type === 'cavallo' || m.type === 'gatto' && m.state !== 'chase' || PIANI.has(m.state); // né chi si è arreso, tratta o se ne va
   const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && !pal(m) && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
   if (n.heel) n.heel = Math.max(0, n.heel - dt); // richiamato: per qualche secondo ti sta accanto e lascia perdere i nemici
@@ -278,6 +312,9 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB) {
     if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
     if (n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
     if (n.state === 'chase') { c.fillStyle = n.type === 'agente' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
+    const lab = { resa: ['si arrende', '#e8e2d6'], tratta: ['vuole parlare', '#e8d27a'], arretra: ['indietreggia', '#e8d27a'], via: [n.passo ? 'se ne va' : 'scappa', '#8fb36a'] }[n.state];
+    if (n.state === 'resa') { c.fillStyle = '#d9a98a'; for (const sd of [-1, 1]) { const a = n.dir + sd * .75; c.beginPath(); c.arc(x + Math.cos(a) * s * .5, y + Math.sin(a) * s * .5, Math.max(2, s * .1), 0, 6.283); c.fill(); } } // le mani alzate
+    if (lab) { c.font = '700 13px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(lab[0], x, y - s * .75); c.fillStyle = lab[1]; c.fillText(lab[0], x, y - s * .75); }
     if (n.hp < n.max) { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(x - 12, y + s * .55, 24, 4); c.fillStyle = '#c9524a'; c.fillRect(x - 12, y + s * .55, 24 * n.hp / n.max, 4); }
   }
 }

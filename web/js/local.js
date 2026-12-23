@@ -164,7 +164,7 @@ export function getLot(lx, ly, mods) {
       if (m && !lot.solid?.[i]) { if (m[0] != null) lot.g[i] = m[0]; if (m[1] != null) lot.o[i] = m[1]; }
     }
     lots.set(k, lot);
-    if (lots.size > 600) lots.delete(lots.keys().next().value);
+    if (lots.size > 1400) lots.delete(lots.keys().next().value);
   }
   return lot;
 }

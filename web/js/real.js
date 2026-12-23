@@ -111,6 +111,12 @@ function pip(ring, x, y) {
   }
   return c;
 }
+// come pip, ma per una riga intera: si trovano una volta sola i punti in cui il contorno la attraversa, poi ogni casella costa pochissimo
+function pipRow(ring, y) {
+  const X = [];
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y)) X.push((xj - xi) * (y - yi) / (yj - yi) + xi); }
+  return x => { let c = false; for (const q of X) if (x < q) c = !c; return c; };
+}
 function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
   const qx = ax + t * dx, qy = ay + t * dy; return [Math.hypot(px - qx, py - qy), qx, qy];
@@ -199,14 +205,14 @@ export function realFill(lot) {
   // 2. uso del suolo (prima le aree grandi, poi quelle piccole)
   for (const ai of B.a.sort((a, c) => a - c)) {
     const [cls, ring] = D.areas[ai], box = D.areas[ai].box, gv = AREA_G[cls];
-    for (let y = Math.max(0, Math.floor(box[1]) - y0); y < Math.min(L, Math.ceil(box[3]) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0]) - x0); x < Math.min(L, Math.ceil(box[2]) - x0 + 1); x++) {
-      if (!pip(ring, x0 + x + .5, y0 + y + .5)) continue;
+    for (let y = Math.max(0, Math.floor(box[1]) - y0); y < Math.min(L, Math.ceil(box[3]) - y0 + 1); y++) { const inA = pipRow(ring, y0 + y + .5); for (let x = Math.max(0, Math.floor(box[0]) - x0); x < Math.min(L, Math.ceil(box[2]) - x0 + 1); x++) {
+      if (!inA(x0 + x + .5)) continue;
       const i = y * L + x, r = H(x0 + x, y0 + y, 9);
       if (gv) { g[i] = G[gv]; if (cls === 'farmland' || cls === 'industrial' || cls === 'plaza' || cls === 'pitch' || cls === 'farmyard') o[i] = 0; }
       if (cls === 'orchard') o[i] = (x0 + x) % 5 === 0 && (y0 + y) % 5 === 0 ? O.TREE : 0;
       else if ((cls === 'garden' || cls === 'park') && !o[i]) o[i] = r < .03 ? O.TREE : r < .06 ? O.BUSH : 0;
       else if (cls === 'cemetery') o[i] = (x0 + x) % 3 === 0 && (y0 + y) % 2 === 0 ? O.ROCK : 0;
-    }
+    } }
   }
   // 3. acque. Dove c'è la forma vera del fiume o del lago, l'acqua del satellite (a quadretti da 10 m) che avanza lungo la riva è greto
   if (B.w.some(wi => D.water[wi][0] === 'area')) for (let i = 0; i < L * L; i++) if (cover[i] === 80) g[i] = G.GRAVEL;

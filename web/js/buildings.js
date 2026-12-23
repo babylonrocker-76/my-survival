@@ -34,6 +34,7 @@ const K = {
   agrario: { r: 'metal', sign: ['CONSORZIO AGRARIO', '#4a6a2a', '#fff'], garage: 1 },
   posta: { r: 'flat', col: '#8d887f', sign: ['UFFICIO POSTALE', '#f2c230', '#1d3a7a'], hvac: 1 },
   banca: { r: 'flat', col: '#7d7972', sign: ['BANCA', '#123d35', '#e9d9a8', '#b08d3a'], hvac: 1 },
+  centro: { r: 'metal', roofLogo: 1, sign: ['CENTRO DI ACCOGLIENZA', '#1d3f73', '#fff', '#e07a1f'], flag: 1 },
   cantiere: { crane: 1 },
   rifugio_alpino: { r: 'gable', stone: 1, chim: 1, sign: ['RIFUGIO', '#5a3b22', '#f3e3c0', '#d9b77a'], flag: 1, solar: 1 },
   baita: { r: 'gable', stone: 1, chim: 1 },

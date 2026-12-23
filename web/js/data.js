@@ -649,3 +649,33 @@ for (const id of CHIP) {
     d: 'Fulminato dall\'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po\' di cavi.' };
   RECIPES.push({ out: { cavi: 1 }, in: { [id + '_bruciato']: 1 }, cat: 'Materiali', label: `Smonta: ${it.n.toLowerCase()} bruciato (cavi)` });
 }
+// ---------- il centro di accoglienza: equipaggiamenti speciali e militari abbandonati dall'esercito ----------
+// Si trovano solo lì. Le casse militari sono schermate: l'elettronica che c'è dentro funziona ancora.
+Object.assign(ITEMS, {
+  fucile_ass: { n: 'Fucile d\'assalto', cat: 'difesa', w: 3.5, v: 4, d: 'In dotazione all\'esercito: spara in fretta e arriva a 70 m (100 con l\'ottica). Usa munizioni 5,56. Rumorosissimo.' },
+  mun556: { n: 'Munizioni 5,56 mm', cat: 'difesa', w: 0, v: 0.01, d: 'Per il fucile d\'assalto.' },
+  granata: { n: 'Bomba a mano', cat: 'difesa', w: 0.45, v: 0.3, d: 'Si lancia fino a 12 m: investe tutti quelli vicini al punto in cui cade. Si sente a chilometri.' },
+  fumogeno: { n: 'Granata fumogena', cat: 'difesa', w: 0.5, v: 0.4, d: 'Una cortina di fumo: chi ti insegue ti perde. In combattimento rende molto più facile fuggire e più difficile colpirti.' },
+  visore: { n: 'Visore notturno', cat: 'attrezzo', w: 0.6, v: 0.8, d: 'Vedi al buio senza accendere luci, e puoi mirare di notte fino a 60 m. Si accende da qui o con Maiusc+T.' },
+  giubbotto_tattico: { n: 'Giubbotto tattico con piastre', cat: 'vestito', w: 7, v: 6, armor: 0.5, warm: 6, wear: true, d: 'Piastre balistiche militari: ferma quasi tutto, ma pesa.' },
+  elmetto_bal: { n: 'Elmetto balistico', cat: 'vestito', w: 1.4, v: 3, armor: 0.2, warm: 2, wear: true, d: 'In kevlar, dell\'esercito.' },
+  mimetica: { n: 'Tuta mimetica', cat: 'vestito', w: 1.6, v: 3, warm: 12, wear: true, d: 'Giacca e pantaloni militari imbottiti: all\'aperto ti notano da più vicino.' },
+  maschera_nbc: { n: 'Maschera NBC militare', cat: 'vestito', w: 0.8, v: 1.5, prot: 0.45, wear: true, d: 'A pieno facciale con filtro militare: contro la ricaduta è meglio di una maschera antigas.' },
+  tuta_nbc: { n: 'Tuta NBC militare', cat: 'vestito', w: 2.2, v: 4, prot: 0.45, warm: 10, wear: true, d: 'Strato di carbone attivo contro la contaminazione. Impermeabile: protegge anche sotto la pioggia radioattiva.' },
+});
+Object.assign(LOOT, {
+  centro_armi: [['mun556', .5, 10, 30], ['mun9', .4, 8, 24], ['elmetto_bal', .2, 1, 1], ['mimetica', .35, 1, 1], ['guanti', .3, 1, 1], ['coltello', .25, 1, 1], ['scarponi', .2, 1, 1]],
+  centro_casse: [['razione', .6, 1, 4], ['mun556', .25, 10, 25], ['maschera_nbc', .15, 1, 1], ['tuta_nbc', .1, 1, 1], ['fumogeno', .15, 1, 1], ['mimetica', .2, 1, 1], ['coperta', .4, 1, 3], ['corda', .3, 1, 2], ['sacco_sabbia', .3, 1, 3], ['filo_spinato', .3, 1, 2], ['tanica', .2, 1, 1], ['acqua', .4, 2, 5]],
+  centro_medico: [['bende', .7, 2, 6], ['disinfettante', .6, 1, 3], ['kit_medico', .35, 1, 1], ['morfina', .25, 1, 2], ['antibiotici', .35, 1, 3], ['ioduro', .5, 1, 4], ['blu_prussia', .25, 1, 2], ['flebo', .3, 1, 2], ['siringhe', .4, 2, 6]],
+  centro_scorte: [['coperta', .6, 1, 3], ['stoffa', .5, 1, 4], ['giacca', .15, 1, 1], ['berretto', .25, 1, 2], ['guanti', .25, 1, 1], ['acqua', .5, 1, 4], ['cracker', .4, 1, 3], ['fagioli', .4, 1, 3], ['foto', .2, 1, 1]],
+  centro_tecnico: [['batteria', .6, 2, 8], ['walkie', .3, 1, 1], ['torcia', .3, 1, 1], ['cavi', .5, 1, 4], ['nastro', .4, 1, 2], ['chiave_inglese', .25, 1, 1], ['powerbank', .2, 1, 1]],
+  centro_ufficio: [['carta', .7, 1, 4], ['batteria', .25, 1, 4], ['torcia', .2, 1, 1], ['sigarette', .15, 1, 1]],
+  centro_camion: [['razione', .6, 1, 3], ['mun556', .4, 10, 30], ['benzina', .4, 1, 4], ['tanica', .4, 1, 1], ['fumogeno', .25, 1, 1], ['coperta', .4, 1, 2], ['corda', .4, 1, 2], ['kit_medico', .25, 1, 1], ['pala', .3, 1, 1], ['elmetto_bal', .2, 1, 1]],
+});
+BUILDINGS.centro = { n: 'Centro di accoglienza', d: 'Il capannone della protezione civile sulle colline, con l\'infermeria, i registri e il deposito dell\'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse e camion abbandonati. C\'è solo lungo la pista della famiglia.', sh: 0.4, roof: '#8b8f93', dims: [22, 22, 10, 10, 0], floor: 'CONC', layout: 'rooms',
+  loot: { armadio: ['centro_armi', 'Armadietto militare'], bancale: ['centro_casse', 'Cassa militare'], farmacia: ['centro_medico', 'Scaffale dell\'infermeria'], bagno: ['centro_medico', 'Armadietto dei medicinali'], scaffale: ['centro_scorte', 'Scaffale delle scorte'], attrezzi: ['centro_tecnico', 'Banco radio'], scrivania: ['centro_ufficio', 'Scrivania'], cassetto: ['centro_ufficio', 'Schedario'] } };
+// quello che nel capannone c'è di sicuro, diviso fra i contenitori (gli armadietti sono nel deposito chiuso a chiave)
+export const CENTRO_STOCK = {
+  armadio: [{ fucile_ass: 1, mun556: 60 }, { giubbotto_tattico: 1, elmetto_bal: 1 }, { visore: 1, batteria: 4 }, { granata: 3, fumogeno: 1 }, { pistola: 1, mun9: 30, ottica: 1 }],
+  bancale: [{ razione: 6 }, { tuta_nbc: 1, maschera_nbc: 1 }, { mimetica: 1, fumogeno: 2 }, { geiger: 1, ioduro: 2 }, { sacco_pelo: 1, acqua: 6 }, { binocolo: 1, walkie: 1 }],
+};

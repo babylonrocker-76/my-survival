@@ -1,7 +1,7 @@
 // Personaggi visti dall'alto, disegnati in base all'equipaggiamento.
 // Sistema locale: +x è la direzione in cui il personaggio guarda.
 
-const TWO_HANDED = new Set(['fucile', 'carabina', 'lancia', 'balestra', 'arco', 'mazza', 'ascia', 'pompa', 'arco_compound']);
+const TWO_HANDED = new Set(['fucile', 'carabina', 'fucile_ass', 'lancia', 'balestra', 'arco', 'mazza', 'ascia', 'pompa', 'arco_compound']);
 
 function cap(c, x0, y0, x1, y1, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
 function rr(c, x, y, w, h, r, col) { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
@@ -13,7 +13,7 @@ function shade(hex, k) {
 // arma tenuta in mano, disegnata a partire dalla mano (hx,hy) verso +x
 function drawWeapon(c, w, hx, hy, u) {
   switch (w) {
-    case 'fucile': case 'carabina':
+    case 'fucile': case 'carabina': case 'fucile_ass':
       rr(c, hx - u * .22, hy - u * .045, u * .3, u * .09, u * .03, '#5a3e27'); // calcio
       rr(c, hx + u * .05, hy - u * .035, u * .62, u * .07, u * .02, '#232323'); // canna
       if (w === 'carabina') rr(c, hx + u * .12, hy - u * .06, u * .18, u * .04, u * .01, '#111'); // ottica
@@ -157,13 +157,13 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
 // aspetto del protagonista ricavato dall'inventario
 export function playerLook(inv, weapon, torchOn) {
   const has = k => (inv[k] || 0) > 0;
-  const jacket = has('tuta') ? '#c9b23a' : has('tuta_ignifuga') ? '#a8874a' : has('giacca') ? '#55603f' : has('poncho') ? '#3e4a36' : has('vestiti_inv') ? '#4a4f5c' : '#3d4654';
+  const jacket = has('tuta_nbc') ? '#5b6345' : has('tuta') ? '#c9b23a' : has('tuta_ignifuga') ? '#a8874a' : has('giacca') ? '#55603f' : has('poncho') ? '#3e4a36' : has('mimetica') ? '#565d3c' : has('vestiti_inv') ? '#4a4f5c' : '#3d4654';
   return {
     jacket, skin: '#d2ad8c', hair: '#3a2a1f',
-    hat: has('elmetto') ? 'elmetto' : has('cappello') ? 'tesa' : has('berretto') ? 'berretto' : null,
+    hat: has('elmetto') || has('elmetto_bal') ? 'elmetto' : has('cappello') ? 'tesa' : has('berretto') ? 'berretto' : null,
     hood: has('giacca') || has('poncho'),
-    mask: has('autorespiratore') ? 'resp' : has('maschera') ? 'gas' : has('maschera_impro') ? 'cloth' : null,
-    vest: has('giubbotto'), pack: has('zaino') ? 'zaino' : 'borsa', roll: has('sacco_pelo') || has('sacco_pelo_n') || has('coperta'),
+    mask: has('autorespiratore') ? 'resp' : has('maschera') || has('maschera_nbc') ? 'gas' : has('maschera_impro') ? 'cloth' : null,
+    vest: has('giubbotto') || has('giubbotto_tattico'), pack: has('zaino') ? 'zaino' : 'borsa', roll: has('sacco_pelo') || has('sacco_pelo_n') || has('coperta'),
     weapon, guitar: has('chitarra'), gloves: has('guanti'), boots: has('scarponi') ? '#4a3626' : has('scarpe_trek') ? '#5a4a36' : '#1e1c1b',
     torch: has('torcia') || has('lampada') || has('telefono'), torchOn,
   };

@@ -1,4 +1,5 @@
 // Disegno della schermata di gioco dall'alto.
+import { drawTenda, drawCamion } from './centro.js';
 import { G, O, L, getLot, STRUCT_IDS, blocks } from './local.js';
 import { drawCharacter } from './character.js';
 import { drawBarricata } from './barricate.js';
@@ -109,6 +110,8 @@ function drawObj(c, o, px, py, tx, ty, lot) {
     case O.HAY: c.fillStyle = '#b8984f'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .46, 0, 7); c.fill(); c.strokeStyle = '#8f7337'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .25, 0, 7); c.stroke(); break;
     case O.REED: c.strokeStyle = '#7c7a4c'; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(px + 3 + k * 4, py + s); c.lineTo(px + 1 + k * 4 + h * 4, py + 2); c.stroke(); } break;
     case O.BAG: c.fillStyle = '#6b5a3e'; c.beginPath(); c.ellipse(px + s / 2, py + s * .55, s * .36, s * .3, 0, 0, 7); c.fill(); c.fillStyle = '#4b3f2b'; c.fillRect(px + s * .42, py + s * .18, s * .16, s * .16); break;
+    case O.TENDONE: break; // intere, dopo gli oggetti: drawTenda
+    case O.SACCHI: drawStruct(c, 'sacchi', px, py, s); break;
     case O.CAR: break; // disegnate a parte
     default: drawFurniture(c, o, px, py, s, tx, ty);
   }
@@ -175,7 +178,7 @@ function drawFurniture(c, o, px, py, s, tx, ty) {
     case O.FARMACIA: box(c, px, py, s, '#e4e7e3', 1); for (let k = 0; k < 6; k++) { c.fillStyle = ['#ffffff', '#d9e6f2', '#f2e2d9'][k % 3]; c.fillRect(px + (3 + (k % 3) * 6) * q, py + (4 + (k / 3 | 0) * 8) * q, 5 * q, 6 * q); }
       c.fillStyle = '#2f8a4c'; c.fillRect(px + s - 7 * q, py + s - 9 * q, 5 * q, 1.6 * q); c.fillRect(px + s - 5.3 * q, py + s - 10.7 * q, 1.6 * q, 5 * q); break;
     case O.ATTREZZI: box(c, px, py, s, '#4c5a63', 1); c.fillStyle = '#c34a2c'; c.fillRect(px + 3 * q, py + 4 * q, s - 6 * q, 4 * q); c.fillStyle = '#aab0b4'; c.fillRect(px + 4 * q, py + 11 * q, 9 * q, 1.5 * q); c.fillStyle = '#6b4a2c'; c.fillRect(px + 14 * q, py + 10 * q, 2 * q, 9 * q); c.fillStyle = '#8d9296'; c.fillRect(px + 12 * q, py + 10 * q, 6 * q, 3 * q); c.fillStyle = '#e1c43c'; c.fillRect(px + 4 * q, py + 15 * q, 6 * q, 3 * q); break;
-    case O.BANCALE: box(c, px, py, s, '#a5865a', 1); c.fillStyle = '#7d6442'; for (let k = 3 * q; k < s; k += 6 * q) c.fillRect(px + q, py + k, s - 2 * q, 2 * q); if (h < .6) { c.fillStyle = '#b8a07a'; c.fillRect(px + 4 * q, py + 4 * q, s - 8 * q, s - 8 * q); c.strokeStyle = '#7d6442'; c.strokeRect(px + 4 * q, py + 4 * q, s - 8 * q, s - 8 * q); c.beginPath(); c.moveTo(px + 4 * q, py + s / 2); c.lineTo(px + s - 4 * q, py + s / 2); c.stroke(); } break;
+    case O.BANCALE: box(c, px, py, s, '#a5865a', 1); c.fillStyle = '#7d6442'; for (let k = 3 * q; k < s; k += 6 * q) c.fillRect(px + q, py + k, s - 2 * q, 2 * q); if (h < .6) { c.fillStyle = '#b8a07a'; c.fillRect(px + 4 * q, py + 4 * q, s - 8 * q, s - 8 * q); c.strokeStyle = '#7d6442'; c.lineWidth = Math.max(1, q); c.strokeRect(px + 4 * q, py + 4 * q, s - 8 * q, s - 8 * q); c.beginPath(); c.moveTo(px + 4 * q, py + s / 2); c.lineTo(px + s - 4 * q, py + s / 2); c.stroke(); } break;
     case O.SCRIVANIA: sh(px + 2 * q, py + 2 * q, s - 4 * q, s - 4 * q); box(c, px, py, s, '#6e5a44', 2); c.fillStyle = '#eee8da'; c.save(); c.translate(px + 8 * q, py + 8 * q); c.rotate(h - .5); c.fillRect(-3 * q, -4 * q, 7 * q, 9 * q); c.restore(); c.fillStyle = '#2b2b2b'; c.fillRect(px + s - 9 * q, py + 4 * q, 6 * q, 4 * q); c.fillStyle = '#e1c43c'; c.beginPath(); c.arc(px + s - 6 * q, py + s - 7 * q, 2.4 * q, 0, 7); c.fill(); break;
     case O.SACRESTIA: box(c, px, py, s, '#4a3424', 1, '#a28a4a'); break;
     case O.RIFUGIO: box(c, px, py, s, '#546049', 1); c.fillStyle = '#3e4836'; c.fillRect(px + s / 2 - q / 2, py + 2 * q, q, s - 4 * q); c.fillStyle = '#e1c43c'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .16, 0, 7); c.fill(); c.fillStyle = '#222'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .06, 0, 7); c.fill(); break;
@@ -230,6 +233,7 @@ export function drawStruct(c, id, px, py, s) {
 function drawCar(c, car, px, py, s) {
   const W = car.w * s, H = car.h * s, horiz = car.w > car.h;
   c.save(); c.translate(px + W / 2, py + H / 2); c.rotate(car.ang ?? (horiz ? 0 : Math.PI / 2));
+  if (car.type === 'militare') { drawCamion(c, (horiz ? W : H) - s * .3, (horiz ? H : W) - s * .55, s); return c.restore(); }
   const L2 = (horiz ? W : H) - s * .3, B = (horiz ? H : W) - s * .55, x = -L2 / 2, y = -B / 2, van = car.type === 'ambulanza' || car.type === 'pompieri';
   c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.roundRect(x + s * .15, y + s * .2, L2, B, s * .3); c.fill();
   c.fillStyle = '#151515'; for (const [a, b] of [[.18, 0], [.18, 1], [.78, 0], [.78, 1]]) c.fillRect(x + L2 * a - s * .3, y + (b ? B - s * .08 : -s * .08), s * .6, s * .16); // ruote
@@ -358,6 +362,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
       if (pocket && (o <= O.WINDOW || o === O.USCITA || o === O.SBARRATA || isArredo(o))) continue; // già disegnati con l'interno
       if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
     }
+    for (const t of lot.tents || []) if (bx + t.x + t.w >= tx0 && bx + t.x <= tx1 && by + t.y + t.h >= ty0 && by + t.y <= ty1) drawTenda(c, t, (bx + t.x) * s - ox, (by + t.y) * s - oy, s);
     for (const car of lot.cars) {
       const cx = bx + car.x, cy = by + car.y;
       if (cx + car.w < tx0 || cx > tx1 || cy + car.h < ty0 || cy > ty1) continue;

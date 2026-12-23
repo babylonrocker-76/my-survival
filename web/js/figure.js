@@ -8,8 +8,8 @@ function shade(hex, k) {
 }
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 // colori dei capi: maglia/maglione e pantaloni
-const TOPS = { abiti_lavoro: ['#3d4757', '#2a2e36'], vestiti_inv: ['#6a5140', '#3b4033'] };
-const EXTS = { giacca: '#4e5a3a', giacca_lavoro: '#4a4d53', tuta: '#c9ab2e', tuta_ignifuga: '#a4844a', poncho: '#3c4836' };
+const TOPS = { abiti_lavoro: ['#3d4757', '#2a2e36'], vestiti_inv: ['#6a5140', '#3b4033'], mimetica: ['#5d6340', '#4d5336'] };
+const EXTS = { giacca: '#4e5a3a', giacca_lavoro: '#4a4d53', tuta: '#c9ab2e', tuta_ignifuga: '#a4844a', tuta_nbc: '#5b6345', poncho: '#3c4836' };
 
 export function drawFigure(c, W, H, eq, wield) {
   const u = H / 100, cx = W / 2, X = v => cx + v * u, Y = v => v * u;
@@ -63,7 +63,7 @@ export function drawFigure(c, W, H, eq, wield) {
   const line = (pts, col, w) => stroke(pts, col, w);
 
   // ---- cosa indossa ----
-  const ext = eq.esterno, suit = ext === 'tuta' || ext === 'tuta_ignifuga', puffer = ext === 'giacca', soft = ext === 'giacca_lavoro', jacket = puffer || soft;
+  const ext = eq.esterno, suit = ext === 'tuta' || ext === 'tuta_ignifuga' || ext === 'tuta_nbc', puffer = ext === 'giacca', soft = ext === 'giacca_lavoro', jacket = puffer || soft;
   const EXT = EXTS[ext];
   const [topC, pantsC0] = eq.vestiti ? (TOPS[eq.vestiti] || ['#4b5160', '#2e3442']) : eq.intimo ? ['#7a8491', null] : [null, null];
   const pantsC = suit ? EXT : pantsC0 || (eq.intimo ? '#6c7582' : null);
@@ -191,7 +191,7 @@ export function drawFigure(c, W, H, eq, wield) {
     const bg = c.createLinearGradient(0, Y(12.5), 0, Y(18)); bg.addColorStop(0, 'rgba(40,30,25,0)'); bg.addColorStop(1, 'rgba(40,30,25,.32)');
     c.fillStyle = bg; c.fillRect(X(-6), Y(12.5), 12 * u, 6 * u);
   } });
-  const face = eq.viso, masked = face === 'maschera' || face === 'autorespiratore';
+  const face = eq.viso, masked = face === 'maschera' || face === 'maschera_nbc' || face === 'autorespiratore';
   if (!masked) {
     // sopracciglia, occhi, naso, bocca
     for (const s of [-1, 1]) {
@@ -225,7 +225,7 @@ export function drawFigure(c, W, H, eq, wield) {
     shape([[-6.9, 5.4], [6.9, 5.4], [6.9, 8.4], [-6.9, 8.4]], '#6f2621', { k: .4, lw: .3 });
     for (let x = -5.8; x <= 5.8; x += 1.3) stroke([[x, 5.8], [x, 8]], 'rgba(0,0,0,.2)', .25);
     oval(0, -.3, 1.8, 1.5, '#a9443a');
-  } else if (head === 'elmetto') {
+  } else if (head === 'elmetto' || head === 'elmetto_bal') {
     shape([[-8, 8.4], [-7.6, 2.6], [-4, -.8], [0, -1.6], [4, -.8], [7.6, 2.6], [8, 8.4]], '#56613f', { k: .8 });
     shape([[-8.8, 7.2], [8.8, 7.2], [8.8, 9.2], [-8.8, 9.2]], '#465134', { k: .4, lw: .3 });
     stroke([[-6.2, 9], [[-5, 16], [0, 18.6]], [[5, 16], [6.2, 9]]], 'rgba(25,25,20,.7)', .4);
@@ -252,13 +252,13 @@ export function drawFigure(c, W, H, eq, wield) {
 }
 function drawWeapon(c, X, Y, u, hx, hy, w, paint, poly, rrect, line) {
   if (!w || w === 'pugni') return;
-  const LONG = ['fucile', 'carabina', 'balestra', 'pompa'], AXE = ['ascia', 'tomahawk', 'piccozza', 'ascia_pietra'], BLADE = ['machete', 'coltello'];
+  const LONG = ['fucile', 'carabina', 'fucile_ass', 'balestra', 'pompa'], AXE = ['ascia', 'tomahawk', 'piccozza', 'ascia_pietra'], BLADE = ['machete', 'coltello'];
   if (w === 'pistola') { paint(poly([[hx - 1, hy - 1.4], [hx - 7.6, hy - 1.4], [hx - 7.6, hy + .8], [hx - 1, hy + .8]]), '#232323', hx - 8, hx); paint(rrect(hx - 1.6, hy - .6, 2.2, 4, .5), '#2d2a27', hx - 2, hx + 1); return; }
   if (w === 'arco_compound') { c.beginPath(); c.moveTo(X(hx - 2), Y(hy - 17)); c.quadraticCurveTo(X(hx - 8), Y(hy), X(hx - 2), Y(hy + 17)); c.strokeStyle = '#2b2f2b'; c.lineWidth = 1.7 * u; c.stroke(); line([[hx - 2, hy - 17], [hx - 2, hy + 17]], '#d8d0c0', .25); for (const k of [-17, 17]) paint(rrect(hx - 3.4, hy + k - 1.4, 2.8, 2.8, 1.4), '#6a6f73', hx - 4, hx); return; }
   if (w === 'arco') { c.beginPath(); c.moveTo(X(hx - 2), Y(hy - 22)); c.quadraticCurveTo(X(hx - 9), Y(hy), X(hx - 2), Y(hy + 22)); c.strokeStyle = '#6b4a2a'; c.lineWidth = 1.2 * u; c.stroke(); line([[hx - 2, hy - 22], [hx - 2, hy + 22]], '#d8d0c0', .25); return; }
   if (LONG.includes(w)) { // portato in diagonale lungo il fianco
     c.save(); c.translate(X(hx), Y(hy)); c.rotate(-0.42); c.translate(-X(0), 0);
-    paint(rrect(-1.1, -30, 2.2, 26, .5), '#252525', -1, 1); paint(rrect(-1.8, -6, 3.6, 13, 1.2), w === 'carabina' || w === 'pompa' ? '#2b2b2b' : '#5a3d24', -2, 2);
+    paint(rrect(-1.1, -30, 2.2, 26, .5), '#252525', -1, 1); paint(rrect(-1.8, -6, 3.6, 13, 1.2), w === 'carabina' || w === 'fucile_ass' || w === 'pompa' ? '#2b2b2b' : '#5a3d24', -2, 2);
     if (w === 'balestra') paint(rrect(-7, -28, 14, 1.6, .6), '#3a3a3a', -7, 7);
     c.restore(); return;
   }

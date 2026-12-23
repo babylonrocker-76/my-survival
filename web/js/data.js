@@ -456,7 +456,7 @@ export const BUILDINGS = {
 // ---------- attrezzatura di casa del protagonista, peso e ingombro reali ----------
 // v = volume in litri. I vestiti indossati non occupano spazio nello zaino (solo il primo capo di ogni tipo).
 Object.assign(ITEMS, {
-  zaino: { n: 'Zaino da sopravvivenza 60 L', cat: 'vestito', w: 2.1, vol: 60, v: 0, wear: true, d: 'Il tuo zaino da sopravvivenza: 60 litri, schienale imbottito e cintura in vita. Porti comodo fino a 20 kg.' },
+  zaino: { n: 'Zaino da sopravvivenza 60 L', cat: 'vestito', w: 2.1, vol: 60, v: 0, wear: true, d: 'Il tuo zaino da sopravvivenza: 60 litri, schienale imbottito e cintura in vita. Porti comodo fino a 26 kg.' },
   machete: { n: 'Machete', cat: 'difesa', w: 0.6, v: 1, d: 'Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia.' },
   tomahawk: { n: 'Tomahawk da lancio', cat: 'difesa', w: 0.45, v: 0.5, d: 'Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato.' },
   bussola: { n: 'Bussola', cat: 'attrezzo', w: 0.04, v: 0.05, d: 'Indica il nord. Sulle mappe mostra la tua direzione.' },

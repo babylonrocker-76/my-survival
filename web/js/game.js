@@ -158,9 +158,11 @@ function exploreHere(sq, sr) {
   st.seenSub[k] = 1; st.nearSub = st.nearSub || {};
   for (const [a, b] of HEX_DIRS) st.nearSub[key(sq + a, sr + b)] = 1;
 }
-// peso portato: i vestiti indossati pesano poco sulle gambe (distribuiti sul corpo), lo zaino e il resto pesano per intero
-const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => { const w = ITEMS[k]?.w || 0; return a + (isWorn(k) && k !== 'zaino' ? w * 0.35 + w * (n - 1) : w * n); }, 0);
-// peso: una persona normale porta comodamente 15-16 kg in uno zaino da 45 L; oltre rallenta e si stanca, oltre il massimo non raccoglie più
+// peso portato: quello che indossi (vestiti, protezioni e lo zaino in spalla) non conta, il resto pesa per intero
+const weight = () => Object.entries(st.inv).reduce((a, [k, n]) => a + (ITEMS[k]?.w || 0) * (isWorn(k) ? n - 1 : n), 0);
+const wornKg = () => worn().reduce((a, k) => a + (ITEMS[k]?.w || 0), 0);
+// un capo che indosseresti subito, perché la sua zona del corpo è libera: non pesa e non occupa posto
+const wouldWear = k => !!SLOT_OF[k] && !st.inv[k] && !equippedIn(SLOT_OF[k]);
 // ---------- abilità ----------
 const skillReqOk = id => (SKILLS[id].req || []).every(([r, l]) => sk(r) >= l);
 const learned = id => !SKILLS[id].req || !!st.learned?.[id];
@@ -178,10 +180,10 @@ function train(id, amt, force) {
   for (const [k, d] of Object.entries(SKILLS)) if (d.req && !st.learned[k] && skillReqOk(k)) { st.learned[k] = true; log(`Nuova abilità sbloccata: ${d.n}. Premi K per l'albero delle abilità.`, '#e8d27a'); skillFlash = performance.now(); }
 }
 let skillFlash = 0;
-const comfortKg = () => (equippedIn('schiena') ? 20 : 10) + skl('resistenza');
-// limiti realistici: con lo zaino porti comodo 20 kg, ce la fai fino a 32 kg; per poco, a fatica, fino a 50 kg (senza zaino 10, 16, 30)
-const heavyKg = () => (equippedIn('schiena') ? 32 : 16) + skl('resistenza') * 2;
-const capacity = () => equippedIn('schiena') ? 50 : 30;
+const comfortKg = () => (equippedIn('schiena') ? 26 : 13) + skl('resistenza');
+// con lo zaino porti comodo 26 kg, ce la fai fino a 40 kg; per poco, a fatica, fino a 60 kg (senza zaino 13, 20, 36)
+const heavyKg = () => (equippedIn('schiena') ? 40 : 20) + skl('resistenza') * 2;
+const capacity = () => equippedIn('schiena') ? 60 : 36;
 const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
 // una cosa ingombrante (una sella, una cassa, una balla di fieno) la porti in braccio, fuori dallo zaino
@@ -1141,7 +1143,7 @@ function openInventory() {
   gev('inv');
   const cats = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
   const items = Object.entries(st.inv).filter(([, n]) => n > 0);
-  let html = `<p class="need">${loadTxt()}. I vestiti indossati pesano ma non occupano spazio nello zaino. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
+  let html = `<p class="need">${loadTxt()}. Quello che indossi, zaino compreso, non conta né nel peso né nello spazio. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
   for (const [c, n] of Object.entries(cats)) {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
@@ -1234,7 +1236,7 @@ function movePlaces() {
   P.push({ id: 'inv', h: equippedIn('schiena') ? 'Nello zaino e nelle tasche' : 'In mano e nelle tasche', empty: 'Vuoto.', btn: 'Prendi', ok: () => true,
     all: () => Object.fromEntries(Object.keys(st.inv).filter(k => spareOf(k) > 0 && ITEMS[k]).map(k => [k, spareOf(k)])),
     room: (k, q) => { const had = st.inv[k]; let n = 0; // si prova ad aggiungerne uno alla volta: un vestito che indosserai non occupa posto
-      const wears = !had && SLOT_OF[k] && !equippedIn(SLOT_OF[k]); if (wears) st.eq[SLOT_OF[k]] = k;
+      const wears = wouldWear(k); if (wears) st.eq[SLOT_OF[k]] = k;
       while (n < q) { st.inv[k] = (had || 0) + n + 1; if (weight() > capacity() + 1e-6 || volume() > volCap() + 1e-6) break; n++; }
       if (had) st.inv[k] = had; else delete st.inv[k]; if (wears) delete st.eq[SLOT_OF[k]]; return n; },
     full: k => weight() + (ITEMS[k].w || 0) > capacity() ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${equippedIn('schiena') ? ' nello zaino' : ': ti serve uno zaino'}.`,
@@ -1518,7 +1520,7 @@ function homeGearPanel() {
   openModal('La tua roba', `<p>Ti siedi un momento sul gradino della cucina. Poi ti guardi intorno, e cominci a ragionare.</p>
     <p>In casa ci sono cose utili di tutti i giorni: i vestiti pesanti, gli scarponi, una torcia, lo zaino. E poi c'è l'altra roba. Quella che per anni hai comprato quasi per scherzo, la sera, dopo aver guardato un video di bushcraft di troppo: il machete, i tomahawk, la pala pieghevole, il sacco a pelo da spedizione, il fornelletto a legna, il paracord. In famiglia ti prendevano in giro. Sta quasi tutta nel ripostiglio al piano terra, chiuso a chiave.</p>
     <p>Adesso non ride più nessuno. Provi a ricordare dove tenevi tutto:</p>${homeMemory()}
-    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: con lo zaino porti comodo 20 kg, fino a 32 a fatica, e per un tratto breve anche 50.</p>`);
+    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: con lo zaino porti comodo 26 kg, fino a 40 a fatica, e per un tratto breve anche 60. Quello che indossi non conta.</p>`);
 }
 // terzo pannello: trovata la roba, prima di uscire ti viene in mente il maneggio
 const DIR8 = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
@@ -2442,10 +2444,10 @@ function openContainer(k, name, items, canDeposit) {
       const n = items[id]; if (!n) return;
       const free = capacity() - weight(), vfree = volCap() - volume();
       const armsFree = ARMS.has(id) && !Object.keys(st.inv).some(k => ARMS.has(k) && st.inv[k] - (isWorn(k) ? 1 : 0) > 0);
-      const unitV = (isWorn(id) && !has(id)) || armsFree ? 0 : volOf(id);
-      let can = Math.min(n, Math.floor(free / (ITEMS[id].w || 0.01) + 1e-9));
+      const wears = wouldWear(id) ? 1 : 0, unitV = armsFree ? 0 : volOf(id);
+      let can = Math.min(n, wears + Math.max(0, Math.floor(free / (ITEMS[id].w || 0.01) + 1e-9)));
       if (ITEMS[id].vol) can = Math.min(can, 1); // lo zaino si indossa
-      else can = Math.min(can, unitV ? Math.max(isWorn(id) && !has(id) ? 1 : 0, Math.floor(vfree / unitV + 1e-9)) : armsFree ? 1 : can);
+      else can = Math.min(can, unitV ? wears + Math.max(0, Math.floor(vfree / unitV + 1e-9)) : armsFree ? 1 : can);
       if (can <= 0) { if (warned) return false; warned = true; log(free < ITEMS[id].w ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${has('zaino') ? ' nello zaino' : ': ti serve uno zaino'}.`); return false; }
       items[id] -= can; if (!items[id]) delete items[id]; add(id, can); st.stats.looted += can; depoNote(k, name, id, -can); return true;
     };
@@ -3282,7 +3284,7 @@ const boatable = (x, y) => { const t = tileAt(x, y, st.mods); return t.g === G.W
 const dryAt = (x, y) => { const t = tileAt(x, y, st.mods); return !groundBlocks(t.g) && !blocks(t.o) && !isDoor(t.o) && !vehOcc.has(x + ',' + y) && !lotOver(x, y) && !buildingAt(x, y, st.mods); };
 const boatOars = b => !BOATS[b.type].oar || b.oar || has(BOATS[b.type].oar);
 const dogAboard = b => { const n = dogNpc(); return n && !n.tied && BOATS[b.type].dog && n.type !== 'orso' ? n : null; };
-const boatKg = b => YOU_KG + weight() + sumKg(b.cargo) + (dogAboard(b) ? DOG_KG : 0);
+const boatKg = b => YOU_KG + weight() + wornKg() + sumKg(b.cargo) + (dogAboard(b) ? DOG_KG : 0);
 // i tuoi animali che nuotano dietro la barca
 const swimmers = b => { const d = dogNpc(); return [horseNpc(), cargoNpc(), d && !dogAboard(b) ? d : null].filter(n => n && !n.tied && (n.follow || n.state === 'friend') && Math.hypot(n.x - st.x, n.y - st.y) < 60); };
 function boatSpeed() { // caselle al secondo

@@ -290,7 +290,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Maschera antigas | vestito | 0.5 kg | Riduce la contaminazione all'aperto. |
 | Maschera improvvisata | vestito | 0.1 kg | Stoffa e carbone. |
 | Tuta protettiva | vestito | 2 kg | Tuta impermeabile da lavoro. |
-| Zaino da sopravvivenza 60 L | vestito | 2.1 kg | Il tuo zaino da sopravvivenza: 60 litri, schienale imbottito e cintura in vita. Porti comodo fino a 20 kg. |
+| Zaino da sopravvivenza 60 L | vestito | 2.1 kg | Il tuo zaino da sopravvivenza: 60 litri, schienale imbottito e cintura in vita. Porti comodo fino a 26 kg. |
 | Cartina stradale | varie | 0.1 kg | Ricordo di un'altra epoca. |
 | Fotografia | varie | 0.005 kg | Una famiglia sorridente al mare. |
 | Banconote | varie | 0.005 kg | Ormai buone solo per accendere il fuoco. |

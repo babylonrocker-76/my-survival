@@ -278,7 +278,7 @@ Object.assign(ITEMS, {
   arco: { n: 'Arco ricurvo', cat: 'difesa', w: 1.2, d: 'Leggero e silenzioso. Usa frecce.' },
   pompa: { n: 'Fucile a pompa', cat: 'difesa', w: 3.3, v: 4, d: 'Calibro 12, devastante da vicino. Usa cartucce.' },
   arco_compound: { n: 'Arco compound', cat: 'difesa', w: 1.8, v: 4, d: 'Carrucole e mirino: più potente e preciso dell\'arco ricurvo, sempre silenzioso. Usa frecce.' },
-  ottica: { n: 'Ottica di precisione', cat: 'difesa', w: 0.4, v: 0.5, d: 'Si monta da sola su carabina e balestra: 3 m di portata e 10% di precisione in più.' },
+  ottica: { n: 'Ottica di precisione', cat: 'difesa', w: 0.4, v: 0.5, d: 'Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più.' },
   moderatore: { n: 'Moderatore di suono', cat: 'difesa', w: 0.3, v: 0.3, d: 'Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45.' },
   mun9: { n: 'Munizioni 9 mm', cat: 'difesa', w: 0.012, d: '' },
   cartucce: { n: 'Cartucce cal. 12', cat: 'difesa', w: 0.035, d: '' },

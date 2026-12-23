@@ -19,6 +19,7 @@ import { drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
+import { REACH, SCOPE, AIM, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
@@ -1008,7 +1009,7 @@ const CMDS = [
     ['light', 'Accendi / spegni la luce', 'Al buio la luce ti fa vedere da lontano', 'T', 't', () => lightOn()]]],
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
     ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx'], ['hammer', 'Barrica una porta', 'Da dentro, accanto alla porta: martello, chiodi e assi o lamiere', '⇧E', () => { const d = doorHere(); d ? barrPanel(...d) : log('Per barricarti devi essere dentro un edificio, accanto a una porta o all\'uscita.'); }]]],
-  ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Attacca un bersaglio', 'Ti avvicini e colpisci; armi da lancio e da fuoco a distanza', 'Clic dx']]],
+  ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
@@ -1040,6 +1041,7 @@ function contextActions() {
     return A; } }
   const foe = npcs.find(n => n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 9);
   if (foe) A.push(['warn', `${ndef(foe).n}: ti sta addosso`, foe.type === 'agente' ? 'Scappa: se ti prendono ti catturano' : 'F per attaccare, oppure scappa', 'F', 'f', true]);
+  { const w = aimW(), m = !foe && w?.left ? aimSeen().find(m => m.foe && m.d <= w.reach) : null; if (m) A.push(['target', aim ? 'Abbassa l\'arma' : `Prendi la mira: ${ndef(m.n).n.toLowerCase()} a ${Math.round(m.d)} m`, `${w.n}: arriva a ${fmtM(w.reach)}, ${w.left} colpi`, 'Spazio', ' ']); }
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg) A.push(['use', tg.replace(/^E: /, '').replace(/ · Maiusc\+E.*/, ''), 'Davanti a te', 'E', 'e']);
@@ -1175,8 +1177,8 @@ function openWeapons() {
   const cur = wielded(), ws = myWeapons();
   const row = id => { const i = wInfo(id); return `<tr class="${id === cur ? 'on' : ''}"><td><b>${esc(i.n)}</b>${i.mods?.length ? `<br><small>con ${i.mods.map(m => ITEMS[m].n.toLowerCase()).join(' e ')}</small>` : ''}</td><td>${i.ranged ? 'a distanza' : 'mischia'}</td><td>${i.dmg}</td><td>${fmtM(i.reach)}</td><td>${i.ranged ? `${i.left} ${esc(ITEMS[i.ammo]?.n.toLowerCase() || '')}` : '—'}</td>
     <td>${id === cur ? 'in mano' : `<button data-w="${id}">Impugna</button>`}</td></tr>`; };
-  const thr = [['tomahawk', '34 danni, da 2 a 7 m, si recupera'], ['molotov', 'fuoco su più nemici vicini, da 2,5 a 8 m'], ['carica', 'esplosione, da 4 a 6 m']].filter(([k]) => has(k));
-  const html = `<p class="need">L'arma in mano è quella che usi quando attacchi (F) e all'inizio di un combattimento. In combattimento puoi cambiarla, ma costa il turno.</p>
+  const thr = [['tomahawk', '34 danni, fino a 7 m, si recupera'], ['molotov', 'fuoco su più nemici vicini, da 2,5 a 8 m'], ['carica', 'esplosione, da 4 a 6 m']].filter(([k]) => has(k));
+  const html = `<p class="need">L'arma in mano è quella che usi quando attacchi (F), quando prendi la mira (Spazio) e all'inizio di un combattimento. In combattimento puoi cambiarla, ma costa il turno.</p>
     <table class="wtab"><thead><tr><th>Arma</th><th>Tipo</th><th>Danno</th><th>Portata</th><th>Munizioni</th><th></th></tr></thead><tbody>${ws.map(row).join('')}</tbody></table>
     <h4>Da lancio</h4>${thr.length ? '<ul>' + thr.map(([k, d]) => `<li>${esc(ITEMS[k].n)} ×${st.inv[k]}: ${d}</li>`).join('') + '</ul>' : '<p class="k">Niente da lanciare. Le molotov si preparano da Crea (C), con l\'abilità giusta.</p>'}
     <p class="k">Corazza addosso: ${Math.round(armor() * 100)}% · mischia liv. ${Math.max(0, skl('mischia'))} · tiro liv. ${Math.max(0, skl('tiro'))}</p>`;
@@ -1220,8 +1222,8 @@ function openAllInventory() {
 }
 function buildAbar() {
   const bar = $('abar'); if (bar.childElementCount) return;
-  const B = [['i', 'pack', 'Zaino'], ['o', 'box', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], ['j', 'book', 'Diario'], null, ['c', 'hammer', 'Crea']];
-  bar.innerHTML = B.map(x => x ? `<button data-ab="${x[0]}" title="${x[2]} (${x[0].toUpperCase()})"><kbd>${x[0].toUpperCase()}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[x[1]]}</svg>${x[2] === 'Equipaggiamento' ? 'Indossi' : x[2]}<small></small></button>` : '<span class="sep"></span>').join('');
+  const B = [['i', 'pack', 'Zaino'], ['o', 'box', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], [' ', 'target', 'Mira'], ['j', 'book', 'Diario'], null, ['c', 'hammer', 'Crea']];
+  bar.innerHTML = B.map(x => x ? `<button data-ab="${x[0]}" title="${x[2]} (${x[0] === ' ' ? 'Spazio' : x[0].toUpperCase()})"><kbd>${x[0] === ' ' ? 'Spazio' : x[0].toUpperCase()}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[x[1]]}</svg>${x[2] === 'Equipaggiamento' ? 'Indossi' : x[2]}<small></small></button>` : '<span class="sep"></span>').join('');
   bar.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { if (modalOpen) closeModal(); pressKey(b.dataset.ab); });
   bar.querySelector('[data-ab="c"] small').textContent = 'e costruisci';
   updateAbar();
@@ -1229,6 +1231,7 @@ function buildAbar() {
 function updateAbar() {
   const bar = $('abar'); if (!bar) return;
   const w = wielded(); bar.querySelector('[data-ab="b"] small').textContent = wInfo(w).n;
+  { const a = aimW(); bar.querySelector('[data-ab=" "] small').textContent = a ? `${fmtM(a.reach)} · ${a.left}` : 'arma da tiro'; bar.querySelector('[data-ab=" "]').classList.toggle('on', !!aim); }
   bar.querySelector('[data-ab="i"] small').textContent = `${weight().toFixed(1).replace('.', ',')} kg`;
   bar.querySelector('[data-ab="u"] small').textContent = `${worn().length} capi`;
 }
@@ -2265,10 +2268,13 @@ function drinkSource() {
   else log('Hai bevuto acqua contaminata. Sapore di terra e metallo.', '#d0643a');
 }
 // chi sente un rumore viene a vedere. I muri lo smorzano: da dentro a fuori (e viceversa) arriva la metà
+const shy = n => NPC_DEF[n.type].dom || !!n.person && !n.hostile && (n.person.child || n.person.kind === 'onesto' || n.person.kind === 'disperato');
 function alertNear(radius) {
   let any = false;
-  for (const n of npcs) { if (n.state === 'friend' || n.follow || n.tied || NPC_DEF[n.type].dom) continue; // i tuoi animali e quelli da cortile non ti danno la caccia per un rumore
-    const same = isPocket(n.x) === isPocket(st.x); if (distTo(n.x, n.y) >= radius * (same ? 1 : .5)) continue; n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; any = true; }
+  for (const n of npcs) { const same = isPocket(n.x) === isPocket(st.x); if (n.hp <= 0 || distTo(n.x, n.y) >= radius * (same ? 1 : .5)) continue;
+    if (n.state === 'friend' || n.follow || n.tied || n.tame || n.hname) continue; // i tuoi animali non ti si rivoltano contro
+    if (shy(n)) { if (n.state !== 'flee') n.state = 'flee'; continue; } // chi ha paura scappa, non viene a vedere
+    n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; any = true; }
   return any;
 }
 function noise(radius, what) {
@@ -2561,7 +2567,8 @@ function openHelp() {
   <tr><td>Maiusc+E</td><td>Dentro un edificio, davanti all'uscita o a una porta: barricala con martello, chiodi e assi (o lamiere, più resistenti). Chi vuole entrare deve prima sfondarla.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
-  <tr><td>F</td><td>Attacca: con un'arma da fuoco o da lancio colpisci chi hai davanti a distanza, altrimenti corpo a corpo.</td></tr>
+  <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
+  <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
   <tr><td>T</td><td>Accendi o spegni la luce. Di notte la luce ti rende visibile da lontano.</td></tr>
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
@@ -2570,6 +2577,7 @@ function openHelp() {
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire.</p>
+  <h4>Tiro a distanza</h4><p>Con un'arma da tiro in mano colpisci dalla mappa chi vedi, prima che ti arrivi addosso. Portata: ${Object.keys(REACH).map(k => `${ITEMS[k].n.toLowerCase()} ${REACH[k]} m`).join(', ')}. Con l'ottica di precisione la carabina arriva a ${REACH.carabina + SCOPE.carabina} m e la balestra a ${REACH.balestra + SCOPE.balestra} m. Tieni fermo il mirino finché il cerchio si stringe: la percentuale sale. Muri, alberi, siepi e auto coprono; nebbia e buio accorciano la vista: di notte vedi solo chi è illuminato (la tua torcia, un fuoco, i fari di un posto di blocco) o vicinissimo. Lo sparo si sente, arco e balestra no. Chi colpisci ti viene a cercare, e se è armato risponde al fuoco.</p>
   <h4>Coprifuoco</h4><p>Qui l'esercito non si vede: in paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio (un vecchio fuoristrada senza elettronica, o un mezzo militare schermato: tutto il resto, qui, l'impulso l'ha bruciato) e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal giorno 6 bande vere; dal giorno 10 gruppi organizzati, numerosi e spesso armati. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Mappe</h4><p>La mappa principale divide il Nord Italia in esagoni da 20 km. Entrando in un esagono vedi la mappa secondaria, suddivisa in esagoni da 1 km calcolati dalla mappa satellitare reale. Il mondo dall'alto è generato dalla stessa mappa: dove ci sono case trovi strade e paesi, dove ci sono boschi trovi alberi.</p>`, b => { b.querySelector('#hGuide').onclick = () => openGuide(); });
 }
@@ -3465,20 +3473,23 @@ function trySpawn() {
     return;
   }
 }
-const WEAPONS = [ // [oggetto, danno, portata, munizione]
-  ['tomahawk', 34, 7, 'tomahawk'], ['pompa', 68, 11, 'cartucce'], ['fucile', 60, 14, 'cartucce'], ['carabina', 50, 18, 'mun_carabina'], ['pistola', 35, 12, 'mun9'], ['balestra', 45, 14, 'dardi'], ['arco_compound', 40, 15, 'frecce'], ['arco', 30, 12, 'frecce'],
+const WEAPONS = [ // [oggetto, danno, portata in metri, munizione]
+  ...[['tomahawk', 34, 'tomahawk'], ['pompa', 68, 'cartucce'], ['fucile', 60, 'cartucce'], ['carabina', 50, 'mun_carabina'], ['pistola', 35, 'mun9'], ['balestra', 45, 'dardi'], ['arco_compound', 40, 'frecce'], ['arco', 30, 'frecce']].map(([w, dmg, ammo]) => [w, dmg, REACH[w], ammo]),
   ['machete', 30, 1.6], ['piccozza', 26, 1.5], ['pala_pieghevole', 24, 1.7], ['tomahawk', 22, 1.5], ['ascia', 28, 1.6], ['mazza', 25, 1.6], ['lancia', 22, 2.2], ['ascia_pietra', 18, 1.6], ['coltello', 15, 1.5],
 ];
 // armi che non fanno rumore, e accessori: si montano da soli sull'arma giusta
 const QUIET = new Set(['arco', 'arco_compound', 'balestra']);
-const scoped = w => (w === 'carabina' || w === 'balestra') && has('ottica');
+const scoped = w => !!SCOPE[w] && has('ottica');
+const scopeM = w => scoped(w) ? SCOPE[w] : 0; // metri di portata in più con l'ottica
+const FIGHT_M = 9; // più vicino di così si combatte nel pannello a turni; più lontano si prende la mira sulla mappa
 const hushed = w => (w === 'carabina' || w === 'pistola') && has('moderatore');
 const shotNoise = w => hushed(w) ? 15 : 45;
 let atkCd = 0;
 function attack(target) {
   if (combat) return;
-  { const foe = target || npcs.filter(n => isCombatant(n) && Math.hypot(n.x - st.x, n.y - st.y) < 9 && lineOfSight(st.x, st.y, n.x, n.y, st.mods)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
-    if (isCombatant(foe)) return startCombat(foe, 'player'); }
+  { const foe = target || npcs.filter(n => isCombatant(n) && Math.hypot(n.x - st.x, n.y - st.y) < FIGHT_M && lineOfSight(st.x, st.y, n.x, n.y, st.mods)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+    if (isCombatant(foe)) return startCombat(foe, 'player');
+    const w = aimW(); if (!target && w?.left) { const far = aimSeen().find(m => m.foe && m.d <= w.reach); if (far) return startAim(far.n); } } // nessuno vicino, ma qualcuno a tiro: prendi la mira
   if (performance.now() < atkCd) return;
   atkCd = performance.now() + 600; swingT = performance.now();
   const alive = target ? [target] : npcs.filter(n => n.hp > 0 && n.state !== 'friend' && !(n.state === 'wander' && NPC_DEF[n.type].animal && n.calm));
@@ -3486,7 +3497,7 @@ function attack(target) {
   // arma da fuoco o da lancio, se c'è un bersaglio
   for (const [w, dmg, range, ammo] of WEAPONS) {
     if (!ammo || !has(w) || !has(ammo)) continue;
-    const tgt = alive.filter(n => inFront(n, range + (scoped(w) ? 3 : 0) + (w === 'tomahawk' && skl('tiro') >= 3 ? 2 : 0)) && (w !== 'tomahawk' || Math.hypot(n.x - st.x, n.y - st.y) > 2.2)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+    const tgt = alive.filter(n => inFront(n, Math.min(18, range) + (w === 'tomahawk' && skl('tiro') >= 3 ? 2 : 0)) && (w !== 'tomahawk' || Math.hypot(n.x - st.x, n.y - st.y) > 2.2)).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     if (!tgt) break;
     add(ammo, -1); const thrown = w === 'tomahawk'; flashT = QUIET.has(w) || thrown ? 0 : performance.now();
     const silent = QUIET.has(w) || thrown;
@@ -3568,6 +3579,148 @@ function hitNpc(n, dmg, what, kind = 'Colpisci') {
   for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
   if (D.animal && DROPS[n.type].some(([id]) => id === 'carne')) { train('macellazione', 5); if (skl('macellazione') >= 2) dropAt(n.x, n.y, 'pelle', 1); }
 }
+// ================= TIRO A DISTANZA: IL MIRINO SULLA MAPPA =================
+// Con un'arma da tiro in mano prendi la mira (Spazio): il gioco continua a scorrere, il mirino segue il mouse e si aggancia a chi vedi.
+let aim = null; // { lock: bersaglio scelto con Tab, n: bersaglio nel mirino, x, y: dove miri, steady: 0..1, cd, z: zoom, seen }
+let shots = [], camOff = [0, 0], lensC = null;
+function aimW() { // l'arma da tiro in mano, o niente
+  const id = wielded(); if (id === 'tomahawk') return { id, n: ITEMS[id].n, dmg: 34, reach: REACH.tomahawk + (skl('tiro') >= 3 ? 2 : 0), acc: 0, ammo: id, left: st.inv[id] || 0 };
+  const w = wInfo(id); return w.ranged ? w : null;
+}
+// di notte si vede solo ciò che è illuminato: dalla tua luce, da un fuoco, dai fari di un posto di blocco
+function litAt(x, y) {
+  if (dayLight() >= .5) return true;
+  const d = Math.hypot(x - st.x, y - st.y);
+  if (lightOn()) { const weak = !hasLight(), lamp = has('lampada') && !has('torcia'), da = Math.abs(((Math.atan2(y - st.y, x - st.x) - st.dir + 9.425) % 6.283) - 3.1416); if (d < (weak ? 7 : 16) && (lamp || da < (weak ? .75 : .42))) return true; }
+  for (const c of isPocket(st.x) ? [] : cpList(260)) if (cpActive(c) && Math.hypot(c.x - x, c.y - y) < 11) return true;
+  for (const [k, v] of Object.entries(st.structs)) { if (!(v.until > st.t) || !STRUCTS[v.id].light) continue; const [a, b] = k.split(',').map(Number); if (Math.hypot(a + .5 - x, b + .5 - y) < STRUCTS[v.id].light * .8) return true; }
+  return false;
+}
+function seeRange(x, y) {
+  const w = wx(), k = isPocket(st.x) ? 1 : Math.max(.12, 1 - .85 * w.fog - .4 * w.precip), dl = dayLight();
+  return litAt(x, y) ? 110 * k : Math.min(110 * k, 6 + 60 * dl); // al crepuscolo si vede ancora qualcosa
+}
+function canSee(n) {
+  if (hiddenFrom(n)) return false;
+  const nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (nb && !(env || computeEnv()).b) return false;
+  return Math.hypot(n.x - st.x, n.y - st.y) <= seeRange(n.x, n.y) && lineOfSight(st.x, st.y, n.x, n.y, st.mods);
+}
+// mai i tuoi animali, mai i bambini
+const targetable = n => n.hp > 0 && n.state !== 'friend' && !n.follow && !n.tied && !n.tame && !n.hname && !n.person?.child;
+const isFoe = n => n.state === 'chase' || n.hostile || n.type === 'agente' || n.type === 'bandito' || !!CB_SPEC[n.type] && NPC_DEF[n.type].animal && !n.ov?.flee;
+function aimSeen() { return npcs.filter(n => targetable(n) && canSee(n)).map(n => ({ n, d: Math.hypot(n.x - st.x, n.y - st.y), foe: isFoe(n) })).sort((a, b) => a.d - b.d); }
+function startAim(n) {
+  if (aim || combat || modalOpen || view !== 'local' || st.hp <= 0) return false;
+  if (st.drive) { log('Da qui non puoi mirare: scendi dal mezzo (E).'); return false; }
+  if (waterHere()) { log('In acqua non puoi mirare.'); return false; }
+  const w = aimW();
+  if (!w?.left) {
+    const alt = WEAPONS.find(([id, , , a]) => a && has(id) && has(a));
+    if (!alt) { log(w ? `${w.n}: non hai ${ITEMS[w.ammo].n.toLowerCase()}.` : 'Per mirare ti serve un\'arma da tiro con le sue munizioni.'); return false; }
+    st.wield = alt[0]; log(`Impugni: ${ITEMS[alt[0]].n.toLowerCase()}.`);
+  }
+  path = null; action = null; place = null; st.running = false;
+  aim = { lock: null, n: null, x: st.x + Math.cos(st.dir) * 5, y: st.y + Math.sin(st.dir) * 5, steady: 0, cd: 0, z: 1, scan: 0, seen: aimSeen(), from: hoverMouse && [...hoverMouse] };
+  aim.lock = n || (hoverNpc && aim.seen.some(m => m.n === hoverNpc) ? hoverNpc : aim.seen.find(m => m.foe && m.d <= aimW().reach)?.n) || null;
+  cv.style.cursor = 'none'; updateAbar(); return true;
+}
+function endAim() { aim = null; updateAbar(); }
+function aimNext(k) {
+  const w = aimW(), L = aim.seen.filter(m => m.d <= w.reach); if (!L.length) return;
+  const i = L.findIndex(m => m.n === aim.n); aim.lock = L[(i < 0 ? 0 : i + k + L.length) % L.length].n; aim.from = hoverMouse && [...hoverMouse];
+}
+function aimTick(dt) {
+  if (!aim) return;
+  const w = aimW(); if (!w || st.drive || waterHere()) return endAim();
+  aim.cd = Math.max(0, aim.cd - dt);
+  if ((aim.scan -= dt) <= 0) { aim.scan = .12; aim.seen = aimSeen(); }
+  else aim.seen = aim.seen.filter(m => m.n.hp > 0 && npcs.includes(m.n)).map(m => ({ ...m, d: Math.hypot(m.n.x - st.x, m.n.y - st.y) }));
+  if (aim.lock && !aim.seen.some(m => m.n === aim.lock)) aim.lock = null;
+  let n = aim.lock; aim.hid = null;
+  if (n) { aim.x = n.x; aim.y = n.y; }
+  else {
+    const p = hoverMouse && screenToTile(...hoverMouse); if (p) { aim.x = p[0]; aim.y = p[1]; }
+    const near = Math.max(.8, 18 / (zoom * zoomK)), pick = L => L.map(m => [m, Math.hypot(m.x - aim.x, m.y - aim.y)]).filter(q => q[1] < near).sort((a, b) => a[1] - b[1])[0]?.[0];
+    n = pick(aim.seen.map(m => m.n)) || null;
+    if (!n) { const h = pick(npcs.filter(m => targetable(m) && !hiddenFrom(m))); if (h && Math.hypot(h.x - st.x, h.y - st.y) < seeRange(h.x, h.y)) aim.hid = h; } // c'è, ma qualcosa lo copre
+  }
+  if (n !== aim.n) { aim.steady *= .35; aim.n = n; }
+  st.dir = Math.atan2(aim.y - st.y, aim.x - st.x);
+  const t = AIM[w.id].steady + (scopeM(w.id) ? .6 : 0);
+  aim.steady = moving ? Math.max(0, aim.steady - dt * 1.6) : Math.min(st.horse ? .7 : 1, aim.steady + dt / t * (st.sneak ? 1.25 : 1));
+}
+function hitChance(n, w) {
+  const run = n.moving ? n.speedNow || 0 : 0;
+  return aimChance(w.id, { d: Math.hypot(n.x - st.x, n.y - st.y), reach: w.reach, acc: w.acc || 0, skill: skl('tiro'), dodge: cbSpec(n).dodge * (n.state === 'chase' || n.state === 'flee' ? 1 : .3), speed: run, steady: aim ? aim.steady : 1, wind: isPocket(st.x) ? 0 : wx().wind, bow: QUIET.has(w.id) || w.id === 'tomahawk', horse: !!st.horse, tired: st.stam < 20 });
+}
+function aimShoot() {
+  const w = aimW(); if (!aim || !w || aim.cd > 0) return;
+  if (!w.left) return log(`${w.n}: non hai più ${ITEMS[w.ammo].n.toLowerCase()}.`);
+  const n = aim.n; if (!n) return; // niente nel mirino: non sprechi il colpo
+  const d = Math.hypot(n.x - st.x, n.y - st.y);
+  if (d > w.reach) return log(`Troppo lontano: ${w.n.toLowerCase()} arriva a ${fmtM(w.reach)}.`);
+  if (!canSee(n)) return;
+  const p = hitChance(n, w), hit = Math.random() < p, quiet = QUIET.has(w.id) || w.id === 'tomahawk', now = performance.now(), D = ndef(n);
+  add(w.ammo, -1); train('tiro', 2); st.hidden = false; aim.cd = AIM[w.id].cd; aim.steady *= .4;
+  const off = hit ? 0 : .7 + Math.random() * 1.2, oa = Math.random() * 6.283, ex = n.x + Math.cos(oa) * off, ey = n.y + Math.sin(oa) * off, ms = quiet ? 60 + d * 9 : 40 + d * .8;
+  shots.push({ x0: st.x + Math.cos(st.dir) * .9, y0: st.y + Math.sin(st.dir) * .9, x1: ex, y1: ey, t: now, ms, len: quiet ? .12 : .5, quiet, hit });
+  if (!quiet) flashT = now; else swingT = w.id === 'tomahawk' ? now : swingT;
+  sfxPlay(quiet ? 'scocco' : hushed(w.id) ? 'soffocato' : 'colpo', 0, 0);
+  if (n.person && !n.hostile && !n.shotAt && n.person.kind !== 'delinquente') st.rep = (st.rep || 0) - 1; // sparare a chi non ti ha fatto niente si sa in giro
+  if (!quiet) noise(shotNoise(w.id), 'Lo sparo');
+  if (w.id === 'tomahawk') dropAt(ex, ey, 'tomahawk', 1); else if (quiet && Math.random() < .55) dropAt(ex, ey, w.ammo, 1); // frecce e dardi interi si recuperano
+  const pack = npcs.filter(m => m.hp > 0 && (m === n || m.group === n.group) && m.state !== 'friend'); for (const m of pack) m.shotAt = true;
+  if (hit) hitNpc(n, Math.round(aimDamage(w.id, w.dmg, d, w.reach) * (.85 + Math.random() * .3) * (1 - cbSpec(n).armor)), `${ITEMS[w.id].n}, a ${Math.round(d)} m`);
+  else log(`${ITEMS[w.id].n}: mancato, ${D.n.toLowerCase()} a ${Math.round(d)} m.`);
+  // come reagisce chi è stato preso di mira: chi ha paura e gli animali lontani scappano, gli altri corrono dove hanno sentito il colpo
+  for (const m of pack) { if (m.hp <= 0 || m.state === 'flee') continue;
+    if (shy(m) || !hit && NPC_DEF[m.type].animal && d > 12) { m.state = 'flee'; continue; }
+    const j = quiet ? 14 : 2; m.state = 'chase'; m.calm = 0; m.lx = st.x + (Math.random() - .5) * j; m.ly = st.y + (Math.random() - .5) * j; m.lost = -Math.hypot(m.x - st.x, m.y - st.y) / ndef(m).run; } // il tempo di arrivare fin lì
+  aim.scan = 0; updateAbar();
+}
+// chi è armato e si è visto sparare addosso, appena ti ha a tiro risponde: si apre il combattimento a turni
+function returnFire() {
+  if (combat || modalOpen || view !== 'local') return;
+  for (const n of npcs) { if (!n.shotAt || n.state !== 'chase' || !isCombatant(n)) continue; armFoe(n); const gun = cbSpec(n).gun, d = Math.hypot(n.x - st.x, n.y - st.y);
+    if (gun && d <= gun[2] && d > 1.6 && !hiddenFrom(n) && lineOfSight(n.x, n.y, st.x, st.y, st.mods)) return startCombat(n, 'enemy'); }
+}
+// mentre miri la vista si allarga fin dove arriva l'arma e si sposta verso il mirino
+function aimZoom(inside) { const w = aimW(), px = (inside || !w ? zoom * 1.6 : Math.max(8, Math.min(zoom, Math.min(W, H) * .6 / w.reach))) * aim.z; return Math.round(px * DPR) / DPR / zoom; } // pixel interi per casella: niente righe fra una e l'altra
+const AIM_BOX = () => [130, W - 130, 130, H - 250]; // dove sta comodo il mirino: [sinistra, destra, alto, basso]
+function aimCam(dt) {
+  let tx = 0, ty = 0; const px = zoom * zoomK, mx = W * .38 / px, my = H * .36 / px;
+  if (aim?.lock) { // tu e il bersaglio tutti e due sullo schermo, lontano dai pannelli in basso
+    const [l, r, t, b] = AIM_BOX(); tx = (aim.x - st.x) * .5; ty = (aim.y - st.y) * .5;
+    tx = Math.max(aim.x - st.x - (r - W / 2) / px, Math.min(aim.x - st.x + (W / 2 - l) / px, tx)); ty = Math.max(aim.y - st.y - (b - H / 2) / px, Math.min(aim.y - st.y + (H / 2 - t) / px, ty)); }
+  else if (aim && hoverMouse) { tx = (hoverMouse[0] / W * 2 - 1) * mx * .9; ty = (hoverMouse[1] / H * 2 - 1) * my * .9; }
+  tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
+  const k = Math.min(1, dt * 5); camOff[0] += (tx - camOff[0]) * k; camOff[1] += (ty - camOff[1]) * k;
+  if (!aim && Math.hypot(...camOff) < .02) camOff = [0, 0];
+}
+function renderAim(e, s, rox, roy, snow, dark) {
+  const now = performance.now(), toS = (x, y) => [x * s - rox, y * s - roy];
+  shots = shots.filter(f => now - f.t < f.ms + 450); drawShots(ctx, shots, toS, now);
+  const cur = aim && !modalOpen ? 'none' : ''; if (cv.style.cursor !== cur) cv.style.cursor = cur;
+  if (!aim) return;
+  const w = aimW(); if (!w) return;
+  const n = aim.n, d = n ? Math.hypot(n.x - st.x, n.y - st.y) : 0, ok = !!n && d <= w.reach && w.left > 0, me = toS(st.x, st.y), at = toS(aim.x, aim.y);
+  if (aim.lock) { const [l, r, t, b] = AIM_BOX(); at[0] = Math.max(l, Math.min(r, at[0])); at[1] = Math.max(t, Math.min(b, at[1])); } // bersaglio agganciato oltre il bordo: il mirino resta visibile
+  // con l'ottica: una lente tonda che ingrandisce ciò che hai nel mirino
+  const R = scopeM(w.id) ? Math.min(92, Math.hypot(at[0] - me[0], at[1] - me[1]) - s * 1.2) : 0; let lens = null;
+  if (R > 45) {
+    const px = Math.round(Math.max(34, s * 1.6)), k = px / zoom, S = Math.ceil(R * 2 * DPR), sw = (1 - aim.steady) * .35;
+    lens = lensC ||= document.createElement('canvas'); if (lens.width !== S) lens.width = lens.height = S;
+    const x = lens.getContext('2d'), cx = (n ? n.x : aim.x) + Math.sin(now / 420) * sw, cy = (n ? n.y : aim.y) + Math.cos(now / 610) * sw;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S); x.setTransform(DPR * k, 0, 0, DPR * k, 0, 0);
+    const v = drawLocal(x, R * 2 / k, R * 2 / k, st, st.mods, { cam: [cx, cy], snap: DPR * k, inBuilding: e.b, zoom: k, snow, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.hypot(v.x - cx, v.y - cy) < 15), driving: true });
+    for (const cp of isPocket(st.x) ? [] : cpList(140)) { const off = cpCarOff(cp); drawCheckpoint(x, cp, v.ox, v.oy, v.s, now, cpActive(cp) || (off != null && off > 0), off); }
+    drawBodies(x, v.ox, v.oy, v.s, e.b); drawNpcs(x, v.ox, v.oy, v.s, st, st.mods, e.b);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = `rgba(6,8,14,${dark * (litAt(aim.x, aim.y) && dayLight() < .5 ? .25 : 1)})`; x.fillRect(0, 0, S, S);
+  }
+  const marks = aim.seen.map(m => { const [x, y] = toS(m.n.x, m.n.y); return { x, y, d: m.d, foe: m.foe, far: m.d > w.reach, sel: m.n === n }; });
+  const line1 = n ? d > w.reach ? `${ndef(n).n} · ${Math.round(d)} m · fuori portata` : `${ndef(n).n} · ${Math.round(d)} m · ${Math.round(hitChance(n, w) * 100)}%` : aim.hid ? `${ndef(aim.hid).n} · al riparo` : `${Math.round(Math.hypot(aim.x - st.x, aim.y - st.y))} m`;
+  drawAim(ctx, { W, H, me, at, s, reach: w.reach, marks, ok, steady: aim.steady, reload: aim.cd / AIM[w.id].cd, line1, line2: w.left ? `${w.n}${scopeM(w.id) ? ' con ottica' : ''} · ${w.left} ${w.left === 1 ? 'colpo' : 'colpi'}` : `${w.n} · scarica`, lens, R });
+}
 // ================= COMBATTIMENTO A TURNI =================
 // Quando un nemico ti arriva addosso (o lo attacchi tu) il tempo si ferma: si combatte a turni nel pannello dedicato.
 let combat = null;
@@ -3595,7 +3748,7 @@ function wielded() { if (st.wield && st.wield !== 'pugni' && !has(st.wield)) st.
 function myWeapons() { const out = ['pugni']; for (const [w] of WEAPONS) if (has(w) && !out.includes(w)) out.push(w); return out; }
 function wInfo(id) {
   const r = rangedOf(id), m = meleeOf(id);
-  if (r) return { id, n: ITEMS[id].n, ranged: true, dmg: r[1], reach: r[2] + (scoped(id) ? 3 : 0), acc: scoped(id) ? .1 : 0, mods: [scoped(id) && 'ottica', hushed(id) && 'moderatore'].filter(Boolean), ammo: r[3], left: st.inv[r[3]] || 0, melee: m ? m[1] : 10 };
+  if (r) return { id, n: ITEMS[id].n, ranged: true, dmg: r[1], reach: r[2] + scopeM(id), acc: scoped(id) ? .1 : 0, mods: [scoped(id) && 'ottica', hushed(id) && 'moderatore'].filter(Boolean), ammo: r[3], left: st.inv[r[3]] || 0, melee: m ? m[1] : 10 };
   if (m) return { id, n: ITEMS[id].n, ranged: false, dmg: m[1], reach: m[2] };
   return { id: 'pugni', n: 'Pugni', ranged: false, dmg: 6, reach: 1.4 };
 }
@@ -3663,16 +3816,21 @@ function fleeChance() {
   if (live.some(f => f.cd <= 1.6)) p -= .25; if (live.every(f => f.cd > 6)) p += .2; if (st.stam < 20) p -= .2;
   return Math.max(.05, Math.min(.92, p));
 }
+// chi ha un'arma da fuoco si decide la prima volta che serve
+function armFoe(n) {
+  if (n.type === 'bandito' && n.gun === undefined) { const T = BANDIT_TIER[n.tier || 2]; n.gun = Math.random() < T.gun ? (Math.random() < (T.rifle || 0) ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; }
+  if (n.type === 'civile' && n.gun === undefined) n.gun = n.person?.gun ? (n.person.kind === 'diffidente' ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null;
+}
 function startCombat(trigger, who) {
   if (combat || view !== 'local' || st.hp <= 0) return;
-  path = null; action = null; keys = {}; st.hidden = false;
+  path = null; action = null; keys = {}; st.hidden = false; aim = null;
   const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
-  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; if (n.type === 'bandito' && n.gun === undefined) { const T = BANDIT_TIER[n.tier || 2]; n.gun = Math.random() < T.gun ? (Math.random() < (T.rifle || 0) ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; } if (n.type === 'civile' && n.gun === undefined) n.gun = n.person?.gun ? (n.person.kind === 'diffidente' ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null; n.state = 'chase'; }
+  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; armFoe(n); n.state = 'chase'; }
   const pn = npcs.find(m => m.state === 'friend' && m.hp > 0 && !m.tied && Math.hypot(m.x - st.x, m.y - st.y) < 12); // legato non può difenderti
   const hurt = pn && pn.hp < pn.max * .25, pet = pn ? { n: pn, name: st.dog?.name || 'Il cane', order: hurt ? 'stay' : 'guard', hurt, target: null, on: null, at: 1 } : null;
-  combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, pet, provoked: who === 'player', fx: {} };
+  combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, pet, provoked: who === 'player' || grp.some(n => n.shotAt), fx: {} };
   const D = ndef(trigger);
-  cbLog(who === 'player' ? `Affronti ${D.n.toLowerCase()}${grp.length > 1 ? ` e altri ${grp.length - 1}` : ''}. Hai l'iniziativa.` : `${D.n} ti è addosso!${grp.length > 1 ? ` Sono ${grp.length}.` : ''}`, who === 'player' ? '#e8d27a' : '#d04a3a');
+  cbLog(who === 'player' ? `Affronti ${D.n.toLowerCase()}${grp.length > 1 ? ` e altri ${grp.length - 1}` : ''}. Hai l'iniziativa.` : `${D.n} ${trigger.cd > 4 ? `è a ${fmtM(trigger.cd)} e ti punta l'arma` : 'ti è addosso'}!${grp.length > 1 ? ` Sono ${grp.length}.` : ''}`, who === 'player' ? '#e8d27a' : '#d04a3a');
   if (pet) cbLog(hurt ? `${pet.name} è con te, ma è troppo ferito per combattere.` : `${pet.name} si mette davanti a te e ringhia.`, '#8fc7e8');
   sting('danger'); musicUpdate({ danger: 1 });
   show('combat', true);
@@ -3897,7 +4055,7 @@ function combatKey(k) {
 
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
-  clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
+  aim = null; clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
   if (st.horse) { log(`Ti hanno preso anche ${st.horse.name}.`, '#d04a3a'); st.horse = null; }
   if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un pullman diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
   const lost = [];
@@ -4042,8 +4200,9 @@ function followPath(dt) {
     const n = action.n;
     if (n.hp <= 0 || !npcs.includes(n)) { action = null; path = null; return false; }
     const d = Math.hypot(n.x - st.x, n.y - st.y), w = bestWeapon(true);
-    const range = w && w[1] ? WEAPONS.find(x => x[0] === w[0])[2] + (scoped(w[0]) ? 3 : 0) : 1.4;
-    if (d <= range && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) { path = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); attack(n); return false; }
+    const range = w && w[1] ? WEAPONS.find(x => x[0] === w[0])[2] + scopeM(w[0]) : 1.4;
+    if (d > FIGHT_M && d <= range && canSee(n)) { action = null; path = null; startAim(n); return false; } // a tiro: prendi la mira
+    if (d <= Math.min(range, FIGHT_M) && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) { path = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); attack(n); return false; }
     repathT -= dt;
     if (repathT <= 0) { repathT = 0.4; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, true)) { action = null; return false; } }
   }
@@ -4151,13 +4310,14 @@ function stepLocal(dt) {
     const len = Math.hypot(mx, my); mx /= len; my /= len;
     st.dir = Math.atan2(my, mx);
     const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
-    const sp = playerSpeed(g, keys.shift), nsub = Math.max(1, Math.ceil(sp * dt / 0.35)); // a galoppo, a piccoli passi: mai attraverso un muro
+    const sp = playerSpeed(g, keys.shift && !aim) * (aim ? .5 : 1), nsub = Math.max(1, Math.ceil(sp * dt / 0.35)); // a galoppo, a piccoli passi: mai attraverso un muro
     let bx0 = false, by0 = false;
     for (let i = 0; i < nsub; i++) { const nx = st.x + mx * sp * dt / nsub, ny = st.y + my * sp * dt / nsub; bx0 = collide(nx, st.y); by0 = collide(st.x, ny); if (!bx0) st.x = nx; if (!by0) st.y = ny; if (bx0 && by0) break; }
     if (bx0 || by0) { const [fx2, fy2] = frontTile(); if (tileAt(fx2, fy2, st.mods).o === O.DOOR) setTile(fx2, fy2, null, O.DOOR_OPEN); }
     walkPhase += sp * dt / 1.3;
   }
   doorStep(dt);
+  aimTick(dt);
   if (moving && st.hidden) { st.hidden = false; log('Esci dal nascondiglio.'); }
   if (!st.drive) { stepPuddle();
   stamStep(dt, moving); }
@@ -4174,9 +4334,10 @@ function stepLocal(dt) {
   stormTick(dt);
   npcStep(dt);
   if (view !== 'local') return;
+  returnFire();
   // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
   // cliccare su un oggetto) scorrono come il tempo reale del cammino; solo se resti fermo più a lungo il tempo accelera
-  idleT = moving ? 0 : idleT + dt;
+  idleT = moving || aim ? 0 : idleT + dt; // anche mentre prendi la mira
   const idleK = idleT < 4 ? MOVE_CLOCK / 60 : Math.min(1, MOVE_CLOCK / 60 + (idleT - 4) / 8);
   minuteAcc += moving ? dt * MOVE_CLOCK / 60 : dt * idleK;
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
@@ -4214,13 +4375,14 @@ function render(dt) {
     const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90 };
     // dentro gli edifici la visuale si avvicina
     if (doorFx) { zoomK = e.b && !e.b.noRoof ? 1.6 : 1; doorFx = false; }
-    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * (dv ? 1.5 : 4)); // in auto la vista si allarga con la velocità
+    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * (dv ? 1.5 : 4)); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto la vista si allarga con la velocità
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x) < 160 / zoomK && Math.abs(v.y - st.y) < 110 / zoomK), driving: dv, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    aimCam(dt);
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x) < 160 / zoomK && Math.abs(v.y - st.y) < 110 / zoomK), driving: dv, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
-    for (const cp of isPocket(st.x) ? [] : cpList(80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
+    for (const cp of isPocket(st.x) ? [] : cpList(aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
       const off = cpCarOff(cp);
       drawCheckpoint(ctx, cp, r.ox, r.oy, r.s, nowT, cpActive(cp) || (off != null && off > 0), off); }
     const pk = puddleK();
@@ -4253,7 +4415,8 @@ function render(dt) {
     if (vehLights()) { // i fari: due coni lunghi davanti al mezzo
       const v = driving(), fx2 = v.x + Math.cos(v.ang) * VEH[v.type].l / 2, fy2 = v.y + Math.sin(v.ang) * VEH[v.type].l / 2;
       lights.push({ x: fx2 * s - rox, y: fy2 * s - roy, r: 50 * s, poly: lightRays(fx2, fy2, v.ang, .45, 50, 64, null).map(([x, y]) => [x * s - rox, y * s - roy]), k: 1, tint: true, soft: s * .5 }); }
-    lights.push({ x: W / 2, y: H / 2, r: s * 2.2 });
+    const meX = st.x * s - rox, meY = st.y * s - roy; // dove sei sullo schermo: di solito al centro, mentre miri spostato
+    lights.push({ x: meX, y: meY, r: s * 2.2 });
     if (e.b?.pocket && dayL > .15) { // di giorno la luce entra dalle finestre e dalla porta
       const n = e.b; for (let y = n.y0; y <= n.y1; y++) for (let x = n.x0; x <= n.x1; x++) { const o = tileAt(x, y, st.mods).o; if (o !== O.WINDOW && o !== O.USCITA) continue;
         const ix = x === n.x0 ? 1.6 : x === n.x1 ? -1.6 : 0, iy = y === n.y0 ? 1.6 : y === n.y1 ? -1.6 : 0; lights.push({ x: (x + .5 + ix) * s - rox, y: (y + .5 + iy) * s - roy, r: s * (3 + 3.5 * dayL), k: .38 * dayL }); } }
@@ -4318,7 +4481,7 @@ function render(dt) {
     else if (w.precip > 0.02) { const k = w.precip * (e.b ? 0.35 : 1);
       if (w.phase !== 'neve') drawRain(ctx, W, H, dt, k * (w.phase === 'nevischio' ? .6 : 1), w.wind);
       if (w.phase !== 'pioggia') drawSnow(ctx, W, H, dt, k * (w.phase === 'nevischio' ? .6 : 1), w.wind); }
-    if (!e.b && w.fog > 0) drawFog(ctx, W, H, w.fog, s, 1 - dayL);
+    if (!e.b && w.fog > 0) drawFog(ctx, W, H, w.fog, s, 1 - dayL, meX, meY);
     drawBolts(ctx, W, H, !!e.b);
     { const k = 1 - (performance.now() - doorT) / 320; if (k > 0) { ctx.fillStyle = `rgba(8,8,10,${k})`; ctx.fillRect(0, 0, W, H); } } // il passaggio dalla porta
     if (osmWaiting) { const t1 = 'Carico la mappa reale di questa zona…', t2 = osmWaitT > 20 ? 'La prima volta in una zona nuova ci vuole un po\': scarico case, strade, sentieri e fiumi veri.' : 'Case, strade, sentieri e fiumi veri.';
@@ -4326,19 +4489,20 @@ function render(dt) {
       ctx.fillStyle = 'rgba(15,16,18,.88)'; ctx.fillRect(W / 2 - w / 2, H / 2 - 110, w, 58); ctx.fillStyle = '#efe7d6'; ctx.font = '600 16px "IBM Plex Sans", sans-serif'; ctx.fillText(t1, W / 2, H / 2 - 84); ctx.fillStyle = '#a9a294'; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.fillText(t2, W / 2, H / 2 - 64); }
     // la freccia: all'inizio verso casa, poi solo verso un obiettivo scelto sulla mappa (serve una carta)
     const goal = st.homeAt && !st.home ? [st.homeAt, 'Casa'] : st.goal ? [[st.goal.x, st.goal.y], st.goal.n] : null;
-    if (view === 'local' && goal) {
+    if (view === 'local' && goal && !aim) {
       const dx = goal[0][0] - gx(), dy = goal[0][1] - gy(), a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
-      const R = Math.min(W, H) * 0.36, ax = W / 2 + Math.cos(a) * Math.min(R, d * s), ay = H / 2 + Math.sin(a) * Math.min(R, d * s);
+      const R = Math.min(W, H) * 0.36, ax = meX + Math.cos(a) * Math.min(R, d * s), ay = meY + Math.sin(a) * Math.min(R, d * s);
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const gl = `${goal[1]} ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m'}`; ctx.strokeText(gl, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(gl, ax, ay + 24);
     }
-    if (view === 'local' && hoverMouse && !modalOpen) {
+    if (view === 'local') renderAim(e, s, rox, roy, snowA, Math.max(0, Math.min(darkMax, dark)));
+    if (view === 'local' && hoverMouse && !modalOpen && !aim) {
       const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
       if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
-      const hint = place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
+      const hint = aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
@@ -4355,12 +4519,14 @@ addEventListener('keydown', e => {
   initMusic();
   const k = e.key.toLowerCase();
   if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
-  if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
+  if (k === 'escape') { if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
   if (k === 'p' && !combat && ['local', 'sub', 'main'].includes(view)) { if (modalOpen && $('mtitle').textContent === 'In pausa') return closeModal(); if (!modalOpen) return openPause(); }
   if (view === 'sub' && k === 'm') return backToLocal();
   if (view !== 'local') return;
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) aim ? endAim() : startAim(); return; }
+  if (aim) { if (k === 'f') { if (!e.repeat) aimShoot(); return; } if (k === 'tab') { e.preventDefault(); return aimNext(e.shiftKey ? -1 : 1); } }
   keys[k] = true; keys.shift = e.shiftKey;
   if (k === 'e') { if (st.drive) exitVeh(); else interact(); }
   if (k === 'q') drinkSource();
@@ -4410,7 +4576,7 @@ cv.addEventListener('wheel', e => {
   const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
   if (view === 'main') { e.preventDefault(); mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f)); }
   else if (view === 'sub') { e.preventDefault(); subZoomAt(W - sideW(), H, curBig, cvX(e), e.clientY, f); }
-  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); setZoom(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
+  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); if (aim) { aim.z = Math.max(.6, Math.min(3, aim.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); return; } setZoom(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
 }, { passive: false });
 cv.addEventListener('click', e => {
   if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, cvX(e), e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
@@ -4419,11 +4585,13 @@ let hoverMouse = null;
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
+  if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
   if (e.button === 0) onLeftClick(cvX(e), e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
   if (e.button === 2) onRightClick(cvX(e), e.clientY, e.shiftKey);
 });
 cv.addEventListener('mousemove', e => {
   if (view !== 'local') { hoverMouse = null; return; }
+  if (aim?.lock) { const [ax, ay] = aim.from ||= [cvX(e), e.clientY]; if (Math.hypot(cvX(e) - ax, e.clientY - ay) > 8) aim.lock = null; } // muovi il mouse: torni a mirare a mano
   hoverMouse = [cvX(e), e.clientY];
   const p = screenToTile(cvX(e), e.clientY);
   hoverNpc = p ? npcAtPoint(p[0], p[1]) : null;
@@ -4565,7 +4733,7 @@ function loadGame(data) {
   if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
-  clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; place = null; env = null; waterC.k = ''; waterWas = 0;
+  clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; place = null; env = null; waterC.k = ''; waterWas = 0;
   st = JSON.parse(JSON.stringify(data));
   beginGame(false);
   log(`Partita caricata: giorno ${day()}, ore ${fmtTime()}.`, '#8fb36a');
@@ -4595,7 +4763,7 @@ function quitToTitle() {
 }
 function die() {
   sting('death'); musicUpdate({ danger: 0 });
-  view = 'dead'; hudVisible(false); show('side', false); closeModal();
+  view = 'dead'; aim = null; hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
   d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Portato via' : 'Sei morto'}</h2><p class="k">${esc(heroName())}</p><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha portato via ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
@@ -4605,7 +4773,9 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id, barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() };
+window.dbg = { npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
+Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r) });
 
 // ================= AVVIO =================
 (async () => {

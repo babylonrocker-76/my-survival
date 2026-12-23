@@ -297,8 +297,8 @@ function drawRoof(c, b, ox, oy, s, destr) {
 // Disegna la scena. cam = centro in caselle (float). Ritorna nulla.
 export function drawLocal(c, W, H, st, mods, extra) {
   flick = performance.now() / 1000;
-  const s = T, camX = st.x, camY = st.y;
-  const ox = Math.round(camX * s - W / 2), oy = Math.round(camY * s - H / 2);
+  const s = T, camX = st.x, camY = st.y, [vx, vy] = extra.cam || [camX, camY]; // la vista può spostarsi dal personaggio (mentre prende la mira)
+  const q = extra.snap || 1, ox = Math.round((vx * s - W / 2) * q) / q, oy = Math.round((vy * s - H / 2) * q) / q;
   const tx0 = Math.floor(ox / s) - 1, ty0 = Math.floor(oy / s) - 1, tx1 = Math.ceil((ox + W) / s) + 1, ty1 = Math.ceil((oy + H) / s) + 1;
   const lx0 = Math.floor(tx0 / L), ly0 = Math.floor(ty0 / L), lx1 = Math.floor(tx1 / L), ly1 = Math.floor(ty1 / L);
   const lotsV = [];
@@ -832,10 +832,10 @@ export function drawSnow(c, W, H, dt, k, wind = 0) {
   }
 }
 // nebbia: chiara intorno a te, un muro lattiginoso oltre poche decine di metri
-export function drawFog(c, W, H, f, s, dark = 0) {
+export function drawFog(c, W, H, f, s, dark = 0, x = W / 2, y = H / 2) {
   if (f <= 0) return;
   const r0 = s * 6, r1 = s * (40 - 28 * f), col = dark > .5 ? '40,44,48' : '196,200,204';
-  const gr = c.createRadialGradient(W / 2, H / 2, r0, W / 2, H / 2, Math.max(r0 + 1, r1));
+  const gr = c.createRadialGradient(x, y, r0, x, y, Math.max(r0 + 1, r1));
   gr.addColorStop(0, `rgba(${col},${0.1 * f})`); gr.addColorStop(1, `rgba(${col},${0.88 * f})`);
   c.fillStyle = gr; c.fillRect(0, 0, W, H);
 }

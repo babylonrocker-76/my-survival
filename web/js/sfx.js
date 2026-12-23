@@ -133,6 +133,10 @@ const SND = {
     burst(t, .08, v, 'bandpass', 2500, 1, .5); },
   // uno sparo lontano, con l'eco che rimbalza
   sparo(pan, dist) { const v = voice(pan, Math.max(.6, dist), 1), t = A.currentTime + .05; burst(t, .35, v, 'lowpass', 900, .7, 1, .001); burst(t + .45, .6, v, 'lowpass', 500, .7, .3, .01); },
+  // il tuo sparo, col moderatore, e la corda di arco e balestra
+  colpo(pan) { const v = voice(pan, 0, 1), t = A.currentTime + .005; burst(t, .07, v, 'highpass', 1400, .7, 1, .001); burst(t, .3, v, 'lowpass', 700, .8, 1, .001); burst(t + .3, .7, v, 'lowpass', 420, .7, .25, .02); },
+  soffocato(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; burst(t, .09, v, 'bandpass', 900, .9, .8, .001); burst(t + .05, .04, v, 'highpass', 2600, 1, .3); },
+  scocco(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; osc('triangle', t, .14, v, 210, 120, [.004, .5]); burst(t + .02, .16, v, 'bandpass', 2400, 1.2, .3, .02); },
   // un grido lontano, di notte in paese
   grido(pan, dist) { const v = voice(pan, Math.max(.7, dist), .35), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1000; f.Q.value = 3; f.connect(v); osc('sawtooth', t, 1.1, f, 700, 520, [0.15, 0.5]); },
 };

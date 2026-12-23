@@ -77,6 +77,7 @@ export function updateNpcs(dt, api) {
     n.cd = Math.max(0, n.cd - dt);
     if (n.calm) n.calm = Math.max(0, n.calm - dt);
     // i tuoi animali legati restano fermi; il cavallo che porti per le redini ti segue
+    if (n.call && api.callStep?.(n, dt)) continue; // hai fischiato: sta arrivando
     if (n.lead && api.leadStep?.(n, dt)) continue; // il cavallo da trasporto, alla corda del principale
     if (n.tied) { n.moving = false; continue; }
     if (n.follow) { followStep(n, dt, api, dist, d); continue; }
@@ -190,7 +191,7 @@ function reaction(n, d, dist, api) {
 // ---------- i tuoi animali non restano indietro ----------
 const STUCK_T = 5, LOST_D = 60; // secondi passati a sbattere contro un ostacolo senza raggiungerti; metri oltre i quali ti ha perso
 // un posto accanto al personaggio, dalla sua stessa parte di muri e recinzioni: si allarga da lui casella per casella
-function besideSpot(n, api) {
+export function besideSpot(n, api) {
   const { st, mods } = api, sx = Math.floor(st.x), sy = Math.floor(st.y), min = st.drive ? 4 : st.boat ? 3 : 1, R = min + 5; // se guidi, fuori dalla sagoma del mezzo
   const bx = st.x - Math.cos(st.dir) * (min + .5), by = st.y - Math.sin(st.dir) * (min + .5); // meglio alle spalle: non ti taglia la strada
   const q = [[sx, sy]], seen = new Set([sx + ',' + sy]); let best = null, bd = 1e9;
@@ -205,6 +206,8 @@ function besideSpot(n, api) {
   }
   return best;
 }
+// dove può passare un tuo animale (guada e nuota, non apre le porte)
+export const petFree = (tx, ty, mods) => free(tx, ty, false, mods, true, true);
 function rejoin(n, api) { // riappare di fianco a te; se lì non c'è posto riprova più tardi
   n.stuckT = 0;
   const sp = besideSpot(n, api); if (!sp) return false;
@@ -246,9 +249,11 @@ function friendStep(n, dt, api, dist) {
   const pal = m => m.follow || m.tied || m.tame || m.freed || m.hname || NPC_DEF[m.type].dom || m.type === 'cavallo' || m.type === 'gatto' && m.state !== 'chase';
   const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && !pal(m) && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
+  if (n.heel) n.heel = Math.max(0, n.heel - dt); // richiamato: per qualche secondo ti sta accanto e lascia perdere i nemici
   const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && !pal(m) && Math.hypot(m.x - st.x, m.y - st.y) < 22);
   if (near && near.group !== n.warned) { n.warned = near.group; api.onFriendWarn?.(n, near); }
-  if (foe && dist <= LOST_D && Math.hypot(foe.x - n.x, foe.y - n.y) < 12 && n.hp > n.max * 0.25) {
+  n.foe = foe && !n.heel ? foe.id : 0;
+  if (foe && !n.heel && dist <= LOST_D && Math.hypot(foe.x - n.x, foe.y - n.y) < 12 && n.hp > n.max * 0.25) {
     move(n, foe.x, foe.y, d.run, dt, mods);
     if (dist > 2.2) unstick(n, dt, api); else n.stuckT = 0; // un nemico dietro un muro non lo tiene inchiodato lì
     if (Math.hypot(foe.x - n.x, foe.y - n.y) < 1.1 && n.cd <= 0) { n.cd = 1.1; n.swingT = performance.now(); api.friendBite(n, foe, d.dmg[0] + Math.random() * (d.dmg[1] - d.dmg[0]) + 4); }

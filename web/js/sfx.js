@@ -137,6 +137,14 @@ const SND = {
   colpo(pan) { const v = voice(pan, 0, 1), t = A.currentTime + .005; burst(t, .07, v, 'highpass', 1400, .7, 1, .001); burst(t, .3, v, 'lowpass', 700, .8, 1, .001); burst(t + .3, .7, v, 'lowpass', 420, .7, .25, .02); },
   soffocato(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; burst(t, .09, v, 'bandpass', 900, .9, .8, .001); burst(t + .05, .04, v, 'highpass', 2600, 1, .3); },
   scocco(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; osc('triangle', t, .14, v, 210, 120, [.004, .5]); burst(t + .02, .16, v, 'bandpass', 2400, 1.2, .3, .02); },
+  // il fischio con le dita: due note, la seconda sale e poi cade, con un po' di soffio
+  fischio(pan) { const v = voice(pan, 0, .4), t = A.currentTime + .02;
+    osc('sine', t, .2, v, 1700, 2500, [.02, .45]); osc('sine', t + .27, .24, v, 1900, 3100, [.02, .55]); osc('sine', t + .5, .3, v, 3100, 2000, [.01, .5]);
+    burst(t, .2, v, 'bandpass', 2400, 5, .22, .02); burst(t + .27, .5, v, 'bandpass', 2700, 5, .25, .02); },
+  // il nitrito: parte acuto, trema e scende
+  nitrito(pan, dist) { const v = voice(pan, dist, .5), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(v);
+    const o = osc('sawtooth', t, 1.3, f, 1150, 420, [.06, .5]), vib = A.createOscillator(), vg = A.createGain(); vib.frequency.setValueAtTime(15, t); vib.frequency.linearRampToValueAtTime(9, t + 1.3); vg.gain.value = 130; vib.connect(vg).connect(o.frequency); vib.start(t); vib.stop(t + 1.3);
+    burst(t + 1.25, .35, v, 'bandpass', 650, 1.2, .35, .03); },
   // il drone che si alza: un ronzio che sale di tono e si allontana
   drone(pan) { const v = voice(pan, 0, .22), t = A.currentTime + .02, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 5); f.connect(v);
     for (const k of [1, 1.03, 1.52]) osc('sawtooth', t, 5, f, 150 * k, 215 * k, [.4, .22]); },

@@ -145,6 +145,8 @@ const SND = {
   nitrito(pan, dist) { const v = voice(pan, dist, .5), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(v);
     const o = osc('sawtooth', t, 1.3, f, 1150, 420, [.06, .5]), vib = A.createOscillator(), vg = A.createGain(); vib.frequency.setValueAtTime(15, t); vib.frequency.linearRampToValueAtTime(9, t + 1.3); vg.gain.value = 130; vib.connect(vg).connect(o.frequency); vib.start(t); vib.stop(t + 1.3);
     burst(t + 1.25, .35, v, 'bandpass', 650, 1.2, .35, .03); },
+  // una carta posata sul tavolo: uno strofinio e un colpetto
+  carta(pan) { const v = voice(pan, 0, .3), t = A.currentTime + .005; burst(t, .07, v, 'bandpass', R(2800, 3600), 1, .3, .01); burst(t + .06, .04, v, 'lowpass', 900, .8, .5, .002); },
   // il drone che si alza: un ronzio che sale di tono e si allontana
   drone(pan) { const v = voice(pan, 0, .22), t = A.currentTime + .02, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 5); f.connect(v);
     for (const k of [1, 1.03, 1.52]) osc('sawtooth', t, 5, f, 150 * k, 215 * k, [.4, .22]); },

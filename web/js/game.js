@@ -2783,7 +2783,7 @@ function structPanel(tx, ty, id) {
       if (!burning) btn.push(['light', 'Accendi (2 rami + acciarino, accendino o fiammiferi)', has('ramo', 2) && (has('acciarino') || has('accendino') || has('fiammiferi'))]);
       btn.push(['ramo', 'Aggiungi un ramo (+1 h)', has('ramo')], ['legno', 'Aggiungi un ciocco (+3 h)', has('legno')]);
     }
-    if (burning && id !== 'generatore') html += '<p class="need">Puoi cucinare e bollire l\'acqua: apri Crea (C), scheda Sopravvivenza.</p>';
+    if (burning && id !== 'generatore') html += '<p class="need">Puoi cucinare e bollire l\'acqua: apri Crea (C), scheda Cibo e acqua.</p>';
   }
   if ((id === 'solare' || id === 'generatore') && sk('elettricita') >= 2) btn.push(['charge', 'Ricarica batterie, power bank e drone (Collegamenti elettrici 2)', (s.until || 0) > st.t]);
   if (id === 'raccoglitore') { const ready = st.t - (s.last || s.t) >= 360; btn.push(['rain', ready ? 'Riempi una bottiglia' : 'Si sta riempiendo...', ready && has('bottiglia')]); }

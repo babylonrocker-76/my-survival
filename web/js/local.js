@@ -2,7 +2,7 @@
 // a partire dalla copertura del suolo reale nel punto.
 import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine, toKm } from './world.js';
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
-import { fixHome } from './homefix.js';
+import { isPocket, geo, pocketCorner, makeInterior } from './interiors.js';
 import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
 
 export const L = 30; // lato del lotto in caselle (m)
@@ -15,18 +15,19 @@ export const O = {
   // contenitori
   ARMADIO: 20, FRIGO: 21, DISPENSA: 22, CASSETTO: 23, BAGNO: 24, SCAFFALE: 25, FARMACIA: 26, ATTREZZI: 27, BANCALE: 28, SCRIVANIA: 29, SACRESTIA: 30, RIFUGIO: 31,
   // arredi
-  BED: 40, TABLE: 41, SOFA: 42, PEW: 43, COUNTER: 44, ALTAR: 45, STOVE: 46, WC: 47, TROUGH: 48,
+  BED: 40, TABLE: 41, SOFA: 42, PEW: 43, COUNTER: 44, ALTAR: 45, STOVE: 46, WC: 47, TROUGH: 48, SEDIA: 49, LAVELLO: 50, DOCCIA: 51, PIANTA: 52, CASSA: 53, TV: 54, CAFFE: 55, LIBRERIA: 56, LAVATRICE: 57, FORNO: 58, LAVAGNA: 59, SGABELLO: 32, CARRELLO: 33,
+  USCITA: 34, // la soglia, vista da dentro: ci metti piede e sei fuori
   STRUCT: 60, // + indice struttura (vedi STRUCT_IDS)
 };
 export const CONTAINER_LOOT = { 20: 'armadio', 21: 'frigo', 22: 'dispensa', 23: 'cassetto', 24: 'bagno', 25: 'scaffale', 26: 'farmacia', 27: 'attrezzi', 28: 'bancale', 29: 'scrivania', 30: 'sacrestia', 31: 'rifugio' };
 export const OBJ_NAME = {
   1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Roba a terra', 17: 'Porta aperta', 18: 'Porta', 19: 'Porta sfondata',
   20: 'Armadio', 21: 'Frigorifero', 22: 'Dispensa', 23: 'Cassettiera', 24: 'Mobiletto del bagno', 25: 'Scaffale', 26: 'Scaffale della farmacia', 27: 'Banco attrezzi', 28: 'Bancale', 29: 'Scrivania', 30: 'Armadio della sacrestia', 31: 'Armadietto del rifugio',
-  40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno', 48: 'Abbeveratoio',
+  40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno', 48: 'Abbeveratoio', 49: 'Sedia', 50: 'Lavello', 51: 'Doccia', 52: 'Pianta', 53: 'Registratore di cassa', 54: 'Televisore', 55: 'Macchina del caffè', 56: 'Libreria', 57: 'Lavatrice', 58: 'Forno', 59: 'Lavagna', 32: 'Sgabello', 33: 'Carrelli', 34: 'Uscita',
 };
 export const STRUCT_IDS = ['fuoco', 'giaciglio', 'letto', 'banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'raccoglitore', 'stufa', 'trappola', 'orto', 'rifugio', 'generatore', 'tenda', 'muro_mattoni', 'filo', 'solare'];
 
-const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 25, 26, 27, 30, 31, 41, 42, 43, 44, 45, 46, 48]);
+const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
 export function blocks(o) {
   if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare'].includes(STRUCT_IDS[o - O.STRUCT]);
   return BLOCK.has(o);
@@ -137,22 +138,56 @@ export function lotKind(lx, ly) {
 
 // ---------- generazione di un lotto ----------
 const lots = new Map();
-export function clearLots() { lots.clear(); HOME = null; initReal(); }
+export function clearLots() { lots.clear(); inners.clear(); HOME = null; initReal(); }
 // un pezzo di mappa reale è appena arrivato: i lotti già generati lì dentro si rifanno coi dati veri
-export function dropLots(x0, y0, x1, y1) { for (const [k, lot] of lots) { const X = lot.lx * L, Y = lot.ly * L; if (X + L > x0 && X < x1 && Y + L > y0 && Y < y1) lots.delete(k); } }
-function initReal() { realInit({ O, G, L, BTYPES, blocks, homeXY: () => homeTile() }); }
+export function dropLots(x0, y0, x1, y1) {
+  for (const [k, lot] of lots) { const p = lot.pocket ? 2 * L : 0, X = geo(lot.lx * L), Y = geo(lot.ly * L); if (X + L + p > x0 && X - p < x1 && Y + L + p > y0 && Y - p < y1) lots.delete(k); }
+  for (const [k, n] of inners) { const b = n.out; if (b.x1 >= x0 && b.x0 <= x1 && b.y1 >= y0 && b.y0 <= y1) inners.delete(k); }
+}
+function initReal() { realInit({ O, G, L, BTYPES }); }
 export function getLot(lx, ly, mods) {
   const k = lx + ',' + ly;
   let lot = lots.get(k);
   if (!lot) {
-    lot = genLot(lx, ly);
-    // modifiche del giocatore
+    lot = isPocket(lx * L) ? pocketLot(lx, ly, mods) : genLot(lx, ly);
+    // modifiche del giocatore (dentro un edificio visto da fuori conta solo la porta)
     for (let i = 0; i < L * L; i++) {
       const m = mods[(lx * L + i % L) + ',' + (ly * L + (i / L | 0))];
-      if (m) { if (m[0] != null) lot.g[i] = m[0]; if (m[1] != null) lot.o[i] = m[1]; }
+      if (m && !lot.solid?.[i]) { if (m[0] != null) lot.g[i] = m[0]; if (m[1] != null) lot.o[i] = m[1]; }
     }
     lots.set(k, lot);
     if (lots.size > 600) lots.delete(lots.keys().next().value);
+  }
+  return lot;
+}
+// ---------- interni (vedi interiors.js) ----------
+const inners = new Map();
+// l'interno di un edificio (sempre lo stesso oggetto), o null se è senza tetto: lì si entra e basta
+export function innerOf(b, mods) {
+  if (!b || b.noRoof) return null;
+  if (b.pocket) return b;
+  const same = getLot(Math.floor(b.x0 / L), Math.floor(b.y0 / L), mods).blds.filter(q => q.x0 === b.x0 && q.y0 === b.y0), dup = Math.max(0, same.indexOf(b));
+  const k = b.x0 + ',' + b.y0 + ',' + dup + ',' + b.kind; let n = inners.get(k);
+  if (n) n.out = b; else inners.set(k, n = makeInterior(b, { O, G }, dup));
+  return n;
+}
+// una casella interna, un salvataggio: basta la posizione per ritrovare l'edificio
+function innerAtCorner([x, y, dup], mods) {
+  const b = getLot(Math.floor(x / L), Math.floor(y / L), mods).blds.filter(q => q.x0 === x && q.y0 === y)[dup];
+  return innerOf(b, mods);
+}
+function pocketLot(lx, ly, mods) {
+  const g = new Uint8Array(L * L).fill(G.CONC), o = new Uint8Array(L * L).fill(O.WALL), x0 = lx * L, y0 = ly * L;
+  const lot = { lx, ly, g, o, blds: [], cars: [], cls: 50, roads: null, destr: 0, elev: 0, slope: 0, pocket: true };
+  for (const [cx, cy] of [[x0, y0], [x0 + L - 1, y0], [x0, y0 + L - 1], [x0 + L - 1, y0 + L - 1]]) { const n = innerAtCorner(pocketCorner(cx, cy), mods); if (n && !lot.blds.includes(n) && n.x0 < x0 + L && n.x1 >= x0 && n.y0 < y0 + L && n.y1 >= y0) lot.blds.push(n); }
+  for (const n of lot.blds) {
+    const out = getLot(Math.floor(n.out.x0 / L), Math.floor(n.out.y0 / L), mods); lot.cls = out.cls; lot.destr = out.destr; lot.elev = out.elev;
+    for (let y = Math.max(0, n.y0 - y0); y < L && y0 + y <= n.y1; y++) for (let x = Math.max(0, n.x0 - x0); x < L && x0 + x <= n.x1; x++) {
+      const i = y * L + x, j = (y0 + y - n.y0) * n.w + (x0 + x - n.x0); g[i] = n.g[j]; o[i] = n.o[j];
+      if (!o[i] && out.destr > .05 && hash(x0 + x, y0 + y, 31) < out.destr * .12) o[i] = O.RUBBLE; // calcinacci caduti dal soffitto
+    }
+    for (const [x, y] of n.cars) { const cx = n.x0 + x - x0, cy = n.y0 + y - y0, cols = ['#7b2d26', '#2f4b6e', '#c9c4b8', '#3c3c3c', '#56603f', '#8f7a3a', '#5b5f66'];
+      if (cx + 2 > 0 && cy + 4 > 0 && cx < L && cy < L) lot.cars.push({ x: cx, y: cy, w: 2, h: 4, c: n.kind === 'pompieri' ? '#b3261e' : cols[hash(n.x0 + x, n.y0 + y, 885) * cols.length | 0], type: n.kind === 'pompieri' ? 'pompieri' : undefined, burnt: false }); }
   }
   return lot;
 }
@@ -264,7 +299,7 @@ function genLot(lx, ly) {
   // danni dell'esplosione
   if (destr > 0.05) {
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
-      const i = y * L + x, r = hash(x0 + x, y0 + y, 31);
+      const i = y * L + x, r = hash(x0 + x, y0 + y, 31); if (lot.solid?.[i]) continue;
       if ((o[i] === O.WALL || o[i] === O.WINDOW) && r < destr * 0.55) o[i] = O.RUBBLE;
       else if (o[i] === O.WINDOW && r < 0.3 + destr) o[i] = O.WINDOW; // vetri rotti (disegno)
       else if (o[i] === 0 && g[i] !== G.WATER && r < destr * 0.05) o[i] = O.RUBBLE;
@@ -272,7 +307,14 @@ function genLot(lx, ly) {
       else if ((o[i] === O.DOOR || o[i] === O.DOOR_LOCKED) && r < destr * 0.8) o[i] = O.DOOR_BROKEN;
     }
   }
+  for (const b of lot.blds) clearFront(lot, b);
   return lot;
+}
+// davanti alla porta non c'è niente: ci si arriva sempre
+function clearFront(lot, b) {
+  if (!b.front) return;
+  for (const [fx, fy] of b.fronts) { const x = fx - lot.lx * L, y = fy - lot.ly * L; if (x < 0 || y < 0 || x >= L || y >= L) continue;
+    const i = y * L + x; if (lot.solid?.[i]) continue; if (blocks(lot.o[i])) lot.o[i] = 0; if (groundBlocks(lot.g[i])) lot.g[i] = G.GRAVEL; }
 }
 
 function addCar(lot, x, y, horiz, R, type) {
@@ -284,6 +326,10 @@ function addCar(lot, x, y, horiz, R, type) {
   lot.cars.push({ x, y, w, h, c: tc || cols[R() * cols.length | 0], type, burnt: lot.destr > 0.4 && R() < lot.destr });
 }
 
+// quanto spesso la porta è chiusa a chiave: di più dove si custodiscono le cose migliori
+export const LOCK_P = { armeria: .95, banca: .95, carabinieri: .9, municipio: .9, farmacia: .85, elettronica: .75, ambulatorio: .7, veterinario: .7, sport: .7, ferramenta: .7, posta: .7,
+  ospedale: .6, brico: .6, officina: .6, agrario: .6, alimentari: .6, scuola: .6, villa: .55, capannone: .55, abbigliamento: .55, supermercato: .5, pompieri: .5, panetteria: .5,
+  macelleria: .5, bar: .5, condominio: .5, casa: .45, distributore: .4, vivaio: .4, cascina: .35, chiesa: .3, fienile: .15, casa_tua: 0 };
 function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   const g = lot.g, o = lot.o;
   const W = ax1 - ax0 + 1, H = ay1 - ay0 + 1;
@@ -310,7 +356,7 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
     cascina: [14, 20, 10, 14, 2], fienile: [12, 16, 8, 11, 2],
   }[kind] || BUILDINGS[kind]?.dims;
   if (!dims) return;
-  const [wMin, wMax, hMin, hMax, margin] = dims;
+  const [wMin, wMax, hMin, hMax, margin0] = dims, margin = facing === 'bottom' || facing === 'right' ? Math.max(1, margin0) : margin0; // davanti alla porta c'è sempre posto
   const bw = Math.min(W - margin * 2, ri(wMin, wMax)), bh = Math.min(H - margin * 2, ri(hMin, hMax));
   if (bw < 6 || bh < 6) return;
   let bx = ax0 + margin, by = ay0 + margin;
@@ -342,9 +388,6 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   // vialetto
   if (facing === 'top') for (let y = ay0; y < by; y++) set(dx, y, G.GRAVEL, 0);
   if (facing === 'left') for (let x = ax0; x < bx; x++) set(x, dy, G.GRAVEL, 0);
-  // porta sul retro
-  if (!shop && kind !== 'chiesa' && kind !== 'bivacco') { if (facing === 'top' || facing === 'bottom') set(bx + 2, facing === 'top' ? by1 : by, null, O.DOOR); else set(facing === 'left' ? bx1 : bx, by + 2, null, O.DOOR); }
-
   const bld = { x0: lot.lx * L + bx, y0: lot.ly * L + by, x1: lot.lx * L + bx1, y1: lot.ly * L + by1, kind, ...BTYPES[kind], noRoof: BD?.layout === 'site',
     facing, door: [lot.lx * L + dx, lot.ly * L + dy, doorW], seed: hash(lot.lx, lot.ly, 41) };
   if (kind === 'distributore') bld.canopy = [lot.lx * L + ax0 + 2, lot.ly * L + ay0 + 2, lot.lx * L + ax0 + 11, lot.ly * L + ay0 + 6];
@@ -354,89 +397,16 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   else if (svc && rl) addCar(lot, 2, Math.min(L - 5, Math.max(6, by + 1)), false, R, svc);
   lot.blds.push(bld);
 
-  // interni
-  const ix0 = bx + 1, iy0 = by + 1, ix1 = bx1 - 1, iy1 = by1 - 1;
-  const put = (x, y, v) => { if (x >= ix0 && x <= ix1 && y >= iy0 && y <= iy1 && at(x, y) === 0) set(x, y, null, v); };
-  const doorFree = (x, y) => { // non bloccare le porte
-    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (at(x + a, y + b) === O.DOOR) return false; return true;
-  };
-  const putWall = (x, y, v) => { if (x >= ix0 && x <= ix1 && y >= iy0 && y <= iy1 && at(x, y) === 0 && doorFree(x, y)) set(x, y, null, v); };
-
-  let ripRoom = null;
-  if (['casa', 'villa', 'casa_tua', 'condominio', 'cascina', 'municipio', 'scuola'].includes(kind) || BD?.layout === 'rooms') {
-    // divisione in stanze (BSP)
-    const rooms = [];
-    const split = (x0, y0, x1, y1, d) => {
-      const w = x1 - x0 + 1, h = y1 - y0 + 1;
-      if (d > 3 || (w < 8 && h < 8) || (d > 1 && R() < 0.25)) { rooms.push([x0, y0, x1, y1]); return; }
-      if (w >= h && w >= 8) {
-        const sx = x0 + 3 + (R() * (w - 6) | 0);
-        for (let y = y0; y <= y1; y++) set(sx, y, G.WOOD, O.WALL);
-        set(sx, y0 + 1 + (R() * (h - 2) | 0), null, O.DOOR);
-        split(x0, y0, sx - 1, y1, d + 1); split(sx + 1, y0, x1, y1, d + 1);
-      } else if (h >= 8) {
-        const sy = y0 + 3 + (R() * (h - 6) | 0);
-        for (let x = x0; x <= x1; x++) set(x, sy, G.WOOD, O.WALL);
-        set(x0 + 1 + (R() * (w - 2) | 0), sy, null, O.DOOR);
-        split(x0, y0, x1, sy - 1, d + 1); split(x0, sy + 1, x1, y1, d + 1);
-      } else rooms.push([x0, y0, x1, y1]);
-    };
-    split(ix0, iy0, ix1, iy1, 0);
-    // ripristina le porte che un muro interno ha coperto
-    rooms.sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]));
-    const types = BD?.rooms ? BD.rooms : kind === 'scuola' ? ['aula', 'aula', 'aula', 'ufficio', 'bagno', 'aula'] : kind === 'municipio' ? ['rifugio', 'ufficio', 'ufficio', 'bagno', 'ufficio'] :
-      ['soggiorno', 'cucina', 'camera', 'bagno', 'camera', 'ripostiglio', 'camera'];
-    rooms.forEach((rm, i) => furnish(rm, types[i % types.length]));
-    if (kind === 'casa_tua' && rooms.length > 1) { // il ripostiglio al piano terra: la stanza più piccola, chiusa a chiave, con gli attrezzi
-      const extDoorOn = rm => { for (let y = rm[1] - 1; y <= rm[3] + 1; y++) for (let x = rm[0] - 1; x <= rm[2] + 1; x++) if ((x === bx || x === bx1 || y === by || y === by1) && at(x, y) === O.DOOR) return true; return false; };
-      const rip = [...rooms].reverse().find(rm => !extDoorOn(rm)) || rooms[rooms.length - 1]; ripRoom = rip;
-      for (let i = 0; i < L * L; i++) if (o[i] === O.ATTREZZI) o[i] = 0;
-      let placed = 0;
-      for (let y = rip[1]; y <= rip[3] && placed < 2; y++) for (let x = rip[0]; x <= rip[2] && placed < 2; x++) {
-        const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) === O.WALL);
-        if (at(x, y) === 0 && nearWall && doorFree(x, y)) { set(x, y, null, placed ? O.SCAFFALE : O.ATTREZZI); placed++; }
-      }
-      bld.ripostiglio = [lot.lx * L + rip[0], lot.ly * L + rip[1], lot.lx * L + rip[2], lot.ly * L + rip[3]];
-    }
-    if (kind === 'casa_tua') for (const need of [O.ARMADIO, O.ATTREZZI, O.DISPENSA, O.BAGNO, O.CASSETTO]) {
-      let found = false; for (let i = 0; i < L * L; i++) if (o[i] === need) found = true;
-      for (let y = iy0; y <= iy1 && !found; y++) for (let x = ix0; x <= ix1 && !found; x++) {
-        const nearWall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => at(x + a, y + b) === O.WALL);
-        if (at(x, y) === 0 && nearWall && doorFree(x, y)) { set(x, y, null, need); found = true; }
-      }
-    }
-  } else {
-    // ambiente unico
-    furnishOpen(kind);
-  }
-  // porte non bloccate: libera la casella interna davanti alla porta
-  for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) if (at(x, y) === O.DOOR) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const xx = x + a, yy = y + b; if (xx > bx && xx < bx1 && yy > by && yy < by1 && at(xx, yy) !== O.WALL && at(xx, yy) !== O.DOOR) set(xx, yy, null, 0);
-  }
-  // porte: chiuse, aperte o a chiave. Gli edifici che custodiscono gli oggetti migliori sono chiusi più spesso
-  const LOCK_P = { armeria: .95, banca: .95, carabinieri: .9, municipio: .9, farmacia: .85, elettronica: .75, ambulatorio: .7, veterinario: .7, sport: .7, ferramenta: .7, posta: .7,
-    ospedale: .6, brico: .6, officina: .6, agrario: .6, alimentari: .6, scuola: .6, villa: .55, capannone: .55, abbigliamento: .55, supermercato: .5, pompieri: .5, panetteria: .5,
-    macelleria: .5, bar: .5, condominio: .5, casa: .45, distributore: .4, vivaio: .4, cascina: .35, chiesa: .3, fienile: .15, cantiere: 0, casa_tua: 0 };
-  const VALUABLE = new Set([O.RIFUGIO, O.FARMACIA, O.ATTREZZI, O.SACRESTIA]);
-  const pLock = LOCK_P[kind] ?? 0.45;
-  const extLocked = R() < pLock;
-  bld.locked = extLocked;
+  if (bld.noRoof) { buildSite(); return; }
+  // visto da fuori l'edificio è pieno: dentro c'è un ambiente a parte (interiors.js), si entra dalla porta
+  const out = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] }[facing], side = out[0] ? [0, 1] : [1, 0];
+  bld.front = [bld.door[0] + out[0], bld.door[1] + out[1]]; bld.fronts = [];
+  for (let k = 0; k < doorW; k++) for (let d = 1; d <= 2; d++) bld.fronts.push([bld.door[0] + side[0] * k + out[0] * d, bld.door[1] + side[1] * k + out[1] * d]);
+  bld.locked = R() < (LOCK_P[kind] ?? 0.45);
+  lot.solid = new Uint8Array(L * L);
   for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) {
-    if (at(x, y) !== O.DOOR) continue;
-    const ext = x === bx || x === bx1 || y === by || y === by1;
-    if (ripRoom && x >= ripRoom[0] - 1 && x <= ripRoom[2] + 1 && y >= ripRoom[1] - 1 && y <= ripRoom[3] + 1) { set(x, y, null, O.DOOR_LOCKED); bld.innerLocked = true; continue; }
-    if (ext) { if (extLocked) set(x, y, null, O.DOOR_LOCKED); continue; }
-    if (kind === 'casa_tua') { set(x, y, null, O.DOOR_OPEN); continue; }
-    let val = false;
-    for (let dy = -4; dy <= 4 && !val; dy++) for (let dx = -4; dx <= 4 && !val; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= L || yy >= L) continue; const v = at(xx, yy); if (VALUABLE.has(v) || (v === O.ARMADIO && ['carabinieri', 'banca', 'ospedale', 'armeria'].includes(kind))) val = true; }
-    const r = R();
-    if (r < (val ? 0.7 : 0.08)) { set(x, y, null, O.DOOR_LOCKED); bld.innerLocked = true; }
-    else if (r < (val ? 0.9 : 0.45)) {} // chiusa
-    else set(x, y, null, O.DOOR_OPEN);
-  }
-  if (kind === 'casa_tua') { // tutto raggiungibile senza chiavi tranne il ripostiglio; la chiave nella prima stanza
-    const ks = fixHome({ O, w: L, h: L, at, put: (x, y, v) => set(x, y, null, v), isIn: (x, y) => x > bx && x < bx1 && y > by && y < by1, door: [dx, dy], rip: ripRoom, blocks });
-    if (ks) bld.keySpot = [lot.lx * L + ks[0], lot.ly * L + ks[1]];
+    if (at(x, y) === O.DOOR) { if (bld.locked) set(x, y, null, O.DOOR_LOCKED); continue; }
+    lot.solid[y * L + x] = 1; if (x > bx && x < bx1 && y > by && y < by1) set(x, y, null, O.WALL);
   }
   // giardino / recinzione per le case
   if (['casa', 'villa', 'casa_tua'].includes(kind) && lot.cls === 50) {
@@ -452,98 +422,15 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
     for (let k = 0; k < 6; k++) { const x = ri(ax0, ax1), y = ri(ay0, ay1); if (at(x, y) === 0 && (x < bx - 1 || x > bx1 + 1 || y < by - 1 || y > by1 + 1)) set(x, y, G.DIRT, O.HAY); }
   }
 
-  function furnish([x0, y0, x1, y1], t) {
-    const w = x1 - x0 + 1, h = y1 - y0 + 1;
-    const floorT = t === 'cucina' || t === 'bagno' ? G.TILES : t === 'rifugio' ? G.CONC : t === 'soggiorno' && R() < 0.4 ? G.CARPET : null;
-    if (floorT) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (at(x, y) === 0) set(x, y, floorT, null);
-    const wallSpots = [];
-    for (let x = x0; x <= x1; x++) { wallSpots.push([x, y0]); wallSpots.push([x, y1]); }
-    for (let y = y0 + 1; y < y1; y++) { wallSpots.push([x0, y]); wallSpots.push([x1, y]); }
-    const place = (v, n = 1) => { for (let k = 0; k < n * 6 && n > 0; k++) { const [x, y] = wallSpots[R() * wallSpots.length | 0]; if (at(x, y) === 0 && doorFree(x, y)) { put(x, y, v); n--; } } };
-    if (t === 'cucina') { place(O.FRIGO); place(O.DISPENSA, 2); place(O.STOVE); place(O.CASSETTO); if (w > 3 && h > 3) put(x0 + (w >> 1), y0 + (h >> 1), O.TABLE); }
-    else if (t === 'camera') { place(O.BED); place(O.ARMADIO); place(O.CASSETTO); }
-    else if (t === 'bagno') { place(O.BAGNO); place(O.WC); }
-    else if (t === 'soggiorno') { place(O.SOFA, 2); place(O.CASSETTO); place(O.ARMADIO); if (w > 3 && h > 3) put(x0 + (w >> 1), y0 + (h >> 1), O.TABLE); }
-    else if (t === 'ripostiglio') { place(O.ATTREZZI); place(O.ARMADIO); place(O.DISPENSA); }
-    else if (t === 'aula') { for (let y = y0 + 1; y < y1; y += 2) for (let x = x0 + 1; x < x1; x += 2) put(x, y, O.TABLE); place(O.SCRIVANIA); place(O.CASSETTO); }
-    else if (t === 'ufficio') { place(O.SCRIVANIA, 2); place(O.CASSETTO); place(O.ARMADIO); }
-    else if (t === 'rifugio') { place(O.RIFUGIO, 3); place(O.BED, 2); place(O.BAGNO); }
-    else if (t === 'corsia' || t === 'camerata') { for (let x = x0; x <= x1; x += 2) put(x, y0, O.BED); place(O.ARMADIO); place(O.CASSETTO); }
-    else if (t === 'ambulatorio') { place(O.BED); place(O.ARMADIO, 2); place(O.CASSETTO); }
-    else if (t === 'magazzino') { place(O.SCAFFALE, Math.max(3, w + h - 2)); place(O.ARMADIO); }
-    else if (t === 'armeria') { place(O.ARMADIO, 3 + (R() * 2 | 0)); place(O.CASSETTO); }
-    else if (t === 'sportello') { for (let x = x0 + 1; x < x1; x++) putWall(x, y0 + 1, O.COUNTER); place(O.SCRIVANIA, 2); place(O.SCAFFALE, 2); }
-    else if (t === 'refettorio') { for (let y = y0 + 1; y < y1; y += 3) for (let x = x0 + 1; x < x1 - 1; x++) put(x, y, O.TABLE); place(O.STOVE); place(O.DISPENSA, 2); place(O.CASSETTO); place(O.STRUCT + STRUCT_IDS.indexOf('stufa')); }
-    else if (t === 'bivacco') { for (let x = x0; x <= x1; x++) putWall(x, y0, O.BED); place(O.ARMADIO); place(O.CASSETTO); }
-    else if (t === 'baita') { place(O.STRUCT + STRUCT_IDS.indexOf('stufa')); place(O.BED); place(O.ARMADIO); place(O.DISPENSA); put(x0 + (w >> 1), y0 + (h >> 1), O.TABLE); }
-    else if (t === 'caveau') { for (let y = y0; y <= y1; y++) { putWall(x0, y, O.ARMADIO); putWall(x1, y, O.ARMADIO); } }
-  }
-
-  function furnishOpen(kind) {
-    if (BD && BD.layout !== 'rooms') return furnishSpecial();
-    if (kind === 'supermercato' || kind === 'alimentari') {
-      for (let x = ix0 + 2; x < ix1 - 1; x += 3) for (let y = iy0 + 3; y < iy1 - 1; y++) putWall(x, y, O.SCAFFALE);
-      for (let x = ix0; x <= ix1; x++) putWall(x, iy1, R() < 0.5 ? O.FRIGO : O.SCAFFALE);
-      putWall(ix0 + 1, iy0 + 1, O.COUNTER); putWall(ix0 + 2, iy0 + 1, O.COUNTER); putWall(ix1, iy0 + 1, O.CASSETTO);
-    } else if (kind === 'farmacia') {
-      for (let x = ix0; x <= ix1; x++) { putWall(x, iy1, O.FARMACIA); }
-      for (let y = iy0 + 2; y < iy1; y++) { putWall(ix0, y, O.FARMACIA); putWall(ix1, y, O.FARMACIA); }
-      for (let x = ix0 + 2; x < ix1 - 1; x++) putWall(x, iy0 + 2, O.COUNTER); put(ix0 + 2, iy0 + 3, O.CASSETTO);
-    } else if (kind === 'ferramenta') {
-      for (let x = ix0 + 1; x < ix1; x += 3) for (let y = iy0 + 2; y < iy1; y++) putWall(x, y, O.ATTREZZI);
-      for (let x = ix0; x <= ix1; x++) putWall(x, iy1, O.BANCALE);
-    } else if (kind === 'bar') {
-      for (let x = ix0 + 1; x < ix1 - 1; x++) putWall(x, iy1 - 1, O.COUNTER);
-      putWall(ix0, iy1, O.FRIGO); putWall(ix1, iy1, O.DISPENSA); putWall(ix0 + 2, iy1, O.FRIGO);
-      for (let k = 0; k < 4; k++) put(ix0 + 1 + (R() * (ix1 - ix0 - 1) | 0), iy0 + 1 + (R() * (iy1 - iy0 - 4) | 0), O.TABLE);
-    } else if (kind === 'capannone' || kind === 'fienile') {
-      for (let k = 0; k < (kind === 'fienile' ? 10 : 14); k++) putWall(ri(ix0, ix1), ri(iy0, iy1), kind === 'fienile' ? (R() < 0.6 ? O.HAY : O.BANCALE) : (R() < 0.6 ? O.BANCALE : O.ATTREZZI));
-      for (let x = ix0; x <= ix1; x += 2) putWall(x, iy1, O.ATTREZZI);
-      if (kind === 'capannone' && R() < 0.5) addCarInside();
-    } else if (kind === 'chiesa') {
-      for (let y = iy0 + 4; y < iy1 - 1; y += 2) for (let x = ix0 + 1; x <= ix1 - 1; x++) if (Math.abs(x - (ix0 + ix1) / 2) > 1) put(x, y, O.PEW);
-      put((ix0 + ix1) >> 1, iy0 + 1, O.ALTAR);
-      put(ix1, iy0, O.SACRESTIA); put(ix0, iy0, O.SACRESTIA);
-    } else if (kind === 'distributore') {
-      putWall(ix0, iy1, O.SCAFFALE); putWall(ix1, iy1, O.FRIGO); putWall(ix0 + 1, iy0 + 1, O.COUNTER); putWall(ix1, iy0 + 1, O.ATTREZZI);
+  // cantiere: solo pilastri, niente tetto, materiali sparsi. Si entra da ogni parte
+  function buildSite() {
+    const ix0 = bx + 1, iy0 = by + 1, ix1 = bx1 - 1, iy1 = by1 - 1, put = (x, y, v) => { if (at(x, y) === 0) set(x, y, null, v); };
+    for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) {
+      const edge = x === bx || x === bx1 || y === by || y === by1, pillar = !((x - bx) % 4) && !((y - by) % 4);
+      if (at(x, y) === O.DOOR || (!pillar && (!edge || R() < .75))) set(x, y, null, 0);
     }
-  }
-  function addCarInside() {
-    const x = ix0 + 2 + (R() * Math.max(1, ix1 - ix0 - 6) | 0), y = iy0 + 2 + (R() * Math.max(1, iy1 - iy0 - 6) | 0);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) if (at(x + i, y + j) !== 0) return;
-    addCar(lot, x, y, false, R);
-  }
-  // negozi e strutture speciali: disposizione variabile, contenitori in base al bottino dell'edificio
-  function furnishSpecial() {
-    const lk = BD.loot, has = k => !!lk[k];
-    const shelf = has('scaffale') ? O.SCAFFALE : has('bancale') ? O.BANCALE : O.ATTREZZI;
-    const wallObj = has('armadio') ? O.ARMADIO : has('attrezzi') ? O.ATTREZZI : has('bancale') ? O.BANCALE : shelf;
-    if (BD.layout === 'shop') {
-      const vertical = R() < 0.5, gap = 2 + (R() < 0.3 ? 1 : 0);
-      if (vertical) { for (let x = ix0 + 2; x < ix1 - 1; x += gap + 1) for (let y = iy0 + 3; y < iy1 - 1; y++) if (R() > 0.08) putWall(x, y, shelf); }
-      else { for (let y = iy0 + 3; y < iy1 - 1; y += gap + 1) for (let x = ix0 + 2; x < ix1 - 1; x++) if (R() > 0.08) putWall(x, y, shelf); }
-      for (let x = ix0; x <= ix1; x++) if (R() < 0.7) putWall(x, iy1, R() < 0.5 ? wallObj : shelf);
-      for (let y = iy0 + 2; y < iy1; y++) if (R() < 0.5) { putWall(ix0, y, wallObj); }
-      if (has('bancale') && shelf !== O.BANCALE) for (let y = iy0 + 2; y < iy1; y++) putWall(ix1, y, O.BANCALE);
-      if (has('dispensa')) putWall(ix1, iy1, O.DISPENSA);
-      if (has('frigo')) { putWall(ix1, iy1 - 1, O.FRIGO); putWall(ix1, iy1 - 2, O.FRIGO); }
-      for (let x = ix0 + 1; x < ix0 + 4; x++) putWall(x, iy0 + 1, O.COUNTER);
-      put(ix0 + 1, iy0, O.CASSETTO);
-    } else if (BD.layout === 'garage') {
-      for (let x = ix0; x <= ix1; x += 1 + (R() * 2 | 0)) putWall(x, iy1, R() < 0.5 ? O.ATTREZZI : wallObj);
-      for (let y = iy0 + 1; y < iy1; y += 2) putWall(ix1, y, has('bancale') ? O.BANCALE : O.ATTREZZI);
-      for (let k = 0; k < 3; k++) putWall(ix0, iy0 + 2 + (R() * (iy1 - iy0 - 3) | 0), wallObj);
-      if (R() < 0.8) addCarInside(); if (R() < 0.4) addCarInside();
-    } else if (BD.layout === 'site') {
-      // cantiere: solo pilastri, niente tetto, materiali sparsi
-      for (let y = by + 1; y < by1; y++) for (let x = bx + 1; x < bx1; x++) if ((x - bx) % 4 && (y - by) % 4) set(x, y, null, 0);
-      for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) {
-        const edge = x === bx || x === bx1 || y === by || y === by1;
-        if (edge && ((x - bx) % 4 || (y - by) % 4) && R() < 0.75) set(x, y, null, 0);
-      }
-      for (let k = 0; k < 10; k++) put(ri(ix0, ix1), ri(iy0, iy1), R() < 0.6 ? O.BANCALE : O.RUBBLE);
-      put(ix0, iy0, O.ATTREZZI); put(ix0 + 1, iy0, O.ATTREZZI);
-    }
+    for (let k = 0; k < 10; k++) put(ri(ix0, ix1), ri(iy0, iy1), R() < 0.6 ? O.BANCALE : O.RUBBLE);
+    put(ix0, iy0, O.ATTREZZI); put(ix0 + 1, iy0, O.ATTREZZI);
   }
 }
 

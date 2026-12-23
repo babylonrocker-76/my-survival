@@ -182,7 +182,7 @@ export const STRUCTS = {
   sacchi: { n: 'Muro di sacchi di sabbia', wall: 1, shield: 0.12, d: 'Ogni sacco vicino riduce le radiazioni.' },
   raccoglitore: { n: 'Raccoglitore di pioggia', d: 'Raccoglie acqua (E per riempire una bottiglia, ogni 6 ore).' },
   stufa: { n: 'Stufa a legna', heat: 30, light: 3, d: 'Scalda molto: usala al chiuso. Cuoce come il fuoco.' },
-  trappola: { n: 'Trappola per animali', d: 'Ogni tanto cattura qualcosa (E per controllare).' },
+  trappola: { n: 'Trappola a cassetta', d: 'Una cassetta di rami che si chiude a scatto. Lepri, conigli, fagiani: il doppio delle prede di un laccio (E per controllare).' },
   orto: { n: 'Orto', d: 'Dopo 3 giorni produce verdura (E).' },
   rifugio: { n: 'Rifugio schermato', shelter: 0.05, d: 'Dentro (sopra) la dose scende del 95%.' },
   bersaglio: { n: 'Bersaglio di paglia', d: 'Fieno pressato e legato su un telaio di rami, con i cerchi segnati a carbone. Per allenarti al tiro: frecce e dardi si riprendono quasi sempre interi.' },
@@ -203,7 +203,6 @@ export const RECIPES = [
   { struct: 'muro_legno', in: { asse: 4, chiodi: 6 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
   { struct: 'sacchi', in: { sacco_sabbia: 2 }, cat: 'Strutture' },
   { struct: 'raccoglitore', in: { plastica: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
-  { struct: 'trappola', in: { ramo: 4, corda: 2 }, tools: ['coltello'], cat: 'Strutture' },
   { struct: 'bersaglio', in: { fieno: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
   { struct: 'letto', in: { asse: 6, chiodi: 6, coperta: 1, stoffa: 4 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
   { struct: 'stufa', in: { rottame: 10, viti: 4, tubo: 1 }, tools: ['martello', 'chiave_inglese'], near: 'banco', cat: 'Strutture' },
@@ -643,6 +642,59 @@ for (const [t, m, p] of [['armadio', 'chitarra', .05], ['sacrestia', 'chitarra',
 ITEMS.carte_gioco = { n: 'Mazzo di carte', cat: 'varie', w: 0.1, v: 0.1, d: 'Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore.' };
 for (const [t, p] of [['cassetto', .08], ['scrivania', .04], ['sacrestia', .12], ['cassa_auto', .04], ['posta', .05], ['rifugio', .3], ['rifugio_cassetto', .4], ['baita', .2], ['bivacco', .25]]) LOOT[t].push(['carte_gioco', p, 1, 1]);
 LOOT.sport.push(['pagaia', .18, 1, 1]); LOOT.brico.push(['pagaia', .04, 1, 1]); LOOT.attrezzi.push(['remi', .03, 1, 1], ['pagaia', .04, 1, 1]);
+// ---------- trappole: la scheda «Trappole» di Crea (numeri, effetti e disegno in trappole.js; logica in game.js) ----------
+// Come le altre ricette del gioco sono volutamente astratte. Le armi montate su una trappola si riprendono smontandola.
+Object.assign(STRUCTS, {
+  laccio: { n: 'Laccio', d: 'Un cappio di corda legato a un ramo, lungo i passaggi della selvaggina. La trappola più semplice. All\'aperto, meglio nei boschi e nei prati.' },
+  pietra: { n: 'Pietra a caduta', d: 'Un masso in bilico su tre rametti incastrati: solo legno e sassi, niente corda. Per la piccola selvaggina.' },
+  nassa: { n: 'Nassa da pesca', d: 'Un cesto a imbuto di rami intrecciati: il pesce entra e non esce. Va messa sulla riva, accanto all\'acqua.' },
+  gabbia: { n: 'Gabbia di rete', d: 'Prende viva la selvaggina, e anche i cani randagi, senza ferirli: chiusi lì dentro li puoi nutrire e calmare.' },
+  cappio: { n: 'Cappio a strappo', d: 'Un ramo piegato e una corda robusta: solleva chi ci mette il piede e lo tiene fermo per un po\'. Uomini, cani, lupi, volpi e caprioli. Non un orso.' },
+  frusta: { n: 'Ramo a frusta con le punte', d: 'Un ramo piegato e trattenuto da una corda, con delle punte ricavate da un altro ramo. Inciampi nella corda, il ramo scatta e colpisce. Danno 26-40.' },
+  frusta_lama: { n: 'Ramo a frusta col pugnale', d: 'Come quello con le punte, ma in cima c\'è legato un coltello: molto più letale. Danno 48-68. Smontandola il coltello torna tuo.' },
+  fossa: { n: 'Fossa con i pali', d: 'Una buca coperta di rami e foglie, con i pali appuntiti sul fondo. Ferisce e trattiene chiunque, anche un orso. Solo su terreno da scavare.' },
+  tagliola: { n: 'Tagliola di ferro', d: 'Due ganasce di ferro a molla. Ferisce, trattiene a lungo e lascia zoppo chi ci mette il piede.' },
+  chiodi: { n: 'Tavola chiodata', d: 'Assi piene di chiodi con le punte in su. Ferisce e azzoppa; resta sempre pronta. Funziona anche in casa, dietro la porta.' },
+  rete_strappo: { n: 'Rete a strappo', d: 'Una rete che si chiude addosso a uomini e cani e li tiene fermi senza ferirli. Un uomo nella rete, se sei armato, di solito si arrende.' },
+  filo_barattoli: { n: 'Filo con i barattoli', d: 'Un filo teso a un palmo da terra con dei barattoli appesi: se qualcuno ci inciampa lo senti e sai da che parte arriva. Davanti alla porta di casa ti dà tempo quando provano a entrare.' },
+  allarme: { n: 'Allarme elettrico', light: 9, d: 'Filo, sirena e faretto: suona, illumina chi arriva e spaventa animali e gente poco decisa. Resta sempre pronto.' },
+  filo_arco: { n: 'Arco a filo', d: 'Un arco teso su un cavalletto: chi tocca il filo si prende una freccia. Silenzioso. Danno 30-42.' },
+  filo_balestra: { n: 'Balestra a filo', d: 'Una balestra carica puntata sul passaggio. Silenziosa e potente. Danno 45-62.' },
+  filo_pistola: { n: 'Pistola a filo', d: 'Una pistola fissata a un cavalletto, il filo legato al grilletto: 3 colpi, uno per volta. Lo sparo si sente. Danno 35-50.' },
+  filo_fucile: { n: 'Fucile da caccia a filo', d: 'La doppietta puntata sul passaggio: 2 colpi, devastanti. Lo sparo si sente. Danno 65-90.' },
+  filo_pompa: { n: 'Fucile a pompa a filo', d: 'Un fucile a pompa sul cavalletto, con un rinvio che lo ricarica: 4 colpi. Lo sparo si sente. Danno 68-95.' },
+  filo_carabina: { n: 'Carabina a filo', d: 'Una carabina sul cavalletto: 3 colpi precisi. Lo sparo si sente. Danno 60-80.' },
+  filo_molotov: { n: 'Molotov a filo', d: 'Il filo fa cadere la bottiglia incendiaria: una vampata di 2 metri. Si usa una volta sola.' },
+  filo_granata: { n: 'Bomba a mano a filo', d: 'Il filo sfila la sicura: investe tutti entro 3 metri e mezzo. Si usa una volta sola, si sente a chilometri.' },
+  filo_carica: { n: 'Carica esplosiva a filo', d: 'La più potente: investe tutti entro 4 metri. Si usa una volta sola, si sente a chilometri.' },
+});
+{
+  const T = (grp, struct, inn, o = {}) => RECIPES.push({ struct, in: inn, cat: 'Trappole', grp, ...o }), legato = ['trappole', 1], fine = ['trappole', 2];
+  T(0, 'laccio', { ramo: 1, corda: 1 });
+  T(0, 'pietra', { ramo: 3, sasso: 3 });
+  T(0, 'trappola', { ramo: 4, corda: 2 }, { tools: ['coltello'] });
+  T(0, 'nassa', { ramo: 6, corda: 1 }, { tools: ['coltello'] });
+  T(0, 'gabbia', { rete: 1, ramo: 3, corda: 1 }, { tools: ['coltello'] });
+  T(1, 'cappio', { ramo: 3, corda: 2 }, { tools: ['coltello'] });
+  T(1, 'frusta', { ramo: 3, corda: 1 }, { tools: ['coltello'] });
+  T(1, 'frusta_lama', { ramo: 2, corda: 2, coltello: 1 });
+  T(1, 'fossa', { ramo: 10 }, { tools: ['pala', 'coltello'], skill: legato });
+  T(1, 'chiodi', { asse: 2, chiodi: 12 }, { tools: ['martello'] });
+  T(1, 'rete_strappo', { rete: 1, corda: 3, ramo: 2, sasso: 2 }, { tools: ['coltello'], skill: legato });
+  T(1, 'tagliola', { rottame: 4, viti: 4 }, { tools: ['martello', 'chiave_inglese'], skill: legato });
+  T(2, 'filo_barattoli', { corda: 1, rottame: 1, ramo: 2 });
+  T(2, 'allarme', { innesco: 1, corda: 1, batteria: 2, lampada: 1 }, { tools: ['cacciavite'] });
+  T(3, 'filo_arco', { arco: 1, frecce: 1, corda: 1, ramo: 3 }, { skill: legato });
+  T(3, 'filo_balestra', { balestra: 1, dardi: 1, corda: 1, ramo: 3 }, { skill: legato });
+  T(3, 'filo_pistola', { pistola: 1, mun9: 3, corda: 1, ramo: 3 }, { skill: fine });
+  T(3, 'filo_fucile', { fucile: 1, cartucce: 2, corda: 1, ramo: 3 }, { skill: fine });
+  T(3, 'filo_carabina', { carabina: 1, mun_carabina: 3, corda: 1, ramo: 3 }, { skill: fine });
+  T(3, 'filo_pompa', { pompa: 1, cartucce: 4, corda: 2, ramo: 3 }, { skill: fine });
+  T(3, 'filo_molotov', { molotov: 1, corda: 1, ramo: 1 }, { skill: legato });
+  T(3, 'filo_granata', { granata: 1, corda: 1, ramo: 1 }, { skill: fine });
+  T(3, 'filo_carica', { carica: 1, corda: 1, ramo: 1 }, { skill: ['trappole', 3] });
+}
+RECIPES.push({ out: { corda: 1 }, in: { ramo: 4 }, tools: ['coltello'], cat: 'Materiali', label: 'Corda di corteccia intrecciata' });
 // ---------- impulso elettromagnetico ----------
 // Gli ordigni speciali esplosi in quota hanno bruciato ogni chip entro EMP_KM dai punti colpiti.
 // Quello che trovi lì dentro è fuori uso, a meno che non fosse schermato (bunker, la scatola di latta di casa tua).

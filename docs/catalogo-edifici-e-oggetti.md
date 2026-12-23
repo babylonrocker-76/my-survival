@@ -475,7 +475,6 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Muro di legno** (Strutture): 4 Asse di legno, 6 Chiodi; attrezzi: Martello; vicino a: banco
 - **Muro di sacchi di sabbia** (Strutture): 2 Sacco di sabbia
 - **Raccoglitore di pioggia** (Strutture): 2 Telo di plastica, 4 Ramo, 1 Corda
-- **Trappola per animali** (Strutture): 4 Ramo, 2 Corda; attrezzi: Coltello
 - **Bersaglio di paglia** (Strutture): 2 Fieno, 4 Ramo, 1 Corda
 - **Letto rinforzato** (Strutture): 6 Asse di legno, 6 Chiodi, 1 Coperta, 4 Stoffa; attrezzi: Martello; vicino a: banco
 - **Stufa a legna** (Strutture): 10 Rottame metallico, 4 Viti e bulloni, 1 Tubo di gomma; attrezzi: Martello, Chiave inglese; vicino a: banco
@@ -536,6 +535,30 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Zattera** (Strutture): 6 Ciocco di legno, 4 Corda; attrezzi: Ascia
 - **Pagaia di fortuna** (Attrezzi): 1 Asse di legno, 1 Ramo, 3 Chiodi; attrezzi: Coltello
 - **Coppia di remi** (Attrezzi): 3 Asse di legno, 6 Chiodi; attrezzi: Sega, Coltello
+- **Laccio** (Trappole): 1 Ramo, 1 Corda
+- **Pietra a caduta** (Trappole): 3 Ramo, 3 Sasso
+- **Trappola a cassetta** (Trappole): 4 Ramo, 2 Corda; attrezzi: Coltello
+- **Nassa da pesca** (Trappole): 6 Ramo, 1 Corda; attrezzi: Coltello
+- **Gabbia di rete** (Trappole): 1 Rete metallica, 3 Ramo, 1 Corda; attrezzi: Coltello
+- **Cappio a strappo** (Trappole): 3 Ramo, 2 Corda; attrezzi: Coltello
+- **Ramo a frusta con le punte** (Trappole): 3 Ramo, 1 Corda; attrezzi: Coltello
+- **Ramo a frusta col pugnale** (Trappole): 2 Ramo, 2 Corda, 1 Coltello
+- **Fossa con i pali** (Trappole): 10 Ramo; attrezzi: Pala, Coltello
+- **Tavola chiodata** (Trappole): 2 Asse di legno, 12 Chiodi; attrezzi: Martello
+- **Rete a strappo** (Trappole): 1 Rete metallica, 3 Corda, 2 Ramo, 2 Sasso; attrezzi: Coltello
+- **Tagliola di ferro** (Trappole): 4 Rottame metallico, 4 Viti e bulloni; attrezzi: Martello, Chiave inglese
+- **Filo con i barattoli** (Trappole): 1 Corda, 1 Rottame metallico, 2 Ramo
+- **Allarme elettrico** (Trappole): 1 Innesco elettrico, 1 Corda, 2 Batterie, 1 Lampada LED; attrezzi: Cacciavite
+- **Arco a filo** (Trappole): 1 Arco ricurvo, 1 Frecce, 1 Corda, 3 Ramo
+- **Balestra a filo** (Trappole): 1 Balestra, 1 Dardi per balestra, 1 Corda, 3 Ramo
+- **Pistola a filo** (Trappole): 1 Pistola semiautomatica, 3 Munizioni 9 mm, 1 Corda, 3 Ramo
+- **Fucile da caccia a filo** (Trappole): 1 Fucile da caccia, 2 Cartucce cal. 12, 1 Corda, 3 Ramo
+- **Carabina a filo** (Trappole): 1 Carabina, 3 Munizioni da carabina, 1 Corda, 3 Ramo
+- **Fucile a pompa a filo** (Trappole): 1 Fucile a pompa, 4 Cartucce cal. 12, 2 Corda, 3 Ramo
+- **Molotov a filo** (Trappole): 1 Molotov, 1 Corda, 1 Ramo
+- **Bomba a mano a filo** (Trappole): 1 Bomba a mano, 1 Corda, 1 Ramo
+- **Carica esplosiva a filo** (Trappole): 1 Carica esplosiva, 1 Corda, 1 Ramo
+- **Corda di corteccia intrecciata** (Materiali): 4 Ramo; attrezzi: Coltello
 - **Smonta: drone bruciato (cavi)** (Materiali): 1 Drone (bruciato)
 - **Smonta: contatore geiger bruciato (cavi)** (Materiali): 1 Contatore Geiger (bruciato)
 - **Smonta: battery bank bruciato (cavi)** (Materiali): 1 Battery bank (bruciato)

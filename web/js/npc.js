@@ -21,6 +21,7 @@ export const NPC_DEF = {
   cavallo: { n: 'Cavallo', p: 'cavalli', animal: true, dom: true, hp: 120, speed: 1.6, run: 9, sight: 10, shy: 2.5, flee: 1, size: 1.6 },
   orso: { n: 'Orso', p: 'orsi', animal: true, hp: 220, speed: 2.2, run: 8, sight: 9, flee: 0.45, dmg: [22, 38], size: 1.7 },
 };
+export const ZOPPO = .55; // chi è finito su una tagliola o sui chiodi va poco più che al passo
 export const DROPS = {
   agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
   civile: [], cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
@@ -104,10 +105,11 @@ export function updateNpcs(dt, api) {
   const night = api.night;
   for (const n of npcs) {
     if (n.hp <= 0) continue;
-    const d = n.ov ? { ...NPC_DEF[n.type], ...n.ov } : NPC_DEF[n.type];
+    let d = n.ov ? { ...NPC_DEF[n.type], ...n.ov } : NPC_DEF[n.type]; if (n.zoppo) d = { ...d, speed: d.speed * .7, run: d.run * ZOPPO };
     const dx = st.x - n.x, dy = st.y - n.y, dist = Math.hypot(dx, dy);
     n.cd = Math.max(0, n.cd - dt);
     if (n.calm) n.calm = Math.max(0, n.calm - dt);
+    if (n.held > 0) { n.moving = false; continue; } // preso in una trappola (game.js: trapStep)
     // i tuoi animali legati restano fermi; il cavallo che porti per le redini ti segue
     if (n.call && api.callStep?.(n, dt)) continue; // hai fischiato: sta arrivando
     if (n.lead && api.leadStep?.(n, dt)) continue; // il cavallo da trasporto, alla corda del principale

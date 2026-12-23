@@ -16,7 +16,7 @@ export const GUIDE = [
     <ul><li><b>Dove trovarlo:</b> dispense, frigoriferi e scaffali di case, bar, alimentari e supermercati (clic destro sul mobile). Scatolette, pasta, biscotti, cracker.</li>
     <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
     <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
-    <li><b>Carne:</b> dagli animali (cacciandoli, o con una trappola: Crea, Strutture). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
+    <li><b>Carne:</b> dagli animali (cacciandoli, o con lacci e trappole: Crea, scheda Trappole). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
     <li>Pasta, riso e farina vanno cucinati: servono acqua in bottiglia o bollita, una pentola e il fuoco.</li></ul>` },
   { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
     t: 'Acqua', when: g => g.water < 55,
@@ -92,11 +92,19 @@ export const GUIDE = [
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
     <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li></ul>` },
-  { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (4 rami, 2 corde, coltello)', g => g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
+  { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
-    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, trappola, raccoglitore d'acqua...), materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
+    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, raccoglitore d'acqua...), trappole, materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
     <li>Le ricette mostrano cosa ti manca. Alcune vanno fatte vicino al fuoco o al banco da lavoro.</li>
     <li>Fare le cose allena le <b>abilità</b> (<b>K</b>): con la pratica lavori più in fretta e meglio.</li></ul>` },
+  { id: 'trappole', steps: [['Piazza un laccio o una pietra a caduta in un prato o in un bosco', g => g.ev.trap || g.ev.b_trappola], ['Ritira la prima preda', g => g.ev.catch], ['Metti un filo con i barattoli davanti alla porta del tuo rifugio', g => g.ev.b_filo_barattoli]],
+    t: 'Trappole', when: g => g.day >= 2 && g.inv.corda && g.food < 60,
+    b: `<ul><li>Sono in Crea (<b>C</b>), scheda <b>Trappole</b>. La corda si fa anche con 4 rami (Materiali, Corda di corteccia).</li>
+    <li><b>Selvaggina:</b> lacci, pietre, cassette e gabbie vanno all'aperto, meglio in boschi e prati, lontano dalle case. Lavorano da sole mentre fai altro. Con un'<b>esca</b> rendono di più; troppe trappole vicine si rubano le prede. Ritira la preda entro mezza giornata.</li>
+    <li><b>Animali grossi e uomini:</b> cappi, rami a frusta, fosse, tagliole, reti e chiodi scattano quando qualcuno ci passa sopra. Chi ti insegue corre dritto verso di te: metti la trappola in mezzo, ad almeno sei o sette passi da te. Di notte e di corsa le vedono molto meno.</li>
+    <li><b>Chi è in trappola</b> non può inseguirti né schivare. Clic destro: puoi intimargli la resa, liberarlo o attaccarlo.</li>
+    <li><b>Davanti alla porta</b> (entro 4 metri) fermano chi prova a entrare mentre dormi; dentro casa, chi ha già sfondato.</li>
+    <li>Le armi e gli esplosivi <b>a filo</b> sono i più letali, ma scattano per chiunque, anche per chi non ti ha fatto niente. E se ci <b>corri</b> sopra, anche per te.</li></ul>` },
   { id: 'meteo', t: 'Il tempo', when: g => g.precip,
     b: `<ul><li>In alto vedi temperatura e tempo. Qualche ora prima di un cambio il gioco te lo dice; la <b>radio</b> (R) dà il bollettino.</li>
     <li>Pioggia e neve ti bagnano: cerca un riparo o indossa un poncho. Nella neve alta si cammina piano (meglio con le ciaspole).</li>

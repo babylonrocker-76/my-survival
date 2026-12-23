@@ -50,7 +50,7 @@ export function lineOfSight(x0, y0, x1, y1, mods) {
   for (let i = 1; i < steps; i++) {
     const x = x0 + (x1 - x0) * i / steps, y = y0 + (y1 - y0) * i / steps;
     const o = tileAt(Math.floor(x), Math.floor(y), mods).o;
-    if (o === 1 || o === 4 || o === 10 || o === 8 || o === 13) return false; // muri, alberi, siepi, auto, fieno
+    if (o === 1 || o === 4 || o === 10 || o === 8 || o === 13 || o === O.SBARRATA) return false; // muri, alberi, siepi, auto, fieno, porte barricate
   }
   return true;
 }

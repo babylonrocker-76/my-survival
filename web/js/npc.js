@@ -157,14 +157,14 @@ export function updateNpcs(dt, api) {
 }
 function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
-  n.moving = false;
+  n.moving = false; n.bump = false;
   if (ml > 0.8) {
     const ux = mx / ml, uy = my / ml;
     n.dir = Math.atan2(uy, ux);
     const nx = n.x + ux * sp * dt, ny = n.y + uy * sp * dt;
     let moved = false;
-    if (!collideN(n, nx, n.y, mods)) { n.x = nx; moved = true; }
-    if (!collideN(n, n.x, ny, mods)) { n.y = ny; moved = true; }
+    if (!collideN(n, nx, n.y, mods)) { n.x = nx; moved = true; } else n.bump = true;
+    if (!collideN(n, n.x, ny, mods)) { n.y = ny; moved = true; } else n.bump = true;
     n.moving = moved; n.speedNow = sp;
     if (!moved && n.state === 'wander') n.t = 0;
   }
@@ -186,12 +186,42 @@ function reaction(n, d, dist, api) {
   if (n.type === 'orso') return dist < 4.5 && !n.calm ? 'chase' : 'wary'; // incontro ravvicinato: carica
   return 'wary';
 }
+// ---------- i tuoi animali non restano indietro ----------
+const STUCK_T = 5, LOST_D = 60; // secondi passati a sbattere contro un ostacolo senza raggiungerti; metri oltre i quali ti ha perso
+// un posto accanto al personaggio, dalla sua stessa parte di muri e recinzioni: si allarga da lui casella per casella
+function besideSpot(n, api) {
+  const { st, mods } = api, sx = Math.floor(st.x), sy = Math.floor(st.y), min = st.drive ? 4 : 1, R = min + 5; // se guidi, fuori dalla sagoma del mezzo
+  const bx = st.x - Math.cos(st.dir) * (min + .5), by = st.y - Math.sin(st.dir) * (min + .5); // meglio alle spalle: non ti taglia la strada
+  const q = [[sx, sy]], seen = new Set([sx + ',' + sy]); let best = null, bd = 1e9;
+  for (const [x, y] of q) {
+    const cx = x + .5, cy = y + .5, d = Math.hypot(cx - bx, cy - by);
+    if (d < bd && Math.hypot(cx - st.x, cy - st.y) >= min && !collideN(n, cx, cy, mods) && (n.type !== 'cavallo' || api.horseFits(cx, cy)) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - cx, m.y - cy) < .8)) { bd = d; best = [cx, cy]; }
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + a, ny = y + b, k = nx + ',' + ny;
+      if (seen.has(k) || Math.hypot(nx - sx, ny - sy) > R || !free(nx, ny, false, mods, true, true)) continue;
+      seen.add(k); q.push([nx, ny]);
+    }
+  }
+  return best;
+}
+function rejoin(n, api) { // riappare di fianco a te; se lì non c'è posto riprova più tardi
+  n.stuckT = 0;
+  const sp = besideSpot(n, api); if (!sp) return false;
+  [n.x, n.y] = sp; n.dir = api.st.dir; n.moving = false; return true;
+}
+// da chiamare dopo ogni passo verso di te. Il conto si azzera solo quando ti raggiunge: così vale anche per chi
+// scivola avanti e indietro lungo un muro, o gira in un cortile chiuso, senza mai arrivare
+function unstick(n, dt, api) {
+  if (n.bump) n.stuckT = (n.stuckT || 0) + dt;
+  if (n.stuckT > STUCK_T && rejoin(n, api)) api.onRejoin?.(n);
+}
 function followStep(n, dt, api, dist, d) {
   const { st, mods } = api;
-  if (api.playerInside?.()) { n.moving = false; return; } // ti aspetta fuori
-  if (dist > 60) { const tx = st.x - Math.cos(st.dir) * 2, ty = st.y - Math.sin(st.dir) * 2, sp = n.type === 'cavallo' && api.horseSpot ? api.horseSpot(tx, ty) : null; n.x = sp ? sp[0] : tx; n.y = sp ? sp[1] : ty; return; } // mai dentro un muro
-  if (dist > 3) move(n, st.x - Math.cos(st.dir) * 2, st.y - Math.sin(st.dir) * 2, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods);
-  else n.moving = false;
+  if (api.playerInside?.()) { n.moving = false; n.stuckT = 0; return; } // ti aspetta fuori
+  if (dist > LOST_D && rejoin(n, api)) return;
+  const back = st.drive ? 4.5 : 2; // dietro al mezzo, non sotto
+  if (dist > back + 1) { move(n, st.x - Math.cos(st.dir) * back, st.y - Math.sin(st.dir) * back, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods); unstick(n, dt, api); }
+  else { n.moving = false; n.stuckT = 0; }
 }
 function freedStep(n, dt, api, d) {
   const { mods } = api;
@@ -217,14 +247,16 @@ function friendStep(n, dt, api, dist) {
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
   const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && !pal(m) && Math.hypot(m.x - st.x, m.y - st.y) < 22);
   if (near && near.group !== n.warned) { n.warned = near.group; api.onFriendWarn?.(n, near); }
-  if (foe && Math.hypot(foe.x - n.x, foe.y - n.y) < 12 && n.hp > n.max * 0.25) {
+  if (foe && dist <= LOST_D && Math.hypot(foe.x - n.x, foe.y - n.y) < 12 && n.hp > n.max * 0.25) {
     move(n, foe.x, foe.y, d.run, dt, mods);
+    if (dist > 2.2) unstick(n, dt, api); else n.stuckT = 0; // un nemico dietro un muro non lo tiene inchiodato lì
     if (Math.hypot(foe.x - n.x, foe.y - n.y) < 1.1 && n.cd <= 0) { n.cd = 1.1; n.swingT = performance.now(); api.friendBite(n, foe, d.dmg[0] + Math.random() * (d.dmg[1] - d.dmg[0]) + 4); }
     return;
   }
-  if (dist > 60) { const x = st.x - Math.cos(st.dir) * 1.5, y = st.y - Math.sin(st.dir) * 1.5, no = collideN(n, x, y, mods); n.x = no ? st.x : x; n.y = no ? st.y : y; return; } // ti ritrova sempre
-  if (dist > 2.2) move(n, st.x - Math.cos(st.dir) * 1.2, st.y - Math.sin(st.dir) * 1.2, dist > 6 ? d.run : d.speed * 1.6, dt, mods);
-  else n.moving = false;
+  if (dist > LOST_D) { if (!rejoin(n, api)) { n.x = st.x; n.y = st.y; } return; } // ti ritrova sempre
+  const back = st.drive ? 4.5 : 1.2; // dietro al mezzo, non sotto
+  if (dist > back + 1) { move(n, st.x - Math.cos(st.dir) * back, st.y - Math.sin(st.dir) * back, dist > 6 ? d.run : d.speed * 1.6, dt, mods); unstick(n, dt, api); }
+  else { n.moving = false; n.stuckT = 0; }
 }
 
 export function drawNpcs(c, ox, oy, s, st, mods, inB) {

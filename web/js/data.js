@@ -190,6 +190,8 @@ export const STRUCTS = {
 
 // Ricette. out: oggetto prodotto | struct: struttura da piazzare.
 // tools: attrezzi richiesti (non consumati); near: 'fuoco' | 'banco'
+// ingredienti che ne sostituiscono un altro nelle ricette: l'acqua in bottiglia sigillata vale come quella bollita
+export const IN_ALT = { acqua_bollita: ['acqua'] };
 export const RECIPES = [
   { struct: 'fuoco', in: { ramo: 5 }, any: ['acciarino', 'accendino', 'fiammiferi'], cat: 'Strutture' },
   { struct: 'giaciglio', in: { ramo: 6, stoffa: 4 }, cat: 'Strutture' },

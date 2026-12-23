@@ -4,7 +4,7 @@ import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
-import { ARMERIA_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
+import { ARMERIA_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene } from './music.js';
@@ -1344,7 +1344,7 @@ function updateAbar() {
 }
 function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
-  if (k === 'pasta') return log('La pasta va cotta: pentola, acqua bollita e fuoco.');
+  if (k === 'pasta') return log('La pasta va cotta: pentola, acqua (in bottiglia o bollita) e fuoco.');
   if (k === 'drone') return flyDrone();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
@@ -2385,8 +2385,19 @@ function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Obj
 // il fornello a biomassa sostituisce il fuoco per cucinare e bollire: brucia rametti, pigne, cortecce
 const stoveOk = () => has('fornello_bio') && (has('ramo') || has('legno')) && (has('accendino') || has('acciarino') || has('fiammiferi'));
 function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire || stoveOk() : e.nearBanco); }
+// ingredienti: conta anche le alternative (IN_ALT); si consuma prima quello scritto nella ricetta, poi l'alternativa
+const inIds = k => [k, ...(IN_ALT[k] || [])];
+const inCount = k => inIds(k).reduce((s, i) => s + (st.inv[i] || 0), 0);
+const hasIn = (k, n) => has(k, n) || inCount(k) >= n;
+const inName = k => inIds(k).map(i => ITEMS[i].n).join(' o ');
+function payIn(r) {
+  for (const [k, n] of Object.entries(r.in)) {
+    let left = n;
+    for (const i of inIds(k)) { const q = Math.min(left, st.inv[i] || 0); if (q) { add(i, -q); left -= q; } }
+  }
+}
 function canCraft(r, e) {
-  for (const [k, n] of Object.entries(r.in)) if (!has(k, n)) return false;
+  for (const [k, n] of Object.entries(r.in)) if (!hasIn(k, n)) return false;
   for (const t of r.tools || []) if (!has(t) && !(t === 'ascia' && has('ascia_pietra'))) return false;
   if (r.any && !r.any.some(t => has(t)) && !(r.struct === 'fuoco' && sk('fuoco') >= 3)) return false;
   if (r.skill && sk(r.skill[0]) < r.skill[1]) return false;
@@ -2400,7 +2411,7 @@ function openCraft() {
   RECIPES.forEach((r, i) => {
     if (r.cat !== craftTab) return;
     const ok = canCraft(r, e);
-    const need = Object.entries(r.in).map(([k, n]) => `<span class="${has(k, n) ? 'ok' : 'no'}">${ITEMS[k].n} ${st.inv[k] || 0}/${n}</span>`)
+    const need = Object.entries(r.in).map(([k, n]) => `<span class="${hasIn(k, n) ? 'ok' : 'no'}">${inName(k)} ${inCount(k)}/${n}</span>`)
       .concat((r.tools || []).map(t => `<span class="${has(t) || (t === 'ascia' && has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
       .concat(r.any ? [`<span class="${r.any.some(has) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
       .concat(r.skill ? [`<span class="${sk(r.skill[0]) >= r.skill[1] ? 'ok' : 'no'}">abilità: ${SKILLS[r.skill[0]].n} ${r.skill[1]}</span>`] : [])
@@ -2418,7 +2429,7 @@ function craft(r) {
   const e = computeEnv();
   if (!canCraft(r, e)) return;
   if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. Clic sinistro sul punto (o E davanti a te), Esc per annullare.`, '#e8d27a'); return; }
-  for (const [k, n] of Object.entries(r.in)) add(k, -n);
+  payIn(r);
   if (r.near === 'fuoco' && !e.nearFire) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
   if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
   for (const [k, n] of Object.entries(r.out)) add(k, n);
@@ -2445,11 +2456,11 @@ function placeStruct(tx, ty) {
   const t = tileAt(tx, ty, st.mods);
   if (r.struct === 'zattera' && !st.boat) { // non è una struttura: è una barca, e finisce in acqua
     if (!launchRaft(tx, ty)) return;
-    for (const [k, n] of Object.entries(r.in)) add(k, -n);
+    payIn(r);
     place = null; train('bricolage', 6); passTime(90); return log('Leghi i tronchi uno all\'altro, provi i nodi, la spingi in acqua: galleggia. Ti serve una pagaia per andare più svelto.', '#8fb36a');
   }
   if (t.o || groundBlocks(t.g) || (Math.floor(st.x) === tx && Math.floor(st.y) === ty)) return log('Non puoi costruire lì.');
-  for (const [k, n] of Object.entries(r.in)) add(k, -n);
+  payIn(r);
   if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
   setTile(tx, ty, null, O.STRUCT + STRUCT_IDS.indexOf(r.struct));
   const s = { id: r.struct, t: st.t };

@@ -1914,7 +1914,7 @@ function interact(target, opt = {}) {
   const R = Math.random;
   switch (t.o) {
     case O.TREE:
-      if (hasAxe() && !opt.branches) {
+      if (hasAxe() && !opt.branches && !opt.chop) {
         return openModal('Albero', `<p>${(st.picked[k] || 0) >= 2 ? 'I rami bassi li hai già presi.' : 'Puoi spezzare i rami bassi, oppure abbatterlo con l\'ascia per avere legna da ardere e da costruzione.'}</p><div class="row"><button id="tBr" ${(st.picked[k] || 0) >= 2 ? 'disabled' : ''}>Raccogli rami (6 min)</button><button id="tCut" class="pri">Abbatti l'albero</button></div>`, b => {
           b.querySelector('#tBr').onclick = () => { closeModal(); interact([fx, fy], { branches: true }); };
           b.querySelector('#tCut').onclick = () => { closeModal(); interact([fx, fy], { chop: true }); };

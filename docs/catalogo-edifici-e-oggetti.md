@@ -304,7 +304,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Arco ricurvo | difesa | 1.2 kg | Leggero e silenzioso. Usa frecce. |
 | Fucile a pompa | difesa | 3.3 kg | Calibro 12, devastante da vicino. Usa cartucce. |
 | Arco compound | difesa | 1.8 kg | Carrucole e mirino: più potente e preciso dell'arco ricurvo, sempre silenzioso. Usa frecce. |
-| Ottica di precisione | difesa | 0.4 kg | Si monta da sola su carabina e balestra: 3 m di portata e 10% di precisione in più. |
+| Ottica di precisione | difesa | 0.4 kg | Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più. |
 | Moderatore di suono | difesa | 0.3 kg | Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45. |
 | Munizioni 9 mm | difesa | 0.012 kg |  |
 | Cartucce cal. 12 | difesa | 0.035 kg |  |

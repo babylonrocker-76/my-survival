@@ -154,6 +154,11 @@ export function step(kind, running) {
 export function door(open) { if (!A || !on || A.state !== 'running') return; const v = voice(0, 0, .5), t = A.currentTime + .02;
   if (open) { const f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 6; f.connect(v); const o = osc('sawtooth', t, .55, f, R(140, 180), R(230, 300), [0.05, 0.25]); const w = A.createOscillator(), wg = A.createGain(); w.frequency.value = 22; wg.gain.value = 25; w.connect(wg).connect(o.frequency); w.start(t); w.stop(t + .6); }
   else { burst(t, .15, v, 'lowpass', 250, 1, .9, .002); burst(t, .05, v, 'bandpass', 1800, 2, .3); } }
+// martellate sui chiodi (n colpi) e colpi contro una porta barricata: il legno è sordo, la lamiera rimbomba
+export function hammer(n = 5) { if (!A || !on || A.state !== 'running') return; const v = voice(0, 0, .5), t = A.currentTime + .02;
+  for (let i = 0; i < n; i++) { const a = t + i * .26 + R(0, .04); burst(a, .05, v, 'bandpass', 2600, 4, .7, .001); burst(a, .08, v, 'lowpass', 420, 1, .5, .001); } }
+export function bang(metal, pan = 0, dist = .1) { if (!A || !on || A.state !== 'running') return; const v = voice(pan, dist, .8), t = A.currentTime + .02;
+  burst(t, .22, v, 'lowpass', 160, 1.5, 1.2, .002); if (metal) { burst(t, .55, v, 'bandpass', R(380, 460), 9, 1, .002); burst(t, .35, v, 'bandpass', R(900, 1100), 8, .5, .002); } else burst(t, .1, v, 'bandpass', 700, 2, .6, .002); }
 export function rummage() { if (!A || !on || A.state !== 'running') return; const v = voice(R(-.2, .2), 0, .4), t = A.currentTime;
   for (let i = 0; i < 6; i++) burst(t + i * R(.06, .14), .08, v, i % 2 ? 'bandpass' : 'highpass', R(1500, 4000), 1, R(.2, .4)); }
 // suono singolo dal gioco (es. il lupo che ulula, un cane che abbaia vicino), con direzione

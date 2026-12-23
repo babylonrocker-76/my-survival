@@ -72,7 +72,8 @@ export const GUIDE = [
     b: `<ul><li>Gli <b>agenti</b> fermano chiunque sia in strada: se ti prendono ti sequestrano armi e provviste; alla terza volta finisce la partita.</li>
     <li><b>Scappa</b> (doppio clic o Maiusc per correre) ed <b>entra in un edificio</b>: loro non entrano.</li>
     <li><b>Nasconditi</b> con <b>X</b> vicino a cespugli, auto, siepi, mobili: ti vedono solo da vicino. <b>Z</b> per muoverti furtivo.</li>
-    <li>Dal giorno 3 compaiono i <b>predoni</b>: loro entrano negli edifici. <b>F</b> per combattere, se non puoi evitarli.</li></ul>` },
+    <li>Dal giorno 3 compaiono i <b>predoni</b>: loro entrano negli edifici. <b>F</b> per combattere, se non puoi evitarli.</li>
+    <li>Prima di dormire in un edificio, <b>barrica la porta</b>: accanto all'uscita premi <b>Maiusc+E</b> (o il pulsante in «Qui e ora»). Servono martello, 6 chiodi e 3 assi, oppure 8 chiodi e 2 lamiere, che tengono più del doppio. I colpi ti svegliano e hai il tempo di reagire; se tieni duro, dopo un po' se ne vanno.</li></ul>` },
   { id: 'ferite', steps: [['Fai delle bende con 2 stoffa (Crea, Sopravvivenza) o trovale', g => g.inv.bende || g.inv.kit_medico]],
     t: 'Ferite e salute', when: g => g.bleed || g.hp < 60,
     b: `<ul><li>Se <b>sanguini</b> perdi salute di continuo: usa le <b>bende</b> (si fanno con 2 stoffa, Crea, Sopravvivenza) o un kit medico.</li>

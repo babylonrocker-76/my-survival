@@ -207,7 +207,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
 - **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%) · Manuale di primo soccorso (25%)
 - **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%)
-- **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%)
+- **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%) · Lamiera ondulata (25%, 1-2)
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%)
 - **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2)
 - **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6)
@@ -219,7 +219,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 |---|---|---|---|
 | Ramo | risorsa | 0.3 kg | Legna secca, accende un fuoco. |
 | Ciocco di legno | risorsa | 1.5 kg | Si ottiene abbattendo alberi con un'ascia. |
-| Asse di legno | risorsa | 1 kg | Per costruire strutture. Si ricava dai ciocchi con la sega o si trova nei capannoni. |
+| Asse di legno | risorsa | 1 kg | Per costruire strutture e barricare le porte. Si ricava dai ciocchi con la sega o si trova nei capannoni. |
 | Sasso | risorsa | 0.8 kg | Pietra grezza. |
 | Rottame metallico | risorsa | 1 kg | Lamiera e ferro recuperati. |
 | Chiodi | risorsa | 0.01 kg | Una manciata di chiodi. |
@@ -273,7 +273,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Coltello | attrezzo | 0.15 kg | Taglia stoffa, corda e carne. |
 | Ascia | attrezzo | 1.5 kg | Abbatte alberi (ciocchi di legno). |
 | Ascia di pietra | attrezzo | 1.2 kg | Rozza, ma abbatte alberi. |
-| Martello | attrezzo | 0.6 kg | Per costruire con assi e chiodi. |
+| Martello | attrezzo | 0.6 kg | Per costruire con assi e chiodi, e per barricare le porte. |
 | Sega | attrezzo | 0.6 kg | Trasforma i ciocchi in assi. |
 | Pala | attrezzo | 1.5 kg | Scava terra (E sul terreno). |
 | Piede di porco | attrezzo | 1.5 kg | Forza porte, casse e auto. |
@@ -341,7 +341,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Sacco di cemento | risorsa | 25 kg | Pesantissimo, ma fa muri veri. |
 | Mattoni | risorsa | 2.5 kg |  |
 | Tondino di ferro | risorsa | 1.5 kg |  |
-| Lamiera ondulata | risorsa | 4 kg | Tetti e ripari. |
+| Lamiera ondulata | risorsa | 4 kg | Inchiodata su una porta tiene più del doppio delle assi. Nei cantieri, nei negozi di bricolage, sui bancali; o dalle portiere di un'auto, con un piede di porco. |
 | Rete metallica | risorsa | 2 kg |  |
 | Filo spinato | risorsa | 1.5 kg |  |
 | Sacco di sabbia sfusa | risorsa | 5 kg | Riempie i sacchi di sabbia. |

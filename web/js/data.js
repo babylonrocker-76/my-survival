@@ -217,18 +217,18 @@ export const RECIPES = [
 
   { out: { bende: 2 }, in: { stoffa: 2 }, cat: 'Sopravvivenza' },
   { out: { torcia_impro: 1 }, in: { ramo: 1, stoffa: 1, benzina: 1 }, cat: 'Sopravvivenza' },
-  { out: { filtro: 1 }, in: { bottiglia: 1, stoffa: 2, carbone: 2 }, tools: ['coltello'], cat: 'Sopravvivenza' },
+  { out: { filtro: 1 }, in: { bottiglia: 1, stoffa: 2, carbone: 2 }, tools: ['coltello'], cat: 'Cibo e acqua' },
   { out: { maschera_impro: 1 }, in: { stoffa: 2, carbone: 1, nastro: 1 }, cat: 'Sopravvivenza' },
-  { out: { acqua_filtrata: 1 }, in: { acqua_sporca: 1 }, tools: ['filtro'], cat: 'Sopravvivenza' },
-  { out: { acqua_sporca: 1 }, in: { acqua_radioattiva: 1 }, tools: ['filtro'], cat: 'Sopravvivenza', label: 'Prima filtrata dell\'acqua radioattiva (resta contaminata)' },
-  { out: { acqua_bollita: 1 }, in: { acqua_filtrata: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza' },
-  { out: { acqua_bollita: 1 }, in: { acqua_sporca: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', label: 'Acqua bollita (da contaminata, resta un po\' radioattiva)', radd: 8 },
-  { out: { pasta_cotta: 1 }, in: { pasta: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', ret: { bottiglia: 1 } },
-  { out: { carne_cotta: 1 }, in: { carne: 1 }, near: 'fuoco', cat: 'Sopravvivenza' },
+  { out: { acqua_filtrata: 1 }, in: { acqua_sporca: 1 }, tools: ['filtro'], cat: 'Cibo e acqua' },
+  { out: { acqua_sporca: 1 }, in: { acqua_radioattiva: 1 }, tools: ['filtro'], cat: 'Cibo e acqua', label: 'Prima filtrata dell\'acqua radioattiva (resta contaminata)' },
+  { out: { acqua_bollita: 1 }, in: { acqua_filtrata: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Cibo e acqua' },
+  { out: { acqua_bollita: 1 }, in: { acqua_sporca: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Cibo e acqua', label: 'Acqua bollita (da contaminata, resta un po\' radioattiva)', radd: 8 },
+  { out: { pasta_cotta: 1 }, in: { pasta: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Cibo e acqua', ret: { bottiglia: 1 } },
+  { out: { carne_cotta: 1 }, in: { carne: 1 }, near: 'fuoco', cat: 'Cibo e acqua' },
 
   { out: { ascia_pietra: 1 }, in: { ramo: 2, sasso: 2, corda: 1 }, cat: 'Attrezzi' },
   { out: { lancia: 1 }, in: { ramo: 2, corda: 1 }, tools: ['coltello'], cat: 'Attrezzi' },
-  { out: { pentola: 1 }, in: { rottame: 3 }, tools: ['martello'], near: 'banco', cat: 'Attrezzi' },
+  { out: { pentola: 1 }, in: { rottame: 3 }, tools: ['martello'], near: 'banco', cat: 'Cibo e acqua' },
   { out: { pala: 1 }, in: { rottame: 2, legno: 1, viti: 2 }, tools: ['martello'], near: 'banco', cat: 'Attrezzi' },
   { out: { radio: 1 }, in: { cavi: 2, batteria: 2, motore: 1, plastica: 1 }, tools: ['coltello'], near: 'banco', cat: 'Attrezzi', label: 'Radio a manovella (da recupero)' },
 ];
@@ -366,12 +366,12 @@ RECIPES.push(
   { struct: 'solare', in: { pannello: 1, inverter: 1, batt_auto: 1, cavi: 2 }, tools: ['chiave_inglese'], near: 'banco', cat: 'Strutture' },
   { out: { sacco_sabbia: 2 }, in: { stoffa: 2, sabbia: 1 }, cat: 'Materiali', label: 'Sacchi di sabbia (da sabbia sfusa)' },
   { out: { frecce: 5 }, in: { ramo: 3, nastro: 1 }, tools: ['coltello'], cat: 'Attrezzi' },
-  { out: { acqua_filtrata: 1 }, in: { acqua_sporca: 1, pastiglie: 1 }, cat: 'Sopravvivenza', label: 'Acqua con pastiglia (resta un po\' radioattiva)' },
-  { out: { acqua_bollita: 1 }, in: { acqua_filtrata: 1, bombola: 1 }, tools: ['fornello', 'pentola'], cat: 'Sopravvivenza', label: 'Acqua bollita col fornello (consuma la bombola)' },
-  { out: { pane: 3 }, in: { farina: 1, acqua_bollita: 1, sale: 1 }, near: 'fuoco', cat: 'Sopravvivenza', ret: { bottiglia: 1 } },
-  { out: { carne_salata: 1 }, in: { carne: 1, sale: 1 }, tools: ['coltello'], cat: 'Sopravvivenza' },
-  { out: { carne_cotta: 1 }, in: { pesce: 1 }, near: 'fuoco', cat: 'Sopravvivenza', label: 'Pesce alla brace' },
-  { out: { pasta_cotta: 2 }, in: { riso: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', label: 'Risotto (2 piatti)', ret: { bottiglia: 1 } },
+  { out: { acqua_filtrata: 1 }, in: { acqua_sporca: 1, pastiglie: 1 }, cat: 'Cibo e acqua', label: 'Acqua con pastiglia (resta un po\' radioattiva)' },
+  { out: { acqua_bollita: 1 }, in: { acqua_filtrata: 1, bombola: 1 }, tools: ['fornello', 'pentola'], cat: 'Cibo e acqua', label: 'Acqua bollita col fornello (consuma la bombola)' },
+  { out: { pane: 3 }, in: { farina: 1, acqua_bollita: 1, sale: 1 }, near: 'fuoco', cat: 'Cibo e acqua', ret: { bottiglia: 1 } },
+  { out: { carne_salata: 1 }, in: { carne: 1, sale: 1 }, tools: ['coltello'], cat: 'Cibo e acqua' },
+  { out: { carne_cotta: 1 }, in: { pesce: 1 }, near: 'fuoco', cat: 'Cibo e acqua', label: 'Pesce alla brace' },
+  { out: { pasta_cotta: 2 }, in: { riso: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', cat: 'Cibo e acqua', label: 'Risotto (2 piatti)', ret: { bottiglia: 1 } },
   { out: { disinfettante: 1 }, in: { alcol: 1 }, cat: 'Sopravvivenza' },
 );
 
@@ -529,9 +529,9 @@ Object.assign(ITEMS, {
   carne_essiccata: { n: 'Carne essiccata', cat: 'cibo', w: 0.2, v: 0.2, food: [26, -6, 6], rad: 3, d: 'Seccata al fumo: dura mesi.' },
 });
 RECIPES.push(
-  { out: { castagne_arr: 1 }, in: { castagne: 2 }, near: 'fuoco', cat: 'Sopravvivenza', label: 'Castagne arrosto' },
-  { out: { funghi_cotti: 1 }, in: { funghi: 2 }, tools: ['pentola'], near: 'fuoco', cat: 'Sopravvivenza', label: 'Funghi trifolati' },
-  { out: { carne_essiccata: 2 }, in: { carne: 2 }, near: 'fuoco', skill: ['conservazione', 1], cat: 'Sopravvivenza', label: 'Carne essiccata al fumo (2)' },
+  { out: { castagne_arr: 1 }, in: { castagne: 2 }, near: 'fuoco', cat: 'Cibo e acqua', label: 'Castagne arrosto' },
+  { out: { funghi_cotti: 1 }, in: { funghi: 2 }, tools: ['pentola'], near: 'fuoco', cat: 'Cibo e acqua', label: 'Funghi trifolati' },
+  { out: { carne_essiccata: 2 }, in: { carne: 2 }, near: 'fuoco', skill: ['conservazione', 1], cat: 'Cibo e acqua', label: 'Carne essiccata al fumo (2)' },
   { out: { kit_medico: 1 }, in: { bende: 2, disinfettante: 1, erbe_med: 2 }, skill: ['soccorso', 3], cat: 'Sopravvivenza', label: 'Kit medico improvvisato' },
   { out: { bende: 2 }, in: { erbe_med: 2, stoffa: 1 }, skill: ['raccolta', 1], cat: 'Sopravvivenza', label: 'Impacco di erbe (2 bende)' },
 );
@@ -598,7 +598,7 @@ Object.assign(BUILDINGS, {
   baita: { n: 'Baita', d: 'Pietra e legno, tetto in piode. Chiusa per l\'inverno.', sh: 0.4, roof: '#5f5d5a', dims: [7, 9, 6, 8, 1], floor: 'WOOD', layout: 'rooms', rooms: ['baita'],
     loot: { armadio: ['baita', 'Cassapanca'], dispensa: ['baita', 'Credenza'], cassetto: ['cassetto', 'Cassetto'] } },
 });
-RECIPES.push({ out: { polenta: 2 }, in: { farina_mais: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', skill: ['cucina', 0], cat: 'Sopravvivenza', ret: { bottiglia: 1 }, label: 'Polenta' });
+RECIPES.push({ out: { polenta: 2 }, in: { farina_mais: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', skill: ['cucina', 0], cat: 'Cibo e acqua', ret: { bottiglia: 1 }, label: 'Polenta' });
 // ---------- carte del territorio ----------
 Object.assign(ITEMS, {
   carta_stradale: { n: 'Atlante stradale del Nord Italia', cat: 'attrezzo', w: 0.4, v: 0.5, d: 'Strade, paesi e confini. Sulla mappa principale vedi tutto il Nord Italia e in quella dell\'esagono le strade e i paesi, ma non cosa c\'è dentro.' },

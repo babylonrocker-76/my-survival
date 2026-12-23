@@ -95,6 +95,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Calore corporeo: vestiti, riparo, fuoco e sonno fissano un equilibrio; al chiuso e vestito non si muore di freddo, all'aperto di notte senza vestiti sì.
 - Il protagonista fuma: parte con accendino e sigarette (si fumano dallo zaino). Tra la roba di casa c'è un fornello bushcraft a biomassa che sostituisce il fuoco per cucinare e bollire, consumando un ramo.
 - Per pasta, risotto, polenta e pane va bene l'acqua in bottiglia sigillata, senza bollirla prima, oppure l'acqua bollita (si usa prima quella bollita). La bottiglia vuota resta.
+- Nel pannello Crea la scheda Cibo e acqua raccoglie tutto quello che serve per mangiare e bere: piatti, conservazione della carne, acqua da filtrare e bollire, filtro e pentola.
 - Rami da alberi (due raccolte per albero senza ascia; con l'ascia scegli se prendere i rami o abbatterlo), cespugli e siepi.
 - Nelle prime 48 ore si incontrano solo cani smarriti e spaventati, che scappano; poi arrivano i randagi e i branchi.
 - Tre livelli di difficoltà, scelti a inizio partita: Semplice (fame, sete e freddo al 70%, danni dei nemici al 60%, meno incontri, radiazioni al 60%, +35% di provviste, guarigione più rapida), Normale, Sopravvivenza (bisogni al 130%, danni al 135%, 40% di nemici in più, radiazioni al 125%, provviste al 70%, guarigione più lenta).

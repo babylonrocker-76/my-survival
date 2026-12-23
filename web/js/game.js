@@ -2752,7 +2752,8 @@ function driveStep(dt) {
   if (Math.abs(v.spd) > 2 && (vOccT -= dt) <= 0) { vOccT = 1; vehOccUpdate(); }
   return Math.abs(v.spd) > .3;
 }
-function vehHitsNpc(v, x, y) { for (const n of npcs) { if (n.hp <= 0 || Math.abs(n.x - x) > 6 || Math.abs(n.y - y) > 6) continue; if (vehHas({ ...v, x, y }, n.x, n.y, .25)) return 'npc'; } return null; }
+// i tuoi animali che ti seguono si scansano: non devono bloccarti il mezzo
+function vehHitsNpc(v, x, y) { for (const n of npcs) { if (n.hp <= 0 || !n.tied && (n.follow || n.state === 'friend') || Math.abs(n.x - x) > 6 || Math.abs(n.y - y) > 6) continue; if (vehHas({ ...v, x, y }, n.x, n.y, .25)) return 'npc'; } return null; }
 function crash(v, hit) {
   const kmh = Math.abs(v.spd) / KMH; v.spd = -v.spd * .15;
   if (hit === 'npc') { v.spd = 0; return; }
@@ -2821,7 +2822,9 @@ function npcStep(dt) {
   if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - gx(), (b.y0 + b.y1) / 2 - gy()) < 40) { const n = innerOf(b, st.mods); if (n) lockedAnimals(n); } // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
-    st, mods: st.mods, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - gx(), n.y - gy()) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseSpot: (x, y) => horseSpot(x, y), raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
+    st, mods: st.mods, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - gx(), n.y - gy()) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseFits: (x, y) => horseFits(x, y),
+    onRejoin: n => { if (performance.now() - rejoinT < 60000) return; rejoinT = performance.now(); log(`${n.state === 'friend' ? st.dog?.name || 'Il cane' : n.hname || 'Il cavallo'} era rimasto indietro: ha trovato un'altra strada ed è di nuovo accanto a te.`, '#8fb36a'); },
+    raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, hiddenFrom, findShelter,
     onShelter: n => { if (saidOnce('shelterRain')) log('Tutti corrono a ripararsi: gli agenti del posto di blocco salgono in macchina e se ne vanno, gli animali e i pochi che erano in giro corrono verso i portoni. Chi resta fuori sotto questa pioggia non arriva a domani. Entra in un edificio.', '#e8d27a'); },
     onSheltered: n => { if (n.cp) { const cp = cpById.get(n.cp); if (cp) cp.spawned = false;
       if (n.inCar && !npcs.some(m => m !== n && m.cp === n.cp && m.hp > 0 && !m.sheltered)) { cpDrive.set(n.cp, performance.now()); if (Math.hypot(n.x - gx(), n.y - gy()) < 90 && saidOnce('cpDrive')) log('Gli agenti salgono di corsa in macchina, sbattono le portiere e se ne vanno a tutta velocità. Nessuno vuole restare fuori sotto quella pioggia.', '#e8d27a'); } } },
@@ -2881,7 +2884,7 @@ function npcStep(dt) {
   env = null;
   if (st.hp <= 0) die();
 }
-let barkT = 0;
+let barkT = 0, rejoinT = -1e9;
 const said = new Set();
 function saidOnce(k) { if (said.has(k)) return false; said.add(k); return true; }
 // il tuo cane ti segue ovunque, anche dopo un viaggio

@@ -386,7 +386,8 @@ export function drawBuildingTop(c, b, ox, oy, s, destr, snowy) {
     else plate(c, x + w - s * .55, along, len, s, st.sign, true);
   } else if (st.sign && st.roofLogo) {
     const len = (hz ? w : h) * .5;
-    if (f === 'top') plate(c, x + w / 2, y + s * .55, len, s, st.sign); else if (f === 'bottom') plate(c, x + w / 2, y + h - s * .55, len, s, st.sign);
+    // al centro di accoglienza la tettoia coprirebbe l'insegna: sta di fianco alla porta
+    if (f === 'top') plate(c, x + w / 2, y + s * .55, len, s, st.sign); else if (f === 'bottom') plate(c, x + w * (b.kind === 'centro' ? .25 : .5), y + h - s * .55, len, s, st.sign);
     else if (f === 'left') plate(c, x + s * .55, y + h / 2, len, s, st.sign, true); else plate(c, x + w - s * .55, y + h / 2, len, s, st.sign, true);
   }
   if (st.pcross) { // croce luminosa a bandiera sull'angolo della facciata

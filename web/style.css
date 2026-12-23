@@ -298,6 +298,7 @@ div.cmd{cursor:default}
 .wtab{width:100%;border-collapse:collapse;font-size:13.5px}
 .wtab th{text-align:left;color:var(--dim);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}
 .wtab td{padding:6px;border-bottom:1px solid rgba(255,255,255,.05)}
+.mano{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 16px;margin:6px 0}.mano>div{display:grid;align-content:start;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline}.mano span,.mano small{color:var(--dim);font-size:12px}.mano .sbar,.mano small{grid-column:1/-1}
 .wtab tr.on td{background:#2c2a1c}
 .wtab button{min-height:0;padding:3px 10px;font-size:12px}
 @media (max-width:820px){.eqwrap{grid-template-columns:1fr}#abar button{width:60px}#abar button small{display:none}}

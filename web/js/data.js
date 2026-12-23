@@ -185,6 +185,7 @@ export const STRUCTS = {
   trappola: { n: 'Trappola per animali', d: 'Ogni tanto cattura qualcosa (E per controllare).' },
   orto: { n: 'Orto', d: 'Dopo 3 giorni produce verdura (E).' },
   rifugio: { n: 'Rifugio schermato', shelter: 0.05, d: 'Dentro (sopra) la dose scende del 95%.' },
+  bersaglio: { n: 'Bersaglio di paglia', d: 'Fieno pressato e legato su un telaio di rami, con i cerchi segnati a carbone. Per allenarti al tiro: frecce e dardi si riprendono quasi sempre interi.' },
   generatore: { n: 'Generatore', heat: 0, light: 10, d: 'Luce elettrica tutta la notte. Alimenta la radio.' },
 };
 
@@ -203,6 +204,7 @@ export const RECIPES = [
   { struct: 'sacchi', in: { sacco_sabbia: 2 }, cat: 'Strutture' },
   { struct: 'raccoglitore', in: { plastica: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
   { struct: 'trappola', in: { ramo: 4, corda: 2 }, tools: ['coltello'], cat: 'Strutture' },
+  { struct: 'bersaglio', in: { fieno: 2, ramo: 4, corda: 1 }, cat: 'Strutture' },
   { struct: 'letto', in: { asse: 6, chiodi: 6, coperta: 1, stoffa: 4 }, tools: ['martello'], near: 'banco', cat: 'Strutture' },
   { struct: 'stufa', in: { rottame: 10, viti: 4, tubo: 1 }, tools: ['martello', 'chiave_inglese'], near: 'banco', cat: 'Strutture' },
   { struct: 'orto', in: { semi: 1, terra: 3, acqua_bollita: 1 }, tools: ['pala'], cat: 'Strutture' },

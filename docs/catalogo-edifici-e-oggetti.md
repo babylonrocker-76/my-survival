@@ -452,6 +452,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Muro di sacchi di sabbia** (Strutture): 2 Sacco di sabbia
 - **Raccoglitore di pioggia** (Strutture): 2 Telo di plastica, 4 Ramo, 1 Corda
 - **Trappola per animali** (Strutture): 4 Ramo, 2 Corda; attrezzi: Coltello
+- **Bersaglio di paglia** (Strutture): 2 Fieno, 4 Ramo, 1 Corda
 - **Letto rinforzato** (Strutture): 6 Asse di legno, 6 Chiodi, 1 Coperta, 4 Stoffa; attrezzi: Martello; vicino a: banco
 - **Stufa a legna** (Strutture): 10 Rottame metallico, 4 Viti e bulloni, 1 Tubo di gomma; attrezzi: Martello, Chiave inglese; vicino a: banco
 - **Orto** (Strutture): 1 Semi, 3 Sacco di terra, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pala

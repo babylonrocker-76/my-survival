@@ -1,8 +1,8 @@
 // Barricate alle porte: quanto tengono assi e lamiere, quanto costano, come picchiano gli assalitori e come si disegnano.
 // La logica (chi arriva, quando cede) sta in game.js: qui i numeri e il disegno.
 export const BARR = {
-  a: { id: 'asse', n: 'assi di legno', hp: 100, in: { asse: 3, chiodi: 6 }, mins: 15, fix: 40, d: 'Tre assi di traverso, inchiodate agli stipiti. Fermano uno sbandato, rallentano una banda.' },
-  l: { id: 'lamiera', n: 'lamiere', hp: 240, in: { lamiera: 2, chiodi: 8 }, mins: 25, fix: 100, d: 'Due fogli di lamiera ondulata su tutta la porta: più del doppio delle assi, ma i colpi rimbombano.' },
+  a: { id: 'asse', n: 'assi di legno', hp: 200, in: { asse: 3, chiodi: 6 }, mins: 15, fix: 80, d: 'Tre assi di traverso, inchiodate agli stipiti. Fermano gli sbandati e quasi sempre i predoni; una banda di razziatori prima o poi le sfonda.' },
+  l: { id: 'lamiera', n: 'lamiere', hp: 450, in: { lamiera: 2, chiodi: 8 }, mins: 25, fix: 180, d: 'Due fogli di lamiera ondulata su tutta la porta: più del doppio delle assi, ma i colpi rimbombano.' },
 };
 // gli assalitori, per livello di organizzazione (1 sbandati, 2 predoni, 3 razziatori)
 export const RAID = {

@@ -1,7 +1,9 @@
 """Prepara la mappa di dettaglio reale della zona di partenza (edifici, strade, uso del suolo, acque)
 dai dati aperti Overture Maps (derivati da OpenStreetMap, ODbL). Uso: python3 tools/build_real.py <cartella parquet>
 Scrive web/data/real_start.json con le geometrie già proiettate nelle caselle del gioco (1 casella = 1 m)."""
-import sys, json, math, pyarrow.parquet as pq
+import os, sys, json, math, pyarrow.parquet as pq
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'server'))
+from osm_tiles import water_items
 from shapely import wkb
 from shapely.geometry import Point, Polygon, MultiPolygon, LineString, MultiLineString
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/osm'
@@ -36,8 +38,7 @@ for r in rd('segments'):
 for r in rd('water'):
     g = wkb.loads(r['geometry'])
     if not inb(g): continue
-    for p in polys(g): out['water'].append(['area', ring(p.simplify(0.000005))])
-    for l in lines(g): out['water'].append([r['class'], 3 if r['class'] in ('stream', 'river') else 1.5, [P(x, y) for x, y in l.coords]])
+    out['water'] += water_items(r, g, P)
 # uso del suolo
 lu = []
 for r in rd('landuse'):

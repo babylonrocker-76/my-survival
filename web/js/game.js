@@ -10,6 +10,7 @@ import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, building
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug, stage as sfxStage } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
+import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
@@ -333,7 +334,7 @@ function stamStep(dt, isMoving) {
   if (isMoving && xs > 0) { st.stam -= dt * (1.5 + xs * 0.2); st.energy = Math.max(0, st.energy - dt * xs * 0.004); if (saidOnce('overload')) log(`Sei carico come un mulo: ${weight().toFixed(0)} kg. Riesci a muoverti, piano, ma il fiato se ne va in fretta. Per un tratto breve va bene; poi posa qualcosa, o lo zaino.`, '#d0643a'); }
   if (isMoving && st.running) st.stam -= dt * 13 * (1 + over / 12) * (st.hp < 40 ? 1.3 : 1);
   else if (isMoving && xs > 0) {}
-  else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1);
+  else st.stam += dt * (isMoving ? (st.sneak ? 9 : 6) : 14) * (st.food < 15 || st.water < 15 ? 0.5 : 1) * (calm() ? 1.15 : 1);
   st.stam = Math.max(0, Math.min(maxStam(), st.stam));
   if (st.stam <= 0 && !st.winded) { st.winded = true; log('Sei senza fiato: devi rallentare.', '#d0643a'); }
   if (st.winded && st.stam >= 30) st.winded = false;
@@ -884,7 +885,7 @@ function computeEnv() {
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
   const veh = !b && st.drive ? vehOf(st.drive) : null; if (veh) { shelter *= .75; where = 'dentro: ' + vehName(veh).toLowerCase(); }
-  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
+  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, light, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
   e.puddle = puddleAt(tx, ty) ? 90 * puddleK() * iod : 0;
   e.rain = rainRate(e);
   e.rate = outside * shelter * (1 - protect) * iod + e.rain + e.puddle;
@@ -1009,6 +1010,7 @@ const ICO = {
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   radio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 14.5a1.5 1.5 0 1 0 0 .01M6 13h4M6 16h4"/>',
   zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 10.5h5M10.5 8v5"/>',
+  cards: '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M8 6 5 7a1.500 1.500 0 0 0-1 2l3.500 10.500a1.500 1.500 0 0 0 2 1l3-1M14 8l2.500 3-2.500 3-2.500-3z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   drone: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7l3 3M17 7l-3 3M7 17l3-3M17 17l-3-3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>',
@@ -1090,6 +1092,7 @@ function contextActions() {
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (e.b && !foe && !moving && st.energy >= 45) A.push(['sleep', 'Aspetta qui, o dormi', 'Lascia passare qualche ora al riparo', '', openWait]);
   if ((e.b || e.nearFire) && !foe && !moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
+  if ((e.b || e.nearFire) && !foe && !moving && !perf && has('carte_gioco') && !soliNo()) A.push(['cards', st.soli ? 'Riprendi il solitario' : 'Fai un solitario', 'Con le carte: il tempo passa e ti rilassi', '', openSoli]);
   if (st.energy < 45 && !st.horse && !moving && !foe) { const k = sleepKit(); A.push(['sleep', 'Dormi qui', `${k.how[0].toUpperCase() + k.how.slice(1)}: ${k.q >= .8 ? 'riposi quasi come a letto' : k.q >= .6 ? 'riposi abbastanza' : 'riposi male'}`, '', sleepHere, st.energy < 15]); }
   if (st.diff === 'semplice') { const c = guideFocus(), nx = c && nextStep(c); if (nx) A.push(['book', `Guida · ${c.t}`, nx, 'H', () => openGuide(c.id)]); }
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), [dx, dy] = relTo(px + .5, py + .5), d = Math.hypot(dx, dy); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(dx, dy)}`, '', d < 2.5 ? packUp : null, d > 60]); }
@@ -1116,6 +1119,7 @@ function renderChips() {
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']);
   if (st.bleed) chips.push(['Sanguini', 'bad']);
   if (st.winded) chips.push(['Senza fiato', 'warn']);
+  if (calm()) chips.push(['Rilassato', 'on']);
   if ((st.wet || 0) > 25) chips.push([st.wet > 70 ? 'Fradicio' : 'Bagnato', st.wet > 70 ? 'bad' : 'warn']);
   if (icy() && outdoorsNow()) chips.push(['Ghiaccio', 'warn']);
   if (weight() > heavyKg()) chips.push(['Carico eccessivo: per poco', 'bad']); else if (weight() > comfortKg()) chips.push(['Carico pesante', 'warn']);
@@ -1143,10 +1147,11 @@ function updateHud() {
 }
 
 function openModal(title, html, onBind) {
+  if (soli) endSoli(); // un altro pannello prende il posto del solitario
   modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
   onBind && onBind($('mbody'));
 }
-function closeModal() { modalOpen = false; show('modal', false); }
+function closeModal() { modalOpen = false; show('modal', false); if (soli) endSoli(); }
 $('mclose').onclick = closeModal;
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1161,8 +1166,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k) || !!PLAY[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : PLAY[k] ? 'Suona' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || k === 'molotov' || k === 'carica' || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette', 'carte_gioco'].includes(k) || !!PLAY[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : k === 'molotov' || k === 'carica' ? 'Lancia' : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1175,7 +1180,7 @@ function openInventory() {
     const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
     b.querySelector('#sleepHere').onclick = () => { closeModal(); sleepHere(); };
     b.querySelector('#waitHere').onclick = () => openWait();
-    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use]) openInventory(); });
+    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && !soli) openInventory(); });
     b.querySelector('#moveInv').onclick = () => openAllInventory();
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => {
       const k = x.dataset.drop, P = movePlaces(), to = P.find(p => p.id === 'gnd'), [n, why] = moveStuff(P.find(p => p.id === (spareOf(k) > 0 ? 'inv' : 'worn')), to, k, x.dataset.all ? Infinity : 1);
@@ -1357,6 +1362,7 @@ function useItem(k) {
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua (in bottiglia o bollita) e fuoco.');
   if (k === 'drone') return flyDrone();
   if (PLAY[k]) return openPlay(k);
+  if (k === 'carte_gioco') return openSoli();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
@@ -2500,6 +2506,7 @@ function lootFor(k, type, kind, opt = {}) {
   if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
   if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
   if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
+  if (kind === 'bar' && R() < .2) out.carte_gioco = 1; // il mazzo dei pomeriggi, sotto il bancone
   if (kind === 'maneggio') { // la selleria: finimenti, selle, borse, biada
     if (type === 'armadio') { out.sella = Math.max(out.sella || 0, 1); out.borse_sella = Math.max(out.borse_sella || 0, 1); if (R() < .6) out.coperta = (out.coperta || 0) + 1; if (R() < .5) out.corda = (out.corda || 0) + 1; }
     if (type === 'dispensa' || type === 'attrezzi') out.biada = (out.biada || 0) + 1 + Math.floor(R() * 3);
@@ -2836,6 +2843,7 @@ function sleepRisk() { // probabilità all'ora di essere svegliato da qualcosa
   return (st.boat ? .02 : e.b ? (e.destr > .5 ? 0.04 : 0.015) : e.lot.cls === 50 ? 0.08 : 0.05) * (night ? 1.3 : 1) * (day() >= 2 ? 1.2 : 1);
 }
 function sleep(q, where = '') {
+  if (calm()) q = Math.min(1, q * 1.1); // a mente sgombra si dorme meglio
   if (inAssalto()) return log('Con qualcuno che ti dà la caccia non chiudi occhio.', '#d0643a');
   const auto = Math.min(10 * 60, Math.max(60, Math.ceil((100 - st.energy) / 13 * 60 / q))), e = env || computeEnv();
   const rested = st.energy >= 90, opts = [[1, 60], [2, 120], [4, 240], [6, 360], [8, 480]].filter(([, m]) => rested || m < auto - 20);
@@ -2858,8 +2866,8 @@ function openWait() {
   const opts = [['15 minuti', 15], ['30 minuti', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['8 ore', 480], ['Fino all\'alba', dawn], ['Fino al tramonto', dusk]];
   const rain = !e.b && st.t < RAIN0 && st.t >= RAIN0 - 600;
   const html = `<p>Sono le ${fmtTime()}. Resti sveglio e all'erta${e.b ? ', al riparo' : ''}: se arriva qualcuno te ne accorgi.</p><div class="list">${opts.map(([l, m]) => `<div class="it"><div>${l}<small>fino ${clockAt(st.t + m).replace(/^domani /, 'a domani ')}${!e.b && st.t < RAIN0 && st.t + m > RAIN0 - 25 ? ' · <strong style="color:#e07a5a">prima arriva la pioggia</strong>' : ''}</small></div><div class="row"><button data-w="${m}">Aspetta</button></div></div>`).join('')}</div>
-    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
-  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); });
+    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}${has('carte_gioco') ? '<button id="wCa">Fai un solitario con le carte</button>' : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
+  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); const c = b.querySelector('#wCa'); if (c) c.onclick = () => openSoli(); });
 }
 function doWait(mins) {
   closeModal();
@@ -3027,6 +3035,58 @@ function doSleep(q, mins) {
   else log(`Hai dormito ${fmtH(slept / 60)}${dose}. Ti svegli alle ${fmtTime()}, energia ${Math.round(st.energy)}%.`);
 }
 
+// ---------- il solitario ----------
+// Con un mazzo di carte si gioca davvero (regole e tavolo in solitario.js). Il tempo passa a ogni mossa, non mentre pensi: mezzo
+// minuto l'una. Non fa rumore, riposa, e dopo un quarto d'ora sei rilassato: si recupera fiato e si dorme un po' meglio.
+// La partita a metà resta nel mazzo (st.soli) e si riprende quando vuoi. soli: { ui, half, t0, dose, why } mentre stai giocando
+const CALM_MIN = 15, CALM_H = 3, CALM_WIN_H = 8;
+const calm = () => (st.calmUntil || 0) > st.t;
+let soli = null;
+function soliNo() { // perché adesso non puoi giocare. null: puoi
+  const e = env || computeEnv(), v = driving(), w = wx(), out = !e.b && !e.veh;
+  if (inAssalto() || npcs.some(n => n.hp > 0 && (n.state === 'chase' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return 'Non è il momento delle carte: c\'è qualcuno da tenere d\'occhio.';
+  if (v && v.on) return 'Prima spegni il motore.';
+  if (st.horse) return 'In sella non hai dove posare le carte: smonta (V).';
+  if (!myBoat() && waterHere()) return 'Non con i piedi nell\'acqua.';
+  if (out && (rainK() > 0 || w.precip > .05)) return 'Le carte si inzupperebbero: cerca un tetto.';
+  if (out && w.wind > .55) return 'Il vento ti porterebbe via le carte: mettiti al riparo.';
+  if (dayLight() < .3 && !lightOn() && !e.nearFire && !e.light) return 'È troppo buio per distinguere le carte: accendi una luce (T) o un fuoco.';
+  if (st.warm < 20) return 'Hai le dita gelate, le carte ti cadono: prima scaldati.';
+  if (st.water < 8 || st.food < 5) return st.water < 8 ? 'Hai troppa sete per pensare alle carte: prima bevi.' : 'Hai troppa fame per pensare alle carte: prima mangia.';
+  return null;
+}
+function openSoli() {
+  if (!has('carte_gioco')) return log('Non hai un mazzo di carte. Si trova nei cassetti delle case, nei bar, nelle baite e nei rifugi di montagna.');
+  const no = soliNo(); if (no) { closeModal(); return log(no, '#d0643a'); }
+  if (perf) endPerf(); if (aim) endAim();
+  path = null; action = null; moving = false;
+  if (!st.soli || won(st.soli)) st.soli = deal();
+  openModal('Solitario', '', b => {
+    soli = { half: 0, t0: st.t, dose: st.dose };
+    soli.ui = table(b, st.soli, { step: soliStep, win: soliWin, fresh: () => { (st.stats.soli ||= { n: 0, w: 0 }).n++; }, close: () => closeModal(), sound: () => sfxPlay('carta', 0, 0),
+      foot: () => `Sono le ${fmtTime()}. ${calm() ? `Sei rilassato fino ${clockAt(st.calmUntil).replace(/^domani /, 'a domani ')}: recuperi fiato e dormi un po\' meglio.` : `Il tempo passa a ogni mossa. Dopo ${CALM_MIN} minuti di gioco ti rilassi.`}${st.stats.soli?.w ? ` Riusciti finora: ${st.stats.soli.w}.` : ''} Clic su una carta per spostarla, o trascinala dove vuoi.` });
+  });
+}
+function soliStep(kind) { // il tempo di una mossa; le ultime carte, che vanno da sé, volano via in fretta
+  const S = soli; S.half += kind === 'auto' ? .1 : .5; if (S.half < 1 - 1e-6) return; S.half = 0;
+  const hp0 = st.hp; passTime(1, 0); st.energy = Math.min(100, st.energy + 2.6 / 60 * .5); // stare seduti a giocare riposa
+  if (st.t - S.t0 >= CALM_MIN) st.calmUntil = Math.max(st.calmUntil || 0, st.t + CALM_H * 60);
+  updateHud(); if (st.hp <= 0) return closeModal();
+  S.why = waitBreak(sleepRisk() * .8 / 60, true)?.replace('Smetti di aspettare', 'Molli le carte') || (st.hp < hp0 - 5 ? 'Stai male: posi le carte.' : null) || soliNo();
+  if (S.why) closeModal();
+}
+function soliWin() {
+  (st.stats.soli ||= { n: 0, w: 0 }).w++; st.calmUntil = Math.max(st.calmUntil || 0, st.t + CALM_WIN_H * 60); save();
+  log('Il solitario ti è riuscito. Una cosa, almeno una, oggi è andata a posto.', '#8fb36a');
+}
+function endSoli() { // comunque si chiuda il pannello
+  const S = soli; soli = null; S.ui?.stop(); if (won(st.soli)) st.soli = null;
+  if (st.hp <= 0) return; const d = st.t - S.t0; save();
+  if (d < 1) { if (S.why) log(S.why, '#d0643a'); return; }
+  const T = ['Per un po\' il mondo è stato grande come un tavolo.', 'Le mani hanno smesso di tremare, a forza di girare carte.', 'Per un po\' non hai pensato a niente.', 'Rosso su nero, nero su rosso: regole semplici, finalmente.'];
+  log(`${S.why ? S.why + ' ' : ''}Hai giocato a carte per ${fmtH(d / 60)}${doseTxt(S.dose)}. ${S.why || d < CALM_MIN ? '' : T[Math.random() * T.length | 0] + ' '}Sono le ${fmtTime()}.`, S.why ? '#d0643a' : undefined);
+}
+
 // ---------- radio ----------
 // il bollettino dell'Aeronautica: le prossime 24 ore sulla Lombardia
 const WX_RADIO = { sereno: 'cielo sereno, gelate notturne', nuvoloso: 'cielo coperto', vento: 'venti forti da nord, cielo sgombro', nebbia: 'nebbie fitte in pianura, sereno in montagna', gelo: 'irruzione di aria artica, temperature molto basse', perturbazione: 'precipitazioni', bufera: 'bufera di neve con venti forti, fino in pianura', cenere: 'cielo coperto dal fumo' };
@@ -3122,6 +3182,7 @@ function openHelp() {
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
   <tr><td>, (virgola)</td><td>Suona la chitarra o l'armonica, se le hai trovate: scegli la melodia e per quanto, e il tempo passa. Ti stanchi meno, impari nuove melodie e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
+  <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
   <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane o lupo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. A cane e lupo puoi dire «Resta qui» dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
   <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
   <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
@@ -4070,7 +4131,7 @@ function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]
 // Dopo la pioggia radioattiva della prima notte, per strada e nei campi si trova chi è rimasto fuori: persone e animali.
 // E restano a terra anche i corpi di chi muore negli scontri.
 const bodyCache = new Map();
-const BODY_LOOT = [['sigarette', .35], ['accendino', .3], ['denaro', .4], ['foto', .3], ['bende', .15], ['acqua', .2], ['biscotti', .15], ['torcia', .08], ['batteria', .15], ['antidolorifici', .1], ['mappa_carta', .05], ['coltellino', .05]];
+const BODY_LOOT = [['sigarette', .35], ['accendino', .3], ['denaro', .4], ['foto', .3], ['bende', .15], ['acqua', .2], ['biscotti', .15], ['torcia', .08], ['batteria', .15], ['antidolorifici', .1], ['mappa_carta', .05], ['coltellino', .05], ['carte_gioco', .04]];
 function lotBodies(lx, ly) {
   const k = lx + ',' + ly; if (bodyCache.has(k)) return bodyCache.get(k);
   const out = [], lot = getLot(lx, ly, st.mods), cls = lot.cls, urban = cls === 50, field = cls === 30 || cls === 40 || cls === 20;
@@ -5762,6 +5823,7 @@ function die() {
 // accesso per i test dalla console
 window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n) });
+Object.assign(window.dbg, { openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, playNo: k => playNo(k), openWait: () => openWait(), doWait: n => doWait(n) });
 Object.assign(window.dbg, { openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });

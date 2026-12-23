@@ -58,7 +58,7 @@ const MISLEAD = {
 
 // cose che hanno con sé, e cose che cercano
 const INV = {
-  onesto: [['pane', 1, 3], ['fagioli', 1, 2], ['farina', 1, 2], ['acqua', 1, 2], ['biscotti', 1, 2], ['coperta', 1, 1], ['bende', 1, 2], ['vino', 1, 1], ['uova', 2, 4], ['mappa_carta', 1, 1]],
+  onesto: [['pane', 1, 3], ['fagioli', 1, 2], ['farina', 1, 2], ['acqua', 1, 2], ['biscotti', 1, 2], ['coperta', 1, 1], ['bende', 1, 2], ['vino', 1, 1], ['uova', 2, 4], ['mappa_carta', 1, 1], ['carte_gioco', 1, 1]],
   diffidente: [['cartucce', 2, 6], ['carne_essiccata', 1, 3], ['bende', 1, 3], ['antibiotici', 1, 1], ['disinfettante', 1, 1], ['batteria', 2, 4], ['corda', 1, 1], ['filtro', 1, 1], ['pastiglie', 1, 2], ['chiave_inglese', 1, 1], ['bussola', 1, 1]],
   disperato: [['sigarette', 1, 3], ['denaro', 1, 1], ['foto', 1, 1], ['acqua_sporca', 1, 1], ['accendino', 1, 1], ['oro', 1, 1]],
   delinquente: [['sigarette', 2, 5], ['oro', 1, 3], ['denaro', 1, 2], ['antidolorifici', 1, 2], ['morfina', 1, 1], ['mun9', 4, 10], ['benzina', 1, 2], ['tonno', 1, 3], ['grappa', 1, 1], ['coltello', 1, 1]],
@@ -72,7 +72,7 @@ const WANTS = {
 // valore di scambio (a occhio, in un mondo dove il denaro non vale più niente)
 const V = { acqua: 3, acqua_filtrata: 3, acqua_bollita: 3, acqua_sporca: 1, pane: 2, fagioli: 3, tonno: 3, cracker: 2, biscotti: 2, cioccolato: 3, farina: 2, uova: 2, latte: 3, mela: 1, barretta: 2, razione: 5, carne_cotta: 3, carne_essiccata: 3,
   bende: 3, disinfettante: 3, antibiotici: 8, antidolorifici: 4, morfina: 8, ioduro: 6, pastiglie: 3, filtro: 6, batteria: 3, cartucce: 2, mun9: 2, sigarette: 2, grappa: 3, vino: 2, oro: 2, denaro: 0,
-  coperta: 4, corda: 3, chiave_inglese: 3, bussola: 4, mappa_carta: 4, benzina: 3, coltello: 4, accendino: 2, pistola: 12, foto: 0, chitarra: 5, armonica: 4 };
+  coperta: 4, corda: 3, chiave_inglese: 3, bussola: 4, mappa_carta: 4, carte_gioco: 2, benzina: 3, coltello: 4, accendino: 2, pistola: 12, foto: 0, chitarra: 5, armonica: 4 };
 export const val = k => V[k] ?? 2;
 
 // ruoli e storie al femminile

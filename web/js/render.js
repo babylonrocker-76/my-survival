@@ -1,6 +1,7 @@
 // Disegno della schermata di gioco dall'alto.
 import { G, O, L, getLot, STRUCT_IDS, blocks } from './local.js';
 import { drawCharacter } from './character.js';
+import { drawArredi, drawIngresso, isArredo } from './arredi.js';
 import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
@@ -299,8 +300,10 @@ export function drawLocal(c, W, H, st, mods, extra) {
   const lx0 = Math.floor(tx0 / L), ly0 = Math.floor(ty0 / L), lx1 = Math.floor(tx1 / L), ly1 = Math.floor(ty1 / L);
   const lotsV = [];
   for (let ly = ly0 - 1; ly <= ly1 + 1; ly++) for (let lx = lx0 - 1; lx <= lx1 + 1; lx++) lotsV.push(getLot(lx, ly, mods));
+  const pocket = extra.inBuilding?.pocket ? extra.inBuilding : null; // sei in un interno: intorno non c'è niente, solo buio
+  if (pocket) { c.fillStyle = '#0c0b0c'; c.fillRect(0, 0, W, H); }
   // terreno
-  for (const lot of lotsV) {
+  if (!pocket) for (const lot of lotsV) {
     const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const i = (y - by) * L + (x - bx), pb = PB.length ? polyAt(PB, x, y) : null, g = pb ? outGround(pb, mods) : lot.g[i]; // sotto la sagoma vera: il terreno di fuori (il pavimento lo disegna l'interno)
@@ -335,25 +338,26 @@ export function drawLocal(c, W, H, st, mods, extra) {
     }
     if (lot.roads) roadMarks(c, lot, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   }
-  drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
+  if (!pocket) drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   if (extra.snow > 0) drawSnowCover(c, W, H, extra.snow, ox, oy, s); // la neve caduta copre prati, campi e strade
   // interni degli edifici reali: pavimenti continui, muri dritti lungo la sagoma vera, tramezzi sottili
   const vecB = extra.inBuilding && extra.inBuilding.poly ? extra.inBuilding : null;
   if (vecB) drawInterior(c, vecB, ox, oy, s, mods);
   // bordo dell'esagono secondario (1 km)
-  drawSubHexEdges(c, ox, oy, W, H, s);
+  if (!pocket) drawSubHexEdges(c, ox, oy, W, H, s);
   // oggetti
   for (const lot of lotsV) {
     const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const o = lot.o[(y - by) * L + (x - bx)];
       if (o && (o === O.WALL || o === O.WINDOW || o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN) && PB.length && polyAt(PB, x, y)) continue; // muri veri: dentro li disegna l'interno, fuori il tetto
+      if (pocket && (o <= O.WINDOW || o === O.USCITA || isArredo(o))) continue; // già disegnati con l'interno
       if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
     }
     for (const car of lot.cars) {
       const cx = bx + car.x, cy = by + car.y;
       if (cx + car.w < tx0 || cx > tx1 || cy + car.h < ty0 || cy > ty1) continue;
-      if (lot.o[car.y * L + car.x] !== O.CAR) continue;
+      if (car.x >= 0 && car.y >= 0 && lot.o[car.y * L + car.x] !== O.CAR) continue;
       drawCar(c, car, cx * s - ox, cy * s - oy, s);
     }
   }
@@ -370,7 +374,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
   const seenB = new Set();
-  for (const lot of lotsV) for (const b of lot.blds) {
+  if (!pocket) for (const lot of lotsV) for (const b of lot.blds) {
     if (seenB.has(b)) continue; seenB.add(b);
     if (b.x1 + 4 < tx0 || b.x0 - 4 > tx1 || b.y1 + 4 < ty0 || b.y0 - 4 > ty1) continue;
     if (b.canopy) drawCanopy(c, b, ox, oy, s, [camX * s - ox, camY * s - oy]);
@@ -380,9 +384,9 @@ export function drawLocal(c, W, H, st, mods, extra) {
       drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2); c.restore();
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
       roofDoors(c, b, ox, oy, s, mods); if (b.kind === 'armeria') drawRealSign(c, b, ox, oy, s);
-    } else drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2);
+    } else { drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2); if (!b.noRoof) roofDoors(c, b, ox, oy, s, mods); }
   }
-  if (inB) { // oscura l'esterno
+  if (inB && !pocket) { // oscura l'esterno
     c.fillStyle = 'rgba(10,8,8,.45)';
     if (inB.poly) { c.beginPath(); c.rect(0, 0, W, H); inB.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.fill('evenodd'); }
     else {
@@ -408,17 +412,12 @@ function outGround(b, mods) {
 }
 // le porte viste da fuori: un battente sul bordo del tetto e la soglia davanti
 function roofDoors(c, b, ox, oy, s, mods) {
-  const E = bgeom(b).E;
-  for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
-    if (!b.inside(x, y)) continue; const o = tileAtR(x, y, mods).o;
-    if (o !== O.DOOR && o !== O.DOOR_OPEN && o !== O.DOOR_LOCKED && o !== O.DOOR_BROKEN) continue;
-    const ne = nearestEdge(E, x + .5, y + .5); if (!ne || Math.hypot(ne.px - x - .5, ne.py - y - .5) > 1.3) continue;
-    const { e } = ne, P = (a, d) => [(ne.px + e.ux * a - e.nx * d) * s - ox, (ne.py + e.uy * a - e.ny * d) * s - oy];
-    const q = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach(([X, Y], i) => i ? c.lineTo(X, Y) : c.moveTo(X, Y)); c.closePath(); c.fill(); };
-    q([P(-.65, 0), P(.65, 0), P(.65, .55), P(-.65, .55)], '#9a958c'); // soglia
-    q([P(-.65, .5), P(.65, .5), P(.65, .58), P(-.65, .58)], 'rgba(0,0,0,.25)');
-    q([P(-.5, -.12), P(.5, -.12), P(.5, .12), P(-.5, .12)], o === O.DOOR_OPEN || o === O.DOOR_BROKEN ? '#241c16' : o === O.DOOR_LOCKED ? '#4a3424' : '#6b4a30');
-  }
+  if (!b.door) return;
+  const [dx, dy, w = 1] = b.door, hz = b.facing === 'top' || b.facing === 'bottom', cx = dx + (hz ? w : 1) / 2, cy = dy + (hz ? 1 : w) / 2;
+  let [x, y, a] = { top: [cx, dy, -Math.PI / 2], bottom: [cx, dy + 1, Math.PI / 2], left: [dx, cy, Math.PI], right: [dx + 1, cy, 0] }[b.facing] || [cx, cy, Math.PI / 2];
+  if (b.poly) { const ne = nearestEdge(bgeom(b).E, x, y); if (ne && Math.hypot(ne.px - x, ne.py - y) < 1.6) { const e = Math.atan2(-ne.e.ny, -ne.e.nx); x = ne.px; y = ne.py; if (Math.cos(e - a) > .6) a = e; } } // dritta lungo la facciata vera
+  const o = tileAtR(dx, dy, mods).o, st = o === O.DOOR_OPEN ? 'aperta' : o === O.DOOR_BROKEN ? 'rotta' : o === O.DOOR_LOCKED && doorKnown(dx, dy) ? 'serratura' : 'chiusa';
+  drawIngresso(c, x * s - ox, y * s - oy, a, w, s * 1.3, b, st);
 }
 // rumore a valori interpolato (0..1)
 function vnoise(x, y) {
@@ -469,7 +468,7 @@ function drawInterior(c, b, ox, oy, s, mods) {
   const tAt = (x, y) => tileAtR(x, y, mods);
   c.save(); poly(); c.clip();
   // 1. pavimenti: motivo continuo, ruotato come l'edificio
-  const deg = ang * 180 / Math.PI, M = new DOMMatrix().translate(-ox, -oy).rotate(deg);
+  const deg = ang * 180 / Math.PI, M = new DOMMatrix().translate(b.x0 * s - ox, b.y0 * s - oy).rotate(b.pocket ? 0 : deg);
   for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
     if (!b.inside(x, y)) continue;
     const t = tAt(x, y); let g = t.g;
@@ -483,6 +482,7 @@ function drawInterior(c, b, ox, oy, s, mods) {
   for (const [w, a] of [[3.2, .1], [2.4, .12], [1.8, .16]]) { poly(); c.lineWidth = w * s; c.strokeStyle = `rgba(20,14,10,${a})`; c.lineJoin = 'round'; c.stroke(); }
   // 2b. arredi che non ingombrano: tappeti, sedie attorno ai tavoli, piante, roba sparsa (cassetti svuotati in fretta)
   drawDecor(c, b, ox, oy, s, tAt);
+  if (b.pocket) { drawPocket(c, b, ox, oy, s, tAt); c.restore(); c.lineWidth = 1; c.lineCap = 'butt'; c.lineJoin = 'miter'; return; }
   // 3. tramezzi: muri sottili che uniscono i centri delle caselle di muro interne
   const inner = (x, y) => b.inside(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => b.inside(x + dx, y + dy));
   const isW = o => o === O.WALL || o === O.WINDOW;
@@ -526,6 +526,38 @@ function drawInterior(c, b, ox, oy, s, mods) {
   c.restore();
   c.lineWidth = 1; c.lineCap = 'butt'; c.lineJoin = 'miter';
 }
+// gli interni a sé: muri pieni quanto la casella (quello che vedi è quello che ti ferma), arredi, finestre, porte e l'uscita
+const DOORS = new Set([O.DOOR, O.DOOR_OPEN, O.DOOR_LOCKED, O.DOOR_BROKEN]);
+function drawPocket(c, b, ox, oy, s, tAt) {
+  const isW = (x, y) => { if (!b.inside(x, y)) return true; const o = tAt(x, y).o; return o === O.WALL || o === O.WINDOW; }, wcol = WALL_IN[b.kind] || '#e3dbcc', X = x => x * s - ox, Y = y => y * s - oy;
+  const each = f => { for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) f(x, y, tAt(x, y).o); };
+  // l'ombra dei muri sul pavimento
+  each((x, y, o) => { if (o === O.WALL || o === O.WINDOW) return;
+    if (isW(x, y - 1)) { const g = c.createLinearGradient(0, Y(y), 0, Y(y) + s * .6); g.addColorStop(0, 'rgba(15,10,6,.42)'); g.addColorStop(1, 'rgba(15,10,6,0)'); c.fillStyle = g; c.fillRect(X(x), Y(y), s + .5, s * .6); }
+    if (isW(x - 1, y)) { const g = c.createLinearGradient(X(x), 0, X(x) + s * .4, 0); g.addColorStop(0, 'rgba(15,10,6,.32)'); g.addColorStop(1, 'rgba(15,10,6,0)'); c.fillStyle = g; c.fillRect(X(x), Y(y), s * .4, s + .5); } });
+  drawArredi(c, b, ox, oy, s, tAt, (o, s2, tx, ty) => drawFurniture(c, o, 0, 0, s2, tx, ty));
+  // muri
+  each((x, y, o) => { if (o !== O.WALL && o !== O.WINDOW && !(DOORS.has(o))) return; if (DOORS.has(o)) return; c.fillStyle = wcol; c.fillRect(X(x) - .5, Y(y) - .5, s + 1, s + 1); });
+  each((x, y, o) => { if (o !== O.WALL && o !== O.WINDOW) return; const e = Math.max(1.5, s * .09);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { if (isW(x + dx, y + dy)) continue; c.fillStyle = '#4a4038';
+      if (dy) c.fillRect(X(x) - .5, dy < 0 ? Y(y) : Y(y) + s - e, s + 1, e); else c.fillRect(dx < 0 ? X(x) : X(x) + s - e, Y(y) - .5, e, s + 1); } });
+  // finestre: nello spessore del muro, dritte lungo la parete
+  each((x, y, o) => { if (o !== O.WINDOW) return; const hz = isW(x - 1, y) && isW(x + 1, y), broken = hash(x & 4095, y & 4095, 4) < .15;
+    c.save(); c.translate(X(x) + s / 2, Y(y) + s / 2); if (!hz) c.rotate(Math.PI / 2); c.fillStyle = '#f4efe4'; c.fillRect(-s / 2 - .5, -s * .3, s + 1, s * .6);
+    const g = c.createLinearGradient(0, -s * .2, 0, s * .2); g.addColorStop(0, '#b3cedb'); g.addColorStop(1, '#5f8294'); c.fillStyle = g; c.fillRect(-s * .46, -s * .2, s * .92, s * .4); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(-s * .4, -s * .14, s * .2, s * .28); c.fillStyle = '#f4efe4'; c.fillRect(-s * .025, -s * .2, s * .05, s * .4);
+    if (broken) { c.fillStyle = 'rgba(18,24,28,.7)'; c.beginPath(); c.moveTo(-s * .3, -s * .2); c.lineTo(s * .3, -s * .15); c.lineTo(s * .1, s * .2); c.lineTo(-s * .15, s * .1); c.fill(); }
+    c.restore(); });
+  // porte interne
+  each((x, y, o) => { if (!DOORS.has(o)) return; const hz = isW(x - 1, y) || isW(x + 1, y); c.save(); c.translate(X(x) + s / 2, Y(y) + s / 2); if (!hz) c.rotate(Math.PI / 2); drawDoorV(c, s, o, x, y, true); c.restore(); });
+  // l'uscita: il vano aperto sulla luce di fuori, lo zerbino e una freccia
+  const [ex, ey] = b.door; let ew = 1; while (tAt(ex + ew, ey).o === O.USCITA) ew++;
+  const gx = X(ex), gy = Y(ey), gw = ew * s; c.fillStyle = '#2c241d'; c.fillRect(gx, gy, gw, s);
+  { const g = c.createLinearGradient(0, gy, 0, gy + s); g.addColorStop(0, '#7c8a90'); g.addColorStop(1, '#dfe9ec'); c.fillStyle = g; c.fillRect(gx + s * .1, gy + s * .1, gw - s * .2, s * .95); }
+  { const g = c.createLinearGradient(0, gy, 0, gy - s * 2.2); g.addColorStop(0, 'rgba(225,238,242,.34)'); g.addColorStop(1, 'rgba(225,238,242,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(gx + s * .1, gy); c.lineTo(gx + gw - s * .1, gy); c.lineTo(gx + gw + s * .5, gy - s * 2.2); c.lineTo(gx - s * .5, gy - s * 2.2); c.fill(); }
+  c.fillStyle = '#6a4a30'; c.fillRect(gx - s * .04, gy, s * .14, s); c.fillRect(gx + gw - s * .1, gy, s * .14, s);
+  c.fillStyle = '#6b3a2c'; c.fillRect(gx + s * .08, gy - s * .72, gw - s * .16, s * .56); c.strokeStyle = '#c9a36a'; c.lineWidth = Math.max(1, s * .05); c.strokeRect(gx + s * .16, gy - s * .64, gw - s * .32, s * .4);
+  c.fillStyle = '#2a5a3a'; c.beginPath(); c.moveTo(gx + gw / 2 - s * .22, gy + s * .35); c.lineTo(gx + gw / 2 + s * .22, gy + s * .35); c.lineTo(gx + gw / 2, gy + s * .72); c.fill();
+}
 function drawDecor(c, b, ox, oy, s, tAt) {
   const free = (x, y) => b.inside(x, y) && tAt(x, y).o === 0;
   const px = x => x * s - ox, py = y => y * s - oy;
@@ -542,7 +574,7 @@ function drawDecor(c, b, ox, oy, s, tAt) {
     c.save(); c.translate(X, Y); c.rotate(a);
     if (k < .4) { c.fillStyle = '#e9e5da'; c.fillRect(-s * .12, -s * .16, s * .24, s * .32); c.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 4; i++) c.fillRect(-s * .08, -s * .1 + i * s * .06, s * .16, 1); } // fogli
     else if (k < .7) { c.fillStyle = ['#5b6d86', '#8a3a32', '#6a6a52'][Math.floor(k * 30) % 3]; c.beginPath(); c.ellipse(0, 0, s * .3, s * .16, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-s * .2, -1, s * .4, 2); } // vestiti
-    else { c.fillStyle = '#8a7a62'; c.fillRect(-s * .18, -s * .12, s * .36, s * .24); c.strokeStyle = '#5c4f3e'; c.strokeRect(-s * .18, -s * .12, s * .36, s * .24); } // scatola
+    else { c.fillStyle = '#8a7a62'; c.fillRect(-s * .18, -s * .12, s * .36, s * .24); c.strokeStyle = '#5c4f3e'; c.lineWidth = 1; c.strokeRect(-s * .18, -s * .12, s * .36, s * .24); } // scatola
     c.restore(); };
   for (const r of b.rooms || []) {
     const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
@@ -553,8 +585,8 @@ function drawDecor(c, b, ox, oy, s, tAt) {
       rug(cx - rw / 2, cy - rh / 2, rw, rh, pal[0], pal[1]);
     }
     if (r.t === 'bagno') { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (free(x, y) && hash(x, y, 13) < .2) { rug(x + .15, y + .2, .7, .5, '#7d97a8', '#e8eef2'); y = r.y1 + 1; break; } }
-    if (tb && (r.t === 'soggiorno' || r.t === 'cucina')) for (const [dx, dy, a] of [[-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2], [0, -1, 0], [0, 1, Math.PI]]) if (free(tb[0] + dx, tb[1] + dy)) chair(tb[0] + dx, tb[1] + dy, a + Math.PI);
-    if (r.t === 'soggiorno' || r.t === 'ufficio') { const cs = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]]; const [x, y] = cs[Math.floor(hash(r.x0, r.y1, 14) * 4)]; if (free(x, y)) plant(x, y); }
+    if (!b.pocket && tb && (r.t === 'soggiorno' || r.t === 'cucina')) for (const [dx, dy, a] of [[-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2], [0, -1, 0], [0, 1, Math.PI]]) if (free(tb[0] + dx, tb[1] + dy)) chair(tb[0] + dx, tb[1] + dy, a + Math.PI);
+    if (!b.pocket && (r.t === 'soggiorno' || r.t === 'ufficio')) { const cs = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]]; const [x, y] = cs[Math.floor(hash(r.x0, r.y1, 14) * 4)]; if (free(x, y)) plant(x, y); }
     for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const k = hash(x, y, 15); if (k < .09 && free(x, y) && !(tb && Math.abs(x - tb[0]) + Math.abs(y - tb[1]) <= 1)) junk(x, y, k / .09); }
   }
 }

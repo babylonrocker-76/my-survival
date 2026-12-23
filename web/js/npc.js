@@ -1,5 +1,6 @@
 // Personaggi ostili: carabinieri e polizia (fermano) e bande di predoni (attaccano e derubano).
-import { G, groundBlocks, blocks, tileAt, buildingAt , vehOcc } from './local.js';
+import { G, O, groundBlocks, blocks, isDoor, tileAt, buildingAt, vehOcc } from './local.js';
+import { isPocket, geo } from './interiors.js';
 import { drawCharacter, npcLook } from './character.js';
 
 export const NPC_DEF = {
@@ -34,6 +35,7 @@ function free(x, y, soldier, mods, animal, swims) {
   if (groundBlocks(t.g) && !(swims && t.g === G.WATER)) return false;
   if (vehOcc.size && vehOcc.has(tx + ',' + ty)) return false;
   if (blocks(t.o) && !(t.o === 3 && !soldier && !animal)) return false; // i predoni aprono le porte non chiuse a chiave, gli animali no
+  if (t.o === O.USCITA || (isDoor(t.o) && !isPocket(tx))) return false; // dalle porte degli edifici passa solo chi ti insegue
   if (soldier && buildingAt(tx, ty, mods)) return false; // gli agenti non entrano negli edifici
   return true;
 }
@@ -151,7 +153,7 @@ export function updateNpcs(dt, api) {
     }
   }
   // rimuovi morti e lontani (il tuo cane resta con te)
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) > 110)) npcs.splice(i, 1); }
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.cp && Math.hypot(geo(n.x) - geo(st.x), geo(n.y) - geo(st.y)) > 110)) npcs.splice(i, 1); }
 }
 function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
@@ -193,6 +195,7 @@ function followStep(n, dt, api, dist, d) {
 }
 function freedStep(n, dt, api, d) {
   const { mods } = api;
+  if (tileAt(Math.floor(n.x), Math.floor(n.y), mods).o === O.USCITA) { n.route = null; api.goOutside?.(n); } // sulla soglia: è fuori
   if (!buildingAt(Math.floor(n.x), Math.floor(n.y), mods) && !n.route?.length) { // è fuori: d'ora in poi è un animale libero
     api.onFreedOut?.(n); n.freed = false; n.chiuso = false; n.home = null; n.bldKey = null; n.state = 'leave'; n.calm = 20; return; }
   if (!n.route?.length) { // cerca la strada verso una porta aperta; se è tutto chiuso aspetta e riprova
@@ -219,7 +222,7 @@ function friendStep(n, dt, api, dist) {
     if (Math.hypot(foe.x - n.x, foe.y - n.y) < 1.1 && n.cd <= 0) { n.cd = 1.1; n.swingT = performance.now(); api.friendBite(n, foe, d.dmg[0] + Math.random() * (d.dmg[1] - d.dmg[0]) + 4); }
     return;
   }
-  if (dist > 60) { n.x = st.x - Math.cos(st.dir) * 1.5; n.y = st.y - Math.sin(st.dir) * 1.5; return; } // ti ritrova sempre
+  if (dist > 60) { const x = st.x - Math.cos(st.dir) * 1.5, y = st.y - Math.sin(st.dir) * 1.5, no = collideN(n, x, y, mods); n.x = no ? st.x : x; n.y = no ? st.y : y; return; } // ti ritrova sempre
   if (dist > 2.2) move(n, st.x - Math.cos(st.dir) * 1.2, st.y - Math.sin(st.dir) * 1.2, dist > 6 ? d.run : d.speed * 1.6, dt, mods);
   else n.moving = false;
 }

@@ -84,6 +84,7 @@ export const GUIDE = [
     <li>I pochi <b>militari</b> superstiti tengono dei presidi di soccorso agli incroci: <b>clic destro</b> su un soldato per una razione, cure o notizie. Prima del giorno 15 se ne vanno anche loro: vacci finché ci sono.</li>
     <li>Le <b>bande</b> si prendono dei territori. Un segno di vernice sulla strada vuol dire che ci sei dentro: gira al largo, o paga il pedaggio se lo chiedono. Le voci della gente ti dicono dove sono, e finiscono sulle mappe (<b>M</b>).</li>
     <li>Scoppiano <b>incendi</b>, soprattutto in città e dove comandano le bande. Se cerchi roba in una zona che brucia, fallo in fretta: quello che prende fuoco è perso.</li>
+    <li>Tieni con te la <b>radio a manovella</b>: ogni tanto si capta per caso una voce che parla di posti, bande o militari. Puoi anche cercarla tu (<b>R</b>). Ogni giorno sono di meno, e qualcuno mente.</li>
     <li>In <b>montagna</b>, sopra i 700 metri, le bande non arrivano.</li></ul>` },
   { id: 'ferite', steps: [['Fai delle bende con 2 stoffa (Crea, Sopravvivenza) o trovale', g => g.inv.bende || g.inv.kit_medico]],
     t: 'Ferite e salute', when: g => g.bleed || g.hp < 60,
@@ -117,7 +118,7 @@ export const GUIDE = [
     <li><b>Davanti alla porta</b> (entro 4 metri) fermano chi prova a entrare mentre dormi; dentro casa, chi ha già sfondato.</li>
     <li>Le armi e gli esplosivi <b>a filo</b> sono i più letali, ma scattano per chiunque, anche per chi non ti ha fatto niente. E se ci <b>corri</b> sopra, anche per te.</li></ul>` },
   { id: 'meteo', t: 'Il tempo', when: g => g.precip,
-    b: `<ul><li>In alto vedi temperatura e tempo. Qualche ora prima di un cambio il gioco te lo dice; la <b>radio</b> (R) dà il bollettino.</li>
+    b: `<ul><li>In alto vedi temperatura e tempo. Qualche ora prima di un cambio il gioco te lo dice; la <b>radio</b> (R) dà il bollettino, ma solo per le prime due settimane.</li>
     <li>Pioggia e neve ti bagnano: cerca un riparo o indossa un poncho. Nella neve alta si cammina piano (meglio con le ciaspole).</li>
     <li>Col gelo, dove è piovuto le strade ghiacciano: non correre.</li></ul>` },
   { id: 'veicoli', t: 'Veicoli', when: g => g.nearVeh,

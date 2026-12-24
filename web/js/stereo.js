@@ -1,6 +1,6 @@
 // Lo stereo portatile anni 90 e le musicassette: quali cassette esistono, dove si trovano, e come suonano.
 // Due tipi di cassette:
-//  - quelle «registrate dalla radio» aprono il lettore ufficiale di TuneIn su vere radio web anni 80 e 90 (serve internet);
+//  - quelle «registrate dalla radio» aprono il lettore ufficiale di TuneIn su vere radio web, dal classic rock agli anni 90 (serve internet);
 //  - quelle dei gruppi suonano brani originali, scritti per il gioco: gruppi e titoli sono inventati. Le note stanno in
 //    tools/brani.mjs, che li incide in web/audio/nastri/.
 // Perché TuneIn e non un flusso qualsiasi: SomaFM vieta l'uso nei videogiochi e laut.fm vieta di incorporare i suoi flussi in altri
@@ -13,6 +13,10 @@ export const VOLUMI = { basso: { n: 'Basso', r: 6, g: .4 }, alto: { n: 'Alto', r
 export const CASSETTE = {
   mc_radio80: { n: 'Cassetta «Dalla radio, anni 80»', anni: 80, col: '#e0567a', lati: [{ n: 'Radio 80', radio: 's74100', d: 'I successi degli anni 80' }, { n: 'Radio Italo Disco Net', radio: 's339124', d: 'Italo disco' }] },
   mc_radio90: { n: 'Cassetta «Dalla radio, anni 90»', anni: 90, col: '#4aa3c9', lati: [{ n: 'RauteMusik 90s', radio: 's238406', d: 'I successi degli anni 90' }, { n: 'Decibel EuroDance', radio: 's309351', d: 'Eurodance' }] },
+  mc_radiorock: { n: 'Cassetta «Dalla radio, rock anni 70»', anni: 70, col: '#b5472f', lati: [{ n: 'Rock Antenne 70er Rock', radio: 's309509', d: 'Il rock degli anni 70' }, { n: 'Arrow Classic Rock', radio: 's6702', d: 'I classici del rock' }] },
+  mc_radiohard: { n: 'Cassetta «Dalla radio, rock anni 80»', anni: 80, col: '#7a86c9', lati: [{ n: 'Rock Antenne 80er Rock', radio: 's309386', d: 'Il rock degli anni 80' }, { n: 'The Lynx Classic Rock', radio: 's281642', d: 'I classici del rock' }] },
+  mc_ghisa: { n: 'Cassetta degli Altoforno, «Ghisa»', anni: 70, chi: 'Altoforno', col: '#a8552c', lati: [{ n: 'Ghisa', brano: 'ghisa', d: 'Hard rock con l\'organo' }, { n: 'Fino alle ultime file', brano: 'file', d: 'Rock da grande palco' }] },
+  mc_valico: { n: 'Cassetta dei Lupi del Brennero, «Oltre il valico»', anni: 80, chi: 'Lupi del Brennero', col: '#5f7fa8', lati: [{ n: 'Oltre il valico', brano: 'valico', d: 'Hard rock al galoppo' }, { n: 'Autogrill', brano: 'grill', d: 'Rock da strada' }] },
   mc_neon: { n: 'Cassetta dei Vetrosabbia, «Notti al neon»', anni: 80, chi: 'Vetrosabbia', col: '#c86adf', lati: [{ n: 'Lungolago \'84', brano: 'lungolago', d: 'Italo disco' }, { n: 'Cabina telefonica', brano: 'cabina', d: 'Ballata synth-pop' }] },
   mc_fabbrica: { n: 'Cassetta dei Pendolari del Nord, «Turno di notte»', anni: 80, chi: 'I Pendolari del Nord', col: '#d8963c', lati: [{ n: 'Turno di notte', brano: 'turno', d: 'New wave' }, { n: 'Cuore di latta', brano: 'latta', d: 'Rock da stadio' }] },
   mc_onda: { n: 'Cassetta di DJ Brinata, «Onda 94»', anni: 90, chi: 'DJ Brinata', col: '#58b86a', lati: [{ n: 'Tangenziale Est', brano: 'tangenziale', d: 'Eurodance' }, { n: 'Ore piccole', brano: 'ore', d: 'House col pianoforte' }] },

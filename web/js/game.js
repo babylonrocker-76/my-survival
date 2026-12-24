@@ -37,6 +37,7 @@ import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from 
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
+import { racconta, addio, raccontoStep, raccontoHtml, quandoDove } from './diario.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
 import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
@@ -890,7 +891,7 @@ function raidStart(b, sleeping, count) {
   if (tr.hurt) st.siege.left *= .6; // con un ferito a terra hanno meno voglia di insistere
   { const d = dogNpc(); st.siege.cane = d && !d.tied && isPocket(d.x) && Math.random() < ({ 1: .4, 2: .15 }[tier] || 0) ? 1 : 0; if (st.siege.cane) st.siege.left = 4; } // il cane abbaia: i meno decisi lasciano perdere
   if (netHere()?.loads.some(l => l.id === 'allarme' && l.s.lit)) { st.siege.sirena = 1; st.siege.door = Math.max(st.siege.door, 16); if (!st.siege.cane && Math.random() < { 1: .6, 2: .35, 3: .15 }[tier]) { st.siege.via = 1; st.siege.left = 4; } noise(45, 'La sirena'); }
-  st.raidT = st.t + 18 * 60; sting('danger');
+  st.raidT = st.t + 18 * 60; sting('danger'); racconta(st, '', `Qualcuno ha provato a forzare la porta mentre ero dentro. ${st.siege.n > 1 ? `Erano in ${['', '', 'due', 'tre', 'quattro', 'cinque'][st.siege.n] || st.siege.n}.` : 'Era da solo.'}`, luogo());
   if (!sleeping && !modalOpen) log(siegeTxt(), '#d04a3a'); else st.siege.quiet = sleeping ? 0 : 1; // dormendo lo dice il risveglio
 }
 function siegeTxt() {
@@ -2729,6 +2730,7 @@ function petsTick() {
     if (r.drink < 25 && !r.wd) { r.wd = 1; log(`${nm} ha sete. Portalo a un fosso o a un abbeveratoio, o dagli dell'acqua.`, '#e8d27a'); } else if (r.drink > 40) r.wd = 0;
     if (r.hp <= 0) {
       log(horse ? `${nm} crolla sulle ginocchia e non si rialza più. ${r.food <= 0 || r.drink <= 0 ? 'Fame e sete l\'hanno finito.' : 'Le ferite erano troppo gravi.'}` : `${nm} si accuccia, ti guarda un'ultima volta e chiude gli occhi.`, '#d04a3a');
+      if (r.name) addio(st, r.name, `${r.name} è morto. ${r.food <= 0 || r.drink <= 0 ? 'Aveva fame e sete, e non me ne sono accorto in tempo.' : 'Le ferite erano troppo gravi.'}`, luogo());
       if (cargo) loseCargoHorse();
       if (n) { n.hp = 0; addBody?.(n, false); }
       if (cargo) continue;
@@ -2807,7 +2809,7 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
       if (a === 'carico') return openAllInventory(false, r);
       if (a === 'pascola') { const f0 = r.food; petsTick(); passTime(60); petsTick(); log(`${r.name} bruca a testa bassa, strappando ${grazeAt(n ? n.x : st.x, n ? n.y : st.y)?.what || 'quello che trova'}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); return again(); }
       if (a === 'monta') return mountHorse(n);
-      if (a === 'libera') { closeModal(); if (soma) st.cargoHorse = null; else st.parkedHorse = null; Object.assign(n, { lead: false, follow: false, tied: false, hname: null, state: 'wander', t: 0 }); return log(`Togli la cavezza a ${r.name}. Resta un momento a guardarti, poi si allontana.`); }
+      if (a === 'libera') { closeModal(); addio(st, r.name, `Ho lasciato libero ${r.name}. È rimasto un momento a guardarmi, poi se n'è andato.`, luogo()); if (soma) st.cargoHorse = null; else st.parkedHorse = null; Object.assign(n, { lead: false, follow: false, tied: false, hname: null, state: 'wander', t: 0 }); return log(`Togli la cavezza a ${r.name}. Resta un momento a guardarti, poi si allontana.`); }
       if (a === 'lega') { if (n) n.call = null; r.tied = true; if (n) { n.tied = true; n.follow = false; n.home = [n.x, n.y]; r.x = n.x; r.y = n.y; } log(`Leghi ${r.name} ${has('corda') ? 'con la corda ' : 'per le redini '}a un palo, con un nodo a sgancio rapido. Ti aspetta qui: se fischi (.) ti raggiunge.`, '#8fb36a'); return again(); }
       if (a === 'slega' && soma && main) { const at = leadAnchor();
         if (!at || Math.hypot(at[0] - n.x, at[1] - n.y) > 25) { log(`${main.name} è troppo lontano: portalo qui vicino.`); return again(); }
@@ -2876,7 +2878,7 @@ function myDogPanel(n) {
       myDogPanel(n);
     };
     const sb = b.querySelector('#dStay'); if (sb) sb.onclick = () => { r.tied = [n.x, n.y]; r.loose = n.tied = true; n.call = null; log(`«Resta!» ${r.name} si siede e ti guarda andare via. Quando ti serve, fischia (.) e ti raggiunge.`, '#8fb36a'); myDogPanel(n); };
-    b.querySelector('#dFree').onclick = () => { closeModal(); st.dog = null; if (n) { n.state = 'wander'; n.calm = 600; n.tied = false; } log('Lo lasci andare. Si volta due volte, poi sparisce tra le case.'); };
+    b.querySelector('#dFree').onclick = () => { closeModal(); addio(st, r.name, `Ho lasciato andare ${r.name}. Si è voltato due volte.`, luogo()); st.dog = null; if (n) { n.state = 'wander'; n.calm = 600; n.tied = false; } log('Lo lasci andare. Si volta due volte, poi sparisce tra le case.'); };
   });
 }
 // cercare cibo ed erbe nella natura
@@ -3920,7 +3922,8 @@ function openHelp() {
   <tr><td>T</td><td>Accendi o spegni la luce. Di notte la luce ti rende visibile da lontano.</td></tr>
   <tr><td>Maiusc+T</td><td>Accendi o spegni il visore notturno, se ne hai uno: vedi al buio senza farti vedere.</td></tr>
   <tr><td>Maiusc+B</td><td>Alza o abbassa il binocolo, se ne hai uno. Vedi fino a ${BINO.range} m, ma solo quello che da lì si vede davvero: case, alberi, siepi e colline coprono; da un'altura, o da cavallo, vedi oltre. Tieni qualcuno al centro per riconoscerlo e poi per i dettagli (quanti sono, se sono armati, se una porta è chiusa a chiave, se in casa c'è qualcuno). Quello che riconosci resta segnato sulla carta. Mentre guardi lontano non vedi chi ti arriva vicino.</td></tr>
-  <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
+  <tr><td>J</td><td>Il diario: racconta la tua partita giorno per giorno e si scrive da solo, con i fatti importanti, i posti e le cose che scopri. Accanto c'è a che punto sei della storia; nelle altre schede la pista della tua famiglia, le voci e le notizie, le persone e le bande.</td></tr>
+<tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
   <tr><td>Maiusc+R</td><td>La radio militare, se ne hai una: ascolti i militari su tre reti, e ogni tanto parlano delle famiglie portate via. Va a pile. Si sente meglio in alto, all'aperto e di notte; se il segnale è debole perdi le parole. Ce l'ha addosso un soldato morto sulla provinciale a nord di casa; si trova anche nelle caserme dei carabinieri, al centro di accoglienza e, di rado, addosso agli agenti.</td></tr>
   <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Si apre dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della Lombardia, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
@@ -4323,13 +4326,13 @@ function bandaOffesa(id) { // hai attaccato i loro: niente più patti
 function bandaPersa(n) { // una banda che perde troppi uomini si sfalda
   if (!n.banda) return; const b = bandaDi(n), B = BS(n.banda); bandaOffesa(n.banda); B.persi = (B.persi || 0) + 1; if (!b || B.persi < b.forza) return;
   B.sciolta = 1; st.inBanda = null; st.rep = (st.rep || 0) + 2; sting('discover'); save();
-  log(`Non torneranno: hanno perso troppi uomini e gli altri si sono sparpagliati. Questa banda non esiste più: ${b.n}. La voce gira in fretta.`, '#8fb36a'); diaryAdd('notizia', `La zona è libera, la banda si è sfaldata: ${b.n}.`, 'lo hai visto con i tuoi occhi');
+  log(`Non torneranno: hanno perso troppi uomini e gli altri si sono sparpagliati. Questa banda non esiste più: ${b.n}. La voce gira in fretta.`, '#8fb36a'); diaryAdd('cronaca', `La zona è libera, la banda si è sfaldata: ${b.n}.`, 'lo hai visto con i tuoi occhi');
 }
 let bandaLogT = -1e9;
 function bandaStep() { // entri o esci da un territorio
   if (!crollo() || combat || st.boat) return; const b = bandaQui(), id = b?.id || null; if (id === (st.inBanda || null)) return;
   st.inBanda = id; const nuova = b && bandaNota(b);
-  if (nuova) { sting('danger'); log(`Sui muri e sull'asfalto, lo stesso segno dipinto di fresco: da qui in poi comanda una banda, ${b.n}. ${MODI[b.modo]} Il territorio è segnato sulle mappe (M).`, '#d04a3a'); diaryAdd('notizia', `Qui comanda una banda: ${b.n}. ${MODI[b.modo]}`, 'i segni di vernice sulla strada'); save(); }
+  if (nuova) { sting('danger'); log(`Sui muri e sull'asfalto, lo stesso segno dipinto di fresco: da qui in poi comanda una banda, ${b.n}. ${MODI[b.modo]} Il territorio è segnato sulle mappe (M).`, '#d04a3a'); diaryAdd('cronaca', `Qui comanda una banda: ${b.n}. ${MODI[b.modo]}`, 'i segni di vernice sulla strada'); save(); }
   else if (st.t - bandaLogT > 30) log(b ? `Di nuovo i segni di vernice: sei nel territorio di una banda, ${b.n}.${passOk(b) ? ' Hai pagato: ti lasciano passare.' : ''}` : 'I segni di vernice finiscono: qui, per ora, non comanda nessuno.', b && !passOk(b) ? '#d04a3a' : '#e8d27a');
   bandaLogT = st.t;
 }
@@ -5379,7 +5382,7 @@ function npcStep(dt) {
     cpCar: id => { const c = cpById.get(id); return c && !cpDrive.has(id) ? [c.x, c.y] : null; },
     goOutside: n => { const b = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (b?.pocket) [n.x, n.y] = outSpot(b.out); },
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
-    onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
+    onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.cargoHorse.name, `Hanno ucciso ${st.cargoHorse.name}.`, luogo()); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.parkedHorse.name, `Hanno ucciso ${st.parkedHorse.name}.`, luogo()); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
     friendBite: (dog, foe, dmg) => { dmg *= (1 + 0.15 * petLvl()) * (1 + petForza()); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); if (dog.lotta !== foe.group) { dog.lotta = foe.group; petCresce(dog); } for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log(st.su ? 'Hanno girato un po\' sotto l\'albero, senza trovare il modo di salire. Se ne vanno.' : 'Ti hanno perso di vista.', st.su ? '#8fb36a' : undefined); },
@@ -5390,7 +5393,7 @@ function npcStep(dt) {
       // il tuo cane si mette in mezzo
       if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); st.horse = null; st.running = false; } return; }
       const dog = npcs.find(m => m.state === 'friend' && !m.tied && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
-      if (dog && (D.animal || TAME[dog.type]) && Math.random() < ({ lupo: 0.55, orso: 0.65 }[dog.type] || 0.3) + 0.05 * petLvl()) { dog.hp -= dog.type === 'orso' ? 4 : 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); st.dog = null; } return; }
+      if (dog && (D.animal || TAME[dog.type]) && Math.random() < ({ lupo: 0.55, orso: 0.65 }[dog.type] || 0.3) + 0.05 * petLvl()) { dog.hp -= dog.type === 'orso' ? 4 : 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); if (st.dog) addio(st, st.dog.name, `${st.dog.name} è morto per difendere me.`, luogo()); st.dog = null; } return; }
       const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1)) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg);
       if (D.animal) {
@@ -5668,7 +5671,7 @@ function spawnStreet(ps, x, y) {
 function personDown(n) {
   const p = n.person; if (!p || p.dead) return; p.dead = true;
   for (const [k, q] of Object.entries(p.inv || {})) if (q > 0) dropAt(n.x, n.y, k, q);
-  if (p.kind !== 'delinquente' && !n.hostile && !n.attackedYou) { st.rep = (st.rep || 0) - (p.child ? 4 : 2); log(p.child ? 'Hai ucciso un bambino. Non c\'è niente da dire.' : `${whoIs(p)} non si muove più. Non ti aveva fatto niente.`, '#d04a3a'); if (saidOnce('repBad')) log('La voce gira: chi è rimasto si fiderà meno di te.', '#a79f90'); }
+  if (p.kind !== 'delinquente' && !n.hostile && !n.attackedYou) { racconta(st, 'innocente' + p.pid, 'Ho ucciso qualcuno che non mi aveva fatto niente. Non c\'è un modo migliore per scriverlo.', luogo()); st.rep = (st.rep || 0) - (p.child ? 4 : 2); log(p.child ? 'Hai ucciso un bambino. Non c\'è niente da dire.' : `${whoIs(p)} non si muove più. Non ti aveva fatto niente.`, '#d04a3a'); if (saidOnce('repBad')) log('La voce gira: chi è rimasto si fiderà meno di te.', '#a79f90'); }
 }
 // la voce gira: come hai trattato la gente cambia come ti accolgono gli altri
 const repTxt = () => { const r = st.rep || 0; return r >= 4 ? 'si dice in giro che sei una persona di cui fidarsi' : r >= 2 ? 'qualcuno ha sentito parlare bene di te' : r <= -4 ? 'si dice in giro che ammazzi la gente' : r <= -2 ? 'si dice in giro che sei pericoloso' : ''; };
@@ -5679,7 +5682,7 @@ function meet(p) {
 }
 const needTrust = p => ({ onesto: 1, disperato: 1, diffidente: 2, delinquente: 0 }[p.kind]);
 function trustTxt(p) { const t = p.trust; return t >= 4 ? 'Si fida di te.' : t >= 2 ? 'Comincia a fidarsi.' : t >= 1 ? 'Ti ascolta, ma resta guardingo.' : t <= -1 ? 'Ha paura di te.' : 'Non si fida di te.'; }
-function diaryAdd(kind, txt, from) { st.diary = st.diary || []; if (!st.diary.some(x => x.txt === txt)) st.diary.push({ kind, txt, from, t: st.t }); }
+function diaryAdd(kind, txt, from) { st.diary = st.diary || []; if (!st.diary.some(x => x.txt === txt)) st.diary.push({ kind, txt, from, t: st.t, l: luogo() }); }
 function tellNews(p, rec) {
   p.told = p.told || 0;
   if (p.kind === 'delinquente') { if (!p.lied) { p.lied = 1; const LL = crollo() ? LIES_DOPO : LIES, t = LL[p.pid % LL.length]; diaryAdd('voce', t, whoIs(p)); return `«${t}»`; } return '«Notizie? Io non so niente, amico. Io mi faccio gli affari miei.»'; }
@@ -5736,6 +5739,7 @@ function personAct(a, p, n, rec, door, gifts) {
     p.req = null; p.trust = Math.max(p.trust, 5); st.rep = (st.rep || 0) + 2; train('soccorso', 2);
     const gift = Object.entries(p.inv).sort((x, y) => val(y[0]) - val(x[0]))[0]; if (gift) { add(gift[0], gift[1]); delete p.inv[gift[0]]; }
     p.told = 0; p.last = `«Non so come ringraziarti.»${gift ? ` Ti mette in mano ${ITEMS[gift[0]].n.toLowerCase()}${gift[1] > 1 ? ' ×' + gift[1] : ''}.` : ''}<br>${tellNews(p, rec)}`;
+    racconta(st, '', `Ho aiutato ${p.name}, ${p.role}. In mezzo a tutto questo, qualcuno mi ha detto grazie.`, luogo());
     log(`Hai aiutato ${p.name}. La voce girerà.`, '#8fb36a');
   }
   if (a === 'minaccia') {
@@ -5796,16 +5800,46 @@ function knockPanel(rec, fx, fy, enter) {
     b.querySelector('#kG').onclick = () => closeModal();
   });
 }
-function openDiary() {
-  const D = st.diary || [], fam = D.filter(x => x.kind === 'famiglia'), oth = D.filter(x => x.kind !== 'famiglia');
-  const met = Object.values(st.people || {}).flatMap(r => r.h.filter(p => p.met && p.said?.parla && !p.child));
-  let html = `<h4>La tua famiglia</h4><p class="k">${has('biglietto') ? esc(ITEMS.biglietto.d) : 'Non sai niente. A casa, forse, hanno lasciato qualcosa.'}</p>`;
-  html += fam.length ? `<div class="list">${fam.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>L'hai saputo da: ${esc(x.from)}.</small></div></div>`).join('')}</div><p class="need">La pista: ${Math.min(st.fam || 0, FAMILY.length)} di ${FAMILY.length}. ${(st.fam || 0) < FAMILY.length || st.bunker1 ? 'Altri sopravvissuti potrebbero sapere qualcosa: guadagnati la loro fiducia. Anche i militari ne parlano, alla radio.' : ''}</p>` : '<p class="need">Nessuna notizia ancora. Chiedi ai sopravvissuti che incontri: se si fidano di te, ti racconteranno quello che hanno visto.</p>';
-  if (crollo()) { const B = bandeNote(); html += `<h4>Chi comanda, adesso</h4>${B.length ? `<div class="list">${B.map(b => `<div class="it"><div><strong style="color:${b.col}">${esc(b.n)}</strong>${esc(bandaDove(b))}<small>${MODI[b.modo]}${passOk(b) ? ` Hai pagato: ti lasciano passare ancora per ${fmtH((BS(b.id).pass - st.t) / 60)}.` : BS(b.id).ostile ? ' Hai versato il loro sangue: con te non trattano più.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Le bande si stanno spartendo la zona, ma non sai ancora dove. Chiedi in giro, o cerca i segni di vernice sulle strade.</p>'}`; }
-  html += `<h4>Voci e notizie</h4>${oth.length ? `<div class="list">${oth.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>${esc(x.from)}${x.kind === 'voce' ? ' · non sai se fidarti' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Niente, per ora.</p>'}`;
-  html += `<h4>Le persone che hai conosciuto</h4>${met.length ? `<div class="list">${met.map(p => `<div class="it"><div>${esc(p.name)}, ${esc(p.role)}${p.dead ? ' · morto' : ''}<small>${p.dead ? '' : trustTxt(p)}${p.req != null && !p.dead ? ' Ti ha chiesto: ' + REQUESTS[p.req].need.map(k => ITEMS[k].n.toLowerCase()).join(' o ') + '.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Nessuno.</p>'}`;
-  if (repTxt()) html += `<p class="need">Di te: ${repTxt()}.</p>`;
-  openModal('Diario', html);
+// dove succede una cosa, detto come lo scriveresti: il paese se ce n'è uno vicino, altrimenti quanto sei lontano da casa
+function luogo(x = gx(), y = gy()) {
+  const h = st.homeAt, d = h ? Math.hypot(x - h[0], y - h[1]) : 0; if (h && d < 60) return 'casa';
+  const t = nearestTown(x * TILE, y * TILE, 3.5); if (t) return t;
+  return h ? `${fmtDist(d)} a ${dirOf(x - h[0], y - h[1])} di casa` : '';
+}
+const paeseAt = (x, y) => { const kx = x * TILE, ky = y * TILE; return townsKm.find(t => Math.hypot(t.xy[0] - kx, t.xy[1] - ky) < .9 + t.rank * .4)?.n; };
+let raccT = 0;
+function diarioStep(dt) {
+  if ((raccT -= dt) > 0 || combat) return; raccT = 1;
+  const b = isPocket(st.x) && outer(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)), v = driving(), c = b && b.kind !== 'barcone' && bCenter(b);
+  raccontoStep(st, { luogo, dentro: c && { kind: b.kind, id: b.x0 + ',' + b.y0, x: c[0], y: c[1] }, paese: paeseAt(gx(), gy()), casa: st.homeAt && nearestTown(st.homeAt[0] * TILE, st.homeAt[1] * TILE, 3.5),
+    mezzo: v?.on && vehName(v).toLowerCase(), barca: !!st.boat && !barges().some(q => q.id === st.boat), barconi: barges() });
+}
+const DTAB = [['racconto', 'Il racconto'], ['famiglia', 'La tua famiglia'], ['voci', 'Voci e notizie'], ['persone', 'Persone e bande']];
+function openDiary(tab = 'racconto') {
+  raccT = 0; diarioStep(0);
+  const D = st.diary || [], voci = (L, vuoto) => L.length ? `<div class="list">${L.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>${esc(x.from)}${x.kind === 'voce' ? ' · non sai se fidarti' : ''}</small><small>${esc(quandoDove(x))}</small></div></div>`).join('')}</div>` : `<p class="k">${vuoto}</p>`;
+  let html = '';
+  if (tab === 'racconto') html = raccontoHtml(st);
+  if (tab === 'famiglia') {
+    const fam = D.filter(x => x.kind === 'famiglia');
+    html = `<h4>La tua famiglia</h4><p class="k">${has('biglietto') ? esc(ITEMS.biglietto.d) : 'Non sai niente. A casa, forse, hanno lasciato qualcosa.'}</p>`;
+    html += fam.length ? `${voci(fam)}<p class="need">La pista: ${Math.min(st.fam || 0, FAMILY.length)} di ${FAMILY.length}. ${(st.fam || 0) < FAMILY.length || st.bunker1 ? 'Altri sopravvissuti potrebbero sapere qualcosa: guadagnati la loro fiducia. Anche i militari ne parlano, alla radio.' : ''}</p>` : '<p class="need">Nessuna notizia ancora. Chiedi ai sopravvissuti che incontri: se si fidano di te, ti racconteranno quello che hanno visto.</p>';
+  }
+  if (tab === 'voci') {
+    const radio = D.filter(x => x.kind === 'radio').reverse(); if (radio.length) html += `<h4>Sentito alla radio</h4>${voci(radio)}`;
+    html += `<h4>Voci e notizie</h4>${voci(D.filter(x => !['famiglia', 'cronaca', 'radio'].includes(x.kind)).reverse(), 'Niente, per ora. Chiedi in giro, o ascolta la radio.')}`;
+  }
+  if (tab === 'persone') {
+    const met = Object.values(st.people || {}).flatMap(r => r.h.filter(p => p.met && p.said?.parla && !p.child));
+    if (crollo()) { const B = bandeNote(); html += `<h4>Chi comanda, adesso</h4>${B.length ? `<div class="list">${B.map(b => `<div class="it"><div><strong style="color:${b.col}">${esc(b.n)}</strong>${esc(bandaDove(b))}<small>${MODI[b.modo]}${passOk(b) ? ` Hai pagato: ti lasciano passare ancora per ${fmtH((BS(b.id).pass - st.t) / 60)}.` : BS(b.id).ostile ? ' Hai versato il loro sangue: con te non trattano più.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Le bande si stanno spartendo la zona, ma non sai ancora dove. Chiedi in giro, o cerca i segni di vernice sulle strade.</p>'}`; }
+    html += `<h4>Le persone che hai conosciuto</h4>${met.length ? `<div class="list">${met.map(p => `<div class="it"><div>${esc(p.name)}, ${esc(p.role)}${p.dead ? ' · morto' : ''}<small>${p.dead ? '' : trustTxt(p)}${p.req != null && !p.dead ? ' Ti ha chiesto: ' + REQUESTS[p.req].need.map(k => ITEMS[k].n.toLowerCase()).join(' o ') + '.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Nessuno.</p>'}`;
+    if (repTxt()) html += `<p class="need">Di te: ${repTxt()}.</p>`;
+  }
+  openModal('Diario', `<div class="tabs">${DTAB.map(([k, n]) => `<button data-dtab="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>${html}`, b => {
+    b.closest('.mbox').classList.add('wide');
+    b.querySelectorAll('[data-dtab]').forEach(x => x.onclick = () => openDiary(x.dataset.dtab));
+    const p = b.querySelector('.dpag'); if (p) { p.scrollTop = p.scrollHeight; st.racconto.letto = st.t; } // si apre sull'ultima pagina
+  });
 }
 // ---------- il sasquatch: ogni tanto, nei boschi di montagna, lontano tra gli alberi (sasquatch.js) ----------
 let sasq = null, sasqT = 0; // quello che si vede adesso; ogni quanto cercargli un posto
@@ -6017,7 +6051,7 @@ function throwBomb(k) {
 let bombFx = null;
 function hitNpc(n, dmg, what, kind = 'Colpisci') {
   const D = NPC_DEF[n.type];
-  if (n.state === 'friend') { st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
+  if (n.state === 'friend') { if (st.dog) addio(st, st.dog.name, `Ho colpito ${st.dog.name}. È scappato, e ha fatto bene.`, luogo()); st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
   const Df = ndef(n);
   if (n.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso.', '#d04a3a'); }
   if (n.banda) bandaOffesa(n.banda);
@@ -6028,6 +6062,8 @@ function hitNpc(n, dmg, what, kind = 'Colpisci') {
   // tutto il gruppo reagisce (la gente onesta scappa, i bambini anche)
   for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend' && !ceduto(m)) { const run = m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
   if (n.hp > 0) return log(`${kind} ${D.n.toLowerCase()} con ${what.toLowerCase()}.`);
+  if (uomo(n)) racconta(st, 'ucciso', 'Ho ucciso una persona. Mi ripeto che non avevo scelta. Le mani non smettono di tremare.', luogo());
+  if (n.type === 'orso') racconta(st, 'orso', 'Ho abbattuto un orso. Da vicino era più grande di quanto potessi immaginare.', luogo());
   cade(n);
 }
 function cade(n) { // è a terra: il corpo, la roba, la carne
@@ -6722,7 +6758,7 @@ function petHit(f, dmg, msg) {
   const P = combat.pet, n = P.n, a = CB_SPEC[n.type]?.armor || 0; dmg = Math.max(1, Math.round(dmg * (1 - a) * DF().dmg));
   n.hp = Math.max(0, n.hp - dmg); if (st.dog) st.dog.hp = n.hp; combat.fx.pet = { t: performance.now(), dmg };
   cbLog(`${msg} −${dmg}`, '#e8a03a');
-  if (n.hp <= 0) { cbLog(`${P.name} è morto difendendoti.`, '#d04a3a'); log(`${P.name} è morto difendendoti.`, '#d04a3a'); st.dog = null; P.on = P.target = null; }
+  if (n.hp <= 0) { cbLog(`${P.name} è morto difendendoti.`, '#d04a3a'); log(`${P.name} è morto difendendoti.`, '#d04a3a'); if (st.dog) addio(st, st.dog.name, `${st.dog.name} è morto per difendere me.`, luogo()); st.dog = null; P.on = P.target = null; }
   else if (n.hp < n.max * .25 && !P.hurt) { P.hurt = true; P.order = 'stay'; P.on = P.target = null; P.at = 1; cbLog(`${P.name} guaisce e si trascina indietro: è troppo ferito per combattere.`, '#d04a3a'); }
 }
 // il nemico se la prende col compagno che lo sta attaccando: true se il suo turno finisce lì
@@ -7023,7 +7059,7 @@ function combatKey(k) {
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
   aim = null; endBino(); clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
-  if (st.horse) { const c = st.cargoHorse && !st.cargoHorse.tied ? st.cargoHorse : null; log(`Ti hanno preso anche ${st.horse.name}${c ? ` e ${c.name}, con tutto il carico` : ''}.`, '#d04a3a'); st.horse = null; if (c) st.cargoHorse = null; }
+  if (st.horse) { const c = st.cargoHorse && !st.cargoHorse.tied ? st.cargoHorse : null; log(`Ti hanno preso anche ${st.horse.name}${c ? ` e ${c.name}, con tutto il carico` : ''}.`, '#d04a3a'); for (const h of [st.horse, c]) if (h) addio(st, h.name, `Mi hanno preso ${h.name}.`, luogo()); st.horse = null; if (c) st.cargoHorse = null; }
   if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un pullman diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
   const lost = [];
   for (const k of Object.keys(st.inv)) {
@@ -7491,7 +7527,7 @@ function stepLocal(dt) {
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
   if (crollo() && !st.crolloTold && !perf && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
   if ((st.centro || st.fam >= 4) && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - gx(), by - gy()) < 800) bunkerVisit(); }
-  centroSite(dt); bargeSite(dt); rifStep(dt); staffStep(dt);
+  centroSite(dt); bargeSite(dt); rifStep(dt); staffStep(dt); diarioStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -7999,7 +8035,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });

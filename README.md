@@ -55,7 +55,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | Maiusc+R | Radio militare, se ne hai una |
 | O · U · B | Inventario completo: sposta o lascia la roba (addosso, zaino, cavalli, casse, a terra) · Equipaggiamento indossato · Armi |
-| J | Diario: la pista della tua famiglia, voci e notizie, persone conosciute |
+| J | Diario: il racconto della tua partita giorno per giorno (si scrive da solo: fatti importanti, posti e cose scoperte), a che punto è la storia, la pista della tua famiglia, voci e notizie, persone e bande |
 | N · Y | Musica on/off · Effetti sonori on/off (il volume di ciascuno si regola da «Volume», nella schermata del titolo, nella pausa e nel pannello dei comandi) |
 | + / − | Zoom |
 

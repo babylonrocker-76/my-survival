@@ -466,3 +466,12 @@ div.cmd{cursor:default}
 .zlist button.goal{border-color:#ff7a1a;opacity:1}.zlist button.goal small{color:#ffb27a}.zlist button.on{border-color:#ffd84a}
 .zleg summary{cursor:pointer;color:var(--dim);font-size:13px}
 .zleg div{display:grid;gap:4px;font-size:13px;margin-top:6px}.zleg span{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center}.zleg svg{width:34px;height:10px}.zleg p{margin:4px 0 0;color:var(--dim)}
+/* il diario: a sinistra il racconto giorno per giorno, a destra a che punto è la storia */
+.diario{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}
+.dpag{max-height:64vh;overflow:auto;padding:4px 20px 14px;background:rgba(239,231,214,.045);border-radius:8px}
+.dpag h4{margin:18px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line)}.dpag section:first-child h4{margin-top:8px}
+.dpag h4 span{font:400 13px "IBM Plex Sans",sans-serif;letter-spacing:0;color:var(--dim);margin-left:6px}
+.dvoce{margin:0 0 14px;max-width:78ch}.dvoce p{margin:2px 0;font:400 16px/1.55 var(--fm)}.dvoce small,.dscop small{font-size:12px;color:var(--dim)}
+.dscop{list-style:none;margin:0 0 14px;padding:8px 0 0;border-top:1px dashed var(--line);font-size:14px}.dscop li{display:flex;gap:10px;padding:2px 0}.dscop time{flex:none;color:var(--dim)}.dscop small{margin-left:6px}
+.dvoce.nuovo>small:first-child::after,.dscop .nuovo::after{content:"nuovo";margin-left:8px;color:var(--acc);font-size:12px}
+.diario aside{padding:4px 0}.diario aside p{margin:0 0 10px;font-size:14px;line-height:1.5}

@@ -36,9 +36,9 @@ import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, d
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
-import { COL, iconaDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
+import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
-import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
+import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, armaPezzo, pezziCaricati, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, mainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
@@ -1806,7 +1806,7 @@ function scoutMark(id, type, q, o, x, y) {
 const scoutWhere = m => `${fmtDist(Math.hypot(m.x - gx(), m.y - gy()))} verso ${dirOf(m.x - gx(), m.y - gy())}`;
 function scoutSweep(D, a0, a1) { // cosa è entrato nell'inquadratura
   const S = st.scout, seen = m => sweptOver(D, m.x, m.y, a0, a1);
-  for (const m of scoutStills(D)) if (seen(m)) { const L2 = m.home ? S.live : S.places, old = L2.find(o => o.id === m.id), v = { ...m, t: st.t, a: a1 }; if (old) Object.assign(old, v); else L2.push(v); }
+  for (const m of scoutStills(D)) if (seen(m)) { const L2 = m.home ? S.live : S.places, old = L2.find(o => o.id === m.id), v = { ...m, t: st.t, a: a1 }; if (old) Object.assign(old, v); else L2.push(v); if (!m.home) armiScopri(m.k, m.x, m.y); }
   const mv = scoutMoving(D);
   for (const m of mv) if (seen(m)) { const old = S.live.find(o => o.id === m.id), v = { ...m, t: st.t, a: a1 }; if (old) Object.assign(old, v); else { S.live.push(v); log(`Il drone segnala: ${m.n[0].toLowerCase() + m.n.slice(1)}, ${scoutWhere(m)}.`, m.c === 'danger' ? '#e07a5a' : '#e8d27a'); } }
   S.live = S.live.filter(m => a1 - m.a < DRONE_LAP * 1.1); // al giro dopo non c'era più
@@ -1935,6 +1935,36 @@ function northGoal() { // le montagne a nord: il primo punto sopra i 1200 m anda
   for (let d = 2; d <= 200 && !g; d += 2) for (const ox of [0, -4, 4, -8, 8]) { const z = elevAt(kx + ox, ky - d); if (z > 1200) { g = [(kx + ox) / TILE, (ky - d) / TILE, Math.round(z / 50) * 50]; break; } }
   northCache = { kx, ky, g }; return g;
 }
+// Armerie e caserme si segnano sulle carte solo quando le scopri: passandoci vicino, col binocolo o col drone
+const ARMI = {
+  armeria: ['Un\'armeria', 'Archi, balestre, fucili, pistole, munizioni, giubbotti antiproiettile. È chiusa a chiave: porta qualcosa per scassinare o sfondare.'],
+  carabinieri: ['Caserma dei Carabinieri', 'Negli armadi blindati pistole, munizioni, giubbotti ed elmetti; negli uffici, carte della zona. Di solito è chiusa a chiave: porta qualcosa per scassinare o sfondare.'],
+};
+function armiVicine(R) { // [tipo, edificio] entro R metri, nella mappa vera o in quella generata
+  const x = gx(), y = gy(), out = [];
+  const add2 = b => { if (ARMI[b.kind] && Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1)) <= R) out.push(b); };
+  realBldsIn(x - R, y - R, x + R, y + R).forEach(add2);
+  for (let ly = Math.floor((y - R) / L); ly <= Math.floor((y + R) / L); ly++) for (let lx = Math.floor((x - R) / L); lx <= Math.floor((x + R) / L); lx++) if (!realCovers(lx, ly) && ARMI[lotKind(lx, ly)]) getLot(lx, ly, st.mods).blds.forEach(add2);
+  return out;
+}
+function armiScopri(k, x, y, b) {
+  if (!ARMI[k]) return;
+  b ||= realBldsIn(x - 40, y - 40, x + 40, y + 40).find(q => q.kind === k) || getLot(Math.floor(x / L), Math.floor(y / L), st.mods).blds.find(q => q.kind === k); if (!b) return;
+  if (k === 'armeria' && b.real && !b.scelta) return; // quella vicino a casa la conosci già
+  const V = st.armiViste ||= []; if (V.some(a => a.k === k && a.x0 === b.x0 && a.y0 === b.y0)) return;
+  const [cx, cy] = bCenter(b); V.push({ k, x0: b.x0, y0: b.y0, x: cx, y: cy }); sting('discover'); log(`${k === 'armeria' ? 'Un\'armeria' : 'Una caserma dei Carabinieri'}, ${scoutWhere({ x: cx, y: cy })}: ora è segnata sulla mappa (M) e fra gli obiettivi (L).`, '#e8d27a');
+}
+function armiStep() { // dentro, il posto in cui sei; fuori, quello che vedi passando
+  const b = isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods);
+  for (const q of b ? [outer(b)] : armiVicine(dayLight() >= .5 ? 45 : 20)) armiScopri(q.kind, 0, 0, q);
+}
+// edifici in cui hai già messo mano: non cambiano mestiere
+function armiPezzo(key) {
+  const giu = new Set(), fuori = []; for (const o of [st.mods, st.cont, st.structs]) for (const k of Object.keys(o || {})) { const [x, y] = k.replace(/^car/, '').split(',').map(Number); if (isPocket(x)) giu.add(pocketCorner(x, y).slice(0, 2).join()); else fuori.push([x, y]); }
+  const [hx, hy] = st.homeAt || homeTile();
+  const usato = (b, kind) => giu.has(b.x0 + ',' + b.y0) || !!st.people?.[homeKey(b)] || Math.hypot(b.x0 - hx, b.y0 - hy) < (kind === 'armeria' && !WORLD ? 2500 : 150) || fuori.some(([x, y]) => x >= b.x0 - 2 && x <= b.x1 + 2 && y >= b.y0 - 2 && y <= b.y1 + 2);
+  (st.armi ||= {})[key] = armaPezzo(key, usato, st.armi[key]);
+}
 function goalsList() {
   const G2 = [], add2 = (id, n, why, p) => { if (p) G2.push({ id, n, why, x: p[0], y: p[1] }); };
   if (st.homeAt) add2('casa', 'Casa', 'La tua casa: le tue cose, un tetto che conosci.', st.homeAt);
@@ -1942,12 +1972,15 @@ function goalsList() {
   { const [x, y] = toKm(LECCO[1], LECCO[0]), mio = barges().find(b => b.moor) || barges().find(b => b.vis), on = !!mio; if (Math.hypot(x / TILE - gx(), y / TILE - gy()) < 6e4) add2('barconi', mio?.moor ? `Il tuo barcone «${mio.name}»` : 'I barconi sul lungolago di Lecco', on ? 'La tua casa galleggiante, lontana da tutti.' : 'Te li ricordi: barche enormi, ormeggiate al largo del lungolago. Un letto, una stufa, un motore diesel, e l\'acqua tutt\'intorno. Ci si arriva solo a nuoto o con una barca.', mio ? [mio.x, mio.y] : [x / TILE, y / TILE]); }
   const m = st.stableAt || nearestBld(['maneggio'])?.[0];
   if (m) add2('maneggio', 'Il maneggio', st.horse || st.parkedHorse ? 'Fieno, biada e l\'abbeveratoio per il cavallo.' : 'I cavalli chiusi nei box: un cavallo è il modo più veloce per spostarti. Nella selleria ci sono selle e borse.', m);
-  const ar = nearestBld(['armeria'])?.[2]; // solo nelle partite che partono da Casatenovo
+  const ar = nearestBld(['armeria'], undefined, b => !b.scelta)?.[2]; // solo nelle partite che partono da Casatenovo
   if (ar) { const open = innerOf(ar, st.mods)?.stock?.armadio.some(k => st.cont[k]); add2('armeria', 'L\'armeria', open ? 'Ci sei già stato: quello che hai lasciato è ancora lì.' : 'Archi, balestre, fucili, pistole, munizioni, giubbotti antiproiettile. Sarà chiusa a chiave, e le armi da fuoco le tenevano nella stanza blindata sul retro: porta qualcosa per scassinare o sfondare.', bCenter(ar)); }
+  for (const a of (st.armiViste || []).map(a => [Math.hypot(a.x - gx(), a.y - gy()), a]).sort((p, q) => p[0] - q[0]).slice(0, 8).map(p => p[1])) {
+    const [n, why] = ARMI[a.k], paese = namesAt(a.x * TILE, a.y * TILE) && nearestTown(a.x * TILE, a.y * TILE, 3), visto = Object.keys(st.cont).some(k => { const [x, y] = k.split(',').map(Number), c = isPocket(x) && pocketCorner(x, y); return c && c[0] === a.x0 && c[1] === a.y0; });
+    add2(`armi:${a.k}:${a.x0},${a.y0}`, n + (paese ? ` (${paese})` : ''), visto ? 'Ci sei già stato: quello che hai lasciato è ancora lì.' : why, [a.x, a.y]); }
   const ng = northGoal();
   if (has('guida_rifugi')) { const v = rifBest(); add2('rifugio', `${v.r.n} (${v.z} m)`, `Dalla guida, il ${v.r.biv ? 'bivacco' : 'rifugio'} più comodo da raggiungere da qui: circa ${v.h < 10 ? fmtH(v.h) : Math.round(v.h) + ' h'} a piedi. Gli altri sono nella guida.`, [v.r.x, v.r.y]); G2[G2.length - 1].rif = v.r.id; }
   else if (ng) add2('nord', `Un rifugio isolato in montagna (${ng[2]} m)`, `Un posto tranquillo e nascosto, lontano dalle radiazioni e dai controlli, dove sistemarti e prepararti.${st.fam >= 2 ? ' Ed è la direzione giusta: anche la tua famiglia è andata a nord.' : ''} Strada lunga: servono scorte. Con una guida ai rifugi sapresti dove andare di preciso.`, ng);
-  if (st.fam >= 3 || st.centro) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'in collina'})`, st.centro ? 'Il capannone vuoto e l\'equipaggiamento abbandonato dall\'esercito. Da qui i pullman sono ripartiti verso nord.' : 'Dove hanno portato la gente dei paesi, sorvegliato dall\'esercito. Ci sono i registri con i nomi. Forse ci sono ancora agenti: avvicinati di notte, di nascosto.', c); }
+  if (st.fam >= 3 || st.centro || st.centroSeen) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'in collina'})`, st.centro ? 'Il capannone vuoto e l\'equipaggiamento abbandonato dall\'esercito. Da qui i pullman sono ripartiti verso nord.' : 'Dove hanno portato la gente dei paesi, sorvegliato dall\'esercito. Ci sono i registri con i nomi. Forse ci sono ancora agenti: avvicinati di notte, di nascosto.', c); }
   if ((st.fam >= 4 || st.centro) && !st.bunker1) add2('confine', 'Le montagne sopra Sondrio, verso il confine', st.radioMil?.ok.bunker ? 'Il bunker è dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. L\'hai sentito alla radio militare. Avvicinati piano, con le mani in vista.' : 'Da qualche parte lassù c\'è il bunker dove hanno portato la tua famiglia. Il posto esatto ancora non lo sai: prima trova un rifugio, preparati bene e raccogli altre notizie.', bunkerZone());
   if (staffLeft() && !st.radioMil && st.diary?.some(x => x.txt === NEWS_RADIO)) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove portano la gente.', st.staff);
   if (st.fam >= 1) { const c = nearestBld(['chiesa']); if (c) add2('piazza', 'La piazza della chiesa', 'Dove caricavano la gente sui pullman. Qualcuno potrebbe aver visto qualcosa, o aver lasciato un segno.', c[0]); }
@@ -2038,7 +2071,7 @@ function goalGo(g) { // da adesso si va lì
 }
 // Le mete da segnare sulle carte, dalla più vicina, e l'obiettivo di adesso (all'inizio è sempre casa, come per la freccia)
 function meteCarta() {
-  const vesti = m => { const d = Math.hypot(m.x - gx(), m.y - gy()); return { ...m, ic: iconaDi(m.id), km: d / 1000, dist: `${fmtDist(d)} verso ${dirOf(m.x - gx(), m.y - gy())}` }; };
+  const vesti = m => { const d = Math.hypot(m.x - gx(), m.y - gy()); return { ...m, ic: iconaDi(m.id), col: coloreDi(m.id), km: d / 1000, dist: `${fmtDist(d)} verso ${dirOf(m.x - gx(), m.y - gy())}` }; };
   const mete = goalsList().map(vesti).sort((a, b) => a.km - b.km);
   const g = st.homeAt && !st.home ? { x: st.homeAt[0], y: st.homeAt[1] } : st.goal; if (!g) return { mete, goal: null };
   let goal = mete.find(m => Math.hypot(m.x - g.x, m.y - g.y) < 2);
@@ -2067,7 +2100,7 @@ const hasDetailMap = () => has('carta_topografica') || has('cartina_sentieri');
 const hasCompass = () => has('bussola') || has('bussola_or');
 const ZONE_AREA = { farmland: '#cfc79a', grass: '#b5c99a', meadow: '#b5c99a', garden: '#c2d0a2', park: '#a9c48e', residential: '#d8d0c4', industrial: '#c9c3cc', farmyard: '#d2c4a4', orchard: '#a8c48a', cemetery: '#b9c2ae', pitch: '#a9c995', school: '#dcc9b8', kindergarten: '#dcc9b8', plaza: '#ddd6cc' };
 const ZONE_ROAD = { tertiary: ['#f0b95a', 4.5], secondary: ['#f0b95a', 5], primary: ['#e39a50', 5.5], residential: ['#ffffff', 2.6], unclassified: ['#ffffff', 2.6], unknown: ['#f4f0e8', 2], service: ['#f4f0e8', 1.6], track: ['#94784f', 1.6, [5, 3]], path: ['#b0563c', 1.4, [3, 3]], footway: ['#b0563c', 1.2, [2, 3]], cycleway: ['#8a4fa0', 1.2, [4, 3]], living_street: ['#ffffff', 2.4], pedestrian: ['#f4f0e8', 1.8], bridleway: ['#8a6a40', 1.4, [3, 3]], trunk: ['#e39a50', 5.5], motorway: ['#d9783c', 6.5], steps: ['#b0563c', 1.2, [1, 2]], rail: ['#555', 2, [8, 4]] };
-const ZONE_LABEL = { maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio', armeria: 'Armeria' };
+const ZONE_LABEL = { maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio' };
 let zone = null, zoneRoute = false, zoneHover = null; // zone: { x, y: centro (m), R: mezzo lato visibile (m), sel, W, H, mete, goal, hit, base }
 const hasOrient = () => has('bussola_or');
 // fattore del terreno per il passo a piedi fuori strada (ESA WorldCover)
@@ -2128,8 +2161,8 @@ function openZoneMap() {
       const g = zone.goal, s = zone.sel && zone.sel !== g ? zone.sel : null, ore = m => fmtH(legInfo(gx(), gy(), m.x, m.y).h);
       q('zcard').innerHTML = (g ? `<div class="zc goal">${iconaSvg(g.ic, COL.goal)}<div><small>Stai andando qui</small><b>${esc(g.n)}</b><p>${g.dist}, circa ${ore(g)}</p></div><div class="row"><button id="zFit">Inquadra</button>${g.fisso ? '' : '<button id="zNo">Togli</button>'}</div></div>`
         : '<div class="zc"><p>Nessun obiettivo. Scegli una meta dall\'elenco, o fai clic in un punto della carta.</p></div>')
-        + (s ? `<div class="zc sel">${iconaSvg(s.ic)}<div><small>Meta scelta</small><b>${esc(s.n)}</b><p>${s.dist}, circa ${ore(s)}</p></div>${s.why ? `<p>${esc(s.why)}</p>` : ''}${g?.fisso ? '<p class="need">Prima torna a casa: le altre mete le scegli dopo.</p>' : '<div class="row"><button class="pri" id="zGo">Vai qui</button></div>'}</div>` : '');
-      q('zlist').innerHTML = zone.mete.map((m, i) => `<button data-m="${i}" class="${m === g ? 'goal' : m === s ? 'on' : ''}">${iconaSvg(m.ic, m === g ? COL.goal : COL.elenco)}<span>${esc(m.n)}<small>${m.dist}${m === g ? ' · obiettivo' : ''}</small></span></button>`).join('') || '<p class="need">Non ti viene in mente nessun posto.</p>';
+        + (s ? `<div class="zc sel">${iconaSvg(s.ic, s.col || COL.elenco)}<div><small>Meta scelta</small><b>${esc(s.n)}</b><p>${s.dist}, circa ${ore(s)}</p></div>${s.why ? `<p>${esc(s.why)}</p>` : ''}${g?.fisso ? '<p class="need">Prima torna a casa: le altre mete le scegli dopo.</p>' : '<div class="row"><button class="pri" id="zGo">Vai qui</button></div>'}</div>` : '');
+      q('zlist').innerHTML = zone.mete.map((m, i) => `<button data-m="${i}" class="${m === g ? 'goal' : m === s ? 'on' : ''}">${iconaSvg(m.ic, m === g ? COL.goal : m.col || COL.elenco)}<span>${esc(m.n)}<small>${m.dist}${m === g ? ' · obiettivo' : ''}</small></span></button>`).join('') || '<p class="need">Non ti viene in mente nessun posto.</p>';
       if (q('zRte')) { q('zRte').textContent = zoneRoute ? 'Fine rotta' : 'Traccia una rotta'; q('zRte').classList.toggle('pri', zoneRoute); }
       if (q('zFit')) q('zFit').onclick = () => { zoneFit([me(), [g.x, g.y]]); draw(); };
       if (q('zNo')) q('zNo').onclick = () => { st.goal = null; st.route = []; save(); redraw(); };
@@ -2196,7 +2229,7 @@ function drawZone(cv2, k, mosso) {
     c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; const put = [], sg = new Map(); for (const m of [...st.scout?.live || [], ...st.scout?.places || [], ...st.visti || []]) if (!(sg.get(m.id)?.t > m.t)) sg.set(m.id, m); // visto due volte: conta l'ultima
     for (const m of [...[...sg.values()].filter(m => m.c !== 'place' && st.t - m.t < 180).sort((a, b) => (b.c === 'danger') - (a.c === 'danger')), ...[...sg.values()].filter(m => m.c === 'place')]) { const x = X(m.x), y = Y(m.y); if (fuori(x, y)) continue;
       c.fillStyle = { danger: '#c0281a', people: '#c26a00', animal: '#7a3fb0', place: '#0f7a62' }[m.c]; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); if (m.c === 'danger') { c.moveTo(x, y - 8); c.lineTo(x + 8, y + 6); c.lineTo(x - 8, y + 6); c.closePath(); } else c.arc(x, y, m.c === 'place' ? 3.5 : 5, 0, 6.283); c.fill(); c.stroke();
-      if (m.home || ZONE_LABEL[m.k]) continue; const t = m.c === 'place' ? m.n : `${m.n} (${hhmm(m.t)})`, w = c.measureText(t).width / 2; if (put.some(([a, b, q]) => Math.abs(a - x) < q + w + 4 && Math.abs(b - y) < 14)) continue; put.push([x, y, w]); if (m.c === 'danger' || m.c === 'people') segni.push({ x: x - w, y: y - 9, w: w * 2, h: 32 });
+      if (m.home || ZONE_LABEL[m.k] || ARMI[m.k]) continue; const t = m.c === 'place' ? m.n : `${m.n} (${hhmm(m.t)})`, w = c.measureText(t).width / 2; if (put.some(([a, b, q]) => Math.abs(a - x) < q + w + 4 && Math.abs(b - y) < 14)) continue; put.push([x, y, w]); if (m.c === 'danger' || m.c === 'people') segni.push({ x: x - w, y: y - 9, w: w * 2, h: 32 });
       c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(t, x, y + 18); c.fillText(t, x, y + 18); }
   }
   for (const b of Object.values(st.boats || {})) { if (b.gone) continue; const x = X(b.x), y = Y(b.y); if (fuori(x, y, 6)) continue; c.fillStyle = '#1d3f66'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.lineTo(x + 5, y + 5); c.lineTo(x - 5, y + 5); c.closePath(); c.moveTo(x, y - 1); c.lineTo(x, y - 9); c.lineTo(x + 6, y - 1); c.closePath(); c.stroke(); c.fill(); } // le barche che hai usato
@@ -3919,24 +3952,32 @@ function openMainMap() {
 function backToLocal() { view = 'local'; show('side', false); hudVisible(true); }
 const legend = () => `<div class="legend">${[10, 30, 40, 50, 60, 70, 80].map(c => `<span style="--c:${LAND[c].c}">${LAND[c].n}</span>`).join('')}</div>`;
 let showRad = false;
+let subAttesa = null; // i pezzi di mappa vera che servono per dire cosa c'è nell'esagono scelto
+const lottoPezzi = (lx, ly) => osmTiles((lx + .5) * L, (ly + .5) * L, L / 2 - .5);
+function subAspetta() {
+  if (!subAttesa) return; const manca = ([a, b]) => !tileLoaded(a, b) && !osmFail.has(a + ',' + b);
+  if (subAttesa.some(p => !manca(p))) return updateSubSide(); // è arrivato qualcosa: si rifà l'elenco
+  subAttesa.forEach(([a, b]) => osmFetch(a, b));
+}
 const goalCard = () => { const g = meteMappa.goal; return g ? `<div class="zc goal">${iconaSvg(g.ic, COL.goal)}<div><small>Stai andando qui</small><b>${esc(g.n)}</b><p>${g.dist}</p></div></div>` : ''; };
 function updateSubSide() {
   meteMappa = meteCarta(); const h = subView.sel, [kx, ky] = km(), [pq, pr] = pixToHex(kx, ky, SUB);
   const info = bigHexInfo(curBig.q, curBig.r);
   let html = goalCard() + `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc((namesAt(curBig.cx, curBig.cy) && info.town) || 'Territorio senza nome')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
   if (h) {
-    const d = subHexDetails(h), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
+    const d = subHexDetails(h, (lx, ly) => lottoPezzi(lx, ly).some(([a, b]) => osmFail.has(a + ',' + b))), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
     const kn = subKnow(h.q, h.r, h.cx, h.cy);
+    subAttesa = kn === 3 && d.mancano.length ? [...new Map(d.mancano.flatMap(([lx, ly]) => lottoPezzi(lx, ly)).filter(([a, b]) => !tileLoaded(a, b)).map(p => [p[0] + ',' + p[1], p])).values()] : null;
     const name = kn === 0 ? 'Terreno sconosciuto' : (namesAt(h.cx, h.cy) && nearestTown(h.cx, h.cy, 2.2)) || (h.built > 0.6 ? 'Centro abitato' : h.built > 0.3 ? 'Case sparse' : landName(h.dom));
     const quota = d.zmax > 300 ? `<p>Quota: <strong>${d.zmax - d.zmin < 60 ? Math.round(d.zmin / 10) * 10 + ' m' : Math.round(d.zmin / 10) * 10 + '–' + Math.round(d.zmax / 10) * 10 + ' m'}</strong>${d.zmax > snowLine - 300 ? ' · innevato' : ''}${d.zmax - d.zmin > 500 ? ' · terreno ripido' : ''}</p>` : '';
     html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km · ${['mai visto', '', 'lo conosci a grandi linee', here ? 'sei qui' : st.seenSub[key(h.q, h.r)] ? 'esplorato' : 'conosciuto'][kn]}</p><h3>${esc(name)}</h3>`;
-    { const qui = meteMappa.mete.filter(m => key(...pixToHex(m.x * TILE, m.y * TILE, SUB)) === key(h.q, h.r)); if (qui.length) html += `<p class="k">Mete in questo esagono</p><div class="zlist">${qui.map(m => `<button data-meta="${esc(m.id)}" class="${m === meteMappa.goal ? 'goal' : ''}" ${m === meteMappa.goal || meteMappa.goal?.fisso ? 'disabled' : ''}>${iconaSvg(m.ic, m === meteMappa.goal ? COL.goal : COL.elenco)}<span>${esc(m.n)}<small>${m === meteMappa.goal ? 'È il tuo obiettivo' : 'Segna come obiettivo'}</small></span></button>`).join('')}</div>`; }
+    { const qui = meteMappa.mete.filter(m => key(...pixToHex(m.x * TILE, m.y * TILE, SUB)) === key(h.q, h.r)); if (qui.length) html += `<p class="k">Mete in questo esagono</p><div class="zlist">${qui.map(m => `<button data-meta="${esc(m.id)}" class="${m === meteMappa.goal ? 'goal' : ''}" ${m === meteMappa.goal || meteMappa.goal?.fisso ? 'disabled' : ''}>${iconaSvg(m.ic, m === meteMappa.goal ? COL.goal : m.col || COL.elenco)}<span>${esc(m.n)}<small>${m === meteMappa.goal ? 'È il tuo obiettivo' : 'Segna come obiettivo'}</small></span></button>`).join('')}</div>`; }
     if (kn === 0) html += `<p>Non ci sei mai stato e non hai una carta di questa zona. Per sapere cosa c'è devi andarci, o trovare una carta: un atlante stradale in un'auto o in un ufficio postale, una carta topografica in caserma o in un negozio di montagna.</p>`;
     else {
       html += `<p>${esc(compText(h.comp))}</p>${quota}${bandaTxt(h.cx, h.cy)}`;
       if (kn === 3) html += `<p>Distruzione: <strong>${d.destr > .6 ? 'devastato' : d.destr > .3 ? 'gravi danni' : d.destr > .08 ? 'danni leggeri' : 'intatto'}</strong></p>
         <p>Radiazioni: <strong>${has('geiger') && st.seenSub[key(h.q, h.r)] ? (d.rad * decay(hoursSinceBlast())).toFixed(1) + ' mSv/h' : (d.rad * decay(hoursSinceBlast()) > 5 ? 'alte (stima)' : 'non misurabili da qui')}</strong></p>
-        ${(() => { const list = Object.entries(d.poiK).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`); return list.length ? `<p class="k">Luoghi notevoli</p><ul>${list.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '<p class="k">Nessun luogo notevole.</p>'; })()}`;
+        ${(() => { const list = Object.entries(d.poiK).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`); return list.length ? `<p class="k">Luoghi notevoli</p><ul>${list.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : d.mancano.length ? '' : '<p class="k">Nessun luogo notevole.</p>'; })()}${d.mancano.length ? '<p class="k">Guardo sulla carta che posti ci sono…</p>' : ''}`;
       else html += `<p class="k">Sai più o meno com'è fatto, ma non cosa c'è dentro: negozi, rifugi e pericoli li scopri solo andandoci o con una carta accurata.</p>`;
     }
     html += `<div class="row">${here ? '<button class="pri" id="sEx">Esplora</button>' : (() => { const tr = travelCost(kx, ky, h.cx, h.cy); return kn === 0 ? `<button class="pri" id="sGo">Vai qui (circa ${Math.max(1, Math.round(tr.h * 1.3))} h, strada ignota)</button>` : `<button class="pri" id="sGo">Vai qui (${tr.h.toFixed(1)} h a piedi${tr.up > 80 || tr.down > 80 ? `, +${Math.round(tr.up / 10) * 10} / −${Math.round(tr.down / 10) * 10} m` : ''})</button>`; })()}</div>`;
@@ -5293,7 +5334,7 @@ function cpView(W, H, s, rox, roy) { if (isPocket(st.x)) return []; // posti di 
 }
 function npcStep(dt) {
   spawnT -= dt;
-  if (spawnT <= 0) { spawnT = 4; if (!stormOff()) { cpDrive.clear(); if (crollo()) crolloStep(); cpStep(); } peopleStep(); trySpawn(); bandaStep(); fuochiStep(); }
+  if (spawnT <= 0) { spawnT = 4; if (!stormOff()) { cpDrive.clear(); if (crollo()) crolloStep(); cpStep(); } peopleStep(); armiStep(); trySpawn(); bandaStep(); fuochiStep(); }
   env = computeEnv();
   ensureDog(); ensureHorse(); ensureCargo(); petsTick();
   for (const n of npcs) n.born ??= st.t;
@@ -6461,6 +6502,7 @@ function binoMark(t, first) {
   if (t.b && DULL.has(t.k)) return; // le case si segnano solo se hai capito che c'è qualcuno
   const V = st.visti ||= [], p = t.b ? t : t.cp || t.see[0], old = V.find(o => o.id === t.id), fresh = !old || st.t - old.t > 30, m = { id: t.id, c: t.c, k: t.k, n: t.n, x: p.x, y: p.y, t: st.t };
   if (old) Object.assign(old, m); else V.push(m);
+  if (t.b) armiScopri(t.k, p.x, p.y);
   if (first && fresh) { log(`Col binocolo: ${t.n[0].toLowerCase() + t.n.slice(1)}, ${scoutWhere(p)}.`, t.c === 'danger' ? '#e07a5a' : '#e8d27a'); visitiPrune(); }
 }
 function visitiPrune() { const V = st.visti; st.visti = [...V.filter(m => m.c !== 'place' && st.t - m.t < BINO.life), ...V.filter(m => m.c === 'place').slice(-60)]; }
@@ -7247,6 +7289,7 @@ function osmFetch(tx, ty) {
   osmPend.set(k, performance.now());
   fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(t => {
     if (!addTile(t)) return;
+    armiPezzo(k);
     const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; waterC.k = ''; unstickPlayer();
   }).catch(() => osmFail.set(k, performance.now() + 300000)).finally(() => osmPend.delete(k));
 }
@@ -7557,7 +7600,7 @@ function render(dt) {
   }
   if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, know: subKnow, names: namesAt, huts: knowHuts() && RIFUGI, bande: bandeNote(), giorno: st.t / 1440, fuochi: fuochiMappa(curBig), ...meteMappa }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
   if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, visited: st.visited, know: bigKnow, names: namesAt, huts: knowHuts() && RIFUGI, bande: bandeNote(), giorno: st.t / 1440, fuochi: fuochiCitta(), goal: meteMappa.goal }, { showRad, decay: decay(hoursSinceBlast()) });
-  if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
+  if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; if (view === 'sub') subAspetta(); $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
 }
 const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;
 
@@ -7747,7 +7790,7 @@ function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } introScene(null); show('intro', false); show('title', false);
   if (fresh) {
     const old = load(); backup = { kept: old && JSON.stringify(old), own: false }; // la partita di prima: torna se esci senza salvare questa
-    st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear();
+    st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear();
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -7801,7 +7844,7 @@ function loadGame(data) {
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
   sterStop(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9;
-  st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot);
+  st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
     const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }
@@ -7884,7 +7927,7 @@ Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
 Object.assign(window.dbg, { openStereo: k => openStereo(k), sterPlay: (k, l) => sterPlay(k, l), sterStop: w => sterStop(w), ster: () => ster });
-Object.assign(window.dbg, { mil: { staff: () => { staffT = 0; staffStep(1); return st.staff; }, open: r => openMil(r), listen: () => listenMil(), sig: () => milSig(), onda: r => milOnda(r)?.id, no: () => milNo(), goals: () => goalsList(), loot: (k, t, b) => lootFor(k, t, b), diary: () => openDiary(), near: k => nearestBld(k) } });
+Object.assign(window.dbg, { armi: () => ({ scelte: st.armi, viste: st.armiViste, vere: ['armeria', 'carabinieri'].flatMap(k => realBldsOf(k)) }), scopri: () => { spawnT = 0; }, mil: { staff: () => { staffT = 0; staffStep(1); return st.staff; }, open: r => openMil(r), listen: () => listenMil(), sig: () => milSig(), onda: r => milOnda(r)?.id, no: () => milNo(), goals: () => goalsList(), loot: (k, t, b) => lootFor(k, t, b), diary: () => openDiary(), near: k => nearestBld(k) } });
 Object.assign(window.dbg, { openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, openWait: () => openWait(), doWait: n => doWait(n) });
 Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });

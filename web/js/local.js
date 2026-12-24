@@ -477,13 +477,14 @@ export function carAt(tx, ty, mods) {
 }
 
 // Punti d'interesse in un'area (per la mappa secondaria)
-export function poiInArea(cx, cy, radiusKm, inside) {
+// salta(lx, ly): i lotti da non contare, perché lì c'è la mappa vera
+export function poiInArea(cx, cy, radiusKm, inside, salta) {
   const out = {};
   const r = radiusKm / (L * TILE);
   const lcx = cx / (L * TILE), lcy = cy / (L * TILE);
   for (let ly = Math.floor(lcy - r); ly <= Math.ceil(lcy + r); ly++) for (let lx = Math.floor(lcx - r); lx <= Math.ceil(lcx + r); lx++) {
     const x = (lx + 0.5) * L * TILE, y = (ly + 0.5) * L * TILE;
-    if (!inside(x, y)) continue;
+    if (!inside(x, y) || salta?.(lx, ly)) continue;
     const k = lotKind(lx, ly);
     if (k && k !== 'casa' && k !== 'villa' && k !== 'condominio' && k !== 'giardino' && k !== 'parcheggio') out[k] = (out[k] || 0) + 1;
   }

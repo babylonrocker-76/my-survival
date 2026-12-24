@@ -1,7 +1,9 @@
 // Segnaposti delle carte: dove sei, dove stai andando e dove potresti andare. Li usano la carta della zona,
 // la mappa dell'esagono e la mappa principale, così un simbolo vuol dire la stessa cosa dappertutto.
 const FONT = '"IBM Plex Sans",sans-serif';
-export const COL = { goal: '#ff7a1a', meta: '#22313f', elenco: '#46627a', tu: '#1a5fb4', carta: '#fff8e6', scuro: '#14181c' };
+export const COL = { goal: '#ff7a1a', meta: '#22313f', elenco: '#46627a', armi: '#5d6b1f', tu: '#1a5fb4', carta: '#fff8e6', scuro: '#14181c' };
+
+export const coloreDi = id => id === 'armeria' || /^armi:/.test(id || '') ? COL.armi : ''; // i posti dove si trovano armi hanno un colore loro
 
 // disegni a tratto in un quadrato 24×24: gli stessi sulla carta (Path2D) e nell'elenco (svg)
 const ICONE = {
@@ -20,10 +22,11 @@ const ICONE = {
   martello: 'M4 5h10l5 3v2h-5V9H4zM8 9h3v12H8z',
   tazza: 'M5 8h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 5V3M12 5V3',
   chiave: 'M20 6a5 5 0 0 1-7 6L7 20l-3-3 8-6a5 5 0 0 1 6-7l-3 3 2 2z',
+  scudo: 'M12 2.5l8 3V11c0 5-3.5 8.5-8 10.5-4.5-2-8-5.5-8-10.5V5.5zM8.5 11.5l2.5 2.5 4.5-5',
   punto: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
 };
 const ICONA_DI = { casa: 'casa', barconi: 'barca', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', confine: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
-export const iconaDi = id => ICONA_DI[id] || (/^al/.test(id || '') ? 'albero' : 'punto');
+export const iconaDi = id => ICONA_DI[id] || (/^armi:/.test(id || '') ? /carabinieri/.test(id) ? 'scudo' : 'armi' : '') || (/^al/.test(id || '') ? 'albero' : 'punto');
 export const iconaSvg = (ic, col = COL.elenco) => `<svg class="ico" viewBox="0 0 24 24" style="background:${col}" aria-hidden="true"><path d="${ICONE[ic]}"/></svg>`;
 const tracciati = {};
 function icona(c, ic, x, y, lato, col) {
@@ -86,20 +89,20 @@ export function drawMete(c, W, H, o) {
     if (!top && pieni.some(q => Math.hypot(q.x - x, q.y - y) < q.r + r + 3)) { punti.push([m, x, y]); continue; }
     pieni.push({ m, x, y, r });
   }
-  for (const [m, x, y] of punti) { c.beginPath(); c.arc(x, y, 4.5, 0, 6.283); c.lineWidth = 3; c.strokeStyle = COL.carta; c.stroke(); c.fillStyle = COL.meta; c.fill(); hit.push({ m, x, y, r: 8 }); }
+  for (const [m, x, y] of punti) { c.beginPath(); c.arc(x, y, 4.5, 0, 6.283); c.lineWidth = 3; c.strokeStyle = COL.carta; c.stroke(); c.fillStyle = m.col || COL.meta; c.fill(); hit.push({ m, x, y, r: 8 }); }
   for (const q of pieni) presi.push({ x: q.x - q.r, y: q.y - q.r * 2.75, w: q.r * 2, h: q.r * 2.75 });
   presi.push({ x: me[0] - 14, y: me[1] - 14, w: 28, h: 28 });
   for (const q of [...pieni].sort((a, b) => (a.m === goal) - (b.m === goal) || a.y - b.y)) {
     const g = q.m === goal;
     if (g) { c.beginPath(); c.ellipse(q.x, q.y, 15, 8, 0, 0, 6.283); c.fillStyle = 'rgba(255,122,26,.3)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = COL.goal; c.stroke(); }
-    const cy = goccia(c, q.x, q.y, q.r, g ? COL.goal : COL.meta, g ? COL.scuro : q.m === sel ? '#ffd84a' : COL.carta);
+    const cy = goccia(c, q.x, q.y, q.r, g ? COL.goal : q.m.col || COL.meta, g ? COL.scuro : q.m === sel ? '#ffd84a' : COL.carta);
     simbolo(c, q.m, q.x, cy, q.r * 1.3, g ? COL.scuro : '#fff'); hit.push({ m: q.m, x: q.x, y: cy, r: q.r + 3 });
   }
   const usati = [];
   for (const [m, x, y] of fuori) {
     const [ex, ey, a] = bordo(x, y), g = m === goal, r = g ? 16 : m === sel ? 13 : 12;
     if (!g && m !== sel && usati.some(u => Math.hypot(u[0] - ex, u[1] - ey) < u[2] + r + 8)) continue;
-    usati.push([ex, ey, r]); freccia(ex, ey, a, r, g ? COL.goal : COL.meta, m); hit.push({ m, x: ex, y: ey, r: r + 4 });
+    usati.push([ex, ey, r]); freccia(ex, ey, a, r, g ? COL.goal : m.col || COL.meta, m); hit.push({ m, x: ex, y: ey, r: r + 4 });
     presi.push({ x: ex - r - 4, y: ey - r - 4, w: r * 2 + 8, h: r * 2 + 8 }); if (g || m === sel) targhetta(c, W, H, corto(m.n), m.dist, ex, ey + r * 1.75, r + 8, presi, g ? COL.goal : '#ffd84a');
   }
   for (const q of pieni) { const g = q.m === goal, s = q.m === sel; targhetta(c, W, H, corto(q.m.n, g || s ? 34 : 24), g || s ? q.m.dist : '', q.x, q.y, q.r, presi, g ? COL.goal : s ? '#ffd84a' : ''); }

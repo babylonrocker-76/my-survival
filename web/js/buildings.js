@@ -376,7 +376,7 @@ export function drawBuildingTop(c, b, ox, oy, s, destr, snowy) {
       c.fillStyle = 'rgba(255,255,255,.55)'; for (let j = 0; j < 4; j++) hz ? c.fillRect(gx, gy + j * s / 4, s, s * .07) : c.fillRect(gx + j * s / 4, gy, s * .07, s);
     }
   }
-  if (st.sign && !st.roofLogo && !(b.poly && b.kind === 'armeria')) { // insegna sul bordo del tetto, lato strada
+  if (st.sign && !st.roofLogo && !(b.poly && b.kind === 'armeria' && !b.scelta)) { // insegna sul bordo del tetto, lato strada
     const vertical = !hz, len = hz ? w - s * 2 : h - s * 2;
     const dc = hz ? (b.door[0] + .5) * s - ox : (b.door[1] + .5) * s - oy;
     const along = hz ? (Math.abs(dc - (x + w / 2)) < s * 2 ? x + w / 2 : x + w / 2) : y + h / 2;

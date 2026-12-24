@@ -58,6 +58,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 socketserver.ThreadingTCPServer.allow_reuse_address = True
 socketserver.ThreadingTCPServer.daemon_threads = True
+socketserver.ThreadingTCPServer.request_queue_size = 64  # il browser chiede decine di file insieme: con la coda di 5 qualcuno poteva restare fuori
 with socketserver.ThreadingTCPServer(("", PORT), functools.partial(Handler, directory=WEB)) as srv:
     print(f"My Survival in ascolto su http://localhost:{PORT}", flush=True)
     srv.serve_forever()

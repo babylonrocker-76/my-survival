@@ -7153,9 +7153,11 @@ function osmTick(dt) {
     else need.forEach(([tx, ty]) => osmFetch(tx, ty));
   }
   const lx = Math.floor(gx() / L), ly = Math.floor(gy() / L), here = realCovers(lx, ly);
-  const mine = osmTiles(gx(), gy(), 40).filter(([tx, ty]) => !tileLoaded(tx, ty)), pending = mine.some(([tx, ty]) => osmPend.has(tx + ',' + ty) || !osmFail.has(tx + ',' + ty));
-  osmWaiting = !here && pending && osmWaitT < 150; osmWaitT = osmWaiting ? osmWaitT + dt : 0; if (osmWaiting) endBino();
-  if (!osmWaiting && !here && mine.length && osmWaitT >= 150) mine.forEach(([tx, ty]) => osmFail.set(tx + ',' + ty, performance.now() + 300000));
+  const mine = osmTiles(gx(), gy(), 40).filter(([tx, ty]) => !tileLoaded(tx, ty)), pending = mine.some(([tx, ty]) => !osmFail.has(tx + ',' + ty));
+  // dopo due minuti e mezzo si rinuncia ad aspettare: se il pezzo arriva più tardi si aggiunge lo stesso
+  if (!here && pending && osmWaitT >= 150) { mine.forEach(([tx, ty]) => osmFail.set(tx + ',' + ty, performance.now() + 300000)); osmWaiting = false; }
+  else osmWaiting = !here && pending;
+  osmWaitT = osmWaiting ? osmWaitT + dt : 0; if (osmWaiting) endBino();
   if ((osmAcc += dt) < (osmWaiting ? 0.3 : 1.5)) return; osmAcc = 0;
   for (const [tx, ty] of osmTiles(gx(), gy(), st.drive ? 4200 : st.horse ? 3200 : 2400)) osmFetch(tx, ty);
 }
@@ -7782,9 +7784,11 @@ Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), 
 (async () => {
   requestAnimationFrame(frame);
   try {
+    avvio.passo('chiedo la mappa al server');
     startTitleFx($('tcv'), () => { const h = $('ttl'); h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); });
     await loadMap((bytes, cached, what) => {
       const mb = bytes / 1048576;
+      avvio.passo(what === 'focus' ? 'il server prepara la mappa attorno a casa, la prima volta può volerci un paio di minuti' : 'carico la mappa');
       $('loadtxt').textContent = what === 'focus' ? `Preparo la mappa di dettaglio attorno a casa (${START.n}): la prima volta ci vuole qualche decina di secondi…` : cached ? `Mappa reale dalla cache: ${mb.toFixed(1)} MB` : `Scarico la mappa reale: ${mb.toFixed(1)} MB`;
       $('loadbar').firstElementChild.style.width = Math.min(100, mb / 1.4 * 100) + '%';
     });
@@ -7792,7 +7796,7 @@ Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), 
     await loadReal(); clearLots();
     $('loadbar').firstElementChild.style.width = '100%';
     $('loadtxt').textContent = `Mappa pronta (${landName(50)}, boschi, fiumi e laghi dal satellite).`;
-    $('load').hidden = true; show('tbtn', true);
+    avvio.pronto(); $('load').hidden = true; show('tbtn', true);
     const saved = load();
     $('bCont').hidden = !saved; $('bLoad').hidden = !anySaves();
     $('bLoad').onclick = () => openLoadMenu(); $('bVol').onclick = () => openAudio();
@@ -7802,7 +7806,7 @@ Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), 
     if (pend?.new) { pendingName = pend.new.name; pendingDiff = pend.new.diff; startIntro(); }
     else if (pend?.load && pend.data) loadGame(pend.data);
   } catch (err) {
-    $('loadtxt').textContent = 'Non riesco a caricare la mappa: ' + err.message;
+    avvio.errore(err.message);
     console.error(err);
   }
 })();

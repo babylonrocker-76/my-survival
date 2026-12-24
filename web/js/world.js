@@ -48,33 +48,55 @@ function idb() {
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
 }
-async function idbGet(k) { try { const db = await idb(); return await new Promise(r => { const t = db.transaction('files').objectStore('files').get(k); t.onsuccess = () => r(t.result); t.onerror = () => r(null); }); } catch { return null; } }
-async function idbPut(k, v) { try { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').put(v, k); } catch { } }
+// La copia nel browser è solo una comodità: se non risponde entro pochi secondi si fa senza, e si riscarica dal server
+const IDB_MAX = 4000; let idbKo = false;
+function entro(p) {
+  if (idbKo) return Promise.resolve(null);
+  let t; const stop = new Promise(r => { t = setTimeout(() => { idbKo = true; console.warn('la cache del browser non risponde: ne faccio a meno'); r(null); }, IDB_MAX); });
+  return Promise.race([p().catch(() => null), stop]).finally(() => clearTimeout(t));
+}
+const idbGet = k => entro(async () => { const db = await idb(); return new Promise(r => { const t = db.transaction('files').objectStore('files').get(k); t.onsuccess = () => r(t.result); t.onerror = () => r(null); }); });
+const idbPut = (k, v) => entro(async () => { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').put(v, k); });
+
+// fetch che non aspetta per sempre: se per un po' non arriva niente interrompe e riprova
+async function insisti(url, leggi, fermo = 20000, volte = 3) {
+  for (let i = 1; ; i++) {
+    const ac = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => ac.abort(), fermo); };
+    try {
+      vivo(); const res = await fetch(url, { signal: ac.signal }); if (!res.ok) throw new Error(url + ' ' + res.status);
+      return await leggi(res, vivo);
+    } catch (e) {
+      if (i >= volte) throw ac.signal.aborted ? new Error(`il server non risponde (${url})`) : e;
+      await new Promise(r => setTimeout(r, 500 * i));
+    } finally { clearTimeout(t); }
+  }
+}
 
 async function fetchProgress(url, onBytes) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url + ' ' + res.status);
-  const reader = res.body.getReader(); const parts = []; let n = 0;
-  for (; ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); }
-  return new Blob(parts, { type: 'image/png' });
+  let n = 0; // i byte già contati: se si riprova da capo non si contano due volte
+  return insisti(url, async (res, vivo) => {
+    const reader = res.body.getReader(), parts = []; let m = 0;
+    for (; ;) { const { done, value } = await reader.read(); if (done) break; vivo(); parts.push(value); m += value.length; if (m > n) { onBytes(m - n); n = m; } }
+    return new Blob(parts, { type: 'image/png' });
+  });
 }
 
 // Carica la mappa (dalla cache del browser se è già stata scaricata e non è cambiata)
 export async function loadMap(onProgress) {
-  const meta = await (await fetch('cache/meta.json')).json();
+  const meta = await insisti('cache/meta.json', r => r.json());
   map.meta = meta;
   let got = 0;
   const cached = await idbGet('meta');
   const fresh = cached && cached.built === meta.built;
   const files = Object.keys(meta.layers).flatMap(n => meta.dem ? [n, n + '_dem'] : [n]);
   for (const name of files) {
-    let blob = fresh ? await idbGet(name) : null;
-    if (blob) { got += blob.size; onProgress(got, true); }
+    const blob = fresh ? await idbGet(name) : null;
+    let bmp = blob ? await createImageBitmap(blob).catch(() => null) : null; // una copia rovinata si riscarica
+    if (bmp) { got += blob.size; onProgress(got, true); }
     else {
-      blob = await fetchProgress('cache/' + name + '.png', b => { got += b; onProgress(got, false); });
-      await idbPut(name, blob);
+      const b2 = await fetchProgress('cache/' + name + '.png', b => { got += b; onProgress(got, false); });
+      bmp = await createImageBitmap(b2); await idbPut(name, b2);
     }
-    const bmp = await createImageBitmap(blob);
     const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d');
     g.drawImage(bmp, 0, 0);
     const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
@@ -92,8 +114,8 @@ export async function loadMap(onProgress) {
 async function loadFocus(onProgress, got) {
   try {
     onProgress(got, false, 'focus');
-    const r = await fetch(`focus/${WORLD.home.lat.toFixed(4)}_${WORLD.home.lon.toFixed(4)}.json`); if (!r.ok) throw new Error(r.status);
-    const fm = await r.json();
+    // il server può metterci un paio di minuti la prima volta; oltre, si gioca con la mappa meno dettagliata
+    const fm = await insisti(`focus/${WORLD.home.lat.toFixed(4)}_${WORLD.home.lon.toFixed(4)}.json`, r => r.json(), 180000, 1);
     for (const dem of fm.dem ? [false, true] : [false]) {
       const name = fm.name + (dem ? '_dem' : '');
       let blob = await idbGet(name);

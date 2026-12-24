@@ -482,7 +482,7 @@ function wxWatch(e, sleeping) {
   }
   // quando comincia davvero
   const now = w.precip > 0.08 ? (w.sit.type === 'bufera' ? 'bufera' : w.phase) : w.fog > .5 ? 'nebbia' : w.type === 'vento' || w.type === 'gelo' ? w.type : null;
-  if (now && st.wxNow !== now + w.sit.i) { st.wxNow = now + w.sit.i; if (WX_NOW[now] && (!e.b || now !== 'nebbia')) { log(e.b ? WX_NOW[now].split('.')[0].replace(/^Comincia/, 'Fuori comincia').replace(/^Si è/, 'Fuori si è') + '.' : WX_NOW[now], '#9ac3e0'); if (sleeping && !e.b && !e.veh && !e.su?.up.tetto && w.precip > 0.08) wakeUp = 'wx'; } }
+  if (now && st.wxNow !== now + w.sit.i) { st.wxNow = now + w.sit.i; if (WX_NOW[now] && (!e.b || now !== 'nebbia')) { log(e.b ? WX_NOW[now].split('.')[0].replace(/^Comincia/, 'Fuori comincia').replace(/^Si è/, 'Fuori si è') + '.' : e.su?.up.tetto && ['pioggia', 'nevischio', 'neve', 'bufera'].includes(now) ? WX_NOW[now].split('.')[0] + '. Il tetto fra i rami tiene.' : WX_NOW[now], '#9ac3e0'); if (sleeping && !e.b && !e.veh && !e.su?.up.tetto && w.precip > 0.08) wakeUp = 'wx'; } }
   if (!now && st.wxNow && w.precip <= 0.02) { if (/pioggia|neve|nevischio|bufera/.test(st.wxNow)) log(snowDepth() > 5 ? `Ha smesso di nevicare. Per terra ci sono ${Math.round(snowDepth())} cm di neve.` : 'Ha smesso.', '#9ac3e0'); st.wxNow = null; }
 }
 const PUDDLE_G = { [G.ROAD]: 0.016, [G.WALK]: 0.012, [G.FIELD]: 0.014, [G.GRASS]: 0.009, [G.DIRT]: 0.02, [G.GRAVEL]: 0.011, [G.CONC]: 0.01 };

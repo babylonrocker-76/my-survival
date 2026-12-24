@@ -1,8 +1,8 @@
 // Effetti sonori: passi, porte, pioggia, vento sintetizzati (Web Audio); i versi degli animali, i rami e i fruscii
-// sono registrazioni vere (CC0 da Freesound, i lupi dal parco di Yellowstone: vedi web/audio/CREDITI.md), con la sintesi come ripiego se non caricano.
+// sono registrazioni vere (CC0 o CC BY da Freesound, i lupi e il corvo imperiale dal parco di Yellowstone: vedi web/audio/CREDITI.md), con la sintesi come ripiego se non caricano.
 // e i rumori della notte. Nei campi e nei boschi, al buio, si sentono allocchi e civette, volpi che urlano,
 // rami che si spezzano, fruscii tra i cespugli, cani lontani. In paese cani, lamiere, qualche sparo lontano.
-// Di giorno i corvi. Al chiuso tutto arriva attutito.
+// Di giorno gli uccelli del posto (uccelli.js). Al chiuso tutto arriva attutito.
 import { onAudio } from './music.js';
 import { insisti } from './world.js';
 
@@ -41,8 +41,10 @@ onAudio((ctx, comp) => {
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio, tutte con una sola
 // richiesta: il server le manda in un pacco (4 byte: lunghezza dell'indice; indice { nome: [inizio, lunghezza] }; i file)
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, nitrito: 4, corvo: 2, papera: 3, cigno: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
-const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, nitrito: .7, corvo: .35, papera: .4, cigno: .45, ramo: .7, fruscio: .5, sasquatch: .95 };
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, nitrito: 4, corvo: 5, papera: 3, cigno: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2,
+  imperiale: 2, gazza: 2, ghiandaia: 2, gracchio: 1, poiana: 2, gheppio: 2, aquila: 2, passero: 2, pettirosso: 2, merlo: 1, storno: 1, gabbiano: 1, picchio: 1, ali: 1, 'ali-stormo': 1, campanelli: 1 };
+const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, nitrito: .7, corvo: .35, papera: .4, cigno: .45, ramo: .7, fruscio: .5, sasquatch: .95,
+  imperiale: .5, gazza: .3, ghiandaia: .35, gracchio: .35, poiana: .45, gheppio: .35, aquila: .5, passero: .2, pettirosso: .16, merlo: .28, storno: .25, gabbiano: .4, picchio: .35, ali: .4, 'ali-stormo': .4, campanelli: .16 };
 // ululati e nitriti vivono delle armoniche alte: in casa si attutiscono meno degli altri versi, se no resta un ronzio
 // indistinto, e con meno eco aggiunta, perché la registrazione ha già quella vera della valle
 const CLIP_VOICE = { lupo: { dentro: 2600, eco: .35 }, 'lupo-solo': { dentro: 2600, eco: .35 }, nitrito: { dentro: 2600, eco: .5 } };
@@ -76,13 +78,13 @@ export function thunder(dist, pan = 0) {
     s.connect(lf).connect(gg).connect(g); s.start(t0, Math.random() * 3); s.stop(t0 + 4); }
 }
 // suona una registrazione, se c'è, e ne restituisce la durata: 0 se non è (ancora) caricata
-function clip(k, pan, dist) {
+function clip(k, pan, dist, tono = 1) {
   const l = BUF[k]; if (!l || !l.length) return 0;
   const other = l.length > 1 ? l.filter(b => b !== lastClip[k]) : l; // mai la stessa registrazione due volte di fila
-  const s = A.createBufferSource(); s.buffer = lastClip[k] = other[Math.random() * other.length | 0]; s.playbackRate.value = R(.96, 1.04);
+  const s = A.createBufferSource(); s.buffer = lastClip[k] = other[Math.random() * other.length | 0]; s.playbackRate.value = R(.96, 1.04) * tono;
   s.connect(voice(pan, dist, CLIP_GAIN[k], CLIP_VOICE[k])); s.start(A.currentTime + .05); return s.buffer.duration;
 }
-function sound(k, pan, dist) { const d = clip(k, pan, dist); if (!d) SND[k](pan, dist); return d; }
+function sound(k, pan, dist, tono) { const d = clip(k, pan, dist, tono); if (!d) SND[k](pan, dist); return d; }
 
 // una voce posizionata: pan (-1..1), distanza (0 vicino .. 1 lontanissimo), al chiuso attutita
 function voice(pan, dist, gain = 1, { dentro = 900, eco = 1 } = {}) {
@@ -124,6 +126,8 @@ const SND = {
   // il branco, il lupo da solo, il cavallo e l'urlo del sasquatch hanno solo la registrazione vera: se non è caricata non si sente niente
   lupo() { }, 'lupo-solo'() { }, nitrito() { },
   sasquatch() { }, papera() { }, cigno() { },
+  // e così gli uccelli (uccelli.js), tranne il corvo
+  ...Object.fromEntries(['imperiale', 'gazza', 'ghiandaia', 'gracchio', 'poiana', 'gheppio', 'aquila', 'passero', 'pettirosso', 'merlo', 'storno', 'gabbiano', 'picchio', 'ali', 'ali-stormo', 'campanelli'].map(k => [k, () => { }])),
   // un ramo che si spezza: due, tre schiocchi secchi
   ramo(pan, dist) { const v = voice(pan, dist, .9), t = A.currentTime + .05; for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) burst(t + i * R(.04, .12), .05, v, 'highpass', 1800, .7, .8); },
   // fruscio tra i cespugli: qualcosa si muove
@@ -252,7 +256,8 @@ export function sfxBomb(id, dove = {}) {
 export const sfxTool = (k, dove) => arma(k, dove);
 
 // suono singolo dal gioco (es. il lupo che ulula, un cane che abbaia vicino), con direzione
-export function play(kind, pan = 0, dist = .3) { if (!A || !on || A.state !== 'running' || !SND[kind]) return; sound(kind, pan, dist); }
+// (tono: più basso di 1 la registrazione è rallentata, come il falco pellegrino, che ha la voce del gheppio ma più grave)
+export function play(kind, pan = 0, dist = .3, tono = 1) { if (!A || !on || A.state !== 'running' || !SND[kind]) return; sound(kind, pan, dist, tono); }
 
 // ---------- la notte ----------
 // probabilità al secondo di ogni rumore, per ambiente
@@ -264,9 +269,10 @@ function rates() {
     else if (urban) Object.assign(r, { cane: 1 / 25, lamiera: 1 / 60, allocco: 1 / 70, ramo: 1 / 90, fruscio: 1 / 70, sparo: S.day >= 2 ? 1 / 160 : 0, grido: S.day >= 1 ? 1 / 220 : 0 });
     else Object.assign(r, { allocco: 1 / 40, cane: 1 / 45, ramo: 1 / 50, fruscio: 1 / 40, volpe: 1 / 120 });
   } else {
-    if (wild) Object.assign(r, { corvo: 1 / 30, cane: 1 / 120, fruscio: 1 / 90, ramo: 1 / 120 });
-    else Object.assign(r, { corvo: 1 / 80, cane: 1 / 70, lamiera: 1 / 120, sparo: S.day >= 3 ? 1 / 400 : 0 });
+    if (wild) Object.assign(r, { cane: 1 / 120, fruscio: 1 / 90, ramo: 1 / 120 });
+    else Object.assign(r, { cane: 1 / 70, lamiera: 1 / 120, sparo: S.day >= 3 ? 1 / 400 : 0 });
   }
+  for (const [k, p] of Object.entries(S.uccelli || {})) r[k] = (r[k] || 0) + p; // i versi lontani degli uccelli del posto: li decide uccelli.js
   if (S.inside) for (const k in r) r[k] *= k === 'ramo' || k === 'fruscio' ? 0.2 : 0.6; // al chiuso: pochi rumori, attutiti
   return r;
 }

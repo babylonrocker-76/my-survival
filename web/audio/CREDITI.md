@@ -1,6 +1,6 @@
 # Crediti degli effetti sonori
 
-Le registrazioni in questa cartella vengono da [Freesound](https://freesound.org), tranne gli ululati dei lupi (vedi sotto), e sono rilasciate con licenza **Creative Commons 0** (pubblico dominio): si possono usare, modificare e distribuire senza obblighi. Le citiamo comunque per riconoscenza verso chi le ha registrate.
+Le registrazioni in questa cartella vengono da [Freesound](https://freesound.org), tranne gli ululati dei lupi e un corvo imperiale (vedi sotto), e sono rilasciate con licenza **Creative Commons 0** (pubblico dominio), salvo alcuni **uccelli**, che sono CC BY 4.0 (vedi la loro tabella): quelle CC0 si possono usare, modificare e distribuire senza obblighi. Le citiamo comunque per riconoscenza verso chi le ha registrate.
 
 Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di fondo (solo i versi), normalizzato, con dissolvenze in apertura e chiusura.
 
@@ -36,6 +36,42 @@ Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di
 | `fruscio-2.mp3` | [Rustling Bushes](https://freesound.org/s/178870/) | nicholasolsen | 4.4–8.0 s |
 | `fruscio-3.mp3` | [Rustling Foliage in Forest](https://freesound.org/s/635053/) | sillygrizzlies | 2.0–6.5 s |
 
+
+## Uccelli
+
+Qui le licenze sono di due tipi: CC0 e [Creative Commons Attribuzione 4.0](https://creativecommons.org/licenses/by/4.0/deed.it), che chiede di citare l'autore. Tutti i ritagli sono stati modificati: tagliati, ripuliti dal fruscio, resi mono, normalizzati, con dissolvenze.
+
+L'autore del grido dell'aquila non dice di quale specie sia: non abbiamo trovato una registrazione libera dell'aquila reale. Il falco pellegrino nel gioco ha la voce del gheppio, rallentata e più grave.
+
+| File | Suono originale | Autore | Licenza | Tratto |
+|---|---|---|---|---|
+| `corvo-3.mp3` | [Kraehenruf.mp3](https://freesound.org/s/181088/) | cfrooos | CC0 | 11.1–13.9 s |
+| `corvo-4.mp3` | [Varis raakkuu, vaakkuu / Crow, hooded crow cawing](https://freesound.org/s/256440/) | YleArkisto | CC BY 4.0 | 11.2–14.3 s |
+| `corvo-5.mp3` | [Rook (Corvus frugilegus)](https://freesound.org/s/556221/) | Walking.With.Microphones | CC0 | 2.1–3.9 s |
+| `imperiale-1.mp3` | [Common Raven, Black Sand Basin (parco di Yellowstone, NPS)](https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm) | National Park Service | pubblico dominio | 3.9–8.9 s |
+| `imperiale-2.mp3` | [Raven call.wav](https://freesound.org/s/328846/) | utente cancellato | CC0 | 0.0–3.7 s |
+| `gazza-1.mp3` | [Eurasian Magpie Calling](https://freesound.org/s/555096/) | naturenotesuk | CC0 | 5.0–6.0 s |
+| `gazza-2.mp3` | [Eurasian Magpie Calling](https://freesound.org/s/555096/) | naturenotesuk | CC0 | 18.8–20.0 s |
+| `ghiandaia-1.mp3` | [20151113_03.forest.jays.flac](https://freesound.org/s/328848/) | dobroide | CC BY 4.0 | 36.5–37.7 s |
+| `ghiandaia-2.mp3` | [20151113_03.forest.jays.flac](https://freesound.org/s/328848/) | dobroide | CC BY 4.0 | 112.7–114.4 s |
+| `gracchio-1.mp3` | [Yellow-billed chough](https://freesound.org/s/725335/) | Sacha.Julien | CC0 | 0.3–2.2 s |
+| `poiana-1.mp3` | [Common Buzzard .wav](https://freesound.org/s/69357/) | Benboncan | CC BY 4.0 | 0.4–2.0 s |
+| `poiana-2.mp3` | [Hiirihaukka, huuto / Buzzard calling](https://freesound.org/s/355743/) | YleArkisto | CC BY 4.0 | 6.1–8.6 s |
+| `gheppio-1.mp3` | [Tuulihaukka, varoitusääni / Kestrel](https://freesound.org/s/352263/) | YleArkisto | CC BY 4.0 | 28.0–29.4 s |
+| `gheppio-2.mp3` | [Tuulihaukka, varoitusääni / Kestrel](https://freesound.org/s/352263/) | YleArkisto | CC BY 4.0 | 36.4–38.4 s |
+| `aquila-1.mp3` | [G12-35a-Eagle Cries.wav](https://freesound.org/s/437968/) | craigsmith | CC0 | 1.7–5.5 s |
+| `aquila-2.mp3` | [G12-35a-Eagle Cries.wav](https://freesound.org/s/437968/) | craigsmith | CC0 | 6.5–9.4 s |
+| `passero-1.mp3` | [Varpunen, flock of sparrows](https://freesound.org/s/267270/) | YleArkisto | CC BY 4.0 | 0.5–4.9 s |
+| `passero-2.mp3` | [Varpunen, flock of sparrows](https://freesound.org/s/267270/) | YleArkisto | CC BY 4.0 | 10.1–13.4 s |
+| `pettirosso-1.mp3` | [Robin alarm call.wav](https://freesound.org/s/165527/) | inchadney | CC0 | 6.0–7.2 s |
+| `pettirosso-2.mp3` | [Robin alarm call.wav](https://freesound.org/s/165527/) | inchadney | CC0 | 33.2–34.2 s |
+| `merlo-1.mp3` | [Startled Blackbird.wav](https://freesound.org/s/67439/) | Benboncan | CC BY 4.0 | 0.7–2.7 s |
+| `storno-1.mp3` | [Kottarainen, parvi / Starling flock](https://freesound.org/s/338830/) | YleArkisto | CC BY 4.0 | 10.0–16.0 s |
+| `gabbiano-1.mp3` | [seagull call / squawk / cry](https://freesound.org/s/738675/) | mycompasstv | CC0 | 0.1–3.4 s |
+| `picchio-1.mp3` | [Great Spotted Woodpecker 001](https://freesound.org/s/792848/) | klankbeeld | CC BY 4.0 | 0.2–1.1 s |
+| `ali-1.mp3` | [Large Wings Flapping - Foley.wav](https://freesound.org/s/596541/) | tothrec2 | CC0 | 0.0–2.0 s |
+| `ali-stormo-1.mp3` | [pigeons_wings.flac](https://freesound.org/s/242405/) | Zabuhailo | CC BY 4.0 | 0.1–2.3 s |
+| `campanelli-1.mp3` | [Falcon Leg Bells 5.mp3](https://freesound.org/s/677009/) | itiman | CC0 | 0.1–2.3 s |
 
 ## Temporale
 

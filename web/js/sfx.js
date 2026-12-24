@@ -43,7 +43,7 @@ const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ra
 const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5 };
 const BUF = {};
 function loadClips() {
-  for (const [k, n] of Object.entries(CLIPS)) for (let i = 1; i <= n; i++)
+  for (const [k, n] of [...Object.entries(CLIPS), ...Object.entries(ARMI).map(([k, a]) => ['armi/' + k, a[0]])]) for (let i = 1; i <= n; i++)
     fetch(`audio/${k}-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
       .then(b => A.decodeAudioData(b)).then(buf => { (BUF[k] ||= []).push(buf); if (k === 'pioggia' && BUF[k].length === 1) rainRec(buf); }).catch(() => {});
 }
@@ -133,7 +133,7 @@ const SND = {
     burst(t, .08, v, 'bandpass', 2500, 1, .5); },
   // uno sparo lontano, con l'eco che rimbalza
   sparo(pan, dist) { const v = voice(pan, Math.max(.6, dist), 1), t = A.currentTime + .05; burst(t, .35, v, 'lowpass', 900, .7, 1, .001); burst(t + .45, .6, v, 'lowpass', 500, .7, .3, .01); },
-  // il tuo sparo, col moderatore, e la corda di arco e balestra
+  // ripiego per le armi (le registrazioni vere sono più sotto): sparo, sparo col moderatore, corda di arco e balestra
   colpo(pan) { const v = voice(pan, 0, 1), t = A.currentTime + .005; burst(t, .07, v, 'highpass', 1400, .7, 1, .001); burst(t, .3, v, 'lowpass', 700, .8, 1, .001); burst(t + .3, .7, v, 'lowpass', 420, .7, .25, .02); },
   soffocato(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; burst(t, .09, v, 'bandpass', 900, .9, .8, .001); burst(t + .05, .04, v, 'highpass', 2600, 1, .3); },
   scocco(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; osc('triangle', t, .14, v, 210, 120, [.004, .5]); burst(t + .02, .16, v, 'bandpass', 2400, 1.2, .3, .02); },
@@ -180,6 +180,67 @@ export function bang(metal, pan = 0, dist = .1) { if (!A || !on || A.state !== '
   burst(t, .22, v, 'lowpass', 160, 1.5, 1.2, .002); if (metal) { burst(t, .55, v, 'bandpass', R(380, 460), 9, 1, .002); burst(t, .35, v, 'bandpass', R(900, 1100), 8, .5, .002); } else burst(t, .1, v, 'bandpass', 700, 2, .6, .002); }
 export function rummage() { if (!A || !on || A.state !== 'running') return; const v = voice(R(-.2, .2), 0, .4), t = A.currentTime;
   for (let i = 0; i < 6; i++) burst(t + i * R(.06, .14), .08, v, i % 2 ? 'bandpass' : 'highpass', R(1500, 4000), 1, R(.2, .4)); }
+// ---------- le armi ----------
+// registrazioni vere (web/audio/armi/): [quante varianti, volume, suono sintetico di ripiego se il file non c'è]
+const ARMI = {
+  pistola: [1, .8, 'colpo'], pompa: [1, .8, 'colpo'], fucile: [1, 1.15, 'colpo'], fucile_ass: [1, .8, 'colpo'], carabina: [1, 1.1, 'colpo'],
+  'pistola-silenziata': [1, .4, 'soffocato'], 'carabina-silenziata': [1, .5, 'soffocato'],
+  arco: [2, .5, 'scocco'], arco_compound: [1, .55, 'scocco'], balestra: [1, .7, 'scocco'],
+  otturatore: [1, .35], cartuccia: [1, .3], 'balestra-carica': [1, .3], vuoto: [1, .4],
+  'freccia-legno': [2, .5, 'ramo'], 'accetta-legno': [2, .7, 'ramo'],
+  lama: [3, .7, 'urto'], corpo: [2, .75, 'urto'], pugno: [3, .7, 'urto'], pala: [1, .55, 'urto'], fendente: [3, .5, 'aria'],
+  esplosione: [2, 1.1, 'colpo'], molotov: [1, 1, 'colpo'], fumogeno: [1, .35], spray: [1, .4],
+};
+SND.urto = pan => { const v = voice(pan, 0, .6), t = A.currentTime + .005; burst(t, .16, v, 'lowpass', 240, 1, 1, .002); burst(t, .05, v, 'bandpass', 1300, 1, .4, .001); };
+SND.aria = pan => { const v = voice(pan, 0, .4), t = A.currentTime + .005; burst(t, .28, v, 'bandpass', 700, 1.2, .5, .09); };
+// dove: { pan, dist (0..1), fuori (tu sei al chiuso e il suono viene da fuori, o viceversa: arriva cupo), dopo (secondi) }.
+// Il tuo colpo in casa non è attutito come i rumori di fuori: rimbomba di più
+function arma(k, { pan = 0, dist = 0, fuori = false, dopo = 0 } = {}, vol = 1, rate = 1) {
+  if (!A || !on || A.state !== 'running') return;
+  const [, lvl, alt] = ARMI[k], l = BUF['armi/' + k];
+  if (!l?.length) { if (alt) setTimeout(() => SND[alt](pan, dist), dopo * 1000); return; }
+  const s = A.createBufferSource(), g = A.createGain(), f = A.createBiquadFilter(), p = A.createStereoPanner(), wet = A.createGain();
+  s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = rate * R(.96, 1.04);
+  g.gain.value = lvl * vol * (1 - dist * .8) * (fuori ? .5 : 1); f.type = 'lowpass'; f.frequency.value = (fuori ? 900 : 18000) * (1 - dist * .75);
+  p.pan.value = Math.max(-1, Math.min(1, pan)); wet.gain.value = (S.inside ? .3 : .12) + dist * .5;
+  s.connect(g).connect(f).connect(p).connect(bus); p.connect(wet).connect(rev); s.start(A.currentTime + .005 + dopo);
+}
+// uno sparo, una freccia che parte, un tomahawk lanciato. mia: { left } se l'arma è la tua, con i colpi rimasti: allora si sente anche la ricarica
+let canne = 0;
+export function sfxShot(id, hushed, dove = {}, mia = null) {
+  if (id === 'tomahawk') return arma('fendente', dove, 1, 1.15);
+  arma(hushed && ARMI[id + '-silenziata'] ? id + '-silenziata' : ARMI[id] ? id : 'pistola', dove);
+  if (!mia?.left) return;
+  const t = (dove.dopo || 0);
+  if (id === 'carabina') arma('otturatore', { ...dove, dopo: t + .75 });
+  else if (id === 'balestra') arma('balestra-carica', { ...dove, dopo: t + .9 });
+  else if (id === 'fucile' && ++canne % 2 === 0) for (const d of [.8, 1.15]) arma('cartuccia', { ...dove, dopo: t + d }); // la doppietta si ricarica ogni due colpi
+}
+// frecce, dardi e tomahawk che arrivano: nel legno (o nella paglia, più sordo) o addosso a qualcuno
+export function sfxImpact(id, cosa, dove) {
+  if (cosa === 'corpo') return arma('lama', dove, .8, id === 'tomahawk' ? .85 : 1.2);
+  arma(id === 'tomahawk' ? 'accetta-legno' : 'freccia-legno', dove, cosa === 'paglia' ? .6 : 1, cosa === 'paglia' ? .7 : 1);
+}
+// corpo a corpo: [i suoni del colpo a segno con volume e tono, tono del fendente nell'aria (basso = arma pesante)]
+const MISCHIA = {
+  pugni: [[['pugno', 1, 1]], 1.25], coltello: [[['lama', .8, 1.15]], 1.4], machete: [[['lama', 1.1, .95]], 1.1], lancia: [[['lama', 1, .9]], 1.05],
+  piccozza: [[['lama', .8, 1.1], ['corpo', .5, 1.2]], 1.1], tomahawk: [[['lama', .9, .95], ['corpo', .5, 1.1]], 1.15],
+  ascia: [[['lama', .9, .8], ['corpo', .9, .9]], .85], ascia_pietra: [[['corpo', 1.1, .9], ['lama', .4, .75]], .85],
+  mazza: [[['corpo', 1.2, .85], ['accetta-legno', .35, .8]], .9], pala_pieghevole: [[['pala', 1, 1.1], ['corpo', .7, 1]], .95],
+  calcio: [[['corpo', 1, 1], ['vuoto', .5, .8]], .95], manganello: [[['corpo', 1, 1.2]], 1.2],
+};
+export function sfxMelee(id, hit, dove = {}) {
+  const [colpi, aria] = MISCHIA[id] || MISCHIA.pugni, dopo = dove.dopo || 0;
+  arma('fendente', dove, hit ? .6 : 1, aria);
+  if (hit) for (const [k, v, r] of colpi) arma(k, { ...dove, dopo: dopo + .13 }, v, r);
+}
+// bombe (molotov, granata, carica), fumogeno, spray, scatto a vuoto
+export function sfxBomb(id, dove = {}) {
+  if (id !== 'molotov') return arma('esplosione', dove, id === 'carica' ? 1.1 : 1, id === 'carica' ? .85 : 1);
+  arma('molotov', dove); if (A && on && A.state === 'running') setTimeout(() => SND.incendio(dove.pan || 0, dove.dist || 0), 500 + (dove.dopo || 0) * 1000);
+}
+export const sfxTool = (k, dove) => arma(k, dove);
+
 // suono singolo dal gioco (es. il lupo che ulula, un cane che abbaia vicino), con direzione
 export function play(kind, pan = 0, dist = .3) { if (!A || !on || A.state !== 'running' || !SND[kind]) return; sound(kind, pan, dist); }
 

@@ -983,7 +983,7 @@ function moveOldStuff(b, n) {
 function rimettiRoba(b, n, structs, conts, pulisci, extra = {}) {
   const pack = conts.includes(st.packAt) ? st.packAt : null;
   const bags = new Set(conts.filter(k => st.mods[k]?.[1] === O.BAG)), opened = conts.filter(k => !bags.has(k)).length, loose = { ...extra };
-  for (const k of conts) { if (k !== pack) for (const [i, q] of Object.entries(st.cont[k])) if (q > 0) loose[i] = (loose[i] || 0) + q; if (st.depo) delete st.depo[k]; }
+  for (const k of conts) { if (k !== pack) for (const [i, q] of Object.entries(st.cont[k])) if (q > 0) loose[i] = (loose[i] || 0) + q; }
   pulisci?.();
   // un posto lungo i muri che non chiuda nessun passaggio
   const reach = skip => { const q = [n.start], seen = new Set([n.start + '']); for (const [x, y] of q) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + a) + ',' + (y + c); if (k === skip || seen.has(k)) continue; const o = tileAt(x + a, y + c, st.mods).o; if (blocks(o) && !isDoor(o)) continue; seen.add(k); q.push([x + a, y + c]); } return seen; };
@@ -1405,7 +1405,7 @@ const CMDS = [
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
     ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx'], ['door', 'Chiudi o barrica una porta', 'Da dentro, accanto alla porta. Per barricarla: martello, chiodi e assi o lamiere', '⇧E', () => { const d = doorHere(); d ? barrPanel(...d) : log('Per chiudere o barricare devi essere dentro un edificio, accanto a una porta o all\'uscita.'); }]]],
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
-  ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
+  ['Zaino, abilità e costruzione', [['pack', 'Inventario', 'Addosso, nello zaino e sui cavalli: usa, sposta, posa a terra', 'I', 'i'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Obiettivo e mete sulla carta della zona. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette anni 80 e 90', '⇧N', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
@@ -1549,7 +1549,7 @@ function updateHud() {
 
 function openModal(title, html, onBind) {
   if (soli) endSoli(); // un altro pannello prende il posto del solitario
-  modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide', 'skill', 'carta'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
+  modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide', 'skill', 'carta', 'inv'); $('mbody').classList.remove('drag'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
   onBind && onBind($('mbody'));
 }
 function closeModal() { modalOpen = false; show('modal', false); if (soli) endSoli(); }
@@ -1557,42 +1557,6 @@ $('mclose').onclick = closeModal;
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// ---------- inventario ----------
-function openInventory() {
-  gev('inv');
-  const cats = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
-  const items = Object.entries(st.inv).filter(([, n]) => n > 0);
-  let html = `<p class="need">${loadTxt()}. Quello che indossi, zaino compreso, non conta né nel peso né nello spazio; l'arma in mano non occupa posto. Le munizioni non pesano. Oltre il peso comodo rallenti e ti stanchi prima.</p>`;
-  const near = nearPlaces().flatMap(p => Object.entries(p.all()).filter(([k, n]) => n > 0 && ITEMS[k] && canUse(k)).map(([k, n]) => [p, k, n]));
-  if (near.length) html += `<details ${near.length <= 6 ? 'open' : ''}><summary><b>A portata di mano: ${near.length} ${near.length === 1 ? 'cosa' : 'cose'} da usare senza metterle nello zaino</b></summary><div class="list">${near.map(([p, k, n], i) => `<div class="it"><div>${esc(ITEMS[k].n)} ×${n}<small>${p.h}</small></div><div class="row">${useOnce(k) || useHeld(k) ? `<button data-near="${i}">${useLbl(k)}</button>` : ''}<button data-get="${i}">Prendi</button></div></div>`).join('')}</div></details>`;
-  for (const [c, n] of Object.entries(cats)) {
-    const list = items.filter(([k]) => ITEMS[k]?.cat === c);
-    if (!list.length) continue;
-    html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = canUse(k) || k === 'pasta';
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : inHand(k) && q < 2 ? 'in mano' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${useLbl(k)}</button>` : ''}${k === 'armonica' && q < 2 ? '' : `<button data-drop="${k}">Posa a terra</button>`}${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
-    }).join('') + '</div>';
-  }
-  if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
-  if (homeChapter() && HOME_GEAR.some(([id]) => !(st.inv[id] > 0))) { // solo dopo essere arrivato a casa, e solo quello che hai già trovato
-    const found = HOME_GEAR.filter(([id]) => st.inv[id] > 0), left = HOME_GEAR.length - found.length;
-    html += `<h4>La tua roba di casa</h4><p>${found.length ? 'Hai ritrovato: ' + found.map(([id]) => esc(ITEMS[id].n.toLowerCase())).join(', ') + '. ' : ''}Ti mancano ancora ${left} ${left === 1 ? 'cosa' : 'cose'}: fruga negli armadi, nei cassetti, in bagno, in dispensa e nel ripostiglio.</p>`;
-  }
-  html += `<div class="row" style="margin-top:10px"><button id="moveInv">Sposta fra zaino, cavalli e terra (O)</button>${equippedIn('schiena') && !st.horse && !st.packAt ? '<button id="packDown">Posa lo zaino per un momento</button>' : ''}<button id="sleepHere">Dormi qui (${esc(sleepKit().how)})</button><button id="waitHere">Aspetta</button></div>`;
-  openModal('Zaino', html, b => {
-    const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
-    b.querySelector('#sleepHere').onclick = () => { closeModal(); sleepHere(); };
-    b.querySelector('#waitHere').onclick = () => openWait();
-    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && !CASSETTE[x.dataset.use] && !['guida_rifugi', 'stereo'].includes(x.dataset.use) && !soli && !MOUNT[x.dataset.use] && !(x.dataset.use === 'drone' && !modalOpen)) openInventory(); });
-    b.querySelector('#moveInv').onclick = () => openAllInventory();
-    b.querySelectorAll('[data-near]').forEach(x => x.onclick = () => { const [p, k] = near[x.dataset.near]; useNear(p, k, () => openInventory()); });
-    b.querySelectorAll('[data-get]').forEach(x => x.onclick = () => { const [p, k] = near[x.dataset.get], [n, , hand] = takeToMe(p, k, 1); if (!n) return roomPanel(p, k, () => openInventory()); log(hand || `Prendi: ${ITEMS[k].n}.`); openInventory(); });
-    b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => {
-      const k = x.dataset.drop, P = movePlaces(), to = P.find(p => p.id === 'gnd'), [n, why] = moveStuff(P.find(p => p.id === (spareOf(k) > 0 ? 'inv' : 'worn')), to, k, x.dataset.all ? Infinity : 1);
-      log(n ? `Posi a terra: ${ITEMS[k].n}${n > 1 ? ' ×' + n : ''}. Lo ritrovi qui (E o clic destro sul mucchietto).` : why); openInventory();
-    });
-  });
-}
 // ---------- equipaggiamento: il personaggio e cosa indossa, zona per zona ----------
 function openEquip() {
   const L2 = [['testa', 'viso', 'mani'], ['intimo', 'vestiti', 'esterno', 'corazza'], ['piedi', 'schiena']];
@@ -1631,17 +1595,14 @@ function openWeapons() {
     <h4>La mano con le armi</h4><p class="k">Cresce per ogni tipo di arma, usandola. Per allenarti: Spazio, punta un albero, un tronco, una balla di fieno o un bersaglio di paglia (si costruisce da Crea) ad almeno 4 m, e tira. Da più lontano impari di più; dopo una trentina di colpi al giorno rende meno. Frecce e dardi si riprendono.</p>${manoHtml()}`;
   openModal('Armi', html, b => b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { st.wield = x.dataset.w; log(`Ora impugni: ${wInfo(st.wield).n.toLowerCase()}.`); updateAbar(); openWeapons(); }));
 }
-// ---------- inventario: tutto quello che possiedi, addosso, nello zaino e nelle casse ----------
-// la roba che hai lasciato in giro (mobili, auto, a terra): te la ricordi, con il posto e la distanza
-function depoNote(k, name, id, d) {
-  if (k === st.packAt || st.structs?.[k]?.id === 'cassa') return;
-  const D = (st.depo ||= {});
-  if (d > 0) { const r = D[k] ||= { n: name, x: st.x, y: st.y, it: {} }; r.it[id] = (r.it[id] || 0) + d; r.t = st.t; }
-  else if (D[k]?.it[id]) { D[k].it[id] = Math.max(0, D[k].it[id] + d); if (!D[k].it[id]) delete D[k].it[id]; if (!Object.keys(D[k].it).length) delete D[k]; }
-}
+// ---------- inventario: addosso, nello zaino, sul cavallo principale e su quello secondario ----------
 const fmtD = d => d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
 // il cavallo è a portata di mano (n: null se ci sei sopra)
 function horseHere(n) { return n ? Math.hypot(n.x - st.x, n.y - st.y) < 4 : !!st.horse; }
+// il carico di un cavallo lo raggiungi anche se è legato qui fuori mentre sei dentro casa: due passi, che il gioco fa per te.
+// Con qualcuno addosso o alla porta no: allora devi averlo accanto
+const PARAGGI = 30;
+function cargoHere(r, n) { if (r === st.horse) return true; const at = petAt(r, n), d = at ? distTo(...at) : 1e9; return d < 4 || d < PARAGGI && !st.siege && !foesOnYou(); }
 // i posti a portata di mano fra cui spostare la roba: tu, la terra, lo zaino posato, le casse, i tuoi cavalli.
 // Ogni posto: id, h (titolo), btn (il pulsante per metterci qualcosa), all() (cosa c'è), ok(k) (quella cosa può starci),
 // room(k, q) (quanti ce ne stanno), full(k) (perché non ci sta), take(k, q) e put(k, q)
@@ -1669,32 +1630,38 @@ function movePlaces() {
   P.push({ id: 'gnd', h: 'A terra, vicino a te', btn: 'A terra', ok: () => true, hideEmpty: true,
     all: () => { const o = {}; for (const p of groundPiles()) for (const [k, n] of Object.entries(st.cont[p] || {})) if (n > 0 && ITEMS[k]) o[k] = (o[k] || 0) + n; return o; },
     room: (k, q) => groundNo() ? 0 : q, full: groundNo,
-    take: (k, q) => { for (const p of groundPiles()) { const c = st.cont[p], n = Math.min(q, c?.[k] || 0); if (!n) continue; boxTake(c, k, n); depoNote(p, '', k, -n); q -= n;
+    take: (k, q) => { for (const p of groundPiles()) { const c = st.cont[p], n = Math.min(q, c?.[k] || 0); if (!n) continue; boxTake(c, k, n); q -= n;
       if (!Object.keys(c).length) { const [x, y] = p.split(',').map(Number); setTile(x, y, null, 0); delete st.cont[p]; } if (!q) break; } },
-    put: (k, q) => { const p = dropSpot(st.x, st.y, inReach); putAt(p, k, q); depoNote(p, 'Roba a terra', k, q); } });
+    put: (k, q) => { const p = dropSpot(st.x, st.y, inReach); putAt(p, k, q); } });
   const box = (id, h, btn, o, x = {}) => P.push({ id, h, btn, ok: () => true, room: (k, q) => q, full: () => '', empty: 'Niente.', o, all: () => o, take: (k, q) => boxTake(o, k, q), put: (k, q) => { o[k] = (o[k] || 0) + q; }, ...x });
   if (st.packAt && inReach(...st.packAt.split(',').map(Number))) { const o = st.cont[st.packAt] ||= {};
     box('pack', 'Il tuo zaino, posato a terra', 'Nello zaino', o, { empty: 'Vuoto.', all: () => Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'zaino')) }); }
   for (const [k, v] of Object.entries(st.structs || {})) if (v.id === 'cassa' && inReach(...k.split(',').map(Number))) box('c' + k, 'Cassa', 'Nella cassa', st.cont[k] ||= {}, { empty: 'Vuota.' });
   { const h = miaCasa(); if (h?.up.baule) { const id = 'al' + st.su; // il baule del rifugio sull'albero
-    box(id, 'Il baule del rifugio', 'Nel baule', h.box, { empty: 'Vuoto.', take: (k, q) => { boxTake(h.box, k, q); depoNote(id, 'Rifugio sull\'albero: baule', k, -q); }, put: (k, q) => { h.box[k] = (h.box[k] || 0) + q; depoNote(id, 'Rifugio sull\'albero: baule', k, q); } }); } }
+    box(id, 'Il baule del rifugio', 'Nel baule', h.box, { empty: 'Vuoto.' }); } }
   { const b = myBoat() || bargeBelow() || nearBoat(ARM_M); if (b) { const id = 'vb' + b.id, d = BOATS[b.type], n = `${boatN(b)}: carico`; b.cargo ??= {}; // la barca su cui sei, o quella accanto a te
     box(id, esc(n), 'In barca', b.cargo, { sub: () => `a bordo ${fmtN(boatKg(b))}/${d.load} kg, persone comprese`,
-      take: (k, q) => { bTouch(b); boxTake(b.cargo, k, q); depoNote(id, boatN(b), k, -q); }, put: (k, q) => { bTouch(b); b.cargo[k] = (b.cargo[k] || 0) + q; depoNote(id, boatN(b), k, q); } }); } }
+      take: (k, q) => { bTouch(b); boxTake(b.cargo, k, q); }, put: (k, q) => { bTouch(b); b.cargo[k] = (b.cargo[k] || 0) + q; } }); } }
   for (const v of vlive.values()) { const d = VEH[v.type]; // il bagagliaio del mezzo in cui sei, o di quello accanto a te
     if (st.drive ? st.drive !== v.id : st.su || Math.hypot(v.x - st.x, v.y - st.y) >= Math.max(d.l, 4)) continue; v.cargo ??= {};
-    const id = 'vc' + v.id, nm = `${vehName(v)}: ${d.horses ? 'gavone' : d.trailer ? 'armadietti' : 'bagagliaio'}`, note = (k, q) => { vTouch(v); depoNote(id, nm, k, q); };
+    const id = 'vc' + v.id, nm = `${vehName(v)}: ${d.horses ? 'gavone' : d.trailer ? 'armadietti' : 'bagagliaio'}`;
     box(id, esc(nm), d.horses ? 'Nel gavone' : 'Nel mezzo', v.cargo, { hideEmpty: true, sub: () => `${fmtN(sumL(v.cargo))}/${d.cargo[0]} L, ${fmtN(sumKg(v.cargo))}/${d.cargo[1]} kg`,
       room: (k, q) => { const w = ITEMS[k].w || 0; return Math.max(0, Math.min(q, w ? Math.floor((d.cargo[1] - sumKg(v.cargo)) / w + 1e-6) : q, Math.floor((d.cargo[0] - sumL(v.cargo)) / volOf(k) + 1e-6))); }, full: () => 'Lì dentro non ci sta altro.',
-      take: (k, q) => { boxTake(v.cargo, k, q); note(k, -q); }, put: (k, q) => { v.cargo[k] = (v.cargo[k] || 0) + q; note(k, q); } }); }
+      take: (k, q) => { vTouch(v); boxTake(v.cargo, k, q); }, put: (k, q) => { v.cargo[k] = (v.cargo[k] || 0) + q; vTouch(v); } }); }
   for (const [r, n] of myHorses()) {
-    if (!canLoad(r) || !horseHere(n)) continue; r.back ??= {}; const nm = esc(r.name);
+    if (!canLoad(r) || !cargoHere(r, n)) continue; r.back ??= {}; const nm = esc(r.name), btn = `Su ${nm}`;
     const fit = (o, L, N, KG) => (k, q) => { const i = ITEMS[k], w = i.w || 0; return Math.max(0, Math.min(q, w ? Math.floor((KG - sumKg(o)) / w + 1e-6) : q, L ? Math.floor((L - sumL(o)) / volOf(k) + 1e-6) : q, N ? N - sumN(o) : q)); };
-    if (r === st.cargoHorse) { box('soma', `${nm} (da trasporto): legato sulla schiena`, nm, r.back, { horse: r, sub: () => `${fmtN(sumKg(r.back))}/${CARGO_KG} kg`, room: fit(r.back, 0, 0, CARGO_KG), full: () => `${r.name} porta già tutto quello che può: ${CARGO_KG} kg.` }); continue; }
-    r.bagsIn ??= {}; r.hang ??= {}; const tack = k => k !== 'sella' && k !== 'borse_sella';
-    if (r.bags) box('b', `${nm}: borse da sella`, 'Borse', r.bagsIn, { horse: r, empty: 'Vuote.', sub: () => `${fmtN(sumL(r.bagsIn))}/${M.bagL} L, ${fmtN(sumKg(r.bagsIn))}/${M.bagKg} kg`, ok: tack, room: fit(r.bagsIn, M.bagL, 0, M.bagKg), full: () => 'Nelle borse da sella non ci sta.' });
-    box('s', `${nm}: appeso alla sella`, 'Sella', r.hang, { horse: r, empty: 'Niente: qui vanno fucili, archi, asce, pale, seghe e altri attrezzi.', sub: () => `${sumN(r.hang)}/${M.hangN} pezzi, ${fmtN(sumKg(r.hang))}/${M.hangKg} kg`, ok: k => SADDLE_HANG.has(k), room: fit(r.hang, 0, M.hangN, M.hangKg), full: () => 'Alla sella non puoi appendere altro.' });
-    box('d', `${nm}: legato dietro la sella`, 'Dietro', r.back, { horse: r, sub: () => `${sumN(r.back)}/${M.backN} colli, ${fmtN(sumKg(r.back))}/${M.backKg} kg`, ok: k => BULKY.has(k), room: fit(r.back, 0, M.backN, M.backKg), full: () => 'Dietro la sella non c\'è più posto.' });
+    if (r === st.cargoHorse) { box('h2', btn, btn, r.back, { horse: r, sub: () => `${fmtN(sumKg(r.back))}/${CARGO_KG} kg`, room: fit(r.back, 0, 0, CARGO_KG), full: () => `${r.name} porta già tutto quello che può: ${CARGO_KG} kg.` }); continue; }
+    // il principale ha tre parti (sella, dietro, borse), ma sono affar suo: la roba va da sola dove può stare
+    r.bagsIn ??= {}; r.hang ??= {}; const parts = [{ o: r.hang, ok: k => SADDLE_HANG.has(k), room: fit(r.hang, 0, M.hangN, M.hangKg) }, { o: r.back, ok: k => BULKY.has(k), room: fit(r.back, 0, M.backN, M.backKg) }];
+    if (r.bags) parts.push({ o: r.bagsIn, ok: k => k !== 'sella' && k !== 'borse_sella', room: fit(r.bagsIn, M.bagL, 0, M.bagKg) });
+    const all = () => { const o = {}; for (const p of parts) for (const [k, q] of Object.entries(p.o)) o[k] = (o[k] || 0) + q; return o; }, ok = k => parts.some(p => p.ok(k)), max = M.hangKg + M.backKg + (r.bags ? M.bagKg : 0);
+    const take = (k, q) => { for (const p of [...parts].reverse()) { const n = Math.min(q, p.o[k] || 0); if (n > 0) { boxTake(p.o, k, n); q -= n; } } };
+    P.push({ id: 'h1', h: btn, btn, horse: r, empty: 'Niente.', all, ok, take, sub: () => `${fmtN(sumKg(all()))}/${max} kg${r.bags ? ` · borse ${fmtN(sumL(r.bagsIn))}/${M.bagL} L` : ''}`,
+      room: (k, q) => Math.min(q, parts.reduce((a, p) => a + (p.ok(k) ? p.room(k, q) : 0), 0)),
+      full: k => ok(k) ? `Su ${r.name} non c'è più posto per questo.` : r.bags ? `Questo su ${r.name} non si può caricare.` : `Senza borse da sella, su ${r.name} vanno solo armi, attrezzi e cose da legare.`,
+      put: (k, q) => { for (const p of parts) { const n = p.ok(k) ? p.room(k, q) : 0; if (n > 0) { p.o[k] = (p.o[k] || 0) + n; q -= n; } } },
+      lift: k => { const p = [...parts].reverse().find(p => p.o[k] > 0); p.o[k]--; return () => p.o[k]++; } });
   }
   return P;
 }
@@ -1714,6 +1681,7 @@ function takeToMe(from, k, q) {
   st.hand = k; from.take(k, 1); add(k, 1);
   return [1, q > 1 ? why : '', `${ITEMS[k].n}: lo zaino è pieno, quindi lo tieni in mano.`];
 }
+const overLoad = () => volume() > volCap() + 1e-6 || weight() > capacity() + 1e-6;
 function handTry(inv, k) { // starebbe in mano?
   if (!handFree() || volOf(k) > HAND_L) return false;
   const old = st.hand; st.hand = k; const ok = inv.room(k, 1) > 0; st.hand = old; return ok;
@@ -1721,7 +1689,7 @@ function handTry(inv, k) { // starebbe in mano?
 // ---------- usare le cose da dove sono: dal cavallo, da una cassa, da un bagagliaio, da terra ----------
 const nearPlaces = () => movePlaces().filter(p => p.id !== 'inv' && p.id !== 'worn');
 const nearWith = k => nearPlaces().find(p => p.all()[k] > 0);
-const onMount = k => myHorses().some(([r, n]) => canLoad(r) && horseHere(n) && [r.bagsIn, r.hang, r.back].some(o => o?.[k] > 0)); // sul cavallo accanto a te
+const onMount = k => myHorses().some(([r, n]) => canLoad(r) && cargoHere(r, n) && [r.bagsIn, r.hang, r.back].some(o => o?.[k] > 0)); // sul cavallo nei paraggi
 const useOnce = k => { const it = ITEMS[k]; return k !== 'pasta' && !!(it.food || it.heal || it.book) || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k); }; // si usano e quel che resta torna al suo posto
 const useHeld = k => ['visore', 'radio_mil', 'binocolo', 'carte_gioco', 'guida_rifugi', 'stereo'].includes(k) || !!PLAY[k] || !!CASSETTE[k]; // queste devi averle con te
 const canUse = k => useOnce(k) || useHeld(k) || !!BOMB[k] || k === 'fumogeno' || !!MOUNT[k];
@@ -1744,7 +1712,7 @@ function swapOptions(from, k) {
   for (const [j, q] of Object.entries(inv.all())) {
     if (j === k || !fits(j, q)) continue;
     let a = 1, b = q; while (a < b) { const m = a + b >> 1; if (fits(j, m)) b = m; else a = m + 1; } // il minimo che basta
-    if (from.o) from.o[k]--; const dest = to.filter(p => p.ok(j) && p.room(j, a) >= a); if (from.o) from.o[k]++;
+    const back = from.lift ? from.lift(k) : from.o && (from.o[k]--, () => from.o[k]++), dest = to.filter(p => p.ok(j) && p.room(j, a) >= a); back?.();
     if (dest.length) out.push([j, a, dest]);
   }
   return out.sort((p, q) => (p[0] === st.wield) - (q[0] === st.wield) || LEAVE.indexOf(ITEMS[p[0]].cat) - LEAVE.indexOf(ITEMS[q[0]].cat) || p[1] - q[1]);
@@ -1767,59 +1735,110 @@ function roomPanel(from, k, again) {
   });
 }
 const myHorses = () => [[st.horse || st.parkedHorse, st.horse ? null : horseNpc()], [st.cargoHorse, cargoNpc()]].filter(([r]) => r).map(([r, n]) => [r, n || rimOf(r)]);
-let mvQty = 1, mvMsg = ''; // quanti pezzi per volta (0: tutti) e l'ultima cosa successa
-function openAllInventory(keep, back) { // keep: ridisegna senza tornare in cima; back: il cavallo da cui sei arrivato
-  if (!keep) mvMsg = '';
-  const top = keep ? $('mbody').scrollTop : 0, P = movePlaces(), by = id => P.find(p => p.id === id), herd = myHorses();
-  const kg = o => fmtN(sumKg(o || {})), where = (x, y) => { const [dx, dy] = relTo(x, y), d = Math.hypot(dx, dy); return d < 3 ? 'qui' : `a ${fmtD(d)} verso ${dirOf(dx, dy)}`; };
-  const row = (p, k, q) => { const pack = p.id === 'worn' && k === 'zaino' && !st.horse && !st.packAt;
-    const btns = p.id === 'worn' && k === 'armonica' ? '<span class="need">Sempre in tasca</span>' : pack ? '<button data-packdown="1">Posalo con tutto dentro</button>' : P.filter(t => t !== p && t.btn && !(p.id === 'worn' && t.id === 'inv') && t.ok(k)).map(t => t.id === 'inv' && useOnce(k) ? `<button data-un="${p.id}|${k}">${useLbl(k)}</button><button data-mv="${p.id}|inv|${k}">${t.btn}</button>` : `<button data-mv="${p.id}|${t.id}|${k}">${t.btn}</button>`).join('');
-    return `<div class="it"><div>${esc(ITEMS[k].n)} ×${q}<small>${fmtN((ITEMS[k].w || 0) * q)} kg${p.id === 'worn' ? '' : p.id === 'inv' && inHand(k) && q < 2 ? ' · in mano' : ` · ${fmtN(volOf(k) * q)} L`}</small></div><div class="row">${btns}</div></div>`; };
-  const sect = p => { const e = Object.entries(p.all()).filter(([k, n]) => n > 0 && ITEMS[k]); if (!e.length && p.hideEmpty) return '';
-    const bulk = !e.length ? '' : p.id === 'pack' ? '<button data-packup="1">Rimettilo in spalla</button>' : p.id === 'inv' || p.id === 'worn' ? '' : `<button data-bulk="${p.id}|inv">Prendi tutto</button>${p.id === 'gnd' ? '' : `<button data-bulk="${p.id}|gnd">Tutto a terra</button>`}`;
-    return `<div class="mvh"><h4>${p.h}${p.sub ? ` <small class="k">${p.sub()}</small>` : ''}</h4><div class="row">${bulk}</div></div><div class="list">${e.map(([k, n]) => row(p, k, n)).join('') || `<p class="k">${p.empty}</p>`}</div>`; };
-  const right = P.filter(p => p.horse); if (back) right.sort((a, b) => (b.horse === back) - (a.horse === back)); // prima il cavallo che stavi guardando
-  const others = P.filter(p => !p.horse && p.id !== 'inv' && p.id !== 'worn'), rest = others.map(sect).join('');
-  // quello che non hai a portata di mano: si vede, ma per spostarlo devi andarci
-  const list = (o, empty) => `<div class="list">${Object.entries(o || {}).filter(([k, n]) => n > 0 && ITEMS[k]).map(([k, n]) => `<div class="it"><div>${esc(ITEMS[k].n)} ×${n}<small>${fmtN((ITEMS[k].w || 0) * n)} kg</small></div></div>`).join('') || `<p class="k">${empty}</p>`}</div>`, far = []; let bare = '';
-  for (const [r, n] of herd) { const nm = esc(r.name), here = horseHere(n), at = n ? ` · ${where(n.x, n.y)}${r.tied ? ', legato' : ''}` : r.x != null ? ` · ${where(r.x, r.y)}` : '';
-    if (!canLoad(r)) bare += `<h4>${nm}</h4><p class="k">Senza sella non porta niente: mettigli sella e borse per caricarlo.</p>`;
-    else if (!here) { const all = {}; for (const o of [r.bagsIn, r.hang, r.back]) for (const [k, q] of Object.entries(o || {})) all[k] = (all[k] || 0) + q; far.push([`${nm}: carico <small class="k">${kg(all)} kg${at}</small>`, list(all, 'Niente.')]); } }
-  if (st.packAt && !by('pack')) { const [x, y] = st.packAt.split(',').map(Number); far.push([`Il tuo zaino, posato a terra <small class="k">${where(x + .5, y + .5)}</small>`, list(st.cont[st.packAt], 'Vuoto.')]); }
-  for (const [k] of Object.entries(st.structs || {}).filter(([, v]) => v.id === 'cassa')) { const c = st.cont[k] || {}; if (by('c' + k) || !Object.keys(c).length) continue; const [x, y] = k.split(',').map(Number); far.push([`Cassa <small class="k">${where(x + .5, y + .5)}</small>`, list(c, '')]); }
-  const piles = new Set(groundPiles());
-  for (const [k, d] of Object.entries(st.depo || {})) { if (piles.has(k) || by(k) || !Object.keys(d.it).length) continue; const v = k.startsWith('vc') ? vlive.get(k.slice(2)) || st.veh?.[k.slice(2)] : k.startsWith('vb') && st.boats?.[k.slice(2)], x = v ? v.x : d.x, y = v ? v.y : d.y;
-    far.push([`${esc(d.n)} <small class="k">${where(x, y)} · ci hai lasciato</small>`, list(d.it, '')]); }
+let mvQty = 1, mvMsg = '', mvSel = ''; // quanti pezzi per volta (0: tutti), l'ultima cosa successa, la riga aperta («colonna|oggetto»)
+const INV_CATS = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
+const isWeapon = k => WEAPONS.some(([w]) => w === k);
+// quello che hai addosso: i vestiti, l'armonica in tasca, l'arma impugnata e ciò che tieni in mano perché lo zaino è pieno
+function onMe() { wielded(); const held = Object.keys(st.inv).filter(k => inHand(k) && !isWorn(k)); return { worn: [...worn(), ...(has('armonica') ? ['armonica'] : [])], held }; }
+// indossa o impugna una cosa che hai già; se quel che ti togli non sta nello zaino, resta tutto com'era. Ritorna il perché, o ''
+function wearIt(k) {
+  const sl = SLOT_OF[k], o = sl ? st.eq : st, i = sl || 'wield', old = o[i], over = overLoad();
+  o[i] = k; if (overLoad() && !over) { if (old) o[i] = old; else delete o[i]; return `${ITEMS[old]?.n || 'Quello che hai addosso'} nello zaino non ci sta.`; }
+  if (sl) passTime(1); return '';
+}
+// togli un capo o riponi l'arma: finisce nello zaino, se ci sta
+function stowIt(k) {
+  if (k === 'armonica') return 'L\'armonica sta sempre in tasca.';
+  if (k === equippedIn('schiena')) return 'Per toglierti lo zaino, posalo a terra.';
+  if (!isWorn(k) && k === st.hand) return 'Lo zaino è pieno: lo tieni in mano finché non fai posto.';
+  const sl = isWorn(k) && SLOT_OF[k]; if (sl) delete st.eq[sl]; else st.wield = 'pugni';
+  if (overLoad()) { if (sl) st.eq[sl] = k; else st.wield = k; return 'Nello zaino non ci sta.'; }
+  if (sl) passTime(1); return '';
+}
+// una cosa passa da una colonna all'altra (me, inv, h1, h2, più pack: lo zaino posato, e gnd: a terra). Ritorna che cosa è successo, o null se si è aperto l'elenco di cosa lasciare
+function invMove(from, to, k, again) {
+  const P = movePlaces(), by = id => P.find(p => p.id === id), nm = ITEMS[k].n, mine = from === 'me' || from === 'inv';
+  if (from === to) return '';
+  if (from === 'me' && to === 'inv') return stowIt(k) || (SLOT_OF[k] ? `Ti togli: ${nm}.` : `Riponi: ${nm}.`);
+  if (to === 'me') {
+    if (!SLOT_OF[k] && !isWeapon(k)) return 'Addosso vanno solo i vestiti, le protezioni e l\'arma in mano.';
+    if (!mine) { const old = st.wield; if (!SLOT_OF[k]) st.wield = k; // un'arma va subito in mano: non le serve posto nello zaino
+      const [n] = takeToMe(by(from), k, 1); if (!n || !SLOT_OF[k] && overLoad()) { if (n) { add(k, -1); by(from).put(k, 1); } st.wield = old; roomPanel(by(from), k, again); return null; } if (st.hand === k) st.hand = null; }
+    if (isWorn(k)) return `Indossi: ${nm}.`;
+    const no = wearIt(k); updateAbar(); return no ? (mine ? no : `Prendi: ${nm}. ${no}`) : `${SLOT_OF[k] ? 'Indossi' : 'Impugni'}: ${nm}.`;
+  }
+  if (from === 'me' && k === 'armonica') return stowIt(k);
+  if (from === 'me' && k === equippedIn('schiena') && to !== 'gnd') return stowIt(k);
+  const src = by(from === 'me' ? isWorn(k) ? 'worn' : 'inv' : from), dst = by(to); if (!src || !dst) return 'Non è più nei paraggi.';
+  if (!dst.ok(k)) return dst.full(k);
+  const q = from === 'me' ? 1 : Math.min(mvQty || Infinity, from === 'inv' ? spareOf(k) - (inHand(k) ? 1 : 0) : Infinity);
+  const [n, why, hand] = to === 'inv' ? takeToMe(src, k, q) : moveStuff(src, dst, k, q);
+  if (!n && to === 'inv') { roomPanel(src, k, again); return null; }
+  const what = `${nm}${n > 1 ? ' ×' + n : ''}`;
+  return [hand || n && (to === 'gnd' ? `Posi a terra: ${what}. Lo riprendi con E o clic destro sul mucchietto.` : to === 'inv' ? `Prendi: ${what}.` : `${dst.btn}: ${what}.`), why].filter(Boolean).join(' ');
+}
+function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; back: il cavallo da cui sei arrivato
+  if (!keep) { mvMsg = ''; mvSel = ''; gev('inv'); }
+  const tops = keep ? [...document.querySelectorAll('.ivl')].map(x => x.scrollTop) : [], P = movePlaces(), by = id => P.find(p => p.id === id), { worn: W, held } = onMe();
+  const horses = ['h1', 'h2'].map(by).filter(Boolean), pack = by('pack'), packOn = equippedIn('schiena');
+  const acts = (c, k) => { const B = [], mv = (to, t) => B.push(`<button data-to="${to}">${t}</button>`), hold = c === 'me' && !isWorn(k);
+    if (c === 'me' && k === packOn) return st.horse || st.packAt ? '<span class="need">In spalla</span>' : '<button data-packdown="1">Posalo a terra con tutto dentro</button>';
+    if (canUse(k) || k === 'pasta' && c !== 'h1' && c !== 'h2') B.push(`<button data-use="1">${useLbl(k)}</button>`);
+    if (c === 'me' && k === 'armonica') return B.join('') + '<span class="need">Sempre in tasca</span>';
+    if (c === 'me') { if (!hold || k === st.wield) mv('inv', hold ? 'Riponi' : 'Togli'); }
+    else { if (c !== 'inv') mv('inv', 'Prendi'); if (SLOT_OF[k]) mv('me', 'Indossa'); else if (isWeapon(k)) mv('me', 'Impugna'); }
+    for (const h of horses) if (h.id !== c && h.ok(k)) mv(h.id, h.btn);
+    if (pack && c !== 'pack' && c !== 'me') mv('pack', 'Nello zaino');
+    mv('gnd', 'A terra'); return B.join(''); };
+  const row = (c, k, q, note) => { const on = mvSel === c + '|' + k, it = ITEMS[k];
+    return `<div class="ivr${on ? ' on' : ''}" draggable="true" data-c="${c}" data-k="${k}"><div class="ivn" role="button" tabindex="0" aria-expanded="${on}" title="${esc(it.d || it.n)}"><span>${esc(it.n)}${q > 1 ? ` <b>×${q}</b>` : ''}</span><small>${note ?? `${fmtN((it.w || 0) * q)} kg`}</small></div>${on ? `${it.d ? `<p class="need">${esc(it.d)}</p>` : ''}<div class="row">${acts(c, k)}</div>` : ''}</div>`; };
+  const list = (c, o, empty) => { const e = Object.entries(o).filter(([k, n]) => n > 0 && ITEMS[k]); if (!e.length) return `<p class="k">${empty}</p>`;
+    return Object.entries(INV_CATS).map(([id, t]) => { const L2 = e.filter(([k]) => (INV_CATS[ITEMS[k].cat] ? ITEMS[k].cat : 'varie') === id); return L2.length ? `<h5>${t}</h5>${L2.map(([k, n]) => row(c, k, n)).join('')}` : ''; }).join(''); };
+  const col = (c, title, sub, body, foot = '') => `<section class="ivc" data-col="${c}"><h4>${title}<small>${sub || '&nbsp;'}</small></h4><div class="ivl">${body}</div>${foot ? `<div class="row">${foot}</div>` : ''}</section>`;
+  const inv = by('inv').all(); for (const k of held) if (!--inv[k]) delete inv[k];
+  const me = `${held.length ? `<h5>In mano</h5>${held.map(k => row('me', k, 1)).join('')}` : ''}<h5>Indossi</h5>${W.map(k => row('me', k, 1, k === 'armonica' ? 'in tasca' : EQ_SLOTS.find(([sl]) => sl === SLOT_OF[k])[1])).join('') || '<p class="k">Niente.</p>'}`;
+  const bag = (pack ? `<h5>Zaino posato qui accanto</h5>${list('pack', pack.all(), 'Vuoto.')}<h5>Nelle tasche</h5>` : '') + list('inv', inv, 'Vuoto.');
+  const hcol = (id, title, r, n, none) => { const p = by(id); if (!r) return col('', title, '', `<p class="k">${none}</p>`);
+    const at = r === st.horse ? 'sei in sella' : p ? isPocket(st.x) && !(n && isPocket(n.x)) ? 'qui fuori' : 'nei paraggi' : '', nm = esc(r.name);
+    if (p) { const e = sumN(p.all()); return col(id, title, `${nm}, ${at} · ${p.sub()}`, list(id, p.all(), 'Non porta niente.'), e ? `<button data-bulk="${id}|inv">Prendi tutto</button><button data-bulk="${id}|gnd">Tutto a terra</button>` : ''); }
+    return col('', title, nm, `<p class="k">${!canLoad(r) ? 'Senza sella non porta niente: mettigli sella e borse per caricarlo.' : distTo(...(petAt(r, n) || [1e9, 0])) < PARAGGI ? 'È qui vicino, ma con qualcuno che ti dà addosso non riesci a raggiungerlo.' : 'Non è nei paraggi. Se è a portata di voce, fischia (tasto punto) e ti raggiunge.'}</p>`); };
+  const main = st.horse || st.parkedHorse, npc = r => myHorses().find(([q]) => q === r)?.[1], miss = homeChapter() ? HOME_GEAR.filter(([id]) => !(st.inv[id] > 0)).length : 0;
   const Q = [[1, '1'], [5, '5'], [0, 'Tutti']].map(([v, t]) => `<button data-qty="${v}" class="${mvQty === v ? 'on' : ''}" aria-pressed="${mvQty === v}">${t}</button>`).join('');
-  const html = `<div class="mvbar"><div class="tabs"><span>Quanti per volta</span>${Q}${back ? '<button data-back="1">Torna al cavallo</button>' : ''}</div><p class="need">${loadTxt()}.</p><p class="mvmsg" role="status">${esc(mvMsg)}</p></div>
-    <div class="cols"><div>${sect(by('inv'))}${sect(by('worn'))}</div><div>${right.map(sect).join('')}${bare}${rest}${right.length || rest ? '' : '<p class="k">Con un cavallo, una cassa o lo zaino posato qui accanto, da qui puoi anche spostarci la roba.</p>'}</div></div>`
-    + (far.length ? `<h4>Lontano da te</h4><p class="k">Per spostare questa roba devi andarci accanto.</p>${far.map(([h, b]) => `<h4>${h}</h4>${b}`).join('')}` : '')
-    + (Object.values(st.structs || {}).some(v => v.id === 'cassa') ? '' : '<p class="k">Non hai casse. Puoi costruirne una (C) per lasciare la roba al sicuro.</p>');
-  openModal('Inventario: sposta o lascia la tua roba', html, b => {
-    b.closest('.mbox').classList.add('wide'); b.scrollTop = top;
-    const again = () => openAllInventory(true, back), say = m => { mvMsg = m; if (m) log(m); };
-    const told = (from, to, what) => to.id === 'gnd' ? `${from.horse ? `Dal carico di ${from.horse.name} posi` : 'Posi'} a terra: ${what}.` : to.id === 'inv' ? `Prendi: ${what}.` : `Sposti: ${what}.`;
-    b.querySelectorAll('[data-qty]').forEach(x => x.onclick = () => { mvQty = +x.dataset.qty; again(); });
-    b.querySelectorAll('[data-mv]').forEach(x => x.onclick = () => {
-      const [f, t, k] = x.dataset.mv.split('|'), [n, why, hand] = t === 'inv' ? takeToMe(by(f), k, mvQty || Infinity) : moveStuff(by(f), by(t), k, mvQty || Infinity);
-      if (!n && t === 'inv') return roomPanel(by(f), k, m => { if (m) mvMsg = m; again(); });
-      say(hand ? [hand, why].filter(Boolean).join(' ') : [n ? told(by(f), by(t), `${ITEMS[k].n}${n > 1 ? ' ×' + n : ''}`) : '', why].filter(Boolean).join(' ')); again();
-    });
-    b.querySelectorAll('[data-un]').forEach(x => x.onclick = () => { const [f, k] = x.dataset.un.split('|'); mvMsg = ''; useNear(by(f), k, again); });
-    b.querySelectorAll('[data-bulk]').forEach(x => x.onclick = () => {
-      const [f, t] = x.dataset.bulk.split('|').map(by); let sum = 0, no = '';
+  const html = `<div class="ivbar"><div class="tabs"><span>Quanti per volta</span>${Q}</div><p class="mvmsg" role="status">${esc(mvMsg) || '<span class="k">Trascina una cosa da una colonna all\'altra, o cliccala per vedere cosa puoi farci.</span>'}</p></div>
+    <div class="iv4">${col('me', 'Addosso', `${worn().length} capi · corazza ${Math.round(armor() * 100)}%`, me, '<button data-equip="1">Cambia vestiti</button>')}
+    ${col('inv', packOn ? 'Nello zaino' : 'Nelle tasche', `<span title="${esc(loadTxt())}">${fmtN(weight())} kg${weight() > comfortKg() ? ', sei carico' : ''} (comodo fino a ${comfortKg()}, massimo ${capacity()}) · ${Math.round(volume())}/${volCap()} L</span>`, bag, pack ? '<button data-packup="1">Rimetti lo zaino in spalla</button>' : '')}
+    ${hcol('h1', 'Sul cavallo principale', main, npc(main), 'Non hai un cavallo.')}
+    ${hcol('h2', 'Sul cavallo secondario', st.cargoHorse, npc(st.cargoHorse), 'Non hai un secondo cavallo: puoi legarne un altro dietro al primo, per il trasporto.')}</div>
+    <div class="ivfoot"><div class="ivgnd" data-col="gnd">Trascina qui per posare a terra</div>${miss ? `<span class="need">Della tua roba di casa ti ${miss === 1 ? 'manca ancora una cosa' : `mancano ancora ${miss} cose`}: fruga negli armadi, in bagno, in dispensa e nel ripostiglio.</span>` : ''}
+    <div class="row">${back ? '<button data-back="1">Torna al cavallo</button>' : ''}<button id="sleepHere">Dormi qui (${esc(sleepKit().how)})</button><button id="waitHere">Aspetta</button></div></div>`;
+  openModal('Inventario', html, b => {
+    b.closest('.mbox').classList.add('inv'); b.querySelectorAll('.ivl').forEach((x, i) => { x.scrollTop = tops[i] || 0; });
+    const again = m => { if (typeof m === 'string') mvMsg = m; openInventory(true, back); }, say = m => { if (m) log(m); again(m || ''); };
+    const move = (c, to, k) => { const m = invMove(c, to, k, again); if (m !== null) say(m); };
+    const all = (s, fn) => b.querySelectorAll(s).forEach(x => x.onclick = () => fn(x)), it = x => { const r = x.closest('.ivr').dataset; return [r.c, r.k]; };
+    all('[data-qty]', x => { mvQty = +x.dataset.qty; again(); });
+    b.querySelectorAll('.ivn').forEach(x => { x.onclick = () => { const id = it(x).join('|'); mvSel = mvSel === id ? '' : id; again(''); }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); const [c, k] = it(x); x.onclick(); document.querySelector(`.ivr[data-c="${c}"][data-k="${k}"] .ivn`)?.focus(); } }; });
+    all('[data-to]', x => { const [c, k] = it(x); move(c, x.dataset.to, k); });
+    all('[data-use]', x => { const [c, k] = it(x); if (c !== 'me' && c !== 'inv') { mvMsg = ''; return useNear(by(c), k, again); }
+      useItem(k); if (modalOpen && st.hp > 0 && $('mbody').contains(x)) again(''); }); // se ha aperto un altro pannello (lo stereo, il solitario...) resta quello
+    all('[data-bulk]', x => { const [f, t] = x.dataset.bulk.split('|').map(by); let sum = 0, no = '';
       for (const k of Object.keys(f.all())) { const [n, why] = moveStuff(f, t, k, Infinity); sum += n; no ||= why; }
-      say([sum ? told(f, t, sum === 1 ? 'una cosa' : `${sum} cose`) : '', no].filter(Boolean).join(' ')); again();
-    });
-    const on = (s, fn) => { const x = b.querySelector(s); if (x) x.onclick = fn; };
-    on('[data-packdown]', () => { const no = groundNo(); if (no) say(no); else { packDown(); mvMsg = 'Hai posato lo zaino a terra.'; b.scrollTop = 0; } again(); });
-    on('[data-packup]', () => { packUp(); mvMsg = 'Ti sei rimesso lo zaino in spalla.'; again(); });
-    on('[data-back]', () => horsePanel(back === st.horse ? null : back === st.cargoHorse ? cargoNpc() : horseNpc(), back));
+      say([sum ? `${t.id === 'gnd' ? 'Posi a terra' : 'Prendi'} ${sum === 1 ? 'una cosa' : `${sum} cose`}.` : '', no].filter(Boolean).join(' ')); });
+    all('[data-packdown]', () => { const no = groundNo(); if (!no) packDown(); mvSel = ''; again(no || 'Hai posato lo zaino a terra.'); });
+    all('[data-packup]', () => { packUp(); again('Ti sei rimesso lo zaino in spalla.'); });
+    all('[data-equip]', () => openEquip());
+    all('[data-back]', () => horsePanel(back === st.horse ? null : back === st.cargoHorse ? cargoNpc() : horseNpc(), back));
+    all('#sleepHere', () => { closeModal(); sleepHere(); }); all('#waitHere', () => openWait());
+    let drag = null; // trascinare da una colonna all'altra
+    b.querySelectorAll('.ivr').forEach(x => { x.ondragstart = e => { drag = [x.dataset.c, x.dataset.k]; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', x.dataset.k); b.classList.add('drag'); }; x.ondragend = () => { drag = null; b.classList.remove('drag'); b.querySelectorAll('.over').forEach(o => o.classList.remove('over')); }; });
+    b.querySelectorAll('[data-col]').forEach(x => { const to = x.dataset.col; if (!to) return;
+      x.ondragover = e => { if (drag && drag[0] !== to) { e.preventDefault(); x.classList.add('over'); } }; x.ondragleave = e => { if (!x.contains(e.relatedTarget)) x.classList.remove('over'); };
+      x.ondrop = e => { e.preventDefault(); b.classList.remove('drag'); if (!drag) return; const [c, k] = drag; drag = null; if (c === 'me' && k === equippedIn('schiena') && to === 'gnd') { const no = groundNo(); if (!no) packDown(); return again(no || 'Hai posato lo zaino a terra.'); } move(c, to, k); }; });
   });
 }
 function buildAbar() {
   const bar = $('abar'); if (bar.childElementCount) return;
-  const B = [['i', 'pack', 'Zaino'], ['o', 'box', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], [' ', 'target', 'Mira'], ['j', 'book', 'Diario'], null, ['c', 'hammer', 'Crea']];
+  const B = [['i', 'pack', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], [' ', 'target', 'Mira'], ['j', 'book', 'Diario'], null, ['c', 'hammer', 'Crea']];
   bar.innerHTML = B.map(x => x ? `<button data-ab="${x[0]}" title="${x[2]} (${x[0] === ' ' ? 'Spazio' : x[0].toUpperCase()})"><kbd>${x[0] === ' ' ? 'Spazio' : x[0].toUpperCase()}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[x[1]]}</svg>${x[2] === 'Equipaggiamento' ? 'Indossi' : x[2]}<small></small></button>` : '<span class="sep"></span>').join('');
   bar.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { if (modalOpen) closeModal(); pressKey(b.dataset.ab); });
   bar.querySelector('[data-ab="c"] small').textContent = 'e costruisci';
@@ -2754,8 +2773,8 @@ function drawLead(c, r) { // la corda, dalla groppa del principale al muso dell'
 function loseCargoHorse() { // muore: il carico resta a terra, in un sacco, e te lo ritrovi nell'inventario
   const p = st.cargoHorse; if (!p) return; const n = npcs.find(m => m.lead), [x, y] = n ? [n.x, n.y] : p.x != null ? [p.x, p.y] : [gx(), gy()];
   st.cargoHorse = null; const all = p.back || {};
-  for (const [k, q] of Object.entries(all)) { const at = dropAt(x, y, k, q); if (at) { depoNote(at, `Il carico di ${p.name}`, k, q); if (st.depo?.[at]) { st.depo[at].x = x; st.depo[at].y = y; } } }
-  if (Object.keys(all).length) log(`Il carico di ${p.name} è rimasto a terra: lo ritrovi nell'inventario (O).`, '#e8d27a');
+  for (const [k, q] of Object.entries(all)) { const at = dropAt(x, y, k, q);  }
+  if (Object.keys(all).length) log(`Il carico di ${p.name} è rimasto a terra${distTo(x, y) < 3 ? ', qui' : `, a ${fmtD(distTo(x, y))} verso ${dirOf(...relTo(x, y))}`}.`, '#e8d27a');
 }
 // ---------- il fischio: richiama i tuoi animali ----------
 // Il compagno che ti aspetta seduto (loose) e il cavallo legato arrivano da soli per la strada più breve: il cavallo è legato
@@ -2898,7 +2917,7 @@ function petsTick() {
   if (st.dog) list.push([petKind(), petFix(st.dog, petKind()), dogNpc()]);
   for (const [kind, r, n] of list) {
     if (n) r.hp = Math.min(r.hp, n.hp);
-    const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); depoNote('vc' + tr.id, '', k, -1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
+    const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
     const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), at = giu && petAt(r, n), px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
     r.food -= hrs * (horse ? 2.8 : 2); r.drink -= hrs * (horse ? 4 : 3.5);
     if (horse && !tr && !rainK() && (n || giu || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n || giu ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
@@ -2941,7 +2960,7 @@ const mucchio = () => st.campo && st.cont[st.campo.k] || {};
 const alCampo = (x, y) => !!st.campo && Math.hypot(st.campo.x - x, st.campo.y - y) < 25;
 function mangiaCampo(r, kind) { // il prossimo boccone dal mucchio: quanto sazia, o 0
   const box = mucchio(), F = cibiDi(kind), k = Object.keys(box).find(k => box[k] > 0 && F[k]); if (!k) return 0;
-  boxTake(box, k, 1); depoNote(st.campo.k, '', k, -1);
+  boxTake(box, k, 1); 
   if (!Object.keys(box).length) { const [x, y] = st.campo.k.split(',').map(Number); if (tileAt(x, y, st.mods).o === O.BAG) setTile(x, y, null, 0); delete st.cont[st.campo.k]; st.campo.k = null; }
   return F[k];
 }
@@ -2985,7 +3004,7 @@ function campoPanel() {
     <h4>Da mangiare, a terra</h4><p class="need">${giu.length ? giu.map(([k, q]) => `${esc(ITEMS[k].n)} ×${q}`).join(', ') : 'Niente.'}</p>
     <div class="list">${mio.map(k => `<div class="it"><div>${esc(ITEMS[k].n)}<small>ne hai ${spareOf(k)}</small></div><div class="row"><button data-giu="${k}">Lascia</button>${spareOf(k) > 1 ? `<button data-tutti="${k}">Tutti</button>` : ''}</div></div>`).join('') || '<p class="k">Con te non hai niente che mangino: fieno, biada, mele o pane per i cavalli; carne, pesce, scatolette per il cane.</p>'}</div>
     <div class="row" style="margin-top:10px"><button class="pri" id="cVia">Riprendili con te</button><button id="cChiudi">Chiudi</button></div>`, b => {
-    const giuDa = (k, q) => { const at = st.campo.k && st.cont[st.campo.k] ? st.campo.k : dropSpot(cx + 1, cy, undefined, true); if (!at) return log('Qui a terra non c\'è posto.'); st.campo.k = at; add(k, -q); putAt(at, k, q); depoNote(at, 'Il cibo dei tuoi animali', k, q); campoPanel(); };
+    const giuDa = (k, q) => { const at = st.campo.k && st.cont[st.campo.k] ? st.campo.k : dropSpot(cx + 1, cy, undefined, true); if (!at) return log('Qui a terra non c\'è posto.'); st.campo.k = at; add(k, -q); putAt(at, k, q); campoPanel(); };
     b.querySelectorAll('[data-giu]').forEach(e => e.onclick = () => giuDa(e.dataset.giu, 1)); b.querySelectorAll('[data-tutti]').forEach(e => e.onclick = () => giuDa(e.dataset.tutti, spareOf(e.dataset.tutti)));
     b.querySelectorAll('[data-chi]').forEach(e => e.onclick = () => e.dataset.chi === 'dog' ? myDogPanel(dogNpc()) : horsePanel(npcs.find(n => n.id === +e.dataset.chi)));
     b.querySelector('#cVia').onclick = () => { closeModal(); riprendiAnimali(); }; b.querySelector('#cChiudi').onclick = () => closeModal();
@@ -3038,10 +3057,10 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
   if (!tr) { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
     html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.'}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button></div></div></div>`; }
   html += `<h4>${soma ? 'Carico' : 'Sella e carico'}</h4><div class="list">`;
-  if (soma) html += `<div class="it"><div>Roba legata sulla schiena<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
+  if (soma) html += `<div class="it"><div>Roba legata sulla schiena<small>${bagSummary(r)}${cargoHere(r, n || tr) ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${cargoHere(r, n || tr) ? '' : 'disabled'}>Apri</button></div></div>`;
   if (!r.saddle && !soma) html += `<div class="it"><div>Mettigli la sella<small>${has('sella') ? 'Con la sella puoi appendere borse, armi e attrezzi e legare il carico dietro.' : 'Non hai una sella: nei maneggi, nell\'armadio dei finimenti.'}</small></div><div class="row"><button data-h="sella" ${has('sella') && near ? '' : 'disabled'}>Sella</button></div></div>`;
   if (r.saddle && !r.bags) html += `<div class="it"><div>Appendi le borse da sella<small>${has('borse_sella') ? `Due bisacce: ${M.bagL} litri, fino a ${M.bagKg} kg che porta lui.` : 'Non hai borse da sella: nei maneggi, con i finimenti.'}</small></div><div class="row"><button data-h="borse" ${has('borse_sella') && near ? '' : 'disabled'}>Appendi</button></div></div>`;
-  if (r.saddle) html += `<div class="it"><div>Borse, armi e attrezzi, carico dietro<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
+  if (r.saddle) html += `<div class="it"><div>Borse, armi e attrezzi, carico dietro<small>${bagSummary(r)}${cargoHere(r, n || tr) ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${cargoHere(r, n || tr) ? '' : 'disabled'}>Apri</button></div></div>`;
   if (r.saddle && !up) html += `<div class="it"><div>Togligli la sella<small>${cargoN(r) ? 'Prima togli tutto il carico.' : 'Sella e borse le prendi tu, e pesano, oppure le posi a terra.'}</small></div><div class="row"><button data-h="togli" ${!cargoN(r) && near ? '' : 'disabled'}>Togli</button><button data-h="posa" ${!cargoN(r) && near ? '' : 'disabled'}>Posa a terra</button></div></div>`;
   html += '</div><div class="row" style="margin-top:10px">';
   const dis = near ? '' : 'disabled';
@@ -3058,7 +3077,7 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
       if (a === 'togli') { add('sella', 1); if (r.bags) add('borse_sella', 1); r.saddle = r.bags = false; passTime(5); log(`Togli la sella a ${r.name}.`); return again(); }
       if (a === 'posa') { const no = groundNo(); if (no) { log(no); return again(); }
         const g = movePlaces().find(p => p.id === 'gnd'); g.put('sella', 1); if (r.bags) g.put('borse_sella', 1); r.saddle = r.bags = false; passTime(5); log(`Togli la sella a ${r.name} e la posi a terra.`); return again(); }
-      if (a === 'carico') return openAllInventory(false, r);
+      if (a === 'carico') return openInventory(false, r);
       if (a === 'pascola') { const f0 = r.food; petsTick(); passTime(60); petsTick(); log(`${r.name} bruca a testa bassa, strappando ${grazeAt(n ? n.x : st.x, n ? n.y : st.y)?.what || 'quello che trova'}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); return again(); }
       if (a === 'campo') { closeModal(); if (lasciaAnimali()) campoPanel(); return; }
       if (a === 'monta') return mountHorse(n);
@@ -3359,17 +3378,20 @@ function empLoot(k, type, kind, out) {
 function openContainer(k, name, items, canDeposit) {
   sfxRummage(); gev('loot');
   const list = Object.entries(items).filter(([id, n]) => n > 0 && !(k === st.packAt && id === 'zaino'));
-  let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
-    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row">${useOnce(id) ? `<button data-usec="${id}">${useLbl(id)}</button>` : ''}<button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
+  const P = movePlaces(), herd = P.filter(p => p.horse), by = id => P.find(p => p.id === id);
+  const mine = p => Object.entries(p.all()).filter(([id, n]) => n > 0 && ITEMS[id]).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${fmtN((ITEMS[id].w || 0) * n)} kg</small></div><div class="row"><button data-put="${p.id}|${id}|1">Lascia</button>${n > 1 ? `<button data-put="${p.id}|${id}|${n}">Tutti</button>` : ''}</div></div>`).join('') || '<p class="need">Vuoto.</p>';
+  let html = `<div class="cols"><div><div class="mvh"><h4>${esc(name)}</h4></div><div class="list">` +
+    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row">${useOnce(id) ? `<button data-usec="${id}">${useLbl(id)}</button>` : ''}<button data-take="${id}">Prendi</button>${herd.filter(p => p.ok(id)).map(p => `<button data-load="${p.id}|${id}">${n > 1 ? 'Tutti s' + p.btn.slice(1) : p.btn}</button>`).join('')}</div></div>`).join('') : '<p class="need">Vuoto.</p>') +
     `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
-  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><p class="k">Lascia qui quello che non ti serve: lo ritrovi quando torni.</p><div class="list">` + Object.entries(st.inv).map(([id]) => [id, spareOf(id)]).filter(([id, n]) => n > 0 && ITEMS[id]).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${fmtN((ITEMS[id].w || 0) * n)} kg</small></div><div class="row"><button data-put="${id}">Lascia</button>${n > 1 ? `<button data-putall="${id}">Tutti</button>` : ''}</div></div>`).join('') + '</div></div>';
+  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><p class="k">Lascia qui quello che non ti serve: lo ritrovi quando torni.</p><div class="list">${mine(P[0])}</div>${herd.map(p => `<h4>${p.h}</h4><div class="list">${mine(p)}</div>`).join('')}</div>`;
   else html += `<div><h4>Il tuo carico</h4><p class="need">${loadTxt()}</p></div>`;
   html += '</div>';
   const clearBag = () => { if (Object.keys(items).some(i => items[i] > 0) || !/^-?\d+,-?\d+$/.test(k)) return; const [x, y] = k.split(',').map(Number); if (tileAt(x, y, st.mods).o === O.BAG) { setTile(x, y, null, 0); delete st.cont[k]; closeModal(); log('Hai raccolto tutto.'); return true; } };
   openModal(name, html, b => {
+    if (herd.length) b.closest('.mbox').classList.add('wide');
     let warned = false;
     const src = { id: 'cont', key: k, o: items, btn: canDeposit ? 'Lascia qui' : '', ok: () => canDeposit, room: (id, q) => q, full: () => '', all: () => items,
-      take: (id, q) => { boxTake(items, id, q); st.stats.looted += q; depoNote(k, name, id, -q); }, put: (id, q) => { items[id] = (items[id] || 0) + q; depoNote(k, name, id, q); } };
+      take: (id, q) => { boxTake(items, id, q); st.stats.looted += q; }, put: (id, q) => { items[id] = (items[id] || 0) + q; } };
     const again = () => { if (!clearBag()) openContainer(k, name, items, canDeposit); };
     const take = (id, one) => { // one: hai scelto proprio questa cosa, quindi se non ci sta si propone uno scambio
       if (!(items[id] > 0)) return;
@@ -3379,8 +3401,8 @@ function openContainer(k, name, items, canDeposit) {
     };
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { if (!take(x.dataset.take, true)) again(); });
     b.querySelectorAll('[data-usec]').forEach(x => x.onclick = () => useNear(src, x.dataset.usec, again));
-    b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const id = x.dataset.put; add(id, -1); items[id] = (items[id] || 0) + 1; depoNote(k, name, id, 1); openContainer(k, name, items, canDeposit); });
-    b.querySelectorAll('[data-putall]').forEach(x => x.onclick = () => { const id = x.dataset.putall, n = spareOf(id); if (n > 0) { add(id, -n); depoNote(k, name, id, n); items[id] = (items[id] || 0) + n; } openContainer(k, name, items, canDeposit); });
+    b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const [p, id, n] = x.dataset.put.split('|'); moveStuff(by(p), src, id, +n); openContainer(k, name, items, canDeposit); });
+    b.querySelectorAll('[data-load]').forEach(x => x.onclick = () => { const [p, id] = x.dataset.load.split('|'), [, why] = moveStuff(src, by(p), id, Infinity); if (why) log(why); again(); });
     const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) if (!(k === st.packAt && id === 'zaino')) take(id); if (!clearBag()) openContainer(k, name, items, canDeposit); };
   });
 }
@@ -5301,7 +5323,7 @@ function boatMinute() { // un minuto di gioco a bordo: l'acqua che entra, gli sp
   if (b.fill >= 100) sinkBoat(b);
 }
 function sinkBoat(b) {
-  st.boats[b.id] = { id: b.id, gone: 1 }; blive.delete(b.id); if (st.depo) delete st.depo['vb' + b.id];
+  st.boats[b.id] = { id: b.id, gone: 1 }; blive.delete(b.id);
   st.boat = null; waterC.k = ''; waterWas = 0; path = null; action = null; sfxEngine(null); wakeUp = 'boat'; closeModal();
   log(`La barca si riempie, si inclina e va giù${Object.keys(b.cargo).length ? ' con tutto quello che c\'era dentro' : ''}. Sei nell'acqua gelida: nuota verso la riva!`, '#d04a3a');
 }
@@ -5427,7 +5449,7 @@ function isolaCostruisci(id) {
   const [cx, cy] = centro(), n = innerOf(b, st.mods), inn = (x, y) => n.inside(x, y) && x > n.x0 && y > n.y0 && x < n.x1 && y < n.y1, fuori = (x, y) => suIsola(x + .5, y + .5) && !buildingAt(x, y, st.mods) && !groundBlocks(tileAt(x, y, st.mods).g);
   isolaEntra(b, n); closeModal(); path = null; spendi(S, U.in); sfxHammer(6); I.up[id] = 1;
   if (id === 'sgombero') { let q = 0; for (let y = n.y0; y <= n.y1; y++) for (let x = n.x0; x <= n.x1; x++) if (tileAt(x, y, st.mods).o === O.RUBBLE) { setTile(x, y, null, 0); q++; }
-    const p = isolaMetti(n.start[0] - 2, n.start[1], 'BAG', inn); if (p) { const k = p + '', K = Math.max(.4, q / MACERIE.length); st.cont[k] = {}; for (const [i, m] of Object.entries(RECUPERO)) { const r = Math.ceil(m * K); st.cont[k][i] = r; } depoNote(k, 'Isola: materiale recuperato', 'asse', st.cont[k].asse); } }
+    const p = isolaMetti(n.start[0] - 2, n.start[1], 'BAG', inn); if (p) { const k = p + '', K = Math.max(.4, q / MACERIE.length); st.cont[k] = {}; for (const [i, m] of Object.entries(RECUPERO)) { const r = Math.ceil(m * K); st.cont[k][i] = r; } } }
   for (const [x, y, c] of U.dentro || []) isolaMetti(n.x0 + x, n.y0 + y, c, inn);
   if (id === 'corrente') { const q = quadro(bkOf(b), { n: b.n, door: [b.door[0] + .5, b.door[1] + .5] }); q.wired = 1; q.on = true; q.led = 15; netsC = null; netsTouch(); train('elettricita', 8); }
   if (id === 'pannelli') { for (const [x, y] of PANNELLI) { const p = isolaMetti(cx + x, cy + y, 's:solare', fuori); if (!p) continue; const s = st.structs[p + '']; placePower(s, ...p); s.bk = bkOf(b); s.wh = 350; } netsC = null; netsTouch(); train('elettricita', 8); }
@@ -7918,7 +7940,7 @@ const quanti = (S, k) => S.reduce((a, [o]) => a + (o[k] || 0), 0);
 const bastano = (S, need) => Object.entries(need).every(([k, n]) => quanti(S, k) >= n);
 function spendi(S, need) {
   for (const [k, n] of Object.entries(need)) { let left = n;
-    for (const [o, id] of S) { const q = Math.min(left, o[k] || 0); if (!q) continue; left -= q; if (!id) { add(k, -q); continue; } boxTake(o, k, q); depoNote(id, '', k, -q);
+    for (const [o, id] of S) { const q = Math.min(left, o[k] || 0); if (!q) continue; left -= q; if (!id) { add(k, -q); continue; } boxTake(o, k, q); 
       if (!Object.keys(o).length && /^-?\d/.test(id)) { const [a, b] = id.split(',').map(Number); if (tileAt(a, b, st.mods).o === O.BAG) { setTile(a, b, null, 0); delete st.cont[id]; } } } }
 }
 const casaMins = m => Math.round(m * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')]));
@@ -7964,7 +7986,7 @@ function casettaAct(x, y, a) {
   if (a === 'smonta') {
     const back = {}, put = r => { for (const [i, n] of Object.entries(r)) back[i] = (back[i] || 0) + n; };
     for (let i = 1; i <= h.lv; i++) put(MISURE[i].in); for (const i of Object.keys(h.up)) put(MIGLIORIE[i].in);
-    delete st.casette[k]; if (st.depo) delete st.depo['al' + k]; for (const [i, n] of Object.entries(back)) if (n > 1) dropAt(st.x, st.y, i, Math.floor(n / 2));
+    delete st.casette[k]; for (const [i, n] of Object.entries(back)) if (n > 1) dropAt(st.x, st.y, i, Math.floor(n / 2));
     closeModal(); passTime(60); return log('Smonti il rifugio pezzo per pezzo. Metà del materiale è ancora buono: è a terra, qui accanto.');
   }
   // costruire: la base, un ampliamento o una miglioria
@@ -8390,8 +8412,7 @@ addEventListener('keydown', e => {
   if (k === 'x') tryHide();
   if (k === 't' && e.shiftKey) return toggleNvg();
   if (k === 't') { if (!hasLight()) return log('Non hai niente per fare luce: una torcia, una lampada o una torcia improvvisata (ramo, stoffa e benzina).'); gev('light'); st.lightOff = !st.lightOff; if (!st.lightOff) st.nvg = false; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
-  if (k === 'i') openInventory();
-  if (k === 'o') openAllInventory();
+  if (k === 'i' || k === 'o') openInventory();
   if (k === 'u') openEquip();
   if (k === 'b') openWeapons();
   if (k === 'c') openCraft();
@@ -8590,7 +8611,7 @@ function loadGame(data) {
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
   sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null;
-  st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
+  st = JSON.parse(JSON.stringify(data)); delete st.depo; setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
     const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }
@@ -8665,7 +8686,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
@@ -8679,7 +8700,7 @@ Object.assign(window.dbg, { armi: () => ({ scelte: st.armi, viste: st.armiViste,
 Object.assign(window.dbg, { capt: { ctx: () => captaCtx(), capta: () => capta(), ora: () => captaOra(), cerca: () => captaCerca(), st: () => captaSt(), scegli: scegliVoce, open: e => openRadio(e) } });
 Object.assign(window.dbg, { tiri: { aim: n => startAim(n), get stato() { return aim; }, shoot: () => aimShoot(), end: () => endAim(), lista: () => tiriDaPrendere(), spend: (k, s) => trapSpend(k, s), startCombat: n => startCombat(n, 'player'), endCombat: h => endCombat(h) }, openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, openWait: () => openWait(), doWait: n => doWait(n) });
-Object.assign(window.dbg, { roba: { volume: () => volume(), volCap: () => volCap(), hand: () => st.hand, inv: () => openInventory(), all: () => openAllInventory(), box: (k, n, o) => openContainer(k, n, o, true), places: () => movePlaces(), mezzi: () => [...vlive.values()] } });
+Object.assign(window.dbg, { roba: { volume: () => volume(), volCap: () => volCap(), hand: () => st.hand, inv: () => openInventory(), box: (k, n, o) => openContainer(k, n, o, true), places: () => movePlaces(), mezzi: () => [...vlive.values()] } });
 Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });
 Object.assign(window.dbg, { soc: { st: () => st, vern: () => { const v = [...vern.values()].find(v => v); return v && [v.x, v.y]; }, crollo: () => crollo(), bande: r => bandeTutte(r), bandaQui: () => bandaQui(), bandaStep: () => bandaStep(), crolloStep: () => crolloStep(), cpStep: () => cpStep(), cpList: r => cpList(r), milActive: c => milActive(c), milPanel: n => milPanel(n), cpVicino: () => cpVicino(), cpFruga: c => cpFruga(c), fuochi: () => fuochiQui(), fuochiStep: () => fuochiStep(), fuochiMappa: b => fuochiMappa(b), fuochiCitta: () => fuochiCitta(), bandExtra: (...a) => bandExtra(...a), spawnGroup: (...a) => spawnGroup(...a), personPanel: n => personPanel(n.person, n), tellNews: p => tellNews(p), bandaPersa: n => bandaPersa(n), openDiary: () => openDiary(), raggio, prob: probIncendio, casaDi: q => casaDi(q), fuocoNo: b => fuocoNo(b), computeEnv: () => computeEnv(), tierQui: () => tierQui() }, openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });

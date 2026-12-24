@@ -400,11 +400,25 @@ div.cmd{cursor:default}
 .wtab tr.on td{background:#2c2a1c}
 .wtab button{min-height:0;padding:3px 10px;font-size:12px}
 @media (max-width:820px){.eqwrap{grid-template-columns:1fr}#abar button{width:60px}#abar button small{display:none}}
-/* inventario: sposta la roba da un posto all'altro */
-.mvbar{position:sticky;top:-12px;z-index:1;margin:-12px -16px 0;padding:10px 16px 4px;background:#1b1e20;border-bottom:1px solid var(--line)}
-.mvbar .tabs{align-items:center;margin:0}.mvbar .tabs button{min-height:32px;padding:3px 12px}.mvbar p{margin:4px 0}
+/* inventario: quattro colonne, addosso, zaino e i due cavalli */
+.mbox.inv{width:min(1420px,97vw);height:min(880px,92vh);max-height:92vh}
+.mbox.inv #mbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.ivbar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap}.ivbar .tabs{align-items:center;margin:0}.ivbar .tabs button{min-height:32px;padding:3px 12px}.ivbar .mvmsg{margin:0;flex:1 1 320px}
+.iv4{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ivc{display:flex;flex-direction:column;min-height:0;padding:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px}
+.ivc h4{margin:0 0 8px}.ivc h4 small{display:block;margin-top:2px;font:400 12px/1.35 "IBM Plex Sans",sans-serif;letter-spacing:0;color:var(--dim)}
+.ivc h5{margin:10px 0 4px;font-size:12px;font-weight:600;color:var(--dim)}.ivc h5:first-child{margin-top:0}
+.ivl{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}.ivl p{margin:4px 0}.ivl+.row{margin-top:8px}
+.ivc .row{gap:4px}.ivc .row button{min-height:30px;padding:2px 9px;font-size:13px}
+.ivr{margin-bottom:3px;background:rgba(255,255,255,.04);border:1px solid transparent;border-radius:6px;cursor:grab}
+.ivr:hover{background:rgba(255,255,255,.08)}.ivr.on{border-color:var(--acc)}.ivr.on>.row,.ivr.on>p{margin:0;padding:0 8px 8px}
+.ivn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:5px 8px;font-size:14px;border-radius:6px}.ivn small{color:var(--dim);font-size:12px;white-space:nowrap}
+.ivfoot{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}.ivfoot .need{flex:1 1 240px}
+.ivgnd{padding:7px 16px;border:1px dashed var(--line);border-radius:8px;color:var(--dim);font-size:13px}
+.drag .ivgnd,.drag [data-col].ivc{border-color:var(--dim)}.drag [data-col].over{border-color:var(--acc);background:rgba(232,210,122,.08)}
+@media(max-width:1000px){.iv4{flex:none;grid-template-columns:repeat(2,minmax(0,1fr))}.ivc{height:380px}}
 .mvmsg{min-height:1.4em;color:var(--acc);font-size:14px}
-.mvh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.mvh{margin:12px 0 6px}.mvh h4{margin:0}.mvh .row{gap:4px}.mvh button{min-height:30px;padding:2px 9px;font-size:13px}
+.mvh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.mvh:not(:first-child){margin:12px 0 6px}.mvh:first-child{margin:0 0 6px}.mvh h4{margin:0}.mvh .row{gap:4px}.mvh button{min-height:30px;padding:2px 9px;font-size:13px}
 .mvh+.list .it{display:flex;flex-wrap:wrap}.mvh+.list .it>div:first-child{flex:1 1 130px}
 
 /* ---------- il solitario ---------- */

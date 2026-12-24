@@ -101,6 +101,7 @@ export const GUIDE = [
     b: `<ul><li>Ogni oggetto pesa e occupa spazio. Oltre il peso <b>comodo</b> rallenti e ti stanchi; oltre il <b>pesante</b> regge solo per poco.</li>
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
+    <li>Per <b>trovare altri cavalli</b> ascolta: se vicino a una cascina, un fienile o un maneggio senti <b>nitrire</b>, là dentro ce n'è uno vivo. Non aspettare troppi giorni: chiusi senz'acqua muoiono. Dal secondo giorno qualcuno gira libero nei campi.</li>
     <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
@@ -123,7 +124,6 @@ export const GUIDE = [
     b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
     <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
     <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li>
-    <li>Per <b>trovare altri cavalli</b> ascolta: se vicino a una cascina, un fienile o un maneggio senti <b>nitrire</b>, là dentro ce n'è uno vivo. Non aspettare troppi giorni: chiusi senz'acqua muoiono. Dal secondo giorno qualcuno gira libero nei campi.</li>
     <li>Vicino a maneggi e fattorie c'è ogni tanto un <b>rimorchio per cavalli</b>. Clic destro sul rimorchio: lo agganci a un fuoristrada, un trattore o un furgone lì accanto, poi ci fai salire fino a <b>due cavalli</b>. Tieni del fieno nel gavone: mangiano da soli.</li></ul>` },
   { id: 'corrente', steps: [['Piazza un generatore, un pannello solare o una batteria', g => g.ev.b_generatore_p || g.ev.b_generatore || g.ev.b_pannello_p || g.ev.b_solare || g.ev.b_accumulo || g.ev.b_accu_auto], ['Alimenta qualcosa: le luci di casa, una stufetta, una piastra', g => g.ev.power]],
     t: 'Corrente elettrica', when: g => g.power,

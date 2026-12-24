@@ -326,6 +326,37 @@ W.............................W
 #......................#
 ##########EEE###########` },
   ],
+  stalla: [ // cascine (e ville delle partite vecchie) che tengono cavalli: i box, il fienile e la stanza di chi ci lavora
+    { r: { 1: 'scuderia', 2: 'cucina', 3: 'fienile' }, m: `
+#######################
+#o...f...f...o#hhh.hhh#
+#....f...f....#hh...hh#
+#.............#h..3..h#
+#fffff...fffff#......T#
+#o...f...f...o#.....TS#
+#.............#......K#
+#fffff...fffff###__####
+#..........1..........#
+#hh.........######+####
+#hhh........#lcD..LL.A#
+#K..........W...2.LL..W
+#TS.........#stts....C#
+######EEE#######WW#####` },
+    { a: [0, 220], r: { 1: 'scuderia', 2: 'cucina' }, m: `
+#################
+#o..f...f...f..o#
+#...f...f...f...#
+#...f...f...f...#
+#ff.fff.fff.f.ff#
+#.......1.......#
+#hh............K#
+#hhh..........TS#
+####+####....####
+#LL..lcD#....hhh#
+#LL.2...#.....hh#
+#A...stt#......h#
+###WW######EEE###` },
+  ],
   chiesa: [
     { r: { 1: 'chiesa', 2: 'sacrestia', 3: 'sacrestia' }, m: `
 #######W#W#######

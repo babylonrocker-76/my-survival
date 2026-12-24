@@ -39,7 +39,7 @@ const batts = net => net.src.filter(s => SRC[s.id].store);
 export const stored = net => batts(net).reduce((a, s) => a + (s.wh || 0), 0);
 export const capOf = net => batts(net).reduce((a, s) => a + SRC[s.id].store, 0);
 export const genW = net => net.src.reduce((a, s) => a + (genOn(s) ? SRC[s.id].w : 0), 0);
-export const loadW = l => l.id === 'pompa' && l.s.l >= POMPA.tank ? 0 : LOAD[l.id].w;
+export const loadW = l => l.id === 'pompa' && l.s.l >= POMPA.tank ? 0 : l.s.led || LOAD[l.id].w; // led: un impianto a basso consumo dice da sé quanti watt vuole
 
 // un minuto di un impianto. net: { src: [strutture], loads: [{ id, s }] }. Le utenze volute (s.on) si accendono (s.lit) finché ce n'è:
 // prima il sole, poi i generatori accesi, poi le batterie; quello che avanza le ricarica

@@ -12,6 +12,22 @@ Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabili
 
 ## Edifici speciali
 
+### La casa sull'isola
+
+Una casa dell'Ottocento, lunga e bassa, su un'isola privata nell'Adda davanti a Pescarenico. Abbandonata da sessant'anni: si rimette a posto un lavoro alla volta.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+
+### Il Faro
+
+La torretta sulla punta sud dell'isola, tonda come la prua di una nave, con una cantina sotto.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Bancale coperto da un telo**: Asse di legno (100%, 6-9) · Mattoni (100%, 4-6) · Chiodi (100%, 12-20) · Sacco di cemento (60%) · Telo di plastica (100%, 1-2)
+- **Scaffale della cantina**: Corda (90%, 1-2) · Vetro (80%, 2-3) · Viti e bulloni (80%, 4-8) · Bottiglia di vino (80%, 1-3) · Bottiglia vuota (80%, 1-3) · Semi (70%, 1-2) · Tubo di gomma (60%)
+- **Banco del giardiniere**: Pala (100%) · Martello (100%) · Sega (70%) · Chiodi (100%, 10-20) · Chiave inglese (50%)
+- **Scrittoio**: Lampada LED (60%) · Fiammiferi (80%, 1-2) · Coperta (60%) · Mazzo di carte (40%) · Lampadine e portalampada (40%)
+
 ### Barcone
 
 Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.

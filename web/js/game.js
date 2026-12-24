@@ -17,7 +17,7 @@ import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
-import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, ISOLA, centro, suIsola, distIsola, drawIsola } from './isola.js';
+import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
@@ -1118,7 +1118,7 @@ function openPower(k) {
   html += '</div><h4>Cosa alimenti</h4><div class="list">';
   let any = 0;
   if (inside && !st.quadri?.[bkH]?.wired) { const n = sk('elettricita') >= 2 ? 2 : 4; any++; html += row('Allaccia il quadro elettrico', `Tutte le lampade dell'edificio tornano a funzionare. ${n} cavi (ne hai ${st.inv.cavi || 0}), ${sk('elettricita') >= 2 ? '30 minuti' : '1 ora e mezza'}`, [['wire', 'Allaccia', has('cavi', n), 1]]); }
-  net.loads.forEach((l, i) => { if (l.id === 'generatore' || l.id === 'solare') return; any++; const q = net.nodes.find(q => q.k === l.k), can = inside || q && nodeNear(q), s = l.s, w = LOAD[l.id].w, stt = l.id === 'piastra' ? '' : s.lit ? '<strong style="color:#8fb36a">in funzione</strong> · ' : s.on ? '<strong style="color:#e07a5a">senza corrente</strong> · ' : 'spento · ';
+  net.loads.forEach((l, i) => { if (l.id === 'generatore' || l.id === 'solare') return; any++; const q = net.nodes.find(q => q.k === l.k), can = inside || q && nodeNear(q), s = l.s, w = l.s.led || LOAD[l.id].w, stt = l.id === 'piastra' ? '' : s.lit ? '<strong style="color:#8fb36a">in funzione</strong> · ' : s.on ? '<strong style="color:#e07a5a">senza corrente</strong> · ' : 'spento · ';
     const extra = { casa: 'luce in tutte le stanze; di notte da fuori si vede', luci: 'luce tutto intorno', stufetta: 'ti scalda se le stai vicino', piastra: canGive(net, LOAD.piastra.cook) ? 'pronta: cucina da Crea (C), stando vicino' : 'non c\'è corrente per cucinare', pompa: `${Math.floor(s.l || 0)} litri pronti su ${POMPA.tank}`, cb: 'ascolti chi trasmette', allarme: 'se forzano la porta, urla' }[l.id];
     html += row(l.id === 'casa' ? `Luci di: ${esc(s.n || 'questo edificio')}` : STRUCTS[l.id].n, `${stt}${w ? w + ' W · ' : `${LOAD.piastra.cook} Wh a pentola · `}${extra}`, [
       ...(l.id === 'pompa' ? [['water:' + i, 'Riempi le bottiglie', q && nodeNear(q) && s.l >= BOTT_L && has('bottiglia')]] : []), ...(l.id === 'cb' ? [['cb:' + i, 'Ascolta (30 min)', s.lit && nodeNear(q)]] : []),
@@ -5426,7 +5426,7 @@ function isolaCostruisci(id) {
   if (id === 'sgombero') { let q = 0; for (let y = n.y0; y <= n.y1; y++) for (let x = n.x0; x <= n.x1; x++) if (tileAt(x, y, st.mods).o === O.RUBBLE) { setTile(x, y, null, 0); q++; }
     const p = isolaMetti(n.start[0] - 2, n.start[1], 'BAG', inn); if (p) { const k = p + '', K = Math.max(.4, q / MACERIE.length); st.cont[k] = {}; for (const [i, m] of Object.entries(RECUPERO)) { const r = Math.ceil(m * K); st.cont[k][i] = r; } depoNote(k, 'Isola: materiale recuperato', 'asse', st.cont[k].asse); } }
   for (const [x, y, c] of U.dentro || []) isolaMetti(n.x0 + x, n.y0 + y, c, inn);
-  if (id === 'corrente') { const q = quadro(bkOf(b), { n: b.n, door: [b.door[0] + .5, b.door[1] + .5] }); q.wired = 1; q.on = true; netsC = null; netsTouch(); train('elettricita', 8); }
+  if (id === 'corrente') { const q = quadro(bkOf(b), { n: b.n, door: [b.door[0] + .5, b.door[1] + .5] }); q.wired = 1; q.on = true; q.led = 15; netsC = null; netsTouch(); train('elettricita', 8); }
   if (id === 'pannelli') { for (const [x, y] of PANNELLI) { const p = isolaMetti(cx + x, cy + y, 's:solare', fuori); if (!p) continue; const s = st.structs[p + '']; placePower(s, ...p); s.bk = bkOf(b); s.wh = 350; } netsC = null; netsTouch(); train('elettricita', 8); }
   if (id === 'acqua') { I.h2o = 60; train('acqua', 5); }
   if (id === 'orto') { for (let j = 0; j < ORTO.h; j++) for (let i = 0; i < ORTO.w; i++) isolaMetti(cx + ORTO.x + i, cy + ORTO.y + j, 's:orto', fuori); train('coltivazione', 6); }
@@ -5451,6 +5451,7 @@ function isolaPanel() {
   const A = [];
   if (up.acqua) A.push(row('secchio', 'Pompa a mano in cisterna', I.h2o >= ACQUA_MAX ? 'La cisterna è piena' : '60 litri in 20 minuti, attraverso il filtro. È fatica', I.h2o < ACQUA_MAX && st.energy > 8, 'Pompa'));
   if (up.pompa) A.push(row('pompa', `Pompa elettrica: ${I.pompa ? 'accesa' : 'spenta'}`, I.h2o >= ACQUA_MAX ? 'La cisterna è piena: è ferma' : isolaBuio(net) ? 'Adesso non c\'è corrente' : 'Lavora quando le batterie hanno più di un terzo di carica', true, I.pompa ? 'Spegni' : 'Accendi'));
+  const sporchi = isolaVetri(); if (sporchi.some(s => s.dirt > .12)) A.push(row('vetri', 'Pulisci i pannelli solari', `Neve e cenere ne coprono il ${Math.round(Math.max(...sporchi.map(s => s.dirt || 0)) * 100)}%: così rendono poco`, true, 'Pulisci'));
   if (up.stalla) A.push(row('fieno', 'Metti fieno nella mangiatoia', I.hay >= FIENO_MAX ? 'È piena' : `Sull'isola ne hai ${quanti(S, 'fieno')}. I cavalli lo mangiano da soli`, I.hay < FIENO_MAX && quanti(S, 'fieno') > 0, 'Riempi'));
   if (up.corrente) A.push(row('quadro', 'Impianto elettrico', 'Pannelli, batterie, luci', isolaIn(), 'Apri'));
   if (A.length) html += `<div class="list">${A.join('')}</div>`;
@@ -5460,9 +5461,11 @@ function isolaPanel() {
   html += `<p class="need">${on ? 'Valgono i materiali e gli attrezzi che hai addosso, quelli a terra, nei mobili e nelle casse dell\'isola, e quelli sulle barche accostate alla riva.' : 'Per lavorare devi essere sull\'isola.'}</p>`;
   openModal('La casa sull\'isola', html, x => x.querySelectorAll('[data-is]').forEach(e => e.onclick = () => isolaAct(e.dataset.is)));
 }
+const isolaVetri = () => (isolaNet()?.src || []).filter(s => SRC[s.id].sun);
 function isolaAct(a) {
   const I = isolaS(); if (a.startsWith('up:')) return isolaCostruisci(a.slice(3));
   if (a === 'secchio') { I.h2o = Math.min(ACQUA_MAX, I.h2o + 60); st.energy = Math.max(0, st.energy - 3); train('acqua', 1); passTime(20); log(`Pompi a braccia finché le spalle bruciano. In cisterna ci sono ${Math.round(I.h2o)} litri.`, '#8fb36a'); }
+  if (a === 'vetri') { for (const s of isolaVetri()) s.dirt = 0; passTime(10); netsTouch(); log('Passi un panno sui vetri dei pannelli: tornano a luccicare.', '#8fb36a'); }
   if (a === 'pompa') I.pompa = I.pompa ? 0 : 1;
   if (a === 'fieno') { const S = isolaScorte(), q = Math.min(FIENO_MAX - I.hay, quanti(S, 'fieno')); spendi(S, { fieno: q }); I.hay += q; passTime(5); log(`Riempi la mangiatoia: ${I.hay} razioni.`, '#8fb36a'); }
   if (a === 'quadro') { closeModal(); const net = isolaNet(); return net ? openPower() : log('Il quadro è pronto, ma non c\'è niente che dia corrente: servono i pannelli, un generatore o una batteria.'); }
@@ -5488,7 +5491,7 @@ function isolaUse(o) { // true: gestito qui
 }
 function isolaMinute() { // la pompa, i dischi: la pompa lavora anche quando non ci sei
   const I = st.isola; if (!I) return;
-  if (I.up.pompa && I.pompa && I.h2o < ACQUA_MAX) { const n = isolaNet(), cap = n ? capOf(n) : 0; if (n && (genW(n) || cap && stored(n) / cap > .35) && canGive(n, 5)) { give(n, 5, eco()); I.h2o = Math.min(ACQUA_MAX, I.h2o + 1.5); } }
+  if (I.up.pompa && I.pompa && I.h2o < ACQUA_MAX) { const n = isolaNet(), cap = n ? capOf(n) : 0; if (n && (genW(n) || cap && stored(n) / cap > .35) && canGive(n, 1)) { give(n, 1, eco()); I.h2o = Math.min(ACQUA_MAX, I.h2o + 1.5); } }
   if (gram) { gram.mins++; st.energy = Math.min(100, st.energy + .02); if (gram.mins >= 20) st.calmUntil = Math.max(st.calmUntil || 0, st.t + CALM_H * 60); }
 }
 function isolaEnv(e) { // com'è vivere qui, per computeEnv
@@ -5499,7 +5502,7 @@ function isolaEnv(e) { // com'è vivere qui, per computeEnv
   if (fuochi) e.heat = Math.max(e.heat, up.infissi ? 10 + fuochi * 5 : 5); // a finestre chiuse il caldo arriva in ogni stanza
 }
 // quanto è difficile arrivarci: chi vuole entrare deve avere una barca, e volerlo davvero
-const isolaRaid = () => suIsola(gx(), gy()) && !st.below ? isolaUp('difesa') ? .03 : .12 : 1;
+const isolaRaid = () => suIsola(gx(), gy()) && !st.below ? isolaUp('difesa') ? .01 : .04 : 1;
 // ---------- il grammofono ----------
 function isolaDischi() {
   const L2 = melodiesOf('chitarra').slice(0, 4);
@@ -8164,6 +8167,7 @@ function render(dt) {
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
+    segnaFatti(st.isola);
     const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, sotto: drawSasq, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();

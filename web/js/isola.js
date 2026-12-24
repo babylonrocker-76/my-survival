@@ -68,7 +68,7 @@ export const OPERE = {
     dentro: [[1, 12, 's:stufa'], [7, 9, 'DISPENSA'], [7, 10, 'DISPENSA'], [4, 11, 'TABLE'], [4, 12, 'TABLE'], [3, 11, 'SEDIA'], [5, 11, 'SEDIA'], [3, 12, 'SEDIA'], [5, 12, 'SEDIA']] },
   acqua: { n: 'Cisterna e lavello', in: { mattoni: 3, sasso: 10, tubo: 2, filtro: 1 }, att: ['martello'], mins: 210, dopo: ['sgombero'], d: 'Rimetti in funzione la cisterna sotto casa: 400 litri. L\'acqua del fiume passa in un filtro di ghiaia, sabbia e carbone. Si pompa a mano.', dentro: [[1, 10, 'LAVELLO']] },
   bagno: { n: 'Il bagno', in: { tubo: 2, viti: 4, lamiera: 1, stoffa: 1 }, att: ['chiave_inglese'], mins: 150, dopo: ['acqua'], d: 'Una doccia, il water che scarica, uno specchio. Con il fuoco acceso, o con la corrente, l\'acqua è calda.', dentro: [[9, 1, 'DOCCIA'], [12, 1, 'WC'], [12, 3, 'BAGNO'], [9, 3, 'LAVELLO']] },
-  corrente: { n: 'L\'impianto elettrico', in: { cavi: 5, lampadina: 3 }, att: ['cacciavite'], mins: 150, dopo: ['tetto'], d: 'Cavi nuovi, un quadro, una lampada in ogni stanza. Poi serve qualcosa che dia corrente.', dentro: [[1, 6, 'QUADRO']] },
+  corrente: { n: 'L\'impianto elettrico', in: { cavi: 5, lampadina: 3 }, att: ['cacciavite'], mins: 150, dopo: ['tetto'], d: 'Cavi nuovi, un quadro, una lampada a basso consumo in ogni stanza. Poi serve qualcosa che dia corrente.', dentro: [[1, 6, 'QUADRO']] },
   pannelli: { n: 'Due impianti solari', in: { pannello: 2, inverter: 2, batt_auto: 2, cavi: 3 }, att: ['chiave_inglese'], mins: 150, dopo: ['corrente'], d: 'In giardino, a mezzogiorno, con le batterie per la notte. Silenziosi: nessuno li sente.' },
   pompa: { n: 'La pompa elettrica', in: { motore: 1, tubo: 1, cavi: 1 }, att: ['chiave_inglese'], mins: 90, dopo: ['acqua', 'corrente'], d: 'Quando c\'è corrente la cisterna si riempie da sola: 90 litri all\'ora.' },
   lavanderia: { n: 'La lavatrice', in: { motore: 1, lamiera: 1, viti: 4, tubo: 1 }, att: ['chiave_inglese'], mins: 90, dopo: ['bagno', 'corrente'], d: 'Vestiti puliti e asciutti in un\'ora.', dentro: [[9, 4, 'LAVATRICE']] },
@@ -77,7 +77,7 @@ export const OPERE = {
   salotto: { n: 'Il salotto e la veranda', in: { asse: 5, chiodi: 10, stoffa: 6 }, att: ['martello'], mins: 120, dopo: ['tetto'], d: 'I divani davanti al camino, la libreria, le poltrone in veranda da cui si vede arrivare chiunque.',
     dentro: [[16, 13, 'SOFA'], [17, 13, 'SOFA'], [9, 9, 'LIBRERIA'], [10, 9, 'LIBRERIA'], [11, 11, 'TABLE'], [10, 11, 'SEDIA'], [12, 11, 'SEDIA'], [4, 15, 'TABLE'], [3, 15, 'SEDIA'], [5, 15, 'SEDIA'], [1, 15, 'PIANTA'], [27, 15, 'PIANTA']] },
   musica: { n: 'Il grammofono', in: { rottame: 2, viti: 3 }, att: ['cacciavite'], mins: 60, dopo: ['salotto'], d: 'Era in cantina, sotto un telo, con quattro dischi. A manovella: non vuole corrente.', dentro: [[9, 13, 's:grammofono']] },
-  orto: { n: 'L\'orto', in: { semi: 4, terra: 8, asse: 4 }, att: ['pala', 'zappa'], mins: 150, d: 'Sei aiuole rialzate con terra pulita. Danno verdura ogni tre giorni.' },
+  orto: { n: 'L\'orto', in: { semi: 4, terra: 8, asse: 4 }, att: ['pala'], mins: 150, d: 'Sei aiuole rialzate con terra pulita. Danno verdura ogni tre giorni.' },
   serra: { n: 'La serra', in: { vetro: 6, plastica: 3, asse: 6, chiodi: 12 }, att: ['martello'], mins: 180, dopo: ['orto'], d: 'Vetro e teli sopra le aiuole: niente gelo, niente cenere, e cresce nella metà del tempo.' },
   stalla: { n: 'La tettoia dei cavalli', in: { asse: 12, chiodi: 24, fieno: 4 }, att: ['martello'], mins: 210, d: 'Un tetto, l\'abbeveratoio e la mangiatoia: sull\'isola i cavalli mangiano e bevono da soli.' },
   pontile: { n: 'Il pontile', in: { asse: 12, chiodi: 24, corda: 2, legno: 4 }, att: ['martello'], mins: 240, d: 'Sedici metri nell\'acqua, verso Pescarenico: ci ormeggi il kayak e anche un barcone, e i cavalli ci scendono.' },
@@ -89,6 +89,8 @@ export const MACERIE = [[3, 2], [6, 3], [2, 4], [10, 2], [12, 4], [15, 3], [18, 
 
 // ---------- disegno ----------
 // quello che nella mappa non c'è: i buchi nel tetto, la tettoia, la serra, il filo spinato. I: st.isola; b: la casa; io(x, y, r): ci sei sotto?
+let fatti = null; // i lavori della partita in corso, per chi disegna gli interni
+export const segnaFatti = I => { fatti = I?.up; }, rifatta = id => !!fatti?.[id];
 export function drawIsola(c, r, I, b, io, snow) {
   const [cx, cy] = centro(), s = r.s, X = x => (x + cx) * s - r.ox, Y = y => (y + cy) * s - r.oy, up = I?.up || {};
   c.save();

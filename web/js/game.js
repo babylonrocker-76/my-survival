@@ -35,7 +35,7 @@ import { innevato } from './neve.js';
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
 import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
-import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
+import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, drawDrone, drawScan } from './drone.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
@@ -1125,7 +1125,7 @@ function openPower(k) {
   if (!any) html += '<p class="need">Niente, per ora. Dentro un edificio puoi allacciare il quadro della luce; lampade, stufetta, piastra, pompa, baracchino e allarme si piazzano da Crea (C), Elettricità.</p>';
   html += '</div><h4>Ricarica</h4><div class="list">';
   const mk = r => Math.round(r.mins * (skl('elettricita') >= 4 ? .6 : 1)), R1 = [];
-  if (has('drone')) R1.push(['rdrone', 'Drone', RIC.drone, (st.droneCh ?? 2) < 2 ? '' : 'già carico']);
+  if (has('drone')) R1.push(['rdrone', 'Drone', RIC.drone, (st.droneCh ?? 2) < pilota().voli ? '' : 'già carico']);
   if (has('powerbank')) R1.push(['rpb', 'Battery bank', RIC.powerbank, (st.pbCh ?? 3) < 3 ? '' : 'già carica']);
   R1.push(['rpile', '4 pile ricaricabili', RIC.batteria, st.t - (st.pileT ?? -1e9) >= 1440 ? '' : 'sono in carica: riprova domani']);
   carsToCharge(net).forEach(v => R1.push(['rauto:' + v.id, `Batteria di: ${esc(vehName(v).toLowerCase())}`, RIC.auto, '']));
@@ -1148,7 +1148,7 @@ function powerAct(net, act, k, me) {
     add('cavi', good ? -2 : -4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(good ? 30 : 90); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
   if (a === 'water') { const n = Math.min(st.inv.bottiglia || 0, Math.floor(l.s.l / BOTT_L)); if (n < 1) return; l.s.l -= n * BOTT_L; add('bottiglia', -n); add('acqua_filtrata', n); return done(2, `Riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'} alla pompa: acqua di falda, filtrata. Prima di berla va bollita.`, '#8fb36a'); }
   if (a === 'cb') return listenCb(l.s, done);
-  if (a === 'rdrone') return charge(RIC.drone, () => { st.droneCh = 2; }, 'Drone carico: due voli.');
+  if (a === 'rdrone') return charge(RIC.drone, () => { st.droneCh = pilota().voli; }, `Drone carico: ${pilota().voli === 3 ? 'tre' : 'due'} voli.`);
   if (a === 'rpb') return charge(RIC.powerbank, () => { st.pbCh = 3; }, 'Battery bank carica.');
   if (a === 'rpile') return charge(RIC.batteria, () => { st.pileT = st.t; add('batteria', 4); }, 'Quattro pile cariche.');
   if (a === 'rauto') { const v = carsToCharge(net).find(v => v.id === i); if (v) return charge(RIC.auto, () => { v.batt = 1; vTouch(v); }, `Attacchi i morsetti alla batteria: ${vehName(v).toLowerCase()}, il quadro si riaccende.`); return; }
@@ -1472,7 +1472,7 @@ function contextActions() {
   if (st.drone || (st.scout?.end ?? -1e9) > st.t - 60) A.push(['drone', st.drone ? 'Drone in volo: guarda la ripresa' : 'Cosa ha visto il drone', scoutTxt(), '', openScout]);
   if ((has('binocolo') || onMount('binocolo')) && !e.b && !waterHere()) A.push(['bino', bino ? 'Abbassa il binocolo' : 'Osserva con il binocolo', bino ? 'Intanto non vedi cosa hai vicino' : `Vedi fino a ${fmtDist(binoRange())}${dayLight() < .5 ? ': al buio, solo ciò che è illuminato' : ''}`, '⇧B', () => bino ? endBino() : startBino()]);
   if (has('radio_mil') && !foe && !moving && milSt().ch && !milNo()) { const r = milChi(); if (r.length) A.push(['radio', 'Ascolta la radio militare', `Qualcuno parla: ${r.map(k => RETI[k].n.toLowerCase()).join(', ')}`, '⇧R', () => openMil(r.includes(milRete) ? milRete : r[0])]); }
-  if ((has('drone') || onMount('drone')) && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `${has('drone') ? '' : 'È sul cavallo. '}Sale a ${DRONE.alt} m e perlustra 1 km · ${(st.droneCh ?? 2) === 1 ? '1 volo' : `${st.droneCh ?? 2} voli`}`, 'Usa', () => { const p = !has('drone') && nearWith('drone'); p ? useNear(p, 'drone') : useItem('drone'); }]);
+  if ((has('drone') || onMount('drone')) && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `${has('drone') ? '' : 'È sul cavallo. '}Sale a ${DRONE.alt} m e perlustra ${kmTxt(pilota().R)} · ${(st.droneCh ?? 2) === 1 ? '1 volo' : `${st.droneCh ?? 2} voli`}`, 'Usa', () => { const p = !has('drone') && nearWith('drone'); p ? useNear(p, 'drone') : useItem('drone'); }]);
   if (st.co > 5) A.push(['warn', 'Gas di scarico: esci o spegni il generatore', 'Il monossido uccide senza che te ne accorga', '', () => openPower(), true]);
   { const n = !foe && netHere(); if (n) A.push(['bolt', 'Impianto elettrico', netTxt(n), '', () => openPower(e.b ? undefined : n.nodes.filter(q => nodeNear(q, 4)).sort((p, q) => Math.hypot(p.x - st.x, p.y - st.y) - Math.hypot(q.x - st.x, q.y - st.y))[0]?.k)]); }
   if (e.nearFire || e.nearBanco) A.push(['hammer', e.cook ? 'Cucina e scaldati al fuoco' : e.nearFire ? 'Arrostisci e scaldati al camino' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
@@ -1854,7 +1854,7 @@ function useItem(k) {
     for (const id of MANUALS[k] || []) train(id, 12, true);
     return log(`Leggi ${it.n.toLowerCase()} alla luce che hai. Ci vuole un'ora e mezza, ma ne vale la pena.`, '#8fb36a');
   }
-  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono l\'ha bruciato l\'impulso.'); if ((st.droneCh ?? 2) >= 2) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; st.droneCh = 2; passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
+  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono l\'ha bruciato l\'impulso.'); if ((st.droneCh ?? 2) >= pilota().voli) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; st.droneCh = pilota().voli; passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
   if (k === 'ioduro') { add(k, -1); st.iodUntil = st.t + 720; return log('Hai preso lo ioduro di potassio: per 12 ore assorbi metà della dose.'); }
   if (k === 'blu_prussia') { add(k, -1); st.dose = Math.max(0, st.dose - 200); return log('Il Blu di Prussia aiuta a espellere il cesio: dose -200 mSv.'); }
   add(k, -1);
@@ -1872,6 +1872,7 @@ function useItem(k) {
   log(`${it.cat === 'acqua' ? 'Hai bevuto' : it.cat === 'cibo' ? 'Hai mangiato' : 'Hai usato'}: ${it.n}.${it.rad ? ' (contaminato)' : ''}`);
 }
 
+const pilota = () => pilot(skl('droni')), kmTxt = m => `${String(m / 1000).replace('.', ',')} km`;
 function flyDrone() {
   if (view !== 'local') return log('Il drone si fa volare sul posto.');
   if (isPocket(st.x)) return log('Qui dentro non c\'è spazio: il drone si fa volare all\'aperto.');
@@ -1879,14 +1880,14 @@ function flyDrone() {
   st.droneCh = st.droneCh ?? 2;
   if (st.droneCh <= 0) return log('La batteria del drone è a terra. Ricaricala con la battery bank.');
   st.droneCh--; closeModal(); passTime(2); if (st.hp <= 0) return;
-  farPopulate(gx(), gy());
-  st.drone = { x: gx(), y: gy(), h: 0, a: 0, until: st.t + DRONE.batt };
+  const P = pilota(); farPopulate(gx(), gy(), P.R);
+  st.drone = { x: gx(), y: gy(), h: 0, a: 0, until: st.t + P.batt, R: P.R, lap: P.lap, case: P.case };
   const old = st.scout?.places || [];
-  st.scout = { x: st.drone.x, y: st.drone.y, t: st.t, live: [], places: old.filter(m => Math.hypot(m.x - gx(), m.y - gy()) < 4000) };
+  st.scout = { x: st.drone.x, y: st.drone.y, R: P.R, t: st.t, live: [], places: old.filter(m => Math.hypot(m.x - gx(), m.y - gy()) < 4000) };
   scoutStill = null; sfxPlay('drone');
   log(`Il drone si alza in verticale verso i ${DRONE.alt} metri, poi comincerà a girare in cerchio. (batteria: ${st.droneCh === 1 ? 'resta 1 volo' : `restano ${st.droneCh} voli`})`, '#e8d27a');
   // è piccolo e silenzioso: in quota non lo nota nessuno, al decollo solo un agente vicinissimo, e di rado (un solo tentativo, quanti che siano)
-  const n = npcs.find(n => n.hp > 0 && n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < DRONE.hear);
+  const n = skl('droni') < SILENZIO && npcs.find(n => n.hp > 0 && n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < DRONE.hear);
   if (n && Math.random() < DRONE.hearP) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Un agente, a pochi passi, ha sentito il ronzio del drone.', '#d04a3a'); }
 }
 // ---------- la perlustrazione del drone ----------
@@ -1895,7 +1896,7 @@ const SCOUT_DANGER = new Set(['agente', 'bandito', 'branco', 'lupo', 'orso']);
 let scoutStill = null; // ciò che non si muove nel raggio del volo in corso: luoghi, posti di blocco, case abitate
 function scoutStills(D) {
   if (scoutStill?.D === D && scoutStill.n === tilesSeen(D)) return scoutStill.L;
-  const L2 = [], R = DRONE.R, inR = (x, y) => Math.hypot(x - D.x, y - D.y) <= R, homes = [];
+  const L2 = [], R = scoutR(D), max = D.case || 8, inR = (x, y) => Math.hypot(x - D.x, y - D.y) <= R, homes = [];
   for (const b of realBldsIn(D.x - R, D.y - R, D.x + R, D.y + R)) {
     const [x, y] = bCenter(b); if (!inR(x, y)) continue;
     if (!DULL.has(b.kind)) L2.push({ id: 'b' + b.x0 + ',' + b.y0, c: 'place', k: b.kind, n: BTYPES[b.kind]?.n || 'Edificio', x, y });
@@ -1907,14 +1908,14 @@ function scoutStills(D) {
   }
   // dall'alto si nota solo qualche casa abitata: di giorno il fumo di un camino, di notte una luce. Chi si nasconde davvero non fa né l'uno né l'altra
   const night = dayLight() < .5; let k = 0;
-  for (const [, b, x, y] of homes.sort((p, q) => p[0] - q[0]).slice(0, 14)) { const rec = homeRec(b); if (k < 8 && alive(rec).some(p => p.kind !== 'delinquente')) { k++; L2.push({ id: 'h' + rec.key, c: 'people', home: 1, n: night ? 'Una luce alla finestra' : 'Fumo da un camino', x, y }); } }
+  for (const [, b, x, y] of homes.sort((p, q) => p[0] - q[0]).slice(0, Math.round(max * 1.75))) { const rec = homeRec(b); if (k < max && alive(rec).some(p => p.kind !== 'delinquente')) { k++; L2.push({ id: 'h' + rec.key, c: 'people', home: 1, n: night ? 'Una luce alla finestra' : 'Fumo da un camino', x, y }); } }
   scoutStill = { D, n: tilesSeen(D), L: L2 }; return L2;
 }
-const tilesSeen = D => osmTiles(D.x, D.y, DRONE.R).filter(([a, b]) => tileLoaded(a, b)).length; // se arriva un altro pezzo di mappa, si riguarda
+const tilesSeen = D => osmTiles(D.x, D.y, scoutR(D)).filter(([a, b]) => tileLoaded(a, b)).length; // se arriva un altro pezzo di mappa, si riguarda
 function scoutMoving(D) { // posti di blocco, persone e animali, dove sono adesso
   const out = [], G2 = new Map();
-  for (const cp of cpIntorno(D.x, D.y, DRONE.R, cpAvoid(), st.mods, cpPeriod())) if (cpActive(cp)) out.push({ id: 'c' + cp.id, c: 'danger', n: `Posto di blocco ${CORPS[cp.corps].post}`, x: cp.x, y: cp.y }); else if (milActive(cp)) out.push({ id: 'c' + cp.id, c: 'people', n: 'Presidio dei militari, gente in fila', x: cp.x, y: cp.y });
-  for (const f of fuochiQui()) if (Math.hypot(f.px - D.x, f.py - D.y) < DRONE.R) out.push({ id: 'i' + f.id, c: 'danger', n: 'Un incendio', x: f.px, y: f.py });
+  for (const cp of cpIntorno(D.x, D.y, scoutR(D), cpAvoid(), st.mods, cpPeriod())) if (cpActive(cp)) out.push({ id: 'c' + cp.id, c: 'danger', n: `Posto di blocco ${CORPS[cp.corps].post}`, x: cp.x, y: cp.y }); else if (milActive(cp)) out.push({ id: 'c' + cp.id, c: 'people', n: 'Presidio dei militari, gente in fila', x: cp.x, y: cp.y });
+  for (const f of fuochiQui()) if (Math.hypot(f.px - D.x, f.py - D.y) < scoutR(D)) out.push({ id: 'i' + f.id, c: 'danger', n: 'Un incendio', x: f.px, y: f.py });
   for (const n of npcs) { if (n.hp <= 0 || n.cp || n.state === 'friend' || n.follow || n.tied || n.tame || n.bldKey || n.chiuso || n.type === 'gatto' || n.type === 'gallina' || isPocket(n.x)) continue; (G2.get(n.group) || G2.set(n.group, []).get(n.group)).push(n); }
   for (const [g, m] of G2) out.push(scoutMark('n' + g, m[0].type, m.length, m[0], m[0].x, m[0].y));
   for (const g of st.far?.list || []) out.push(scoutMark('f' + g.id, g.type, g.n, g.ps ? { ov: { n: g.ps[0].fem ? 'Sconosciuta' : 'Sconosciuto' } } : g.extra, g.x, g.y));
@@ -1932,26 +1933,32 @@ function scoutSweep(D, a0, a1) { // cosa è entrato nell'inquadratura
   for (const m of mv) if (seen(m)) { const old = S.live.find(o => o.id === m.id), v = { ...m, t: st.t, a: a1 }; if (old) Object.assign(old, v); else { S.live.push(v); log(`Il drone segnala: ${m.n[0].toLowerCase() + m.n.slice(1)}, ${scoutWhere(m)}.`, m.c === 'danger' ? '#e07a5a' : '#e8d27a'); } }
   S.live = S.live.filter(m => a1 - m.a < DRONE_LAP * 1.1); // al giro dopo non c'era più
 }
+// il primo giro completo di un volo è la pratica: in un posto nuovo vale di più
+function giroFatto(D) {
+  const V = st.droneV ||= [], nuovo = !V.some(([x, y]) => Math.hypot(x - D.x, y - D.y) < PRATICA.dist);
+  if (nuovo) V.push([Math.round(D.x), Math.round(D.y)]);
+  train('droni', PRATICA.giro + (nuovo ? PRATICA.nuovo : 0));
+}
 function droneStep(dt) {
   const D = st.drone; if (!D) return;
   if (st.t >= D.until) { // batteria finita: se il tempo è passato in fretta il giro l'ha comunque finito
-    if (D.a < DRONE_LAP) { scoutSweep(D, D.a, DRONE_LAP); D.a = DRONE_LAP; }
+    if (D.a < DRONE_LAP) { scoutSweep(D, D.a, DRONE_LAP); D.a = DRONE_LAP; giroFatto(D); }
     st.scout.end = st.t; st.drone = null; save();
     return log(`Il drone è tornato da te e l'hai rimesso via. ${scoutTxt()}. Trovi la ripresa in «Qui e ora» e i segni sulla carta.`, '#e8d27a');
   }
   if (D.h < DRONE.alt) { D.h = Math.min(DRONE.alt, D.h + dt * DRONE.alt / DRONE.up); if (D.h === DRONE.alt) log(`Drone in quota a ${DRONE.alt} metri: comincia a girare in cerchio e a perlustrare.`, '#e8d27a'); return; }
-  const a0 = D.a; D.a += dt * DRONE_LAP / DRONE.lap; scoutSweep(D, a0, D.a);
-  if (a0 < DRONE_LAP && D.a >= DRONE_LAP) log(`Primo giro completato. ${scoutTxt()}. Clic sulla ripresa del drone per vederli tutti.`, '#8fb36a');
+  const a0 = D.a; D.a += dt * DRONE_LAP / (D.lap || 16); scoutSweep(D, a0, D.a);
+  if (a0 < DRONE_LAP && D.a >= DRONE_LAP) { log(`Primo giro completato. ${scoutTxt()}. Clic sulla ripresa del drone per vederli tutti.`, '#8fb36a'); giroFatto(D); }
 }
-const scoutPlaces = () => st.scout.places.filter(m => Math.hypot(m.x - st.scout.x, m.y - st.scout.y) <= DRONE.R);
+const scoutPlaces = () => st.scout.places.filter(m => Math.hypot(m.x - st.scout.x, m.y - st.scout.y) <= scoutR(st.scout));
 function scoutTxt() { const c = k => st.scout.live.filter(m => m.c === k).length, p = scoutPlaces().length; return `Pericoli ${c('danger')}, persone ${c('people')}, animali ${c('animal')}, luoghi ${p}`; }
 function openScout() {
   const S = st.scout; if (!S) return; const D = st.drone, all = [...S.live, ...scoutPlaces()], dist = m => Math.hypot(m.x - gx(), m.y - gy()), go = [];
-  let html = `<canvas id="scv" width="1240" height="1240" style="width:100%;max-width:520px;display:block;margin:0 auto"></canvas><p class="k">${D ? `In volo a ${Math.round(D.h)} m di quota, ancora ${Math.max(1, Math.ceil(D.until - st.t))} minuti di batteria.` : `Ripresa delle ${hhmm(S.end ?? S.t)}: persone e animali nel frattempo si spostano.`} Nord in alto, raggio 1 km. Tu sei il punto azzurro.</p>`;
+  let html = `<canvas id="scv" width="1240" height="1240" style="width:100%;max-width:520px;display:block;margin:0 auto"></canvas><p class="k">${D ? `In volo a ${Math.round(D.h)} m di quota, ancora ${Math.max(1, Math.ceil(D.until - st.t))} minuti di batteria.` : `Ripresa delle ${hhmm(S.end ?? S.t)}: persone e animali nel frattempo si spostano.`} Nord in alto, raggio ${kmTxt(scoutR(S))}. Tu sei il punto azzurro.</p>`;
   for (const [c, [t, col]] of Object.entries(MARK)) {
     let L2 = all.filter(m => m.c === c).sort((a, b) => dist(a) - dist(b)); const tot = L2.length, more = {};
     if (c === 'place') L2 = L2.filter(m => (more[m.k] = (more[m.k] || 0) + 1) === 1); // di ogni tipo il più vicino
-    html += `<h4 style="color:${col};margin:12px 0 4px">${t} (${tot})</h4>` + (L2.length ? `<div class="list">${L2.map(m => `<div class="it"><div>${esc(m.n)}${more[m.k] > 1 ? ` <span class="k">il più vicino di ${more[m.k]}</span>` : ''}<small>${scoutWhere(m)}${c === 'place' ? '' : ` · visto alle ${hhmm(m.t)}`}</small></div>${c === 'place' || c === 'people' ? `<div class="row"><button data-s="${go.push(m) - 1}">Vai qui</button></div>` : ''}</div>`).join('')}</div>` : `<p class="k">${D && D.a < DRONE_LAP ? 'Ancora niente.' : 'Niente nel raggio di 1 km.'}</p>`);
+    html += `<h4 style="color:${col};margin:12px 0 4px">${t} (${tot})</h4>` + (L2.length ? `<div class="list">${L2.map(m => `<div class="it"><div>${esc(m.n)}${more[m.k] > 1 ? ` <span class="k">il più vicino di ${more[m.k]}</span>` : ''}<small>${scoutWhere(m)}${c === 'place' ? '' : ` · visto alle ${hhmm(m.t)}`}</small></div>${c === 'place' || c === 'people' ? `<div class="row"><button data-s="${go.push(m) - 1}">Vai qui</button></div>` : ''}</div>`).join('')}</div>` : `<p class="k">${D && D.a < DRONE_LAP ? 'Ancora niente.' : `Niente nel raggio di ${kmTxt(scoutR(S))}.`}</p>`);
   }
   openModal('La ripresa del drone', html, b => {
     const c = b.querySelector('#scv').getContext('2d'); c.scale(2, 2);
@@ -1969,17 +1976,19 @@ function drawRadar(c) {
   T.forEach((t, i) => { c.strokeText(t, RADAR.x, RADAR.y + RADAR.r + 18 + i * 16); c.fillText(t, RADAR.x, RADAR.y + RADAR.r + 18 + i * 16); });
 }
 // ---------- chi c'è in giro più lontano ----------
-// Persone e animali veri esistono solo vicino a te. Quando il drone si alza si decide chi c'è nel resto del chilometro:
+// Persone e animali veri esistono solo vicino a te. Quando il drone si alza si decide chi c'è nel resto del raggio che vede (un chilometro, di più con la pratica):
 // si spostano piano, e se li raggiungi li trovi davvero lì. Dopo qualche ora se ne sono andati.
 const FAR_LIFE = 360, FAR_SPAWN = 85;
-function farPopulate(x0, y0) {
+function farPopulate(x0, y0, W = 1000) { // W: fino a quanti metri da (x0, y0)
   const F = st.far ||= { list: [], id: 0 }; farPrune(); if (!F.fauna) { F.fauna = 1; F.t = -1e9; } // partite iniziate prima degli animali di montagna
-  if (stormOff() || F.t > st.t - 180 && Math.hypot(F.x - x0, F.y - y0) < 500) return;
-  F.t = st.t; F.x = x0; F.y = y0;
+  const da = F.t > st.t - 180 && Math.hypot(F.x - x0, F.y - y0) < 500 ? F.R || 1000 : 0; // già deciso poco fa: resta solo la corona più lontana, se adesso si vede oltre
+  if (stormOff() || da >= W) return;
+  if (!da) { F.t = st.t; F.x = x0; F.y = y0; } F.R = W;
+  const q0 = Math.max(.02, (da / W) ** 2), K = (W / 1000) ** 2; // più territorio, più gruppi: la densità non cambia
   const R = Math.random, d = day(), hrs = (st.t - BLAST_MIN) / 60, night = dayLight() < .5, foes = DF().foes;
-  const near = t => F.list.filter(g => g.type === t && Math.hypot(g.x - x0, g.y - y0) < DRONE.R).length, cps = cpIntorno(x0, y0, DRONE.R + 300, cpAvoid(), st.mods, cpPeriod()).filter(cpActive);
-  for (let i = 0; i < 22; i++) {
-    const a = R() * 6.283, r = Math.sqrt(.02 + R() * .94) * DRONE.R, x = Math.floor(x0 + Math.cos(a) * r), y = Math.floor(y0 + Math.sin(a) * r);
+  const near = t => F.list.filter(g => g.type === t && Math.hypot(g.x - x0, g.y - y0) < W).length, cps = cpIntorno(x0, y0, W + 300, cpAvoid(), st.mods, cpPeriod()).filter(cpActive);
+  for (let i = 0, n = Math.round(22 * K * (1 - (da / W) ** 2)); i < n; i++) {
+    const a = R() * 6.283, r = Math.sqrt(q0 + R() * (.96 - q0)) * W, x = Math.floor(x0 + Math.cos(a) * r), y = Math.floor(y0 + Math.sin(a) * r);
     const cls = getLot(Math.floor(x / L), Math.floor(y / L), st.mods).cls, urban = cls === 50, field = cls === 30 || cls === 40, wild = cls === 10 || cls === 20;
     const gq = genteA(x, y), sel = R() < .4 * (1 - gq) ? selvatico(elevAt(x * TILE, y * TILE), cls, night, R) : null, tier = tierAt(x, y), T = BANDIT_TIER[tier], pick = [ // [tipo, probabilità, quanti gruppi al massimo, quanti sono, il resto]
       ['bandito', tier ? (.04 + .02 * tier) * (urban ? 1.5 : 1) * foes * gq : 0, tier, () => T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0), () => bandExtra(tier, x, y)],
@@ -1992,7 +2001,7 @@ function farPopulate(x0, y0) {
       [['mucca', 'capra'][R() * 2 | 0], field && d >= 1 ? .1 * gq : 0, 1, () => 1 + (R() * 3 | 0), () => ({})],
       ['civile', cps.some(c => Math.hypot(c.x - x, c.y - y) < 300) ? 0 : (urban ? .16 : .07) * (night ? .3 : 1) * Math.max(.03, gq), gq ? 3 : 1, () => 1, () => ({})],
     ];
-    const g = pick.find(([t, p, max]) => R() < p && near(t) < max); if (!g) continue;
+    const g = pick.find(([t, p, max]) => R() < p && near(t) < Math.round(max * K)); if (!g) continue;
     const [type, , , cnt, ext] = g; let sp = null;
     for (let k = 0; k < 40 && !sp; k++) { const X = x + (R() - .5) * 60 | 0, Y = y + (R() - .5) * 60 | 0; if (farOk(X, Y, type)) sp = [X, Y]; }
     if (!sp || Math.hypot(sp[0] - gx(), sp[1] - gy()) < FAR_SPAWN + 20) continue; // vicino a te ci sono già quelli veri

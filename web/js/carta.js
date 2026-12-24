@@ -1,9 +1,9 @@
 // Segnaposti delle carte: dove sei, dove stai andando e dove potresti andare. Li usano la carta della zona,
 // la mappa dell'esagono e la mappa principale, così un simbolo vuol dire la stessa cosa dappertutto.
 const FONT = '"IBM Plex Sans",sans-serif';
-export const COL = { goal: '#ff7a1a', meta: '#22313f', elenco: '#46627a', armi: '#5d6b1f', tu: '#1a5fb4', carta: '#fff8e6', scuro: '#14181c' };
+export const COL = { goal: '#ff7a1a', meta: '#22313f', elenco: '#46627a', armi: '#5d6b1f', miss: '#a5670a', tu: '#1a5fb4', carta: '#fff8e6', scuro: '#14181c' };
 
-export const coloreDi = id => id === 'armeria' || /^armi:/.test(id || '') ? COL.armi : ''; // i posti dove si trovano armi hanno un colore loro
+export const coloreDi = id => /^miss:/.test(id || '') ? COL.miss : id === 'armeria' || /^armi:/.test(id || '') ? COL.armi : ''; // i posti dove si trovano armi hanno un colore loro
 
 // disegni a tratto in un quadrato 24×24: gli stessi sulla carta (Path2D) e nell'elenco (svg)
 const ICONE = {
@@ -23,9 +23,10 @@ const ICONE = {
   tazza: 'M5 8h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 5V3M12 5V3',
   chiave: 'M20 6a5 5 0 0 1-7 6L7 20l-3-3 8-6a5 5 0 0 1 6-7l-3 3 2 2z',
   scudo: 'M12 2.5l8 3V11c0 5-3.5 8.5-8 10.5-4.5-2-8-5.5-8-10.5V5.5zM8.5 11.5l2.5 2.5 4.5-5',
+  missione: 'M12 4v10M12 19v.8',
   punto: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
 };
-const ICONA_DI = { casa: 'casa', barconi: 'barca', isola: 'casa', kayak: 'barca', animali: 'cavallo', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', confine: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
+const ICONA_DI = { miss: 'missione', casa: 'casa', barconi: 'barca', isola: 'casa', kayak: 'barca', animali: 'cavallo', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', confine: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
 export const iconaDi = id => ICONA_DI[String(id).split(':')[0]] || (/^armi:/.test(id || '') ? /carabinieri/.test(id) ? 'scudo' : 'armi' : '') || (/^capt:/.test(id || '') ? 'radio' : /^al/.test(id || '') ? 'albero' : 'punto');
 export const iconaSvg = (ic, col = COL.elenco) => `<svg class="ico" viewBox="0 0 24 24" style="background:${col}" aria-hidden="true"><path d="${ICONE[ic]}"/></svg>`;
 const tracciati = {};

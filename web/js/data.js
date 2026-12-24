@@ -801,6 +801,12 @@ for (const [t, k, p, a = 1, b = 1] of [
   ['dispensa', 'piastra', .03], ['elettronica', 'piastra', .14], ['brico', 'piastra', .04],
   ['officina', 'cb', .03], ['elettronica', 'cb', .03], ['attrezzi', 'cb', .015], ['cassa_auto', 'cb', .01]]) LOOT[t].push([k, p, a, b]);
 CENTRO_STOCK.bancale.push({ generatore_p: 1, benzina: 4, cavi: 2 }); // il gruppo elettrogeno del centro, ancora nella cassa
+// ---------- la radio militare (reti, conversazioni e segnale in radiomil.js) ----------
+// Costruita per resistere all'impulso: non è fra i CHIP. Di sicuro ce l'hanno la staffetta sulla provinciale (staffStep in game.js),
+// la prima caserma dei carabinieri e il centro di accoglienza; altrove è rara
+ITEMS.radio_mil = { n: 'Radio militare', cat: 'attrezzo', w: 3.8, v: 6, d: 'Una ricetrasmittente da campo dell\'esercito, schermata contro l\'impulso. In cuffia senti i militari parlarsi: convogli, presidi, reparti in quota. Va a pile. Più sei in alto, meglio si sente (Maiusc+R).' };
+for (const [t, p] of [['carabinieri_armi', .12], ['carabinieri', .05], ['pompieri', .03], ['rifugio', .06], ['centro_camion', .12], ['centro_tecnico', .2]]) LOOT[t].push(['radio_mil', p, 1, 1]);
+CENTRO_STOCK.bancale.find(g => g.binocolo).radio_mil = 1;
 // ---------- il rifugio sull'albero (misure, migliorie e disegno in casetta.js) ----------
 STRUCTS.casetta = { n: 'Rifugio sull\'albero', d: 'Una piattaforma fra i rami, con la scala che si tira su: lassù non ti raggiunge nessuno. Serve un albero grande, quelli con la chioma il doppio delle altre. Poi si amplia e si migliora.' };
 RECIPES.push({ struct: 'casetta', in: { asse: 6, chiodi: 12 }, tools: ['martello'], cat: 'Strutture' });

@@ -23,7 +23,7 @@ export const NPC_DEF = {
 };
 export const ZOPPO = .55; // chi è finito su una tagliola o sui chiodi va poco più che al passo
 export const DROPS = {
-  agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
+  agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['radio_mil', .05, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
   civile: [], cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
   bandito: [['coltello', .4, 1, 1], ['mazza', .25, 1, 1], ['sigarette', .3, 1, 1], ['cracker', .3, 1, 2], ['fagioli', .3, 1, 2], ['acqua_sporca', .3, 1, 1], ['cartucce', .2, 2, 8], ['oro', .15, 1, 2], ['stoffa', .4, 1, 3], ['benzina', .15, 1, 2]],
 };

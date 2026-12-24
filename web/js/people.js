@@ -146,7 +146,9 @@ export const NEWS = [
   'Le auto vecchie, quelle senza elettronica, qualche volta partono ancora. Le altre sono morte tutte insieme col lampo.',
   'Nelle cascine fuori paese ci sono ancora animali chiusi nelle stalle. Qualcuno li ha liberati, qualcuno li ha mangiati.',
   'Nei capannoni della zona industriale si è nascosta brutta gente. Meglio starci lontani.',
+  'I militari si parlano ancora, con radio che l\'impulso non ha toccato. Sulla provinciale, a nord del paese, c\'è un soldato morto con la sua ancora in spalla: di notte si sente parlare da sola. Chi le ascolta sa dove hanno portato la gente.',
 ];
+export const NEWS_RADIO = NEWS[NEWS.length - 1]; // chi l'ha sentita sa dove cercare la radio militare
 // le bugie dei delinquenti: servono ad attirarti da qualche parte, o a liberarsi di te
 export const LIES = [
   'C\'è un magazzino pieno di roba, dietro la chiesa. Nessuno ci ha ancora messo le mani. Vacci stanotte, da solo, che è più sicuro.',

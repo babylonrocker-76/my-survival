@@ -407,7 +407,7 @@ export const DCOAT = { gatto: [['#d08a3c', '#8a5a26'], ['#2a2626', '#111'], ['#9
   capra: [['#e6e0d2', '#a8a090'], ['#6e5440', '#3a2c20'], ['#b89a70', '#7a6040']], maiale: [['#e8b4a8', '#c48a80'], ['#d9a292', '#a87266']], mucca: [['#f0ece4', '#2a2624'], ['#8a5a3a', '#e8e2d8'], ['#3a2a20', '#f0ece4']],
   cavallo: [['#6a4026', '#2a1a10'], ['#2a2220', '#111'], ['#c9b08a', '#7a6040'], ['#9a9894', '#4a4846']] };
 export function drawMount(c, x, y, s, dir, coat, moving, walk) { drawDomestic(c, x, y, s, { type: 'cavallo', dir, coat, moving, walk, id: 1 }, 0); }
-function drawDomestic(c, x, y, s, n, swing) {
+export function drawDomestic(c, x, y, s, n, swing) {
   const t = n.type, d = NPC_DEF[t], u = s * d.size, [col, dark] = DCOAT[t][Math.floor(n.coat * DCOAT[t].length)];
   const lw = n.moving ? Math.sin(n.walk * 6) : 0;
   c.save(); c.translate(x, y); c.rotate(n.dir + (swing ? Math.sin(swing * 3) * 0.15 : 0)); c.lineCap = 'round';

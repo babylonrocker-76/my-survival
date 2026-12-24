@@ -170,7 +170,7 @@ export const GUIDE = [
     <li>La casa è una rovina. Sull'isola, fra le azioni a destra, <b>Isola: lavori</b> dice cosa puoi fare e cosa serve. Si comincia sgomberando le macerie, poi il tetto.</li>
     <li>Non devi portare tutto addosso: valgono i materiali e gli attrezzi <b>a terra, nelle casse e nei mobili dell'isola</b>, e quelli sulla <b>barca accostata</b>. Nella cantina del Faro ci sono i primi attrezzi.</li>
     <li>Un lavoro alla volta arrivano camino, camere, cucina, acqua corrente, bagno con doccia, corrente, lavatrice, magazzino, officina, salotto e grammofono.</li>
-    <li>Fuori: <b>orto e serra</b>, la <b>tettoia dei cavalli</b> con fieno e acqua, il <b>pontile</b> per il kayak e per un barcone.</li>
+    <li>Fuori: <b>orto e serra</b>, l'<b>aiuola delle erbe</b> medicinali, il <b>frutteto</b> di meli, il <b>pascolo</b> recintato con due capre da mungere, il <b>pollaio</b> con le uova, la <b>tettoia dei cavalli</b> con fieno e acqua, il <b>pontile</b> per il kayak e per un barcone.</li>
     <li>Con gli <b>infissi</b> a posto un fuoco scalda tutta la casa. Con il fuoco o la corrente la doccia è calda. Quando nevica, pulisci i <b>pannelli solari</b>.</li>
     <li>Qui non arrivano animali né gente di passaggio. Dei predoni con una barca possono ancora provarci, ma di rado: le <b>difese sulla riva</b> li scoraggiano quasi del tutto.</li></ul>` },
   { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],

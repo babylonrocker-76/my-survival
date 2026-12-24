@@ -103,7 +103,9 @@ export const GUIDE = [
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
     <li>Per <b>trovare altri cavalli</b> ascolta: se vicino a una cascina, un fienile o un maneggio senti <b>nitrire</b>, là dentro ce n'è uno vivo. Una freccia sul bordo dello schermo ti dice per un momento da che parte e a che distanza. La stalla si riconosce dall'<b>assito rosso con le croci bianche</b>, dall'insegna e dalla piccola <b>testa di cavallo sul tetto</b>; i cavalli vivi si affacciano ai box. Non aspettare troppi giorni: chiusi senz'acqua muoiono. Dal secondo giorno qualcuno gira libero nei campi.</li>
-    <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li></ul>` },
+    <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li>
+    <li>L'<b>arma in mano</b> non occupa posto nello zaino. A zaino pieno puoi tenere in mano anche <b>un'altra cosa piccola</b>, fino a 6 litri.</li>
+    <li>Drone, cibo, acqua e medicine si <b>usano da dove sono</b>: sul cavallo accanto a te, in una cassa, nel bagagliaio o a terra. Se una cosa non ci sta, il gioco ti propone cosa lasciare al suo posto.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
     b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, raccoglitore d'acqua...), trappole, materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>

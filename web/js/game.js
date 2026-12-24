@@ -36,6 +36,7 @@ import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, d
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
+import { COL, iconaDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
@@ -1354,7 +1355,7 @@ const CMDS = [
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
-  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette anni 80 e 90', '⇧N', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
+  ['Mondo', [['map', 'Mappa', 'Obiettivo e mete sulla carta della zona. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette anni 80 e 90', '⇧N', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
@@ -1490,7 +1491,7 @@ function updateHud() {
 
 function openModal(title, html, onBind) {
   if (soli) endSoli(); // un altro pannello prende il posto del solitario
-  modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide', 'skill'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
+  modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide', 'skill', 'carta'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
   onBind && onBind($('mbody'));
 }
 function closeModal() { modalOpen = false; show('modal', false); if (soli) endSoli(); }
@@ -2031,6 +2032,19 @@ function centroVisit() {
   log('I registri: i tuoi sono stati trasferiti a nord, sulle montagne sopra Sondrio, vicino al confine con la Svizzera.', '#e8d27a');
 }
 function northRoad() { const md = realMapData(); if (!md) return null; let best = null; for (const r of md.roads) { if (r[0] !== 'tertiary') continue; for (const p of r[2]) if (p[1] < gy() - 300) { const d = Math.hypot(p[0] - gx(), p[1] - gy()); if (!best || d < best[1]) best = [p, d]; } } return best?.[0] || null; }
+function goalGo(g) { // da adesso si va lì
+  if (g.rif) return rifGoal(rifById(g.rif));
+  st.route = []; st.goal = { x: g.x, y: g.y, n: g.n }; save(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - gx(), g.y - gy()))} verso ${dirOf(g.x - gx(), g.y - gy())}. Segui la freccia.`, '#e8d27a');
+}
+// Le mete da segnare sulle carte, dalla più vicina, e l'obiettivo di adesso (all'inizio è sempre casa, come per la freccia)
+function meteCarta() {
+  const vesti = m => { const d = Math.hypot(m.x - gx(), m.y - gy()); return { ...m, ic: iconaDi(m.id), km: d / 1000, dist: `${fmtDist(d)} verso ${dirOf(m.x - gx(), m.y - gy())}` }; };
+  const mete = goalsList().map(vesti).sort((a, b) => a.km - b.km);
+  const g = st.homeAt && !st.home ? { x: st.homeAt[0], y: st.homeAt[1] } : st.goal; if (!g) return { mete, goal: null };
+  let goal = mete.find(m => Math.hypot(m.x - g.x, m.y - g.y) < 2);
+  if (!goal) { goal = vesti({ id: g.rif ? 'rifugio' : g.wp !== undefined ? 'tappa' : 'punto', n: g.n, why: '', x: g.x, y: g.y }); if (g.wp !== undefined) goal.num = g.wp + 1; }
+  goal.fisso = !st.home && !!st.homeAt; return { mete, goal };
+}
 function openGoals(first) {
   const L2 = goalsList();
   let html = first ? `<p>Fuori è un mattino grigio, la cenere scende ancora piano. Ti fermi sulla soglia e provi a mettere in fila i pensieri.</p>
@@ -2040,7 +2054,7 @@ function openGoals(first) {
     return `<div class="it"><div>${esc(g.n)}${cur ? ' <strong style="color:#e8d27a">· obiettivo attuale</strong>' : ''}<small>${fmtDist(d)} verso ${dirOf(g.x - gx(), g.y - gy())} · ${esc(g.why)}</small></div><div class="row"><button data-g="${i}" ${cur ? 'disabled' : ''}>Vai qui</button></div></div>`; }).join('') || '<p class="k">Non ti viene in mente nessun posto.</p>';
   html += `</div><div class="row" style="margin-top:10px">${rifBtn('gRif')}${st.goal ? `<button id="gNone">Togli l'obiettivo (${esc(st.goal.n)})</button>` : ''}<button id="gClose">Chiudi</button></div>`;
   openModal(first ? 'E adesso?' : 'Obiettivi', html, b => {
-    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { const g = L2[+x.dataset.g]; st.route = []; if (g.rif) { rifGoal(rifById(g.rif)); return closeModal(); } st.goal = { x: g.x, y: g.y, n: g.n }; save(); closeModal(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - gx(), g.y - gy()))} verso ${dirOf(g.x - gx(), g.y - gy())}. Segui la freccia.`, '#e8d27a'); });
+    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { goalGo(L2[+x.dataset.g]); closeModal(); });
     const gr = b.querySelector('#gRif'); if (gr) gr.onclick = openRifugi;
     const gn = b.querySelector('#gNone'); if (gn) gn.onclick = () => { st.goal = null; st.route = []; openGoals(); };
     b.querySelector('#gClose').onclick = () => closeModal();
@@ -2052,9 +2066,9 @@ const homeChapter = () => !!(st.home && st.homeStash && !st.goalsTold && day() <
 const hasDetailMap = () => has('carta_topografica') || has('cartina_sentieri');
 const hasCompass = () => has('bussola') || has('bussola_or');
 const ZONE_AREA = { farmland: '#cfc79a', grass: '#b5c99a', meadow: '#b5c99a', garden: '#c2d0a2', park: '#a9c48e', residential: '#d8d0c4', industrial: '#c9c3cc', farmyard: '#d2c4a4', orchard: '#a8c48a', cemetery: '#b9c2ae', pitch: '#a9c995', school: '#dcc9b8', kindergarten: '#dcc9b8', plaza: '#ddd6cc' };
-const ZONE_ROAD = { tertiary: ['#e9b860', 4.5], secondary: ['#e9b860', 5], primary: ['#e39a50', 5.5], residential: ['#ffffff', 2.6], unclassified: ['#ffffff', 2.6], unknown: ['#f4f0e8', 2], service: ['#f4f0e8', 1.6], track: ['#8a6a40', 1.6, [5, 3]], path: ['#c0392b', 1.4, [3, 3]], footway: ['#c0392b', 1.2, [2, 3]], cycleway: ['#8a4fa0', 1.2, [4, 3]], living_street: ['#ffffff', 2.4], pedestrian: ['#f4f0e8', 1.8], bridleway: ['#8a6a40', 1.4, [3, 3]], trunk: ['#e39a50', 5.5], motorway: ['#d9783c', 6.5], steps: ['#c0392b', 1.2, [1, 2]], rail: ['#555', 2, [8, 4]] };
+const ZONE_ROAD = { tertiary: ['#f0b95a', 4.5], secondary: ['#f0b95a', 5], primary: ['#e39a50', 5.5], residential: ['#ffffff', 2.6], unclassified: ['#ffffff', 2.6], unknown: ['#f4f0e8', 2], service: ['#f4f0e8', 1.6], track: ['#94784f', 1.6, [5, 3]], path: ['#b0563c', 1.4, [3, 3]], footway: ['#b0563c', 1.2, [2, 3]], cycleway: ['#8a4fa0', 1.2, [4, 3]], living_street: ['#ffffff', 2.4], pedestrian: ['#f4f0e8', 1.8], bridleway: ['#8a6a40', 1.4, [3, 3]], trunk: ['#e39a50', 5.5], motorway: ['#d9783c', 6.5], steps: ['#b0563c', 1.2, [1, 2]], rail: ['#555', 2, [8, 4]] };
 const ZONE_LABEL = { maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio', armeria: 'Armeria' };
-let zoneR = 1000, zoneRoute = false, zoneHover = null;
+let zone = null, zoneRoute = false, zoneHover = null; // zone: { x, y: centro (m), R: mezzo lato visibile (m), sel, W, H, mete, goal, hit, base }
 const hasOrient = () => has('bussola_or');
 // fattore del terreno per il passo a piedi fuori strada (ESA WorldCover)
 const TERRAIN_K = { 10: [0.7, 'bosco'], 20: [0.75, 'arbusti'], 30: [0.9, 'prati'], 40: [0.85, 'campi'], 50: [1, 'abitato'], 60: [0.6, 'roccia'], 70: [0.45, 'neve'], 80: [0.25, 'acqua'], 90: [0.4, 'palude'], 95: [0.4, 'palude'], 100: [0.85, 'pascolo'] };
@@ -2079,32 +2093,78 @@ function routeGoal(i) { // la freccia punta alla tappa i
   const r = st.route || []; if (i >= r.length) { st.goal = null; return; }
   st.goal = { x: r[i].x, y: r[i].y, n: `Tappa ${i + 1} di ${r.length}`, wp: i };
 }
+const ZONE_R = [300, 16000], zoneSc = () => Math.min(zone.W, zone.H) / (2 * zone.R);
+// inquadra dei punti (m), lasciando un margine per segnaposti e targhette
+function zoneFit(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.min(zone.W, zone.H);
+  zone.x = (x0 + x1) / 2; zone.y = (y0 + y1) / 2; zone.R = Math.max(650, Math.min(ZONE_R[1], Math.max((x1 - x0) / (zone.W - 240), (y1 - y0) / (zone.H - 170)) * m / 2));
+  zone.x += 24 / zoneSc(); // i pulsanti stanno a destra
+}
 function openZoneMap() {
   if (!hasDetailMap()) return openSubMap();
-  const S = 680, comp = hasCompass(), orient = hasOrient();
+  const orient = hasOrient(), me = () => [gx(), gy()];
   if (!orient) zoneRoute = false;
-  const html = `<div style="position:relative"><canvas id="zmap" width="${S}" height="${S}" style="width:100%;max-width:${S}px;border-radius:6px;cursor:crosshair;display:block;margin:0 auto"></canvas></div>
-    <p class="need" id="zinfo"></p><div id="zroute"></div><div class="row"><button data-z="500">1 km</button><button data-z="1000">2 km</button><button data-z="2000">4 km</button><button data-z="4000">8 km</button>${orient ? `<button id="zRte">${zoneRoute ? 'Fine rotta' : 'Traccia una rotta'}</button>` : ''}<button id="zGoals">Obiettivi (L)</button>${rifBtn('zRif')}<button id="zHex">Mappa dell'esagono</button></div>
-    <p class="k">Strade: gialle le provinciali, bianche le comunali · tratteggio marrone: carrarecce · tratteggio rosso: sentieri · tratteggio viola: ciclabili · azzurro col bordo blu: fiumi e laghi · linea blu sottile: fossi e torrenti (si passano a nuoto o a cavallo) · linee marroni sottili: curve di livello.${st.scout || st.visti?.length ? ' Segni del drone e del binocolo: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.' : ''} ${orient ? 'Con la bussola da orienteering leggi la quota passando sulla carta e puoi tracciare una rotta a tappe: «Traccia una rotta», poi clic sui punti in ordine (clic destro toglie l\'ultima tappa). La freccia ti porta da una tappa all\'altra.' : 'Clic sulla carta per segnare un obiettivo.'}</p>`;
+  const strada = (col, t, tratto) => `<span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M2 5h30" stroke="#5a5044" stroke-width="${tratto ? 0 : 7}"/><path d="M2 5h30" stroke="${col}" stroke-width="${tratto ? 2.5 : 4.5}" stroke-dasharray="${tratto || ''}"/></svg>${t}</span>`;
+  const html = `<div class="zg"><div class="zl"><div class="zm" id="zbox"><canvas id="zmap" aria-label="Carta della zona"></canvas>
+        <div class="zb"><button id="zIn" aria-label="Ingrandisci" title="Ingrandisci">+</button><button id="zOut" aria-label="Riduci" title="Riduci">−</button><button id="zMe" title="Torna dove sei tu">Tu</button></div></div>
+      <p class="need" id="zinfo"></p></div>
+    <div class="zs"><div id="zcard"></div>${orient ? `<button id="zRte"></button><div id="zroute"></div>` : ''}
+      <h4>Dove puoi andare</h4><div class="zlist" id="zlist"></div>
+      <details class="zleg"><summary>Legenda</summary><div>
+        ${strada('#f0b95a', 'Strade provinciali')}${strada('#ffffff', 'Strade comunali')}${strada('#94784f', 'Carrarecce', '6 4')}${strada('#b0563c', 'Sentieri', '3 3')}${strada('#8a4fa0', 'Ciclabili', '4 3')}${strada('#2f6ea3', 'Fossi e torrenti: si passano a nuoto o a cavallo', '30 1')}${strada('#a8784a', 'Curve di livello', '2 2')}
+        ${st.scout || st.visti?.length ? '<p>Segni del drone e del binocolo: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.</p>' : ''}
+        ${orient ? '<p>Con la bussola da orienteering leggi la quota passando sulla carta. «Traccia una rotta», poi clic sui punti in ordine; clic destro toglie l\'ultima tappa. La freccia ti porta da una tappa all\'altra.</p>' : ''}</div></details>
+      <div class="row">${rifBtn('zRif')}<button id="zHex">Mappa dell'esagono</button></div></div></div>`;
   openModal(has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
-    const cv2 = b.querySelector('#zmap'), redraw = () => { drawZone(cv2, S, comp); routeTable(b); };
-    redraw();
-    b.querySelectorAll('[data-z]').forEach(x => x.onclick = () => { zoneR = +x.dataset.z; redraw(); });
-    b.querySelector('#zHex').onclick = () => { closeModal(); openSubMap(); };
-    b.querySelector('#zGoals').onclick = () => openGoals();
-    if (b.querySelector('#zRif')) b.querySelector('#zRif').onclick = openRifugi;
-    const zr = b.querySelector('#zRte'); if (zr) zr.onclick = () => { zoneRoute = !zoneRoute; zr.textContent = zoneRoute ? 'Fine rotta' : 'Traccia una rotta'; if (zoneRoute && !(st.route || []).length) st.route = []; redraw(); };
-    const at = e => { const r = cv2.getBoundingClientRect(), k = S / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k, sc = S / (2 * zoneR); return [gx() + (px - S / 2) / sc, gy() + (py - S / 2) / sc]; };
-    cv2.onmousemove = e => { zoneHover = at(e); zoneInfo(cv2); };
-    cv2.onmouseleave = () => { zoneHover = null; zoneInfo(cv2); };
+    b.closest('.mbox').classList.add('carta');
+    const cv2 = b.querySelector('#zmap'), box = b.querySelector('#zbox'), q = id => b.querySelector('#' + id), k = Math.min(2, devicePixelRatio || 1);
+    zone = { ...meteCarta(), sel: null, W: box.clientWidth, H: box.clientHeight, x: gx(), y: gy(), R: 1000, hit: [], base: null };
+    zoneHover = null;
+    const aMisura = () => { zone.W = box.clientWidth; zone.H = box.clientHeight; cv2.width = zone.W * k; cv2.height = zone.H * k; zone.base = null; }; aMisura();
+    const casa = () => { const g = zone.goal; if (g && g.km < 6) zoneFit([me(), [g.x, g.y]]); else { [zone.x, zone.y] = me(); zone.R = 1000; } };
+    let t = 0, drag = null;
+    const draw = (mosso) => { drawZone(cv2, k, mosso); zoneInfo(cv2); if (mosso) { clearTimeout(t); t = setTimeout(() => { if (cv2.isConnected) drawZone(cv2, k); }, 130); } };
+    const side = () => {
+      const g = zone.goal, s = zone.sel && zone.sel !== g ? zone.sel : null, ore = m => fmtH(legInfo(gx(), gy(), m.x, m.y).h);
+      q('zcard').innerHTML = (g ? `<div class="zc goal">${iconaSvg(g.ic, COL.goal)}<div><small>Stai andando qui</small><b>${esc(g.n)}</b><p>${g.dist}, circa ${ore(g)}</p></div><div class="row"><button id="zFit">Inquadra</button>${g.fisso ? '' : '<button id="zNo">Togli</button>'}</div></div>`
+        : '<div class="zc"><p>Nessun obiettivo. Scegli una meta dall\'elenco, o fai clic in un punto della carta.</p></div>')
+        + (s ? `<div class="zc sel">${iconaSvg(s.ic)}<div><small>Meta scelta</small><b>${esc(s.n)}</b><p>${s.dist}, circa ${ore(s)}</p></div>${s.why ? `<p>${esc(s.why)}</p>` : ''}${g?.fisso ? '<p class="need">Prima torna a casa: le altre mete le scegli dopo.</p>' : '<div class="row"><button class="pri" id="zGo">Vai qui</button></div>'}</div>` : '');
+      q('zlist').innerHTML = zone.mete.map((m, i) => `<button data-m="${i}" class="${m === g ? 'goal' : m === s ? 'on' : ''}">${iconaSvg(m.ic, m === g ? COL.goal : COL.elenco)}<span>${esc(m.n)}<small>${m.dist}${m === g ? ' · obiettivo' : ''}</small></span></button>`).join('') || '<p class="need">Non ti viene in mente nessun posto.</p>';
+      if (q('zRte')) { q('zRte').textContent = zoneRoute ? 'Fine rotta' : 'Traccia una rotta'; q('zRte').classList.toggle('pri', zoneRoute); }
+      if (q('zFit')) q('zFit').onclick = () => { zoneFit([me(), [g.x, g.y]]); draw(); };
+      if (q('zNo')) q('zNo').onclick = () => { st.goal = null; st.route = []; save(); redraw(); };
+      if (q('zGo')) q('zGo').onclick = () => { goalGo(s); zone.sel = null; redraw(); };
+      b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => pick(zone.mete[+x.dataset.m], true));
+    };
+    const redraw = () => { const s = zone.sel; Object.assign(zone, meteCarta()); zone.sel = s && (zone.mete.find(m => m.id === s.id) || s); side(); routeTable(b, redraw); draw(); };
+    const pick = (m, vai) => { zone.sel = m; if (vai) { const sc = zoneSc(); if (Math.abs(m.x - zone.x) * sc > zone.W / 2 - 60 || Math.abs(m.y - zone.y) * sc > zone.H / 2 - 60) zoneFit([me(), [m.x, m.y]]); } side(); draw(); };
+    const px = e => { const r = cv2.getBoundingClientRect(); return [(e.clientX - r.left) * zone.W / r.width, (e.clientY - r.top) * zone.H / r.height]; };
+    const at = ([x, y]) => { const sc = zoneSc(); return [zone.x + (x - zone.W / 2) / sc, zone.y + (y - zone.H / 2) / sc]; };
+    const centra = (x, y) => { const L = 20000; zone.x = Math.max(gx() - L, Math.min(gx() + L, x)); zone.y = Math.max(gy() - L, Math.min(gy() + L, y)); };
+    const zoom = (f, p = [zone.W / 2, zone.H / 2]) => { const [wx, wy] = at(p); zone.R = Math.max(ZONE_R[0], Math.min(ZONE_R[1], zone.R * f)); const sc = zoneSc(); centra(wx - (p[0] - zone.W / 2) / sc, wy - (p[1] - zone.H / 2) / sc); draw(true); };
+    casa(); redraw();
+    const ro = new ResizeObserver(() => { if (!cv2.isConnected || !box.clientWidth) return ro.disconnect(); if (box.clientWidth !== zone.W || box.clientHeight !== zone.H) { aMisura(); draw(); } }); ro.observe(box); // la finestra cambia misura
+    q('zIn').onclick = () => zoom(1 / 1.6); q('zOut').onclick = () => zoom(1.6); q('zMe').onclick = () => { [zone.x, zone.y] = me(); draw(); };
+    q('zHex').onclick = () => { closeModal(); openSubMap(); };
+    if (q('zRif')) q('zRif').onclick = openRifugi;
+    if (q('zRte')) q('zRte').onclick = () => { zoneRoute = !zoneRoute; zone.sel = null; side(); draw(); };
+    cv2.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1 / 1.2 : 1.2, px(e)); };
+    cv2.onpointerdown = e => { if (e.button) return; cv2.setPointerCapture(e.pointerId); drag = { p: px(e), x: zone.x, y: zone.y, mosso: false }; };
+    cv2.onpointermove = e => { const p = px(e);
+      if (drag) { const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; if (Math.abs(dx) + Math.abs(dy) > 5) drag.mosso = true; if (drag.mosso) { const sc = zoneSc(); centra(drag.x - dx / sc, drag.y - dy / sc); cv2.style.cursor = 'grabbing'; draw(true); } return; }
+      cv2.style.cursor = !zoneRoute && metaSotto(zone.hit, ...p) ? 'pointer' : 'crosshair'; zoneHover = at(p); zoneInfo(cv2); };
+    cv2.onpointerup = e => { const d = drag; drag = null; cv2.style.cursor = 'crosshair'; if (!d || d.mosso) return;
+      const p = px(e), m = metaSotto(zone.hit, ...p), [x, y] = at(p);
+      if (zoneRoute) { st.route = st.route || []; if (st.route.length >= 12) return log('Basta tappe: dodici bastano per una giornata di cammino.'); st.route.push({ x, y }); routeGoal(0); save(); return redraw(); }
+      if (m) return pick(m, true);
+      const dd = Math.hypot(x - gx(), y - gy()); pick({ id: 'punto', ic: 'punto', n: 'Punto sulla carta', why: '', x, y, km: dd / 1000, dist: `${fmtDist(dd)} verso ${dirOf(x - gx(), y - gy())}` }); };
+    cv2.onpointercancel = () => { drag = null; };
+    cv2.onpointerleave = () => { zoneHover = null; zoneInfo(cv2); };
     cv2.oncontextmenu = e => { e.preventDefault(); if (!zoneRoute || !(st.route || []).length) return; st.route.pop(); routeGoal(0); save(); redraw(); };
-    cv2.onclick = e => { const [x, y] = at(e);
-      if (zoneRoute) { st.route = st.route || []; if (st.route.length >= 12) return log('Basta tappe: dodici bastano per una giornata di cammino.'); st.route.push({ x, y }); routeGoal(0); save(); redraw(); return; }
-      st.route = []; st.goal = { x, y, n: 'Punto sulla carta' }; save(); log(`Obiettivo segnato sulla carta: ${fmtDist(Math.hypot(x - gx(), y - gy()))} verso ${dirOf(x - gx(), y - gy())}.`, '#e8d27a'); redraw(); };
   });
 }
 // la tabella delle tappe: rotta in gradi, distanza, dislivello, quota, terreno e tempo stimato
-function routeTable(b) {
+function routeTable(b, redraw) {
   const box = b.querySelector('#zroute'); if (!box) return;
   const r = st.route || []; if (!hasOrient() || !r.length) { box.innerHTML = ''; return; }
   const P = routePts(); let T = { dist: 0, h: 0, up: 0, down: 0 }, rows = '';
@@ -2113,73 +2173,86 @@ function routeTable(b) {
   box.innerHTML = `<table class="rte" style="width:100%;font-size:13px;border-collapse:collapse;margin:4px 0 8px"><tr style="color:var(--dim);text-align:left"><th>Tappa</th><th>Rotta</th><th>Distanza</th><th>Dislivello</th><th>Quota arrivo</th><th>Terreno</th><th>Tempo</th></tr>${rows}
     <tr style="border-top:1px solid #555;font-weight:600"><td>Totale</td><td></td><td>${fmtDist(T.dist)}</td><td>+${Math.round(T.up)} / −${Math.round(T.down)} m</td><td></td><td></td><td>${fmtH(T.h)}</td></tr></table>
     <p class="k">Tempi in linea retta tra le tappe${st.horse ? ', a cavallo al passo' : ', a piedi'}, col carico che hai adesso; su strada vai più svelto, di notte o nella neve più piano.</p><div class="row"><button id="rUndo">Togli l'ultima tappa</button><button id="rClr">Cancella la rotta</button></div>`;
-  box.querySelector('#rUndo').onclick = () => { st.route.pop(); routeGoal(0); save(); drawZone(b.querySelector('#zmap'), 680, hasCompass()); routeTable(b); };
-  box.querySelector('#rClr').onclick = () => { st.route = []; if (st.goal?.wp !== undefined) st.goal = null; save(); drawZone(b.querySelector('#zmap'), 680, hasCompass()); routeTable(b); };
+  box.querySelector('#rUndo').onclick = () => { st.route.pop(); routeGoal(0); save(); redraw(); };
+  box.querySelector('#rClr').onclick = () => { st.route = []; if (st.goal?.wp !== undefined) st.goal = null; save(); redraw(); };
 }
-function drawZone(cv2, S, comp) {
-  const c = cv2.getContext('2d'), R = zoneR, sc = S / (2 * R), ox = gx() - R, oy = gy() - R;
-  const X = x => (x - ox) * sc, Y = y => (y - oy) * sc;
-  // fondo: uso del suolo dalla mappa satellitare
-  const step = 6;
-  for (let py = 0; py < S; py += step) for (let px = 0; px < S; px += step) { const lc = landAt((ox + (px + step / 2) / sc) * TILE, (oy + (py + step / 2) / sc) * TILE); c.fillStyle = LAND[lc]?.c || '#9a9a8a'; c.fillRect(px, py, step, step); }
-  c.fillStyle = 'rgba(240,232,214,.35)'; c.fillRect(0, 0, S, S);
-  // curve di livello dalla quota reale: ogni 10 m (1 km), 25 m (2 km), 50 m (4 km), 100 m (8 km); più marcate le direttrici
-  { const ci = R <= 500 ? 10 : R <= 1000 ? 25 : R <= 2000 ? 50 : 100, cs = 4, nx = Math.ceil(S / cs) + 1, Z = new Float32Array(nx * nx);
-    for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) Z[j * nx + i] = elevAt((ox + i * cs / sc) * TILE, (oy + j * cs / sc) * TILE);
-    for (let j = 0; j < nx - 1; j++) for (let i = 0; i < nx - 1; i++) { const z = Z[j * nx + i], l = Math.floor(z / ci);
-      const lr = Math.floor(Z[j * nx + i + 1] / ci), ld = Math.floor(Z[(j + 1) * nx + i] / ci); if (l === lr && l === ld) continue;
-      const lv = Math.max(l, lr, ld), major = lv % 5 === 0; c.fillStyle = major ? 'rgba(130,80,30,.75)' : 'rgba(150,100,50,.4)'; c.fillRect(i * cs + 1, j * cs + 1, major ? 2.2 : 1.6, major ? 2.2 : 1.6); } }
-  const md = realMapData(), inView = box => box && box[2] >= ox && box[0] <= ox + 2 * R && box[3] >= oy && box[1] <= oy + 2 * R;
+// Il fondo (terreno, strade, case) si disegna una volta per inquadratura; mentre trascini o fai zoom si sposta quello di prima.
+function drawZone(cv2, k, mosso) {
+  const c = cv2.getContext('2d'), { W, H } = zone, sc = zoneSc();
+  let B = zone.base;
+  if (!B || !mosso && (B.x !== zone.x || B.y !== zone.y || B.sc !== sc)) {
+    const cv = B?.cv || document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+    zoneBase(g, W, H, sc); B = zone.base = { cv, x: zone.x, y: zone.y, sc };
+  }
+  c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#e4dcc4'; c.fillRect(0, 0, W, H);
+  { const f = sc / B.sc; c.drawImage(B.cv, W / 2 + (B.x - zone.x) * sc - W * f / 2, H / 2 + (B.y - zone.y) * sc - H * f / 2, W * f, H * f); }
+  const segni = []; // dove ci sono già segni di pericoli e persone: le targhette non li coprono
+  const X = x => (x - zone.x) * sc + W / 2, Y = y => (y - zone.y) * sc + H / 2, me = [X(gx()), Y(gy())], fuori = (x, y, m = 0) => x < m || y < m || x > W - m || y > H - m;
+  drawTerritori(c, bandeNote(), st.t / 1440, x => X(x / TILE), y => Y(y / TILE), sc / TILE);
+  for (const f of fuochiQui()) fiammella(c, X(f.px), Y(f.py), 9);
+  if (knowHuts()) for (const r of RIFUGI) { const x = X(r.x), y = Y(r.y); if (fuori(x, y)) continue; // dalla guida ai rifugi
+    segno(c, x, y, r.biv, zone.R > 5000 ? .9 : 1.4); if (zone.R > 5000) continue; c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(r.n, x, y - 14); c.fillStyle = '#7a1712'; c.fillText(r.n, x, y - 14); }
+  if (st.scout || st.visti?.length) { // i segni del drone e del binocolo: i luoghi restano, persone e animali per tre ore
+    c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; const put = [], sg = new Map(); for (const m of [...st.scout?.live || [], ...st.scout?.places || [], ...st.visti || []]) if (!(sg.get(m.id)?.t > m.t)) sg.set(m.id, m); // visto due volte: conta l'ultima
+    for (const m of [...[...sg.values()].filter(m => m.c !== 'place' && st.t - m.t < 180).sort((a, b) => (b.c === 'danger') - (a.c === 'danger')), ...[...sg.values()].filter(m => m.c === 'place')]) { const x = X(m.x), y = Y(m.y); if (fuori(x, y)) continue;
+      c.fillStyle = { danger: '#c0281a', people: '#c26a00', animal: '#7a3fb0', place: '#0f7a62' }[m.c]; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); if (m.c === 'danger') { c.moveTo(x, y - 8); c.lineTo(x + 8, y + 6); c.lineTo(x - 8, y + 6); c.closePath(); } else c.arc(x, y, m.c === 'place' ? 3.5 : 5, 0, 6.283); c.fill(); c.stroke();
+      if (m.home || ZONE_LABEL[m.k]) continue; const t = m.c === 'place' ? m.n : `${m.n} (${hhmm(m.t)})`, w = c.measureText(t).width / 2; if (put.some(([a, b, q]) => Math.abs(a - x) < q + w + 4 && Math.abs(b - y) < 14)) continue; put.push([x, y, w]); if (m.c === 'danger' || m.c === 'people') segni.push({ x: x - w, y: y - 9, w: w * 2, h: 32 });
+      c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(t, x, y + 18); c.fillText(t, x, y + 18); }
+  }
+  for (const b of Object.values(st.boats || {})) { if (b.gone) continue; const x = X(b.x), y = Y(b.y); if (fuori(x, y, 6)) continue; c.fillStyle = '#1d3f66'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.lineTo(x + 5, y + 5); c.lineTo(x - 5, y + 5); c.closePath(); c.moveTo(x, y - 1); c.lineTo(x, y - 9); c.lineTo(x + 6, y - 1); c.closePath(); c.stroke(); c.fill(); } // le barche che hai usato
+  // la rotta a tappe (bussola da orienteering); la tappa di adesso è l'obiettivo e la segna drawMete
+  const P = routePts(); if (P.length > 1 && hasOrient()) {
+    c.strokeStyle = '#7a1fa2'; c.lineWidth = 3; c.setLineDash([]); c.lineJoin = 'round'; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke();
+    c.font = '700 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center';
+    for (let i = 1; i < P.length; i++) { const px = X(P[i][0]), py = Y(P[i][1]), mx = (X(P[i - 1][0]) + px) / 2, my = (Y(P[i - 1][1]) + py) / 2;
+      if (zone.goal?.num !== i) { c.fillStyle = '#7a1fa2'; c.beginPath(); c.arc(px, py, 10, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(i, px, py + 4); }
+      const dd = fmtDist(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); if (i > 1) { c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(dd, mx, my - 5); c.fillStyle = '#4a1060'; c.fillText(dd, mx, my - 5); } } }
+  // scala e nord
+  const bar = [100, 200, 500, 1000, 2000, 5000].find(v => v * sc > 60) || 5000; c.fillStyle = 'rgba(255,250,236,.92)'; c.fillRect(10, H - 32, bar * sc + 62, 22); c.fillStyle = '#222'; c.fillRect(16, H - 19, bar * sc, 4); c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(bar < 1000 ? bar + ' m' : bar / 1000 + ' km', 22 + bar * sc, H - 14);
+  zone.hit = drawMete(c, W, H, { X, Y, me, mete: zone.mete, goal: zone.goal, sel: zone.sel, frecce: true, margini: { l: 30, t: 30, r: 78, b: 54 }, presi: [...segni, { x: W - 60, y: 0, w: 60, h: 230 }, { x: 0, y: H - 36, w: bar * sc + 76, h: 36 }] });
+  drawTu(c, ...me, hasCompass() ? st.dir : null, 40 * sc);
+  c.save(); c.translate(W - 32, 34); c.fillStyle = 'rgba(255,250,236,.92)'; c.beginPath(); c.arc(0, 0, 22, 0, 6.283); c.fill(); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(0, -5); c.lineTo(6, 14); c.lineTo(0, 10); c.lineTo(-6, 14); c.fill(); c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#222'; c.fillText('N', 0, -8); c.restore();
+}
+// il fondo della carta, a tinte tenui: deve far leggere il terreno senza coprire i segnaposti
+function zoneBase(c, W, H, sc) {
+  const R = zone.R, ox = zone.x - W / 2 / sc, oy = zone.y - H / 2 / sc, ex = ox + W / sc, ey = oy + H / sc, X = x => (x - ox) * sc, Y = y => (y - oy) * sc;
+  { // uso del suolo dalla mappa satellitare, a macchie sfumate
+    const step = 6, nx = Math.ceil(W / step), ny = Math.ceil(H / step), t = document.createElement('canvas'); t.width = nx; t.height = ny; const g = t.getContext('2d');
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { g.fillStyle = LAND[landAt((ox + (i + .5) * step / sc) * TILE, (oy + (j + .5) * step / sc) * TILE)]?.c || '#9a9a8a'; g.fillRect(i, j, 1, 1); }
+    c.imageSmoothingEnabled = true; c.drawImage(t, 0, 0, nx * step, ny * step); c.fillStyle = 'rgba(244,237,220,.55)'; c.fillRect(0, 0, W, H);
+  }
+  { // curve di livello dalla quota reale, più marcata una ogni cinque
+    const ci = R <= 600 ? 10 : R <= 1300 ? 25 : R <= 3000 ? 50 : R <= 8000 ? 100 : 200, cs = 4, nx = Math.ceil(W / cs) + 1, ny = Math.ceil(H / cs) + 1, Z = new Float32Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) Z[j * nx + i] = elevAt((ox + i * cs / sc) * TILE, (oy + j * cs / sc) * TILE);
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const z = Z[j * nx + i], l = Math.floor(z / ci), lr = Math.floor(Z[j * nx + i + 1] / ci), ld = Math.floor(Z[(j + 1) * nx + i] / ci); if (l === lr && l === ld) continue;
+      const major = Math.max(l, lr, ld) % 5 === 0; c.fillStyle = major ? 'rgba(150,100,55,.5)' : 'rgba(150,100,50,.24)'; c.fillRect(i * cs + 1, j * cs + 1, major ? 2 : 1.6, major ? 2 : 1.6); } }
+  const md = realMapData(), inView = box => box && box[2] >= ox && box[0] <= ex && box[3] >= oy && box[1] <= ey;
   const poly = (pts, close) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); if (close) c.closePath(); };
+  const scritta = (t, x, y, col) => { c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,250,236,.92)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+  c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center';
   if (md) {
-    for (const a of md.areas) { if (!inView(a.box) || !ZONE_AREA[a[0]]) continue; c.fillStyle = ZONE_AREA[a[0]]; poly(a[1], true); c.fill(); }
+    c.globalAlpha = .6; for (const a of md.areas) { if (!inView(a.box) || !ZONE_AREA[a[0]]) continue; c.fillStyle = ZONE_AREA[a[0]]; poly(a[1], true); c.fill(); } c.globalAlpha = 1;
     // acque: i fiumi larghi e i laghi sono superfici azzurre col bordo blu, i fossi e i torrenti linee sottili; mai il tratto doppio delle strade
-    { const ws = md.water.filter(w => inView(w.box)); c.setLineDash([]); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#2f6ea3';
+    { const ws = md.water.filter(w => inView(w.box)); c.strokeStyle = '#2f6ea3';
       for (const w of ws) if (w[0] !== 'area') { c.lineWidth = Math.max(w[0] === 'river' || w[0] === 'canal' ? 2 : 1, w[1] * sc); poly(w[2]); c.stroke(); }
       const wp = w => { c.beginPath(); for (const p of [w[1], ...(w[2] || [])]) { p.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); } };
       for (const w of ws) if (w[0] === 'area') { c.lineWidth = 2; wp(w); c.stroke(); } c.fillStyle = '#86bfe3'; for (const w of ws) if (w[0] === 'area') { wp(w); c.fill('evenodd'); } }
     const order = ['track', 'path', 'footway', 'cycleway', 'bridleway', 'steps', 'pedestrian', 'service', 'unknown', 'living_street', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway', 'rail'];
-    c.lineCap = 'round'; c.lineJoin = 'round';
-    for (const cls of order) { const st2 = ZONE_ROAD[cls]; if (!st2) continue; for (const r of md.roads) { if (r[0] !== cls || r.f === 't' || !inView(r.box)) continue; if (st2[1] >= 2.5) { c.strokeStyle = 'rgba(60,50,40,.55)'; c.lineWidth = st2[1] * (R <= 500 ? 1.6 : R <= 1000 ? 1.2 : 0.9) + 1.6; c.setLineDash([]); poly(r[2]); c.stroke(); } c.strokeStyle = st2[0]; c.lineWidth = st2[1] * (R <= 500 ? 1.6 : R <= 1000 ? 1.2 : 0.9); c.setLineDash(st2[2] || []); poly(r[2]); c.stroke(); } }
+    const minori = new Set(['footway', 'steps', 'cycleway', 'service', 'pedestrian']), kw = R <= 600 ? 1.6 : R <= 1300 ? 1.2 : R <= 4000 ? .9 : .6; // da lontano solo le strade che contano
+    for (const b of md.blds) { if (b.x1 < ox || b.x0 > ex || b.y1 < oy || b.y0 > ey) continue; c.fillStyle = b.kind === 'casa_tua' ? '#c0392b' : ZONE_LABEL[b.kind] ? '#7a5a48' : '#a89d90'; poly(b.ring, true); c.fill(); }
+    for (const cls of order) { const s2 = ZONE_ROAD[cls]; if (!s2 || R > 1800 && minori.has(cls) || R > 4500 && s2[1] < 2) continue;
+      const rs = md.roads.filter(r => r[0] === cls && r.f !== 't' && inView(r.box));
+      if (s2[1] >= 2.5) { c.strokeStyle = 'rgba(70,58,46,.5)'; c.lineWidth = s2[1] * kw + 1.6; c.setLineDash([]); for (const r of rs) { poly(r[2]); c.stroke(); } }
+      c.strokeStyle = s2[0]; c.lineWidth = s2[1] * kw; c.setLineDash(s2[2] || []); for (const r of rs) { poly(r[2]); c.stroke(); } }
     c.setLineDash([]);
-    for (const b of md.blds) { if (b.x1 < ox || b.x0 > ox + 2 * R || b.y1 < oy || b.y0 > oy + 2 * R) continue; c.fillStyle = b.kind === 'casa_tua' ? '#c0392b' : ZONE_LABEL[b.kind] ? '#5a3a2a' : '#6e6258'; poly(b.ring, true); c.fill(); }
-    c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)';
-    const placed = []; for (const b of md.blds) { const lb = b.kind === 'casa_tua' ? 'Casa' : ZONE_LABEL[b.kind]; if (!lb) continue; const [cx, cy] = bCenter(b); if (cx < ox || cx > ox + 2 * R || cy < oy || cy > oy + 2 * R) continue; if (b.kind !== 'casa_tua' && placed.some(([x, y]) => Math.hypot(x - X(cx), y - Y(cy)) < 60)) continue; placed.push([X(cx), Y(cy)]); c.strokeText(lb, X(cx), Y(cy) - 8); c.fillStyle = b.kind === 'casa_tua' ? '#a02a1a' : '#2a2018'; c.fillText(lb, X(cx), Y(cy) - 8); }
+    if (R <= 1800) { // i luoghi che non sono già fra le mete: un puntino e il nome in piccolo
+      c.font = '600 11px "IBM Plex Sans",sans-serif'; const messi = zone.mete.map(m => [X(m.x), Y(m.y)]);
+      for (const b of md.blds) { if (!ZONE_LABEL[b.kind]) continue; const [bx, by] = bCenter(b), x = X(bx), y = Y(by); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue;
+        messi.push([x, y]); c.fillStyle = '#5a3a2a'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill(); scritta(ZONE_LABEL[b.kind], x, y - 7, '#4a3a2c'); } }
   }
-  drawTerritori(c, bandeNote(), st.t / 1440, x => X(x / TILE), y => Y(y / TILE), sc / TILE);
-  for (const f of fuochiQui()) fiammella(c, X(f.px), Y(f.py), 9);
-  if (knowHuts()) for (const r of RIFUGI) { const x = X(r.x), y = Y(r.y); if (x < 0 || y < 0 || x > S || y > S) continue; // dalla guida ai rifugi
-    segno(c, x, y, r.biv, 1.4); c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(r.n, x, y - 14); c.fillStyle = '#7a1712'; c.fillText(r.n, x, y - 14); }
-  if (st.scout || st.visti?.length) { // i segni del drone e del binocolo: i luoghi restano, persone e animali per tre ore
-    c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; const put = [], sg = new Map(); for (const m of [...st.scout?.live || [], ...st.scout?.places || [], ...st.visti || []]) if (!(sg.get(m.id)?.t > m.t)) sg.set(m.id, m); // visto due volte: conta l'ultima
-    for (const m of [...[...sg.values()].filter(m => m.c !== 'place' && st.t - m.t < 180).sort((a, b) => (b.c === 'danger') - (a.c === 'danger')), ...[...sg.values()].filter(m => m.c === 'place')]) { const x = X(m.x), y = Y(m.y); if (x < 0 || y < 0 || x > S || y > S) continue;
-      c.fillStyle = { danger: '#c0281a', people: '#c26a00', animal: '#7a3fb0', place: '#0f7a62' }[m.c]; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); if (m.c === 'danger') { c.moveTo(x, y - 8); c.lineTo(x + 8, y + 6); c.lineTo(x - 8, y + 6); c.closePath(); } else c.arc(x, y, m.c === 'place' ? 3.5 : 5, 0, 6.283); c.fill(); c.stroke();
-      if (m.home || ZONE_LABEL[m.k]) continue; const t = m.c === 'place' ? m.n : `${m.n} (${hhmm(m.t)})`, w = c.measureText(t).width / 2; if (put.some(([a, b, q]) => Math.abs(a - x) < q + w + 4 && Math.abs(b - y) < 14)) continue; put.push([x, y, w]);
-      c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(t, x, y + 18); c.fillText(t, x, y + 18); }
-  }
-  // griglia ogni 500 m e scala
-  c.strokeStyle = 'rgba(40,40,60,.18)'; c.lineWidth = 1; for (let g = Math.ceil(ox / 500) * 500; g < ox + 2 * R; g += 500) { c.beginPath(); c.moveTo(X(g), 0); c.lineTo(X(g), S); c.stroke(); } for (let g = Math.ceil(oy / 500) * 500; g < oy + 2 * R; g += 500) { c.beginPath(); c.moveTo(0, Y(g)); c.lineTo(S, Y(g)); c.stroke(); }
-  const bar = R <= 500 ? 100 : R <= 1000 ? 200 : 500; c.fillStyle = 'rgba(245,238,224,.85)'; c.fillRect(10, S - 30, bar * sc + 60, 22); c.fillStyle = '#222'; c.fillRect(16, S - 17, bar * sc, 4); c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'left'; c.fillText(bar + ' m', 22 + bar * sc, S - 13);
-  for (const b of Object.values(st.boats || {})) { if (b.gone) continue; const x = X(b.x), y = Y(b.y); if (x < 6 || y < 6 || x > S - 6 || y > S - 6) continue; c.fillStyle = '#1d3f66'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.lineTo(x + 5, y + 5); c.lineTo(x - 5, y + 5); c.closePath(); c.moveTo(x, y - 1); c.lineTo(x, y - 9); c.lineTo(x + 6, y - 1); c.closePath(); c.stroke(); c.fill(); } // le barche che hai usato
-  for (const h of Object.values(st.casette || {})) { const x = X(h.x), y = Y(h.y); if (x < 8 || y < 8 || x > S - 8 || y > S - 8) continue; c.fillStyle = '#2f5a2c'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y - 4, 8, 0, 7); c.stroke(); c.fill(); c.fillStyle = '#c79a5e'; c.fillRect(x - 5, y - 5, 10, 5); c.fillStyle = '#5a432f'; c.fillRect(x - 1.5, y + 3, 3, 6); } // i rifugi sugli alberi
-  // obiettivo
-  if (st.goal) { const gx = X(st.goal.x), gy = Y(st.goal.y), inside = gx > 0 && gy > 0 && gx < S && gy < S; c.strokeStyle = '#d4a017'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(S / 2, S / 2); c.lineTo(Math.max(4, Math.min(S - 4, gx)), Math.max(4, Math.min(S - 4, gy))); c.stroke(); c.setLineDash([]);
-    if (inside) { c.fillStyle = '#d4a017'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 4 : 10; c.lineTo(gx + Math.cos(a) * rr, gy + Math.sin(a) * rr); } c.closePath(); c.fill(); c.strokeStyle = '#3a2a00'; c.lineWidth = 1; c.stroke(); } }
-  // la rotta a tappe (bussola da orienteering)
-  const P = routePts(); if (P.length > 1 && hasOrient()) {
-    c.strokeStyle = '#7a1fa2'; c.lineWidth = 2.5; c.setLineDash([]); c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke();
-    c.font = '700 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center';
-    for (let i = 1; i < P.length; i++) { const px = X(P[i][0]), py = Y(P[i][1]), mx = (X(P[i - 1][0]) + px) / 2, my = (Y(P[i - 1][1]) + py) / 2;
-      c.fillStyle = st.goal?.wp === i - 1 ? '#d4a017' : '#7a1fa2'; c.beginPath(); c.arc(px, py, 9, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(i, px, py + 4);
-      const dd = fmtDist(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(dd, mx, my - 5); c.fillStyle = '#4a1060'; c.fillText(dd, mx, my - 5); } }
-  // tu: con la bussola sai dove guardi, senza solo più o meno dove sei
-  c.save(); c.translate(S / 2, S / 2);
-  if (comp) { c.rotate(st.dir); c.fillStyle = '#1a5fb4'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(13, 0); c.lineTo(-8, -8); c.lineTo(-4, 0); c.lineTo(-8, 8); c.closePath(); c.fill(); c.stroke(); }
-  else { c.strokeStyle = 'rgba(26,95,180,.8)'; c.fillStyle = 'rgba(26,95,180,.15)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, Math.max(10, 40 * sc), 0, 6.283); c.fill(); c.stroke(); c.fillStyle = '#1a5fb4'; c.beginPath(); c.arc(0, 0, 4, 0, 6.283); c.fill(); }
-  c.restore();
-  // rosa dei venti
-  c.save(); c.translate(S - 34, 38); c.fillStyle = 'rgba(245,238,224,.85)'; c.beginPath(); c.arc(0, 0, 26, 0, 6.283); c.fill(); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(0, -20); c.lineTo(6, 0); c.lineTo(-6, 0); c.fill(); c.fillStyle = '#333'; c.beginPath(); c.moveTo(0, 20); c.lineTo(6, 0); c.lineTo(-6, 0); c.fill(); c.font = '700 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('N', 0, -6); c.restore();
-  zoneInfo(cv2);
+  // griglia leggera (500 m, da lontano 2 km) e nomi dei paesi
+  const gr = R <= 2500 ? 500 : 2000; c.strokeStyle = 'rgba(40,40,60,.1)'; c.lineWidth = 1; for (let g = Math.ceil(ox / gr) * gr; g < ex; g += gr) { c.beginPath(); c.moveTo(X(g), 0); c.lineTo(X(g), H); c.stroke(); } for (let g = Math.ceil(oy / gr) * gr; g < ey; g += gr) { c.beginPath(); c.moveTo(0, Y(g)); c.lineTo(W, Y(g)); c.stroke(); }
+  const nomi = []; c.letterSpacing = '1.5px'; for (const t of [...townsKm].sort((a, b) => b.rank - a.rank)) { const x = X(t.xy[0] / TILE), y = Y(t.xy[1] / TILE); if (x < 20 || y < 10 || x > W - 20 || y > H - 10 || x > W - 120 && y < 240 || !namesAt(...t.xy)) continue; c.font = `700 ${t.rank > 1 ? 16 : 13}px "IBM Plex Sans",sans-serif`; const w = c.measureText(t.n.toUpperCase()).width / 2 + 6; if (nomi.some(n => Math.abs(n[0] - x) < n[2] + w && Math.abs(n[1] - y) < 20)) continue; nomi.push([x, y, w]); scritta(t.n.toUpperCase(), x, y, '#3c3a36'); } c.letterSpacing = '0px';
 }
 function zoneInfo(cv2) {
   const comp = hasCompass(), deg = a => Math.round(((a * 180 / Math.PI) + 90 + 360) % 360);
@@ -2191,7 +2264,7 @@ function zoneInfo(cv2) {
   if (zoneHover && orient) { const [hx, hy] = zoneHover, z = Math.round(elevAt(hx * TILE, hy * TILE) / 5) * 5, dz = z - here, d = Math.hypot(hx - gx(), hy - gy());
     hv = `<br>Sotto il dito: quota <strong>${z} m</strong> (${dz >= 0 ? '+' : '−'}${Math.abs(dz)} m da qui), ${fmtDist(d)} verso ${dirOf(hx - gx(), hy - gy())} · rotta ${deg(Math.atan2(hy - gy(), hx - gx()))}°, circa ${fmtH(legInfo(gx(), gy(), hx, hy).h)}.`; }
   info.innerHTML = (orient ? `Sei a quota ${here} m. ` : '') + (comp ? `Con la bussola: guardi verso <strong>${dirOf(Math.cos(st.dir), Math.sin(st.dir))}</strong> (${deg(st.dir)}°).` : 'Senza bussola non sai con precisione dove guardi: ti orienti su strade, case e fossi.') +
-    (st.goal ? ` Obiettivo «${esc(st.goal.n)}»: ${fmtDist(Math.hypot(st.goal.x - gx(), st.goal.y - gy()))} verso ${dirOf(st.goal.x - gx(), st.goal.y - gy())}${comp ? ` (${deg(Math.atan2(st.goal.y - gy(), st.goal.x - gx()))}°)` : ''}.` : '') + hv;
+    (comp && zone.goal ? ` L'obiettivo è a <strong>${deg(Math.atan2(zone.goal.y - gy(), zone.goal.x - gx()))}°</strong>.` : '') + hv;
 }
 const goalBtn = id => hasMap() ? `<button id="${id}">Segna come obiettivo</button>` : '';
 const goalClear = () => st.goal ? `<button id="gClear">Togli l'obiettivo (${esc(st.goal.n)})</button>` : '';
@@ -3831,6 +3904,7 @@ function openHelp() {
 }
 
 // ================= MAPPE =================
+let meteMappa = { mete: [], goal: null }; // segnaposti sulle mappe a esagoni, rifatti a ogni cambio del pannello
 function sideHtml(html) { $('side').innerHTML = html; show('side', true); }
 function openSubMap() {
   const [kx, ky] = km(), [q, r] = pixToHex(kx, ky, BIG);
@@ -3845,16 +3919,18 @@ function openMainMap() {
 function backToLocal() { view = 'local'; show('side', false); hudVisible(true); }
 const legend = () => `<div class="legend">${[10, 30, 40, 50, 60, 70, 80].map(c => `<span style="--c:${LAND[c].c}">${LAND[c].n}</span>`).join('')}</div>`;
 let showRad = false;
+const goalCard = () => { const g = meteMappa.goal; return g ? `<div class="zc goal">${iconaSvg(g.ic, COL.goal)}<div><small>Stai andando qui</small><b>${esc(g.n)}</b><p>${g.dist}</p></div></div>` : ''; };
 function updateSubSide() {
-  const h = subView.sel, [kx, ky] = km(), [pq, pr] = pixToHex(kx, ky, SUB);
+  meteMappa = meteCarta(); const h = subView.sel, [kx, ky] = km(), [pq, pr] = pixToHex(kx, ky, SUB);
   const info = bigHexInfo(curBig.q, curBig.r);
-  let html = `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc((namesAt(curBig.cx, curBig.cy) && info.town) || 'Territorio senza nome')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
+  let html = goalCard() + `<p class="k">Mappa secondaria · esagono ${curBig.q},${curBig.r} (lato 20 km)</p><h3>${esc((namesAt(curBig.cx, curBig.cy) && info.town) || 'Territorio senza nome')}</h3><p class="k">${esc(compText(info.comp))}</p>`;
   if (h) {
     const d = subHexDetails(h), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
     const kn = subKnow(h.q, h.r, h.cx, h.cy);
     const name = kn === 0 ? 'Terreno sconosciuto' : (namesAt(h.cx, h.cy) && nearestTown(h.cx, h.cy, 2.2)) || (h.built > 0.6 ? 'Centro abitato' : h.built > 0.3 ? 'Case sparse' : landName(h.dom));
     const quota = d.zmax > 300 ? `<p>Quota: <strong>${d.zmax - d.zmin < 60 ? Math.round(d.zmin / 10) * 10 + ' m' : Math.round(d.zmin / 10) * 10 + '–' + Math.round(d.zmax / 10) * 10 + ' m'}</strong>${d.zmax > snowLine - 300 ? ' · innevato' : ''}${d.zmax - d.zmin > 500 ? ' · terreno ripido' : ''}</p>` : '';
     html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km · ${['mai visto', '', 'lo conosci a grandi linee', here ? 'sei qui' : st.seenSub[key(h.q, h.r)] ? 'esplorato' : 'conosciuto'][kn]}</p><h3>${esc(name)}</h3>`;
+    { const qui = meteMappa.mete.filter(m => key(...pixToHex(m.x * TILE, m.y * TILE, SUB)) === key(h.q, h.r)); if (qui.length) html += `<p class="k">Mete in questo esagono</p><div class="zlist">${qui.map(m => `<button data-meta="${esc(m.id)}" class="${m === meteMappa.goal ? 'goal' : ''}" ${m === meteMappa.goal || meteMappa.goal?.fisso ? 'disabled' : ''}>${iconaSvg(m.ic, m === meteMappa.goal ? COL.goal : COL.elenco)}<span>${esc(m.n)}<small>${m === meteMappa.goal ? 'È il tuo obiettivo' : 'Segna come obiettivo'}</small></span></button>`).join('')}</div>`; }
     if (kn === 0) html += `<p>Non ci sei mai stato e non hai una carta di questa zona. Per sapere cosa c'è devi andarci, o trovare una carta: un atlante stradale in un'auto o in un ufficio postale, una carta topografica in caserma o in un negozio di montagna.</p>`;
     else {
       html += `<p>${esc(compText(h.comp))}</p>${quota}${bandaTxt(h.cx, h.cy)}`;
@@ -3870,14 +3946,15 @@ function updateSubSide() {
   html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${rifBtn('sRif')}${goalClear()}</div>${legend()}`;
   sideHtml(html); if ($('sRif')) $('sRif').onclick = () => { backToLocal(); openRifugi(); };
   $('sBack').onclick = backToLocal; $('sMain').onclick = openMainMap; $('sRad').onclick = () => { showRad = !showRad; updateSubSide(); };
+  $('side').querySelectorAll('[data-meta]').forEach(x => x.onclick = () => { goalGo(meteMappa.mete.find(m => m.id === x.dataset.meta)); updateSubSide(); });
   if ($('sEx')) $('sEx').onclick = backToLocal;
   if ($('sGo')) $('sGo').onclick = () => travelTo(h.cx, h.cy, () => backToLocal());
   if ($('sGoal')) $('sGoal').onclick = () => { setGoal(h.cx, h.cy, $('side').querySelector('h3:last-of-type')?.textContent || 'obiettivo'); updateSubSide(); };
   if ($('gClear')) $('gClear').onclick = () => { st.goal = null; updateSubSide(); };
 }
 function updateMainSide() {
-  const s = mainView.sel, [kx, ky] = km(), here = pixToHex(kx, ky, BIG);
-  let html = `<p class="k">Mappa principale · Nord Italia · esagoni da 20 km</p>`;
+  meteMappa = meteCarta(); const s = mainView.sel, [kx, ky] = km(), here = pixToHex(kx, ky, BIG);
+  let html = goalCard() + `<p class="k">Mappa principale · Nord Italia · esagoni da 20 km</p>`;
   if (s) {
     const info = bigHexInfo(s[0], s[1]), dist = hexDist(s, here);
     const bk = bigKnow(s[0], s[1]);
@@ -7460,8 +7537,8 @@ function render(dt) {
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
-  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, know: subKnow, names: namesAt, huts: knowHuts() && RIFUGI, bande: bandeNote(), giorno: st.t / 1440, fuochi: fuochiMappa(curBig) }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
-  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, visited: st.visited, know: bigKnow, names: namesAt, huts: knowHuts() && RIFUGI, bande: bandeNote(), giorno: st.t / 1440, fuochi: fuochiCitta() }, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, know: subKnow, names: namesAt, huts: knowHuts() && RIFUGI, bande: bandeNote(), giorno: st.t / 1440, fuochi: fuochiMappa(curBig), ...meteMappa }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, visited: st.visited, know: bigKnow, names: namesAt, huts: knowHuts() && RIFUGI, bande: bandeNote(), giorno: st.t / 1440, fuochi: fuochiCitta(), goal: meteMappa.goal }, { showRad, decay: decay(hoursSinceBlast()) });
   if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
 }
 const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;

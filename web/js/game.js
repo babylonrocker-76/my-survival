@@ -6,7 +6,7 @@ import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
 import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld, BOTT_L } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, hexComposition, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
-import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
+import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, setConStalla, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage, sfxShot, sfxImpact, sfxMelee, sfxBomb, sfxTool } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
@@ -608,6 +608,7 @@ const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setBarrLookup((tx, ty) => barrAt(tx, ty));
 setShutLookup(n => isShut(n));
 setStallaLookup(b => stallaInfo(b));
+setConStalla(b => STALLA_DENTRO.has(b.kind) && !!st?.stalleOk?.[penKey(b)]);
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && FUOCHI[s.id] && s.until > st.t; });
 // i fuochi: quanti minuti dura un ramo (r) e un ciocco (l). Il camino tira forte e consuma di più; la stufa, chiusa, fa rendere la legna
@@ -698,6 +699,7 @@ function goIn(b) {
   st.shut = null;
   if (fuocoNo(b)) return;
   if (st.horse) return log('Non si entra a cavallo: smonta (V) e il cavallo ti aspetta qui fuori.');
+  stallaRifai(b);
   const n = innerOf(b, st.mods); if (!n) return;
   moveOldStuff(b, n);
   if (exitBarr(n)) { unbarr(exitBarr(n)); passTime(10); log('Avevi lasciato la porta barricata: infili un braccio nella fessura e stacchi i pezzi uno a uno (10 min).'); }
@@ -963,9 +965,18 @@ const brokenBefore = b => !st.interni && (oldKeys(st.cont, b).length > 0 || oldK
 // la prima volta che rientri in un edificio, quello che avevi costruito o lasciato si sposta nel nuovo interno
 function moveOldStuff(b, n) {
   if (st.interni) return; const id = b.x0 + ',' + b.y0; st.spostati ||= {}; if (st.spostati[id]) return; st.spostati[id] = 1;
-  const structs = oldKeys(st.structs, b), conts = oldKeys(st.cont, b).filter(k => !st.structs[k]), pack = conts.includes(st.packAt) ? st.packAt : null;
-  const bags = new Set(conts.filter(k => st.mods[k]?.[1] === O.BAG)), opened = conts.filter(k => !bags.has(k)).length, loose = {};
+  const moved = rimettiRoba(b, n, oldKeys(st.structs, b), oldKeys(st.cont, b).filter(k => !st.structs[k]));
+  for (const k of oldKeys(st.mods, b)) if (!isBldDoor(b, k)) delete st.mods[k];
+  netsC = null;
+  if (moved) log('Qualcuno ha rimesso in ordine le stanze, ma la tua roba c\'è ancora: cerca vicino all\'ingresso.', '#8fb36a');
+}
+// sposta nell'interno n quello che sta nelle caselle structs (strutture) e conts (mobili e mucchi a terra). pulisci: cosa fare
+// dopo aver guardato le caselle vecchie e prima di scegliere i posti nuovi. extra: altra roba sciolta. Restituisce quante cose ha spostato
+function rimettiRoba(b, n, structs, conts, pulisci, extra = {}) {
+  const pack = conts.includes(st.packAt) ? st.packAt : null;
+  const bags = new Set(conts.filter(k => st.mods[k]?.[1] === O.BAG)), opened = conts.filter(k => !bags.has(k)).length, loose = { ...extra };
   for (const k of conts) { if (k !== pack) for (const [i, q] of Object.entries(st.cont[k])) if (q > 0) loose[i] = (loose[i] || 0) + q; if (st.depo) delete st.depo[k]; }
+  pulisci?.();
   // un posto lungo i muri che non chiuda nessun passaggio
   const reach = skip => { const q = [n.start], seen = new Set([n.start + '']); for (const [x, y] of q) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + a) + ',' + (y + c); if (k === skip || seen.has(k)) continue; const o = tileAt(x + a, y + c, st.mods).o; if (blocks(o) && !isDoor(o)) continue; seen.add(k); q.push([x + a, y + c]); } return seen; };
   const spot = () => { const all = reach(), L2 = [...all].map(k => k.split(',').map(Number)).filter(([x, y]) => !tileAt(x, y, st.mods).o && Math.hypot(x - n.start[0], y - n.start[1]) > 1.5).sort((p, q) => Math.hypot(p[0] - n.start[0], p[1] - n.start[1]) - Math.hypot(q[0] - n.start[0], q[1] - n.start[1]));
@@ -983,9 +994,33 @@ function moveOldStuff(b, n) {
   all.sort((p, q) => p[2] - q[2]); let left = opened;
   for (const [k, type] of all) { if (left <= 0) break; if (st.cont[k] || b.kind === 'casa_tua' && (st.homeStash?.[type] || st.homeStash?.ingresso && n.keySpot && k === n.keySpot + '')) continue; st.cont[k] = {}; left--; }
   if (b.kind === 'casa_tua' && !st.homeStash?.ingresso && !has('chiave_rip')) for (let y = n.y0; y <= n.y1; y++) for (let x = n.x0; x <= n.x1; x++) if (tileAt(x, y, st.mods).o === O.DOOR_LOCKED) setTile(x, y, null, O.DOOR_OPEN);
-  for (const k of oldKeys(st.mods, b)) if (!isBldDoor(b, k)) delete st.mods[k];
-  netsC = null;
-  if (moved) log('Qualcuno ha rimesso in ordine le stanze, ma la tua roba c\'è ancora: cerca vicino all\'ingresso.', '#8fb36a');
+  return moved;
+}
+// Una cascina o una villa con i cavalli dentro è una stalla, non una casa (st.stalleOk: quelle già sistemate). Nelle partite in cui
+// ci eri già entrato la pianta cambia una volta sola: tu, gli animali, i corpi e la tua roba vi ritrovate vicino all'ingresso
+const STALLA_DENTRO = new Set(['cascina', 'villa']);
+function stallaRifai(b) {
+  if (!b || !STALLA_DENTRO.has(b.kind) || st.stalleOk?.[penKey(b)] || !stallaInfo(b)) return;
+  const old = innerOf(b, st.mods); if (!old) return;
+  const tile = k => k.split(',').map(Number), qui = o => Object.keys(o || {}).filter(k => /^-?\d+,-?\d+$/.test(k) && old.inside(...tile(k))), dentro = q => old.inside(Math.floor(q.x), Math.floor(q.y));
+  for (const r of Object.values(st.barr || {})) if (r.ks.some(k => old.inside(...tile(k)))) unbarr(r); // le barricate tornano assi e chiodi
+  const sciolta = {}, metti = o => { for (const [i, q] of Object.entries(o)) if (q > 0) sciolta[i] = (sciolta[i] || 0) + q; };
+  for (const k of qui(st.tiri)) { metti(st.tiri[k].in); Object.values(st.tiri[k].terra).forEach(metti); delete st.tiri[k]; } // frecce e dardi piantati
+  for (const k of qui(st.structs)) if (old.o[(tile(k)[1] - old.y0) * old.w + tile(k)[0] - old.x0] >= O.STRUCT) delete st.structs[k]; // il camino e la stufa della casa
+  const structs = qui(st.structs), conts = qui(st.cont).filter(k => !st.structs[k]), chiusa = isShut(old);
+  (st.stalleOk ||= {})[penKey(b)] = 1; const n = innerOf(b, st.mods);
+  const moved = rimettiRoba(b, n, structs, conts, () => { for (const o of [st.mods, st.picked]) for (const k of qui(o)) delete o[k]; dropLots(b.x0, b.y0, b.x1, b.y1); }, sciolta);
+  const io = isPocket(st.x) && dentro(st), posti = []; netsC = null; env = null;
+  for (let y = n.y0; y <= n.y1; y++) for (let x = n.x0; x <= n.x1; x++) if (walkable(x, y) && tileAt(x, y, st.mods).o !== O.USCITA) posti.push([x + .5, y + .5]);
+  const [sx, sy] = inSpot(n); posti.sort((p, q) => Math.hypot(p[0] - sx, p[1] - sy) - Math.hypot(q[0] - sx, q[1] - sy)); let i = 1;
+  const sposta = q => { [q.x, q.y] = posti[Math.min(i++, posti.length - 1)]; };
+  for (const m of npcs.filter(dentro)) if (m.bldKey) npcs.splice(npcs.indexOf(m), 1); else { sposta(m); m.trail = null; m.call = null; if (m.home) m.home = [m.x, m.y]; } // chi abita qui ricompare al suo posto
+  for (const r of [st.parkedHorse, st.cargoHorse]) if (r && r.x != null && dentro(r)) sposta(r);
+  if (Array.isArray(st.dog?.tied) && old.inside(...st.dog.tied.map(Math.floor))) st.dog.tied = posti[Math.min(i++, posti.length - 1)].slice();
+  for (const c of st.bodies || []) if (dentro(c)) sposta(c);
+  if (!io) return;
+  [st.x, st.y] = [sx, sy]; path = null; action = null; dest = null; st.hidden = false; if (chiusa) st.shut = doorKey(n);
+  log(`Con la luce giusta lo vedi per quello che è: una stalla, con i box e il fieno.${moved ? ' La tua roba è vicino all\'ingresso.' : ''}`, '#8fb36a');
 }
 
 // ================= CORRENTE =================
@@ -3164,8 +3199,8 @@ function describeTarget() {
   if (t.o === O.USCITA) { const n = buildingAt(fx, fy, st.mods); return isShut(n) ? 'E: apri ed esci · Maiusc+E: barrica la porta' : `E: esci · Maiusc+E: ${canShut(n) ? 'chiudi o barrica' : 'barrica'} la porta`; }
   if (t.o === O.SBARRATA) return `E: porta barricata (tiene al ${barrPct(barrAt(fx, fy))}%)`;
   const ext = isDoor(t.o) && outerAt(fx, fy); // la porta di un edificio, vista da fuori
-  if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : ext ? `E: entra (${ext.n.toLowerCase()})` : 'E: apri la porta';
-  if (ext) return `E: entra (${ext.n.toLowerCase()})`;
+  if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : ext ? `E: entra (${stallaInfo(ext) && STALLA_DENTRO.has(ext.kind) ? 'stalla' : ext.n.toLowerCase()})` : 'E: apri la porta';
+  if (ext) return `E: entra (${stallaInfo(ext) && STALLA_DENTRO.has(ext.kind) ? 'stalla' : ext.n.toLowerCase()})`;
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta' + (isPocket(fx) && barrReady() ? ' · Maiusc+E: barricala' : '');
   if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${TRAPS[id] ? ` (${trapTxt(s, id)})` : FUOCHI[id] ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : id === 'stufa' ? ' (spenta)' : ' (spento)') : SRC[id]?.tank && s ? (genOn(s) ? ' (acceso)' : ' (spento)') : id === 'accumulo' && s ? ` (carica al ${Math.round((s.wh || 0) / 10)}%)` : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, placeKind(fx, fy))[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
@@ -5556,7 +5591,8 @@ function lockedAnimals(b) {
     for (let k = 0; k < 200; k++) { // tanti tentativi: se da fuori l'hai sentito, dentro ci dev'essere
       const x = b.x0 + 1 + Math.floor(Math.random() * (b.x1 - b.x0 - 1)), y = b.y0 + 1 + Math.floor(Math.random() * (b.y1 - b.y0 - 1));
       if (!walkable(x, y) || buildingAt(x, y, st.mods) !== b || Math.hypot(x - st.x, y - st.y) < 3) continue; // dentro la stalla, non fuori
-      if (r.t === 'cavallo' && k < 30 && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => tileAt(x + a, y + c, st.mods).o === O.FENCE)) continue; // i cavalli nei box, lungo le staccionate
+      if (b.stalla && k < 150 && !['gatto', 'cane'].includes(r.t) && tileAt(x, y, st.mods).g !== G.DIRT) continue; // le bestie non stanno nella stanza dello stalliere
+      if (r.t === 'cavallo' && k < 60 && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => tileAt(x + a, y + c, st.mods).o === O.FENCE)) continue; // i cavalli nei box, lungo le staccionate
       spawnGroup(r.t, x + .5, y + .5, 1, Math.random, r.freed ? { freed: true, aggr: 0, coat: r.coat, bldKey: key, rid: i, tame: r.tame, calm: 30 } : { chiuso: true, aggr: r.aggr, coat: r.coat, bldKey: key, rid: i, tame: r.tame, home: r.tame ? null : [x + .5, y + .5] });
       return;
     }
@@ -7539,6 +7575,7 @@ function frame(now) {
 }
 function stepLocal(dt) {
   if (modalOpen || combat) return;
+  if (isPocket(st.x) && !st.below && !inAssalto()) stallaRifai(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.out);
   suStep();
   if ((vScanT -= dt) <= 0) { vScanT = 1.5; vehScan(); }
   if ((bScanT -= dt) <= 0) { bScanT = 2; boatScan(); }
@@ -8125,7 +8162,7 @@ function die() {
 window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
-Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
+Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });

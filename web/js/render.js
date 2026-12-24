@@ -558,7 +558,7 @@ function drawInterior(c, b, ox, oy, s, mods) {
   const inner = (x, y) => b.inside(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => b.inside(x + dx, y + dy));
   const isW = o => o === O.WALL || o === O.WINDOW;
   const isD = o => o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN;
-  const wcol = WALL_IN[b.kind] || '#e3dbcc', segs = [], doors = [];
+  const wcol = WALL_IN[b.stalla ? 'maneggio' : b.kind] || '#e3dbcc', segs = [], doors = [];
   for (let y = b.y0 - 1; y <= b.y1 + 1; y++) for (let x = b.x0 - 1; x <= b.x1 + 1; x++) {
     if (!inner(x, y)) continue; const o = tAt(x, y).o;
     if (isD(o)) { doors.push([x, y, o, false]); continue; }
@@ -600,7 +600,7 @@ function drawInterior(c, b, ox, oy, s, mods) {
 // gli interni a sé: muri pieni quanto la casella (quello che vedi è quello che ti ferma), arredi, finestre, porte e l'uscita
 const DOORS = new Set([O.DOOR, O.DOOR_OPEN, O.DOOR_LOCKED, O.DOOR_BROKEN, O.SBARRATA]);
 function drawPocket(c, b, ox, oy, s, tAt) {
-  const isW = (x, y) => { if (!b.inside(x, y)) return true; const o = tAt(x, y).o; return o === O.WALL || o === O.WINDOW; }, wcol = WALL_IN[b.kind] || '#e3dbcc', X = x => x * s - ox, Y = y => y * s - oy;
+  const isW = (x, y) => { if (!b.inside(x, y)) return true; const o = tAt(x, y).o; return o === O.WALL || o === O.WINDOW; }, wcol = WALL_IN[b.stalla ? 'maneggio' : b.kind] || '#e3dbcc', X = x => x * s - ox, Y = y => y * s - oy;
   const each = f => { for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) f(x, y, tAt(x, y).o); };
   // l'ombra dei muri sul pavimento
   each((x, y, o) => { if (o === O.WALL || o === O.WINDOW) return;

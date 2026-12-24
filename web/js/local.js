@@ -180,12 +180,13 @@ export function getLot(lx, ly, mods) {
 // ---------- interni (vedi interiors.js) ----------
 const inners = new Map();
 // l'interno di un edificio (sempre lo stesso oggetto), o null se è senza tetto: lì si entra e basta
+let conStalla = () => false; export const setConStalla = f => { conStalla = f; }; // gli edifici che dentro sono una stalla
 export function innerOf(b, mods) {
   if (!b || b.noRoof) return null;
   if (b.pocket) return b;
   const dup = b.dup ?? Math.max(0, getLot(Math.floor(b.x0 / L), Math.floor(b.y0 / L), mods).blds.filter(q => q.x0 === b.x0 && q.y0 === b.y0).indexOf(b));
-  const k = b.x0 + ',' + b.y0 + ',' + dup + ',' + b.kind; let n = inners.get(k);
-  if (n) n.out = b; else inners.set(k, n = makeInterior(b, CASELLE, dup, lotElev(Math.floor(b.x0 / L), Math.floor(b.y0 / L)).z));
+  const k = b.x0 + ',' + b.y0 + ',' + dup + ',' + b.kind + (conStalla(b) ? ',stalla' : ''); let n = inners.get(k);
+  if (n) n.out = b; else inners.set(k, n = makeInterior(b, CASELLE, dup, lotElev(Math.floor(b.x0 / L), Math.floor(b.y0 / L)).z, conStalla(b)));
   return n;
 }
 // una casella interna, un salvataggio: basta la posizione per ritrovare l'edificio

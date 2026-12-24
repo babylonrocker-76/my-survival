@@ -54,8 +54,9 @@ export function focolare(b, z) {
 }
 
 // costruisce l'interno di un edificio. z: la quota. b: il record dell'edificio visto da fuori. K: costanti di local.js (O, G, e le caselle CAMINO e STUFA)
-export function makeInterior(b, K, dup = 0, z = 0) {
-  const { O, G } = K, foc = focolare(b, z), kind = b.kind, { p, flip } = pickPlan(kind, areaOf(b), b.x0, b.y0), R = righe(p), w = R[0].length, h = R.length;
+// stalla: dentro ha i box dei cavalli, qualunque cosa sembri il tipo dell'edificio
+export function makeInterior(b, K, dup = 0, z = 0, stalla = false) {
+  const { O, G } = K, foc = focolare(b, z), kind = b.kind, { p, flip } = pickPlan(stalla ? 'stalla' : kind, areaOf(b), b.x0, b.y0), R = righe(p), w = R[0].length, h = R.length;
   const X0 = pocketX(b.x0, dup), Y0 = pocketY(b.y0);
   const ch = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? '#' : R[y][flip ? w - 1 - x : x];
   const g = new Uint8Array(w * h), o = new Uint8Array(w * h), cars = [], lots = { armadio: [], scaffale: [], cassetto: [], bancale: [] };
@@ -69,7 +70,7 @@ export function makeInterior(b, K, dup = 0, z = 0) {
       rm.x0 = Math.min(rm.x0, cx); rm.x1 = Math.max(rm.x1, cx); rm.y1 = Math.max(rm.y1, cy);
       for (const [a, c] of N4) { const nx = cx + a, ny = cy + c; if (room[ny * w + nx] < 0 && !CHIUDE.includes(ch(nx, ny))) { room[ny * w + nx] = id; q.push([nx, ny]); } } }
   }
-  const base = G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
+  const base = stalla ? G.DIRT : G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
   for (const rm of rooms) rm.g = rm.t === 'soggiorno' && hash(b.x0, b.y0, 883) < .3 ? G.CARPET : G[PAV_STANZA[rm.t]] || base;
   let start = null, locked = false;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -87,7 +88,7 @@ export function makeInterior(b, K, dup = 0, z = 0) {
   }
   for (const rm of rooms) { rm.x0 += X0; rm.x1 += X0; rm.y0 += Y0; rm.y1 += Y0; }
   const inn = Object.assign({}, b, {
-    x0: X0, y0: Y0, x1: X0 + w - 1, y1: Y0 + h - 1, w, h, g, o, out: b, pocket: true, rooms, cars, innerLocked: locked, noRoof: false, real: false, canopy: null,
+    x0: X0, y0: Y0, x1: X0 + w - 1, y1: Y0 + h - 1, w, h, g, o, out: b, pocket: true, stalla, n: stalla ? 'Stalla' : b.n, rooms, cars, innerLocked: locked, noRoof: false, real: false, canopy: null,
     poly: [[X0, Y0], [X0 + w, Y0], [X0 + w, Y0 + h], [X0, Y0 + h]], inside: (tx, ty) => tx >= X0 && ty >= Y0 && tx < X0 + w && ty < Y0 + h,
     door: [X0 + start[0], Y0 + start[1] + 1, 1], start: [X0 + start[0], Y0 + start[1]], stock: null, keySpot: null, ripostiglio: null, geo: null, outG: null, perimT: null,
   });

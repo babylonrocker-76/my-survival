@@ -1,11 +1,11 @@
 // Le stalle viste da fuori: si devono riconoscere a colpo d'occhio fra case, cascine e capannoni.
 // Assito rosso con le croci bianche, mezze porte dei box da cui i cavalli vivi sporgono la testa, insegna e
-// testa di cavallo dipinta sul tetto (sopra la neve), paglia sparsa davanti all'ingresso.
+// una piccola testa di cavallo dipinta sul tetto (sopra la neve), paglia sparsa davanti all'ingresso.
 import { hash } from './world.js';
 import { plate, shade } from './buildings.js';
 import { DCOAT } from './npc.js';
 
-const ROSSO = '#a32a20', BIANCO = '#f1e9d8', BOX = 1.7, FONDO = .85; // larghezza di un box e sporgenza dell'assito, in metri
+const ROSSO = '#8a3227', BIANCO = '#ddd2bd', BOX = 1.7, FONDO = .85; // larghezza di un box e sporgenza dell'assito, in metri
 const manto = coat => DCOAT.cavallo[Math.floor(coat * DCOAT.cavallo.length)];
 
 // p: { x, y (centro della soglia, in metri), a (verso l'esterno), w (larghezza della porta), lo, hi (la facciata, a sinistra e a destra della soglia) }
@@ -44,8 +44,7 @@ function testa(c, x, y, s, coat, id, t) { // un cavallo che si affaccia: collo, 
 // il medaglione sul tetto: la sagoma di una testa di cavallo di profilo, sempre dritta sullo schermo
 function medaglione(c, x, y, r) {
   c.save(); c.translate(x, y);
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(r * .1, r * .14, r, 0, 7); c.fill();
-  c.fillStyle = ROSSO; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.fillStyle = BIANCO; c.beginPath(); c.arc(0, 0, r * .86, 0, 7); c.fill();
+  c.globalAlpha = .8; c.fillStyle = BIANCO; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
   c.fillStyle = '#3a2016'; c.scale(r, r); c.beginPath(); c.moveTo(-.42, .68); c.quadraticCurveTo(-.5, .1, -.2, -.28); c.lineTo(-.14, -.66); c.lineTo(.06, -.4); c.quadraticCurveTo(.3, -.28, .42, -.02); c.lineTo(.62, .22); c.quadraticCurveTo(.62, .4, .44, .4); c.quadraticCurveTo(.26, .28, .1, .24); c.quadraticCurveTo(.06, .44, .28, .7); c.quadraticCurveTo(-.06, .86, -.42, .68); c.closePath(); c.fill();
   c.fillStyle = BIANCO; c.beginPath(); c.arc(.12, -.12, .055, 0, 7); c.fill();
   c.restore();
@@ -69,8 +68,8 @@ export function drawStalla(c, b, p, info, ox, oy, s, t) {
   c.lineWidth = 1; c.restore();
   // sul tetto, dietro la porta: il medaglione e l'insegna
   const nx = -Math.cos(p.a), ny = -Math.sin(p.a), at = d => [(p.x + nx * d) * s - ox, (p.y + ny * d) * s - oy];
-  const r = Math.max(.9, Math.min(1.7, up * .16)), [mx, my] = at(1.9 + r); medaglione(c, mx, my, r * s);
-  const hz = Math.abs(Math.sin(p.a)) > .5, [ix, iy] = at(1.25); plate(c, ix, iy, 6 * s, s * 1.35, [info.nome, ROSSO, BIANCO, BIANCO], !hz);
+  const r = Math.max(.55, Math.min(.75, up * .08)), [mx, my] = at(1.75 + r); medaglione(c, mx, my, r * s);
+  const hz = Math.abs(Math.sin(p.a)) > .5, [ix, iy] = at(1.25); plate(c, ix, iy, 6 * s, s * .95, [info.nome, ROSSO, BIANCO, BIANCO], !hz);
 }
 
 // un nitrito appena sentito: cerchi che si allargano dalla porta della stalla. k: 0 (adesso) .. 1 (finito); x, y, s in pixel

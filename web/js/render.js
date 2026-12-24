@@ -391,6 +391,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
   if (vecB) drawInterior(c, vecB, ox, oy, s, mods);
   // bordo dell'esagono secondario (1 km)
   if (!pocket) drawSubHexEdges(c, ox, oy, W, H, s);
+  extra.sotto?.(c, { ox, oy, s }); // sotto le chiome degli alberi
   // oggetti
   for (const lot of lotsV) {
     const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);

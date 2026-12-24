@@ -31,6 +31,7 @@ import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, 
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande, drawChioma, drawCasetta } from './casetta.js';
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
+import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
 import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
@@ -5805,6 +5806,48 @@ function openDiary() {
   if (repTxt()) html += `<p class="need">Di te: ${repTxt()}.</p>`;
   openModal('Diario', html);
 }
+// ---------- il sasquatch: ogni tanto, nei boschi di montagna, lontano tra gli alberi (sasquatch.js) ----------
+let sasq = null, sasqT = 0; // quello che si vede adesso; ogni quanto cercargli un posto
+const sasqVede = (x, y) => { // dentro l'inquadratura, non sotto i pannelli; col binocolo: nelle lenti e non coperto
+  if (!lastView) return false; const s = lastView.s * lastView.k, X = x * s - lastView.ox * lastView.k, Y = y * s - lastView.oy * lastView.k;
+  return bino ? !!bino.hz && inLens(lenses(W, H), X, Y, .85) && bino.hz.at(x, y, true) === 1 : X > 60 && X < W - 60 && Y > 70 && Y < H - 130 && !['topright', 'log'].some(i => { const q = $(i).getBoundingClientRect(); return X > q.left - 30 && X < q.right + 30 && Y > q.top - 30 && Y < q.bottom + 30; }); };
+const sottoChioma = (x, y) => { for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (Math.hypot(a, b) < CHIOMA + 1 && alberoGrande(Math.floor(x) + a, Math.floor(y) + b, st.mods)) return true; return false; }; // lì non si vedrebbe
+const sasqQui = e => !e.b && !e.veh && !isPocket(st.x) && !st.drive && !st.boat && !aim && !stormOff() && dayLight() > .25 && (bino ? getLot(Math.floor(bino.x / L), Math.floor(bino.y / L), st.mods).cls === 10 && elevAt(bino.x * TILE, bino.y * TILE) >= SASQ.quota // col binocolo conta il bosco che guardi, non dove sei
+  : e.lot.cls === 10 && slopeHere().z >= SASQ.quota);
+function sasqStep(dt) {
+  const e = env || computeEnv();
+  if (sasq) {
+    if (isPocket(st.x) || Math.abs(st.t - sasq.ora) > 15) { sasq = null; return; } // sei entrato da qualche parte, o è passato del tempo
+    if (aim || !!bino !== sasq.bino || npcs.some(n => n.hp > 0 && n.state === 'chase' && distTo(n.x, n.y) < 30)) fugge(sasq);
+    if (bino && Math.hypot(bino.x - sasq.x, bino.y - sasq.y) < 5 && (sasq.visto += dt) > SASQ.sguardo) fugge(sasq);
+    const era = sasq.via;
+    if (!muovi(sasq, dt, st.x, st.y)) { if (!era && sasq.via && !bino) { const dx = sasq.x - st.x, d = distTo(sasq.x, sasq.y); sfxPlay('ramo', dx / (d || 1) * .8, Math.min(.8, d / 40)); } return; }
+    const S = st.sasq; sasq = null; S.n++; S.fra = attesa(S.n);
+    if (S.n === 1 || Math.random() < .6) log(FRASI[(S.n - 1) % FRASI.length], '#a79f90');
+    for (const [n, t] of DIARIO) if (S.n === n) diaryAdd('cronaca', t, 'nei boschi in montagna');
+    return save();
+  }
+  if (!sasqQui(e)) return;
+  const S = st.sasq ||= { n: 0, fra: attesa(0) };
+  if ((S.fra -= dt) > 0 || (sasqT -= dt) > 0) return; sasqT = .5;
+  if (npcs.some(n => n.hp > 0 && n.state === 'chase')) return;
+  const w = wx(), max = SASQ.dist[1] * (1 - .5 * w.fog); // nella nebbia si vede solo più vicino
+  sasq = cerca({ x: st.x, y: st.y, ...(bino ? { cx: bino.x, cy: bino.y, R: 20, dist: SASQ.bino } : { cx: st.x, cy: st.y, R: max, dist: [SASQ.dist[0], max] }),
+    albero: (x, y) => tileAt(x, y, st.mods).o === O.TREE, vede: (x, y) => sasqVede(x, y) && !sottoChioma(x, y),
+    libero: (x, y) => { x = Math.floor(x); y = Math.floor(y); const t = tileAt(x, y, st.mods); return !groundBlocks(t.g) && t.g !== G.ROAD && (!blocks(t.o) || t.o === O.TREE) && !buildingAt(x, y, st.mods); } });
+  if (sasq) { sasq.ora = st.t; sasq.bino = !!bino; if (!bino && Math.random() < .5) sfxPlay('fruscio', (sasq.x - st.x) / sasq.d0 * .8, .6); }
+}
+// di notte, in montagna, il suo urlo: lontano, da una parte a caso. Si sente anche dal chiuso, attutito
+function urloStep(dt) {
+  if (dayLight() > .25 || stormOff() || slopeHere().z < SASQ.quota || wx().precip > .3) return;
+  const S = st.sasq ||= { n: 0, fra: attesa(0) }; S.fraUrlo ??= attesaUrlo(0);
+  if ((S.fraUrlo -= dt) > 0) return;
+  const n = S.urla = (S.urla || 0) + 1, a = Math.random() * 6.283; S.fraUrlo = attesaUrlo(n);
+  sfxPlay('sasquatch', Math.cos(a) * .8, .35 + Math.random() * .35);
+  if (n === 1 || Math.random() < .5) log(URLA[(n - 1) % URLA.length].replace('{da}', dirOf(Math.cos(a), Math.sin(a))), '#a79f90');
+  if (n === 1) diaryAdd('cronaca', 'Di notte, in montagna, ho sentito un urlo che non so spiegare. Non era un lupo. Non era una persona.', 'una notte in montagna');
+}
+function drawSasq(c, r) { if (sasq && !isPocket(st.x)) drawSasquatch(c, sasq, sasq.x * r.s - r.ox, sasq.y * r.s - r.oy, r.s); }
 // cavalli scappati, liberi nei campi e nei prati dal secondo giorno. I tuoi e quelli chiusi nelle stalle non contano
 function cavalliLiberi(e, R) {
   if ((e.lot.cls !== 30 && e.lot.cls !== 40) || day() < 1 || R() >= 0.03) return null;
@@ -7425,7 +7468,7 @@ function stepLocal(dt) {
     musicUpdate({ danger: Math.max(dz, st.hp < 25 ? .4 : 0), night: 1 - dayLight(), inside: !!e.b, fire: e.nearFire, alt: slopeHere().z, hp: st.hp });
     const w = wx(); sfxUpdate({ night: 1 - dayLight(), cls: e.lot.cls, inside: !!(e.b || e.veh), rain: Math.max(rainK(), w.phase === 'pioggia' ? w.precip : w.phase === 'nevischio' ? w.precip * .5 : 0), wind: w.wind, day: day() }); }
   stormTick(dt);
-  droneStep(dt); farStep(dt);
+  droneStep(dt); farStep(dt); sasqStep(dt); urloStep(dt);
   npcStep(dt);
   if (view === 'local' && !combat) trapStep(dt);
   boatStep(dt); bargeStep(dt);
@@ -7480,7 +7523,7 @@ function render(dt) {
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, sotto: drawSasq, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
@@ -7826,7 +7869,7 @@ function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } introScene(null); show('intro', false); show('title', false);
   if (fresh) {
     const old = load(); backup = { kept: old && JSON.stringify(old), own: false }; // la partita di prima: torna se esci senza salvare questa
-    st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear();
+    st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); sasq = null;
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -7879,7 +7922,7 @@ function loadGame(data) {
   if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
-  sterStop(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9;
+  sterStop(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null;
   st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
@@ -7956,6 +7999,7 @@ function die() {
 
 // accesso per i test dalla console
 window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });

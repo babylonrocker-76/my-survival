@@ -121,13 +121,13 @@ export const ITEMS = {
   carne: { n: 'Carne cruda', cat: 'cibo', w: 0.5, food: [10, 0, 0], rad: 8, heal: -10, d: 'Va cotta sul fuoco.' },
   carne_cotta: { n: 'Carne cotta', cat: 'cibo', w: 0.4, food: [35, 0, 8], rad: 4, d: '' },
   verdura: { n: 'Verdura dell\'orto', cat: 'cibo', w: 0.3, food: [15, 4, 3], d: 'Coltivata al riparo.' },
-  // acqua
-  acqua: { n: 'Bottiglia d\'acqua', cat: 'acqua', w: 1, food: [0, 40, 0], empty: 'bottiglia', d: 'Acqua minerale sigillata.' },
-  acqua_sporca: { n: 'Acqua contaminata', cat: 'acqua', w: 1, food: [0, 30, 0], rad: 25, heal: -8, empty: 'bottiglia', d: 'Da fiumi, laghi o pozzanghere. Va filtrata e bollita.' },
-  acqua_filtrata: { n: 'Acqua filtrata', cat: 'acqua', w: 1, food: [0, 35, 0], rad: 3, heal: -3, empty: 'bottiglia', d: 'Meglio bollirla.' },
-  acqua_radioattiva: { n: 'Acqua radioattiva', cat: 'acqua', w: 1, food: [0, 30, 0], rad: 220, heal: -15, empty: 'bottiglia', d: 'Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte.' },
-  acqua_bollita: { n: 'Acqua bollita', cat: 'acqua', w: 1, food: [0, 38, 0], rad: 1, empty: 'bottiglia', d: 'Sicura da bere.' },
-  bottiglia: { n: 'Bottiglia vuota', cat: 'varie', w: 0.1, d: 'Si riempie alle fonti d\'acqua (E vicino all\'acqua).' },
+  // acqua: le bottiglie sono da mezzo litro
+  acqua: { n: 'Bottiglia d\'acqua', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 40, 0], empty: 'bottiglia', d: 'Mezzo litro di acqua minerale, sigillata.' },
+  acqua_sporca: { n: 'Acqua contaminata', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 30, 0], rad: 25, heal: -8, empty: 'bottiglia', d: 'Da fiumi, laghi o pozzanghere. Va filtrata e bollita.' },
+  acqua_filtrata: { n: 'Acqua filtrata', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 35, 0], rad: 3, heal: -3, empty: 'bottiglia', d: 'Meglio bollirla.' },
+  acqua_radioattiva: { n: 'Acqua radioattiva', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 30, 0], rad: 220, heal: -15, empty: 'bottiglia', d: 'Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte.' },
+  acqua_bollita: { n: 'Acqua bollita', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 38, 0], rad: 1, empty: 'bottiglia', d: 'Sicura da bere.' },
+  bottiglia: { n: 'Bottiglia vuota', cat: 'varie', w: 0.02, v: 0.15, d: 'Da mezzo litro. Si riempie alle fonti d\'acqua (E vicino all\'acqua).' },
   vino: { n: 'Bottiglia di vino', cat: 'acqua', w: 1, food: [3, 15, -5], heal: 2, empty: 'bottiglia', d: 'Scalda il cuore, non il corpo.' },
   // medicine
   bende: { n: 'Bende', cat: 'medicina', w: 0.03, heal: 15, d: 'Ferma le emorragie.' },
@@ -192,6 +192,7 @@ export const STRUCTS = {
 
 // Ricette. out: oggetto prodotto | struct: struttura da piazzare.
 // tools: attrezzi richiesti (non consumati); near: 'fuoco' | 'banco'
+export const BOTT_L = 0.5; // litri in una bottiglia
 // ingredienti che ne sostituiscono un altro nelle ricette: l'acqua in bottiglia sigillata vale come quella bollita
 export const IN_ALT = { acqua_bollita: ['acqua'] };
 export const RECIPES = [
@@ -487,7 +488,7 @@ Object.assign(ITEMS, {
   chiave_rip: { n: 'Chiave del ripostiglio', cat: 'varie', w: 0.02, v: 0, d: 'La chiave della stanza degli attrezzi al piano terra.' },
 });
 // ingombri dei pezzi grandi già esistenti
-for (const [k, v] of Object.entries({ tenda: 6, fucile: 4, carabina: 4, balestra: 5, arco: 3, lancia: 4, ascia: 2, pala: 3, zappa: 3, mazza: 2.5, sega: 1.5, pentola: 3, tanica: 10, benzina: 1.2, acqua: 1.5, acqua_bollita: 1.5, estintore: 5, autorespiratore: 12, giubbotto: 4, elmetto: 3, tuta: 3, tuta_ignifuga: 5, lamiera: 8, asse: 4, mattoni: 2, legno: 2, ramo: 1.5, cemento: 18, rottame: 1, motore: 6, batt_auto: 8, pannello: 15, inverter: 3, cavi: 1, tubo: 1.5, plastica: 1, rete: 4, sabbia: 15, terra: 3, fornello: 1.5, bombola: 1, radio: 0.6, geiger: 0.5, binocolo: 0.7, kit_medico: 1, scarponi: 3, poncho: 0.8, termico: 1 }))
+for (const [k, v] of Object.entries({ tenda: 6, fucile: 4, carabina: 4, balestra: 5, arco: 3, lancia: 4, ascia: 2, pala: 3, zappa: 3, mazza: 2.5, sega: 1.5, pentola: 3, tanica: 10, benzina: 1.2, estintore: 5, autorespiratore: 12, giubbotto: 4, elmetto: 3, tuta: 3, tuta_ignifuga: 5, lamiera: 8, asse: 4, mattoni: 2, legno: 2, ramo: 1.5, cemento: 18, rottame: 1, motore: 6, batt_auto: 8, pannello: 15, inverter: 3, cavi: 1, tubo: 1.5, plastica: 1, rete: 4, sabbia: 15, terra: 3, fornello: 1.5, bombola: 1, radio: 0.6, geiger: 0.5, binocolo: 0.7, kit_medico: 1, scarponi: 3, poncho: 0.8, termico: 1 }))
   if (ITEMS[k]) ITEMS[k].v = v;
 for (const k of ['termico', 'scarponi', 'guanti', 'berretto', 'poncho', 'tuta', 'tuta_ignifuga', 'elmetto', 'giubbotto', 'maschera', 'maschera_impro', 'autorespiratore']) if (ITEMS[k]) ITEMS[k].wear = true;
 // cosa trovi in casa tua (il protagonista se lo ricorda, ma va cercato)
@@ -510,7 +511,7 @@ Object.assign(ITEMS, {
 RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });
 Object.assign(ITEMS, {
   uova: { n: 'Uova', cat: 'cibo', w: 0.06, v: 0.1, food: [8, 1, 3], d: 'Fresche di pollaio. Si mangiano anche crude.' },
-  latte: { n: 'Latte fresco', cat: 'acqua', w: 1, v: 1.1, food: [10, 22, 4], empty: 'bottiglia', d: 'Munto da poco. Va bevuto in giornata.' },
+  latte: { n: 'Latte fresco', cat: 'acqua', w: 0.5, v: 0.6, food: [10, 22, 4], empty: 'bottiglia', d: 'Munto da poco. Va bevuto in giornata.' },
   fieno: { n: 'Fieno', cat: 'risorsa', w: 1, v: 8, d: 'Nutre mucche, cavalli e capre. Fa anche da giaciglio.' },
 });
 // ---------- abilità: manuali, raccolta nella natura, ricette legate alle abilità ----------

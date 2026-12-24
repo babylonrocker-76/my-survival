@@ -4,7 +4,7 @@ import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
-import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
+import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld, BOTT_L } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene, duckMusic } from './music.js';
@@ -1017,7 +1017,7 @@ function openPower(k) {
   net.loads.forEach((l, i) => { if (l.id === 'generatore' || l.id === 'solare') return; any++; const q = net.nodes.find(q => q.k === l.k), can = inside || q && nodeNear(q), s = l.s, w = LOAD[l.id].w, stt = l.id === 'piastra' ? '' : s.lit ? '<strong style="color:#8fb36a">in funzione</strong> · ' : s.on ? '<strong style="color:#e07a5a">senza corrente</strong> · ' : 'spento · ';
     const extra = { casa: 'luce in tutte le stanze; di notte da fuori si vede', luci: 'luce tutto intorno', stufetta: 'ti scalda se le stai vicino', piastra: canGive(net, LOAD.piastra.cook) ? 'pronta: cucina da Crea (C), stando vicino' : 'non c\'è corrente per cucinare', pompa: `${Math.floor(s.l || 0)} litri pronti su ${POMPA.tank}`, cb: 'ascolti chi trasmette', allarme: 'se forzano la porta, urla' }[l.id];
     html += row(l.id === 'casa' ? `Luci di: ${esc(s.n || 'questo edificio')}` : STRUCTS[l.id].n, `${stt}${w ? w + ' W · ' : `${LOAD.piastra.cook} Wh a pentola · `}${extra}`, [
-      ...(l.id === 'pompa' ? [['water:' + i, 'Riempi le bottiglie', q && nodeNear(q) && s.l >= 1 && has('bottiglia')]] : []), ...(l.id === 'cb' ? [['cb:' + i, 'Ascolta (30 min)', s.lit && nodeNear(q)]] : []),
+      ...(l.id === 'pompa' ? [['water:' + i, 'Riempi le bottiglie', q && nodeNear(q) && s.l >= BOTT_L && has('bottiglia')]] : []), ...(l.id === 'cb' ? [['cb:' + i, 'Ascolta (30 min)', s.lit && nodeNear(q)]] : []),
       ...(l.id === 'piastra' ? [] : [['ltog:' + i, s.on ? 'Spegni' : 'Accendi', can, !s.on]])]); });
   if (!any) html += '<p class="need">Niente, per ora. Dentro un edificio puoi allacciare il quadro della luce; lampade, stufetta, piastra, pompa, baracchino e allarme si piazzano da Crea (C), Elettricità.</p>';
   html += '</div><h4>Ricarica</h4><div class="list">';
@@ -1043,7 +1043,7 @@ function powerAct(net, act, k, me) {
   if (a === 'ltog') { l.s.on = !l.s.on; l.s.lit = false; delete l.s.giu; return done(0); }
   if (a === 'wire') { const bk = bkAt(Math.floor(st.x), Math.floor(st.y)), good = sk('elettricita') >= 2, b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), o = outer(b), q = quadro(bk, { n: o.n, door: [o.door[0] + .5, o.door[1] + .5] });
     add('cavi', good ? -2 : -4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(good ? 30 : 90); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
-  if (a === 'water') { const n = Math.min(st.inv.bottiglia || 0, Math.floor(l.s.l)); if (n < 1) return; l.s.l -= n; add('bottiglia', -n); add('acqua_filtrata', n); return done(2, `Riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'} alla pompa: acqua di falda, filtrata. Prima di berla va bollita.`, '#8fb36a'); }
+  if (a === 'water') { const n = Math.min(st.inv.bottiglia || 0, Math.floor(l.s.l / BOTT_L)); if (n < 1) return; l.s.l -= n * BOTT_L; add('bottiglia', -n); add('acqua_filtrata', n); return done(2, `Riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'} alla pompa: acqua di falda, filtrata. Prima di berla va bollita.`, '#8fb36a'); }
   if (a === 'cb') return listenCb(l.s, done);
   if (a === 'rdrone') return charge(RIC.drone, () => { st.droneCh = 2; }, 'Drone carico: due voli.');
   if (a === 'rpb') return charge(RIC.powerbank, () => { st.pbCh = 3; }, 'Battery bank carica.');
@@ -4560,7 +4560,7 @@ function bargeUse(o) { // true: gestito qui
   if (o === O.SOFA) { openWait(); return true; }
   if (o === O.STOVE) { if (b.fuel < .2 && b.batt < 4) return no('La cucina va a gasolio, o a corrente: mancano tutti e due.'); craftTab = 'Cibo e acqua'; env = null; openCraft(); return true; }
   if (o === O.LAVELLO) { if (b.h2o < 1) return no('Dal rubinetto non esce niente: riempi il serbatoio col potabilizzatore, dal quadro di bordo.');
-    const dr = Math.min(b.h2o, (100 - st.water) / 25); b.h2o -= dr; st.water = Math.min(100, st.water + dr * 25); const n = Math.min(st.inv.bottiglia || 0, Math.floor(b.h2o)); if (n) { add('bottiglia', -n); add('acqua_filtrata', n); b.h2o -= n; } passTime(3 + n);
+    const dr = Math.min(b.h2o, (100 - st.water) / 80); b.h2o -= dr; st.water = Math.min(100, st.water + dr * 80); const n = Math.min(st.inv.bottiglia || 0, Math.floor(b.h2o / BOTT_L)); if (n) { add('bottiglia', -n); add('acqua_filtrata', n); b.h2o -= n * BOTT_L; } passTime(3 + n);
     return ok(`Acqua fresca e pulita, dal rubinetto: bevi finché ne hai voglia${n ? ` e riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'}` : ''}. Nel serbatoio: ${Math.round(b.h2o)} litri.`); }
   if (o === O.TROUGH) { const by = bargeHorses(b); if (!by.length) return ok('La mangiatoia e l\'abbeveratoio: qui i cavalli stanno all\'asciutto.'); if (b.h2o < 20) return no('Nel serbatoio non c\'è abbastanza acqua.'); for (const r of by) petFix(r, 'cavallo').drink = 100; b.h2o -= 20; passTime(5); return ok(`Apri il rubinetto dell'abbeveratoio: ${by.map(r => r.name).join(' e ')} ${by.length > 1 ? 'bevono' : 'beve'} a lungo.`); }
   if (b.batt < 3) return no('Non succede niente: le batterie sono a terra. Avvia il motore, o aspetta il sole sui pannelli.');

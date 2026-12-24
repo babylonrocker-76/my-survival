@@ -58,15 +58,15 @@ function entro(p) {
 const idbGet = k => entro(async () => { const db = await idb(); return new Promise(r => { const t = db.transaction('files').objectStore('files').get(k); t.onsuccess = () => r(t.result); t.onerror = () => r(null); }); });
 const idbPut = (k, v) => entro(async () => { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').put(v, k); });
 
-// fetch che non aspetta per sempre: se per un po' non arriva niente interrompe e riprova
-async function insisti(url, leggi, fermo = 20000, volte = 3) {
+// fetch che non aspetta per sempre: se per un po' non arriva niente interrompe e riprova; l'errore dice quale file (e.file)
+export async function insisti(url, leggi, fermo = 20000, volte = 3) {
   for (let i = 1; ; i++) {
     const ac = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => ac.abort(), fermo); };
     try {
       vivo(); const res = await fetch(url, { signal: ac.signal }); if (!res.ok) throw new Error(url + ' ' + res.status);
       return await leggi(res, vivo);
     } catch (e) {
-      if (i >= volte) throw ac.signal.aborted ? new Error(`il server non risponde (${url})`) : e;
+      if (i >= volte) throw Object.assign(ac.signal.aborted ? new Error(`il server non risponde (${url})`) : e, { file: url });
       await new Promise(r => setTimeout(r, 500 * i));
     } finally { clearTimeout(t); }
   }

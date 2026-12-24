@@ -14,7 +14,7 @@ Poi apri <http://localhost:8080>.
 
 Al primo avvio il container scarica la **mappa reale** (ESA WorldCover 2021, copertura del suolo da satellite a 10 m) leggendo solo i pezzi che servono, e la salva nel volume `mapcache`. Dagli avvii successivi usa la cache. Il browser a sua volta tiene una copia in IndexedDB. Se al primo avvio non c'è rete, usa la mappa di riserva inclusa nell'immagine (`web/fallback/`).
 
-Se il caricamento va per le lunghe o fallisce, la schermata del titolo dice a che punto è fermo e offre «Riprova» (`web/js/avvio.js`).
+Se un file non arriva (il container sta ripartendo, per esempio) il gioco riprova da solo e parte appena il server risponde. Se non basta, la schermata del titolo dice quale file manca e perché. Il controllo è scritto dentro `web/index.html`, così funziona anche quando non arriva altro.
 
 Per rigenerare la cache: `docker compose run --rm game python /app/server/build_map.py /cache --force`.
 

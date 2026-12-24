@@ -2,7 +2,7 @@
 // OpenStreetMap. I dintorni di casa sono già pronti (tools/build_real.py); il resto arriva a pezzi da 2 km dal
 // server (server/osm_tiles.py) man mano che ti sposti. Solo dove un pezzo non si riesce a scaricare (senza rete)
 // la schermata resta generata dalla copertura del suolo satellitare.
-import { landAt, hash, rng, TILE } from './world.js';
+import { landAt, hash, rng, TILE, insisti } from './world.js';
 import { WORLD } from './data.js';
 import { rifInBox } from './rifugi.js';
 
@@ -14,7 +14,7 @@ let blds = [];                    // record degli edifici
 export async function loadReal() {
   // un altro personaggio: niente dintorni già pronti, tutto arriva a pezzi dal server attorno alla sua casa
   if (WORLD) { D = { roads: [], areas: [], water: [], buildings: [], bbox: [1, 1, 0, 0] }; return true; }
-  try { const r = await fetch('data/real_start.json'); if (r.ok) D = await r.json(); } catch { D = null; }
+  try { D = await insisti('data/real_start.json', r => r.json()); } catch { D = null; }
   return !!D;
 }
 // gli edifici reali di un certo tipo (per esempio il maneggio vicino a casa)

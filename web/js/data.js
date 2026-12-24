@@ -420,6 +420,8 @@ LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri =
 // dimensioni [wMin,wMax,hMin,hMax,margine], pavimento, disposizione e bottino per contenitore.
 // loot: { contenitore: [tabella, nome mostrato] }  — contenitori: scaffale, armadio, bancale, attrezzi, cassetto, scrivania, frigo, dispensa
 export const BUILDINGS = {
+  barcone: { n: 'Barcone', d: 'Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.', sh: 0.4, roof: '#7a5a3c', dims: [30, 31, 11, 12, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
+    loot: { armadio: ['barcone_armadio', 'Armadio di bordo'], cassetto: ['barcone_cassetto', 'Cassetto'], dispensa: ['barcone_cambusa', 'Cambusa'], frigo: ['barcone_frigo', 'Frigorifero di bordo'], bagno: ['bagno', 'Mobiletto del bagno'], scaffale: ['barcone_cambusa', 'Scaffale della cambusa'], bancale: ['barcone_stiva', 'Casse in stiva'], attrezzi: ['barcone_attrezzi', 'Banco di sala macchine'] } },
   armeria: { n: 'Armeria', d: 'Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.', sh: 0.4, roof: '#5f5a52', dims: [9, 12, 8, 10, 0], floor: 'TILES', layout: 'shop',
     loot: { scaffale: ['armeria_banco', 'Espositore'], armadio: ['armeria_rastrelliera', 'Rastrelliera delle armi'], cassetto: ['armeria_banco', 'Cassetto del bancone'] } },
   brico: { n: 'Centro bricolage', d: 'Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.', sh: 0.65, roof: '#8f8b80', dims: [18, 24, 16, 22, 0], floor: 'CONC', layout: 'shop',
@@ -619,6 +621,15 @@ Object.assign(ITEMS, {
   chiavi_auto: { n: 'Chiavi d\'auto', cat: 'attrezzo', w: 0.05, v: 0.05, d: 'Un mazzo di chiavi con il telecomando. Aprono e avviano il mezzo parcheggiato vicino a dove le hai trovate.' },
 });
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
+// i barconi di Lecco: chi li teneva era ben fornito
+Object.assign(LOOT, {
+  barcone_armadio: [['coperta', .9, 1, 2], ['giacca', .5, 1, 1], ['stoffa', .5, 1, 3], ['corda', .35, 1, 1], ['poncho', .3, 1, 1]],
+  barcone_cassetto: [['batteria', .5, 1, 4], ['torcia', .3, 1, 1], ['fiammiferi', .4, 1, 2], ['carte_gioco', .3, 1, 1], ['mappa_carta', .2, 1, 1], ['antidolorifici', .3, 1, 1], ['coltello', .3, 1, 1]],
+  barcone_cambusa: [['fagioli', .7, 1, 3], ['tonno', .7, 1, 3], ['pasta', .7, 1, 3], ['biscotti', .5, 1, 2], ['cioccolato', .4, 1, 2], ['vino', .4, 1, 2], ['bottiglia', .6, 1, 3]],
+  barcone_frigo: [['carne_salata', .6, 1, 2], ['cioccolato', .5, 1, 1], ['mela', .6, 1, 3], ['acqua', .6, 1, 2]],
+  barcone_stiva: [['gasolio', .6, 4, 10], ['corda', .6, 1, 2], ['fieno', .7, 2, 4], ['plastica', .5, 1, 1], ['canna_pesca', .35, 1, 1], ['pannello', .2, 1, 1]],
+  barcone_attrezzi: [['chiave_inglese', .8, 1, 1], ['rottame', .8, 1, 2], ['nastro', .6, 1, 2], ['tubo', .7, 1, 1], ['viti', .5, 3, 8]],
+});
 LOOT.cassa_auto.push(['catene', .08, 1, 1]); LOOT.brico.push(['catene', .15, 1, 1]);
 if (LOOT.agrario) LOOT.agrario.push(['gasolio', .35, 3, 10]);
 // ---------- barche ----------

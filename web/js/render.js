@@ -14,6 +14,7 @@ import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
 import { drawBoat } from './barche.js';
 import { grande, drawTronco } from './casetta.js';
+import { drawBargeObj } from './barcone.js';
 
 const GROUND = {
   [G.GRASS]: ['#59633a', '#636d40', '#4f5934'], [G.FIELD]: ['#7a6a48', '#6f5f40', '#84734f'], [G.ROAD]: ['#3e3f41', '#434446', '#3a3b3d'],
@@ -394,7 +395,8 @@ export function drawLocal(c, W, H, st, mods, extra) {
       const o = lot.o[(y - by) * L + (x - bx)];
       if (o && (o === O.WALL || o === O.WINDOW || o === O.DOOR || o === O.DOOR_OPEN || o === O.DOOR_LOCKED || o === O.DOOR_BROKEN) && PB.length && polyAt(PB, x, y)) continue; // muri veri: dentro li disegna l'interno, fuori il tetto
       if (pocket && (o <= O.WINDOW || o === O.USCITA || o === O.SBARRATA || isArredo(o))) continue; // già disegnati con l'interno
-      if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
+      if (o === O.QUADRO || o === O.MOTORE) drawBargeObj(c, o, O, x * s - ox, y * s - oy, s, performance.now());
+      else if (o) drawObj(c, o, x * s - ox, y * s - oy, x, y, lot);
     }
     for (const t of lot.tents || []) if (bx + t.x + t.w >= tx0 && bx + t.x <= tx1 && by + t.y + t.h >= ty0 && by + t.y <= ty1) drawTenda(c, t, (bx + t.x) * s - ox, (by + t.y) * s - oy, s);
     for (const car of lot.cars) {
@@ -507,7 +509,7 @@ function floorPat(c, g) {
   else return (floorPats[k] = null);
   return (floorPats[k] = c.createPattern(cv, 'repeat'));
 }
-const WALL_IN = { capannone: '#9a9c9e', box: '#9a9c9e', fienile: '#8a7055', maneggio: '#8a7055', chiesa: '#d8cfbd' };
+const WALL_IN = { barcone: '#a9794c', capannone: '#9a9c9e', box: '#9a9c9e', fienile: '#8a7055', maneggio: '#8a7055', chiesa: '#d8cfbd' };
 function drawInterior(c, b, ox, oy, s, mods) {
   const { E, ang } = bgeom(b), P = b.poly;
   const poly = () => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); };
@@ -639,7 +641,7 @@ function drawDecor(c, b, ox, oy, s, tAt) {
     if (r.t === 'bagno') { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (free(x, y) && hash(x, y, 13) < .2) { rug(x + .15, y + .2, .7, .5, '#7d97a8', '#e8eef2'); y = r.y1 + 1; break; } }
     if (!b.pocket && tb && (r.t === 'soggiorno' || r.t === 'cucina')) for (const [dx, dy, a] of [[-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2], [0, -1, 0], [0, 1, Math.PI]]) if (free(tb[0] + dx, tb[1] + dy)) chair(tb[0] + dx, tb[1] + dy, a + Math.PI);
     if (!b.pocket && (r.t === 'soggiorno' || r.t === 'ufficio')) { const cs = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]]; const [x, y] = cs[Math.floor(hash(r.x0, r.y1, 14) * 4)]; if (free(x, y)) plant(x, y); }
-    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const k = hash(x, y, 15); if (k < .09 && free(x, y) && !(tb && Math.abs(x - tb[0]) + Math.abs(y - tb[1]) <= 1)) junk(x, y, k / .09); }
+    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const k = hash(x, y, 15); if (k < .09 && b.kind !== 'barcone' && free(x, y) && !(tb && Math.abs(x - tb[0]) + Math.abs(y - tb[1]) <= 1)) junk(x, y, k / .09); }
   }
 }
 // porta vista dall'alto, nel sistema del muro (asse x lungo il muro, y attraverso)

@@ -140,5 +140,13 @@ export const GUIDE = [
     <li>Dallo stesso pannello la <b>amplii</b> due volte e aggiungi parapetto, tetto, pareti, letto, baule, stufetta e gronda per l'acqua.</li>
     <li>Senza tetto piove, e la ricaduta passa quasi tutta: nei <b>primi giorni</b> resta al chiuso in un edificio.</li>
     <li><b>E</b> per scendere.</li></ul>` },
+  { id: 'barconi', t: 'I barconi di Lecco', when: g => g.nearBarge,
+    b: `<ul><li>Al largo del <b>lungolago di Lecco</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
+    <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
+    <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
+    <li><b>Ormeggialo</b> dove vuoi: a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>
+    <li>Le <b>batterie</b> si caricano coi pannelli sul tetto e col motore: puoi montare altri pannelli e altre batterie. Pulisci i vetri da cenere e neve.</li>
+    <li><b>Acqua</b> dal lago: col potabilizzatore, o a mano. <b>Gasolio</b> con un tubo, da ormeggiato: dalla cisterna dei porti, da un mezzo diesel vicino o da un altro barcone.</li>
+    <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

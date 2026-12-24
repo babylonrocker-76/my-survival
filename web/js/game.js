@@ -12,6 +12,7 @@ import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
 import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
+import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA, inquadra, segno, disegnaGuida, rifugioSotto } from './rifugi.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
@@ -34,7 +35,7 @@ import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, d
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
-import { buildMainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
+import { buildMainBitmap, mainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -131,7 +132,7 @@ const lookInv = () => { const o = {}; for (const k of worn()) o[k] = 1; for (con
 // ================= CONOSCENZA DEL TERRITORIO =================
 // Le mappe sono nella memoria del protagonista solo a grandi linee: si svelano esplorando o trovando delle carte.
 // livelli: 0 ignoto, 1 sentito dire, 2 carta semplice (paesi e strade), 3 conosciuto (esplorato, carta accurata, la tua zona)
-const MAP_ITEMS = { carta_stradale: 1, carta_topografica: 1, cartina_sentieri: 1 };
+const MAP_ITEMS = { carta_stradale: 1, carta_topografica: 1, cartina_sentieri: 1, guida_rifugi: 1 };
 const homeKm = () => { const h = homeLot(); return [(h[0] + .5) * L * TILE, (h[1] + .5) * L * TILE]; };
 function mapFound(id) {
   if (!st.maps) st.maps = {};
@@ -139,6 +140,7 @@ function mapFound(id) {
   if (id === 'carta_stradale' && !st.maps.stradale) { st.maps.stradale = 1; log('Un atlante stradale: ora sulla mappa (M) vedi tutto il Nord Italia, paesi e strade.', '#e8d27a'); }
   if (id === 'carta_topografica') { const nw = area.filter(h => !st.maps['t' + key(...h)]); nw.forEach(h => st.maps['t' + key(...h)] = 1); if (nw.length) log('Una carta topografica di questa zona: ogni casa, sentiero e fontana per 30 km intorno. Guardala con M.', '#e8d27a'); }
   if (id === 'cartina_sentieri') { area.forEach(h => st.maps['s' + key(...h)] = 1); log('Una carta dei sentieri: rifugi, bivacchi e baite della zona sono segnati. Guardala con M.', '#e8d27a'); }
+  if (id === 'guida_rifugi' && !st.maps.rifugi) { st.maps.rifugi = 1; log('Una guida ai rifugi della Lombardia, con la mappa: consultala dallo zaino (I), dalla mappa (M) o dagli obiettivi (L) per trovare quelli più comodi da qui.', '#e8d27a'); }
 }
 function subKnow(q, r, cx, cy) {
   const k = key(q, r), mp = st.maps || {};
@@ -1439,8 +1441,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco'].includes(k) || !!PLAY[k] || !!MOUNT[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco', 'guida_rifugi'].includes(k) || !!PLAY[k] || !!MOUNT[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1453,7 +1455,7 @@ function openInventory() {
     const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
     b.querySelector('#sleepHere').onclick = () => { closeModal(); sleepHere(); };
     b.querySelector('#waitHere').onclick = () => openWait();
-    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && !soli && !MOUNT[x.dataset.use]) openInventory(); });
+    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && x.dataset.use !== 'guida_rifugi' && !soli && !MOUNT[x.dataset.use]) openInventory(); });
     b.querySelector('#moveInv').onclick = () => openAllInventory();
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => {
       const k = x.dataset.drop, P = movePlaces(), to = P.find(p => p.id === 'gnd'), [n, why] = moveStuff(P.find(p => p.id === (spareOf(k) > 0 ? 'inv' : 'worn')), to, k, x.dataset.all ? Infinity : 1);
@@ -1643,6 +1645,7 @@ function useItem(k) {
   if (k === 'binocolo') { closeModal(); return startBino(); }
   if (PLAY[k]) return openPlay(k);
   if (k === 'carte_gioco') return openSoli();
+  if (k === 'guida_rifugi') return openRifugi();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
@@ -1869,7 +1872,8 @@ function goalsList() {
   const ar = nearestBld(['armeria'])?.[2]; // solo nelle partite che partono da Casatenovo
   if (ar) { const open = innerOf(ar, st.mods)?.stock?.armadio.some(k => st.cont[k]); add2('armeria', 'L\'armeria', open ? 'Ci sei già stato: quello che hai lasciato è ancora lì.' : 'Archi, balestre, fucili, pistole, munizioni, giubbotti antiproiettile. Sarà chiusa a chiave, e le armi da fuoco le tenevano nella stanza blindata sul retro: porta qualcosa per scassinare o sfondare.', bCenter(ar)); }
   const ng = northGoal();
-  if (ng) add2('nord', `Un rifugio isolato in montagna (${ng[2]} m)`, `Un posto tranquillo e nascosto, lontano dalle radiazioni e dai controlli, dove sistemarti e prepararti.${st.fam >= 2 ? ' Ed è la direzione giusta: anche la tua famiglia è andata a nord.' : ''} Strada lunga: servono scorte.`, ng);
+  if (has('guida_rifugi')) { const v = rifBest(); add2('rifugio', `${v.r.n} (${v.z} m)`, `Dalla guida, il ${v.r.biv ? 'bivacco' : 'rifugio'} più comodo da raggiungere da qui: circa ${v.h < 10 ? fmtH(v.h) : Math.round(v.h) + ' h'} a piedi. Gli altri sono nella guida.`, [v.r.x, v.r.y]); G2[G2.length - 1].rif = v.r.id; }
+  else if (ng) add2('nord', `Un rifugio isolato in montagna (${ng[2]} m)`, `Un posto tranquillo e nascosto, lontano dalle radiazioni e dai controlli, dove sistemarti e prepararti.${st.fam >= 2 ? ' Ed è la direzione giusta: anche la tua famiglia è andata a nord.' : ''} Strada lunga: servono scorte. Con una guida ai rifugi sapresti dove andare di preciso.`, ng);
   if (st.fam >= 3 || st.centro) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'in collina'})`, st.centro ? 'Il capannone vuoto e l\'equipaggiamento abbandonato dall\'esercito. Da qui i pullman sono ripartiti verso nord.' : 'Dove hanno portato la gente dei paesi, sorvegliato dall\'esercito. Ci sono i registri con i nomi. Forse ci sono ancora agenti: avvicinati di notte, di nascosto.', c); }
   if ((st.fam >= 4 || st.centro) && !st.bunker1) add2('confine', 'Le montagne sopra Sondrio, verso il confine', 'Da qualche parte lassù c\'è il bunker dove hanno portato la tua famiglia. Il posto esatto ancora non lo sai: prima trova un rifugio, preparati bene e raccogli altre notizie.', bunkerZone());
   if (st.fam >= 1) { const c = nearestBld(['chiesa']); if (c) add2('piazza', 'La piazza della chiesa', 'Dove caricavano la gente sui pullman. Qualcuno potrebbe aver visto qualcosa, o aver lasciato un segno.', c[0]); }
@@ -1961,9 +1965,10 @@ function openGoals(first) {
   html += `<p class="need">Scegli dove andare: una freccia ti indicherà la direzione. Puoi cambiare obiettivo quando vuoi (L).${has('bussola') || has('bussola_or') ? '' : ' Senza bussola ti orienti a occhio, sui campanili e sulle strade.'}</p><div class="list">`;
   html += L2.map((g, i) => { const d = Math.hypot(g.x - gx(), g.y - gy()), cur = st.goal && Math.hypot(st.goal.x - g.x, st.goal.y - g.y) < 2;
     return `<div class="it"><div>${esc(g.n)}${cur ? ' <strong style="color:#e8d27a">· obiettivo attuale</strong>' : ''}<small>${fmtDist(d)} verso ${dirOf(g.x - gx(), g.y - gy())} · ${esc(g.why)}</small></div><div class="row"><button data-g="${i}" ${cur ? 'disabled' : ''}>Vai qui</button></div></div>`; }).join('') || '<p class="k">Non ti viene in mente nessun posto.</p>';
-  html += `</div><div class="row" style="margin-top:10px">${st.goal ? `<button id="gNone">Togli l'obiettivo (${esc(st.goal.n)})</button>` : ''}<button id="gClose">Chiudi</button></div>`;
+  html += `</div><div class="row" style="margin-top:10px">${rifBtn('gRif')}${st.goal ? `<button id="gNone">Togli l'obiettivo (${esc(st.goal.n)})</button>` : ''}<button id="gClose">Chiudi</button></div>`;
   openModal(first ? 'E adesso?' : 'Obiettivi', html, b => {
-    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { const g = L2[+x.dataset.g]; st.route = []; st.goal = { x: g.x, y: g.y, n: g.n }; save(); closeModal(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - gx(), g.y - gy()))} verso ${dirOf(g.x - gx(), g.y - gy())}. Segui la freccia.`, '#e8d27a'); });
+    b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { const g = L2[+x.dataset.g]; st.route = []; if (g.rif) { rifGoal(rifById(g.rif)); return closeModal(); } st.goal = { x: g.x, y: g.y, n: g.n }; save(); closeModal(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - gx(), g.y - gy()))} verso ${dirOf(g.x - gx(), g.y - gy())}. Segui la freccia.`, '#e8d27a'); });
+    const gr = b.querySelector('#gRif'); if (gr) gr.onclick = openRifugi;
     const gn = b.querySelector('#gNone'); if (gn) gn.onclick = () => { st.goal = null; st.route = []; openGoals(); };
     b.querySelector('#gClose').onclick = () => closeModal();
   });
@@ -2006,7 +2011,7 @@ function openZoneMap() {
   const S = 680, comp = hasCompass(), orient = hasOrient();
   if (!orient) zoneRoute = false;
   const html = `<div style="position:relative"><canvas id="zmap" width="${S}" height="${S}" style="width:100%;max-width:${S}px;border-radius:6px;cursor:crosshair;display:block;margin:0 auto"></canvas></div>
-    <p class="need" id="zinfo"></p><div id="zroute"></div><div class="row"><button data-z="500">1 km</button><button data-z="1000">2 km</button><button data-z="2000">4 km</button><button data-z="4000">8 km</button>${orient ? `<button id="zRte">${zoneRoute ? 'Fine rotta' : 'Traccia una rotta'}</button>` : ''}<button id="zGoals">Obiettivi (L)</button><button id="zHex">Mappa dell'esagono</button></div>
+    <p class="need" id="zinfo"></p><div id="zroute"></div><div class="row"><button data-z="500">1 km</button><button data-z="1000">2 km</button><button data-z="2000">4 km</button><button data-z="4000">8 km</button>${orient ? `<button id="zRte">${zoneRoute ? 'Fine rotta' : 'Traccia una rotta'}</button>` : ''}<button id="zGoals">Obiettivi (L)</button>${rifBtn('zRif')}<button id="zHex">Mappa dell'esagono</button></div>
     <p class="k">Strade: gialle le provinciali, bianche le comunali · tratteggio marrone: carrarecce · tratteggio rosso: sentieri · tratteggio viola: ciclabili · azzurro col bordo blu: fiumi e laghi · linea blu sottile: fossi e torrenti (si passano a nuoto o a cavallo) · linee marroni sottili: curve di livello.${st.scout || st.visti?.length ? ' Segni del drone e del binocolo: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.' : ''} ${orient ? 'Con la bussola da orienteering leggi la quota passando sulla carta e puoi tracciare una rotta a tappe: «Traccia una rotta», poi clic sui punti in ordine (clic destro toglie l\'ultima tappa). La freccia ti porta da una tappa all\'altra.' : 'Clic sulla carta per segnare un obiettivo.'}</p>`;
   openModal(has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
     const cv2 = b.querySelector('#zmap'), redraw = () => { drawZone(cv2, S, comp); routeTable(b); };
@@ -2014,6 +2019,7 @@ function openZoneMap() {
     b.querySelectorAll('[data-z]').forEach(x => x.onclick = () => { zoneR = +x.dataset.z; redraw(); });
     b.querySelector('#zHex').onclick = () => { closeModal(); openSubMap(); };
     b.querySelector('#zGoals').onclick = () => openGoals();
+    if (b.querySelector('#zRif')) b.querySelector('#zRif').onclick = openRifugi;
     const zr = b.querySelector('#zRte'); if (zr) zr.onclick = () => { zoneRoute = !zoneRoute; zr.textContent = zoneRoute ? 'Fine rotta' : 'Traccia una rotta'; if (zoneRoute && !(st.route || []).length) st.route = []; redraw(); };
     const at = e => { const r = cv2.getBoundingClientRect(), k = S / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k, sc = S / (2 * zoneR); return [gx() + (px - S / 2) / sc, gy() + (py - S / 2) / sc]; };
     cv2.onmousemove = e => { zoneHover = at(e); zoneInfo(cv2); };
@@ -2067,6 +2073,8 @@ function drawZone(cv2, S, comp) {
     c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)';
     const placed = []; for (const b of md.blds) { const lb = b.kind === 'casa_tua' ? 'Casa' : ZONE_LABEL[b.kind]; if (!lb) continue; const [cx, cy] = bCenter(b); if (cx < ox || cx > ox + 2 * R || cy < oy || cy > oy + 2 * R) continue; if (b.kind !== 'casa_tua' && placed.some(([x, y]) => Math.hypot(x - X(cx), y - Y(cy)) < 60)) continue; placed.push([X(cx), Y(cy)]); c.strokeText(lb, X(cx), Y(cy) - 8); c.fillStyle = b.kind === 'casa_tua' ? '#a02a1a' : '#2a2018'; c.fillText(lb, X(cx), Y(cy) - 8); }
   }
+  if (knowHuts()) for (const r of RIFUGI) { const x = X(r.x), y = Y(r.y); if (x < 0 || y < 0 || x > S || y > S) continue; // dalla guida ai rifugi
+    segno(c, x, y, r.biv, 1.4); c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(r.n, x, y - 14); c.fillStyle = '#7a1712'; c.fillText(r.n, x, y - 14); }
   if (st.scout || st.visti?.length) { // i segni del drone e del binocolo: i luoghi restano, persone e animali per tre ore
     c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; const put = [], sg = new Map(); for (const m of [...st.scout?.live || [], ...st.scout?.places || [], ...st.visti || []]) if (!(sg.get(m.id)?.t > m.t)) sg.set(m.id, m); // visto due volte: conta l'ultima
     for (const m of [...[...sg.values()].filter(m => m.c !== 'place' && st.t - m.t < 180).sort((a, b) => (b.c === 'danger') - (a.c === 'danger')), ...[...sg.values()].filter(m => m.c === 'place')]) { const x = X(m.x), y = Y(m.y); if (x < 0 || y < 0 || x > S || y > S) continue;
@@ -2862,6 +2870,9 @@ function lootFor(k, type, kind, opt = {}) {
     const v = hk && [...vlive.values()].find(v => v.home === hk && v.keys === 'home' && !st.vkeys?.[v.id]);
     if (v && R() < .75) { (st.vkeys || (st.vkeys = {}))[v.id] = 1; vTouch(v); out.chiavi_auto = (out.chiavi_auto || 0) + 1; log(`Un mazzo di chiavi con il telecomando: sono del${v.type === 'roulotte' ? 'la' : ''} ${vehName(v).toLowerCase()} parcheggiat${['utilitaria', 'berlina', 'roulotte'].includes(v.type) ? 'a' : 'o'} qui fuori.`, '#e8d27a'); }
   }
+  // la guida ai rifugi prima o poi salta fuori: se in casa tua non c'è (partite già iniziate), è al massimo nel sesto cassetto che apri
+  if (out.guida_rifugi) st.rifG = 1;
+  else if (!st.rifG && !Object.values(st.homeStash || {}).some(s => s.guida_rifugi) && ['cassetto', 'scrivania', 'posta'].includes(type) && (st.rifN = (st.rifN || 0) + 1) >= 6) { out.guida_rifugi = 1; st.rifG = 1; }
   empLoot(k, type, kind, out);
   st.cont[k] = out;
   return out;
@@ -3547,6 +3558,7 @@ function openHelp() {
   <tr><td>Maiusc+T</td><td>Accendi o spegni il visore notturno, se ne hai uno: vedi al buio senza farti vedere.</td></tr>
   <tr><td>Maiusc+B</td><td>Alza o abbassa il binocolo, se ne hai uno. Vedi fino a ${BINO.range} m, ma solo quello che da lì si vede davvero: case, alberi, siepi e colline coprono; da un'altura, o da cavallo, vedi oltre. Tieni qualcuno al centro per riconoscerlo e poi per i dettagli (quanti sono, se sono armati, se una porta è chiusa a chiave, se in casa c'è qualcuno). Quello che riconosci resta segnato sulla carta. Mentre guardi lontano non vedi chi ti arriva vicino.</td></tr>
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
+  <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Si apre dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della Lombardia, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
@@ -3596,9 +3608,10 @@ function updateSubSide() {
     }
     html += `<div class="row">${here ? '<button class="pri" id="sEx">Esplora</button>' : (() => { const tr = travelCost(kx, ky, h.cx, h.cy); return kn === 0 ? `<button class="pri" id="sGo">Vai qui (circa ${Math.max(1, Math.round(tr.h * 1.3))} h, strada ignota)</button>` : `<button class="pri" id="sGo">Vai qui (${tr.h.toFixed(1)} h a piedi${tr.up > 80 || tr.down > 80 ? `, +${Math.round(tr.up / 10) * 10} / −${Math.round(tr.down / 10) * 10} m` : ''})</button>`; })()}</div>`;
     if (!here && kn > 0) html += `<div class="row">${goalBtn('sGoal')}</div>${hasMap() ? '' : '<p class="k">Con una carta potresti segnare un obiettivo e farti guidare da una freccia.</p>'}`;
+    if (knowHuts()) { const hs = RIFUGI.filter(r => Math.abs(r.kx - h.cx) <= 1 && Math.abs(r.ky - h.cy) <= 1 && key(...pixToHex(r.kx, r.ky, SUB)) === key(h.q, h.r)); if (hs.length) html += `<p class="k">Sulla guida ai rifugi</p><ul>${hs.map(r => `<li>${esc(r.n)}, ${quota(r)} m</li>`).join('')}</ul>`; }
   } else html += '<p>Clicca su un esagono per vedere cosa contiene.</p>';
-  html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${goalClear()}</div>${legend()}`;
-  sideHtml(html);
+  html += `<div class="row"><button id="sBack">Torna al gioco <kbd>M</kbd></button><button id="sMain">Mappa principale</button><button id="sRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${rifBtn('sRif')}${goalClear()}</div>${legend()}`;
+  sideHtml(html); if ($('sRif')) $('sRif').onclick = () => { backToLocal(); openRifugi(); };
   $('sBack').onclick = backToLocal; $('sMain').onclick = openMainMap; $('sRad').onclick = () => { showRad = !showRad; updateSubSide(); };
   if ($('sEx')) $('sEx').onclick = backToLocal;
   if ($('sGo')) $('sGo').onclick = () => travelTo(h.cx, h.cy, () => backToLocal());
@@ -3619,8 +3632,9 @@ function updateMainSide() {
     html += `<div class="row">${dist === 0 ? '<button class="pri" id="mIn">Entra nell\'esagono</button>' : dist === 1 && !info.sea ? (() => { const c = hexCenter(s[0], s[1], BIG), tr = travelCost(kx, ky, c[0], c[1]); return `<button class="pri" id="mGo">Viaggia qui (~${Math.round(tr.h)} h a piedi${tr.up > 200 ? `, +${Math.round(tr.up / 100) * 100} m di dislivello` : ''})</button>`; })() : '<span class="k">Puoi viaggiare solo verso gli esagoni confinanti.</span>'}</div>`;
     if (dist > 0 && bk >= 2 && !info.sea) html += `<div class="row">${goalBtn('mGoal')}</div>`;
   } else html += '<h3>Nord Italia</h3><p>Clicca su un esagono. Trascina per spostare la mappa, rotella per lo zoom.</p>';
-  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${goalClear()}</div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Cerchi tratteggiati azzurri: il raggio dell'impulso elettromagnetico, 40 km dai punti colpiti. Dentro, auto ed elettronica sono bruciate.</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
+  html += `<div class="row"><button id="mBack">Torna al gioco</button><button id="mRad">${showRad ? 'Nascondi' : 'Mostra'} ricaduta stimata</button>${rifBtn('mRif')}${goalClear()}</div>${legend()}<p class="k" style="margin-top:12px">${st.maps?.stradale ? 'Hai l\'atlante stradale: vedi tutto il Nord Italia.' : 'Senza una carta non sai dare un nome ai luoghi: ricordi a grandi linee solo i dintorni di casa.'}</p><p class="k">Cerchi tratteggiati azzurri: il raggio dell'impulso elettromagnetico, 40 km dai punti colpiti. Dentro, auto ed elettronica sono bruciate.</p><p class="k">Mappa reale: ESA WorldCover 2021 e Copernicus DEM, in cache.</p>`;
   sideHtml(html);
+  if ($('mRif')) $('mRif').onclick = () => { backToLocal(); openRifugi(); };
   $('mBack').onclick = backToLocal; $('mRad').onclick = () => { showRad = !showRad; updateMainSide(); };
   if ($('mIn')) $('mIn').onclick = openSubMap;
   if ($('mGoal')) $('mGoal').onclick = () => { const i2 = bigHexInfo(s[0], s[1]); setGoal(i2.cx, i2.cy, namesAt(i2.cx, i2.cy) && i2.town ? i2.town : 'Esagono ' + s[0] + ',' + s[1]); updateMainSide(); };
@@ -3631,15 +3645,86 @@ function updateMainSide() {
     travelTo(target.cx, target.cy, openSubMap);
   };
 }
+// ================= LA GUIDA AI RIFUGI =================
+// La mappa di tutti i rifugi e i bivacchi veri della Lombardia, in ordine di comodità da dove sei adesso (rifugi.js)
+const knowHuts = () => !!st.maps?.rifugi;
+let rifUi = { ord: 'comodi', tipo: 'tutti', sel: null }, rifCache = null;
+function rifValuta() { // si rifà solo se ti sei spostato o è passata un'ora
+  const [kx, ky] = km(), k = [kx.toFixed(1), ky.toFixed(1), st.t / 60 | 0, Math.round(loadSlow() * 20), has('ciaspole')].join();
+  if (rifCache?.k !== k) rifCache = { k, list: RIFUGI.map(r => valuta(r, [kx, ky], travelCost, decay(hoursSinceBlast()))) };
+  return rifCache.list;
+}
+const rifBest = () => rifValuta().reduce((a, b) => b.score < a.score ? b : a);
+function rifGoal(r) { st.route = []; st.goal = { x: r.x, y: r.y, n: r.n, rif: r.id }; gev('rifGoal'); save(); log(`Obiettivo: ${r.n}, ${fmtDist(Math.hypot(r.x - gx(), r.y - gy()))} verso ${dirOf(r.x - gx(), r.y - gy())}. Segui la freccia.`, '#e8d27a'); }
+const rifBtn = id => has('guida_rifugi') ? `<button id="${id}">Guida ai rifugi</button>` : '';
+function openRifugi() {
+  if (!has('guida_rifugi')) return log('Non hai una guida ai rifugi. Si trova nei cassetti, negli uffici postali, nei negozi di sport e nelle auto.');
+  gev('rifugi');
+  const all = rifValuta(), byR = new Map(all.map(v => [v.r, v])), CW = 620, CH = 540, me = km();
+  const pool = () => all.filter(v => rifUi.tipo === 'tutti' || (rifUi.tipo === 'bivacchi') === v.r.biv).sort(ORDINI[rifUi.ord][1]);
+  let L2 = pool(), view2 = null; const top = () => L2.slice(0, 5).map(v => v.r);
+  const near = () => inquadra([me, ...top().map(r => [r.kx, r.ky])], CW, CH, 60), whole = () => inquadra([[LOMBARDIA[0], LOMBARDIA[1]], [LOMBARDIA[2], LOMBARDIA[3]]], CW, CH, 14);
+  if (rifUi.sel && !byR.has(rifUi.sel)) rifUi.sel = null;
+  const fmtKm = v => fmtDist(v.d * 1000), ore = h => h < 10 ? fmtH(h) : Math.round(h) + ' h';
+  const warn = v => [v.lake && 'acqua sulla linea d\'aria: da aggirare o in barca', v.rad && (v.rad > 1 ? 'ricaduta alta' : 'ricaduta media'), v.destr && 'zona colpita'].filter(Boolean);
+  const porta = r => r.lock === true ? 'chiuso a chiave' : r.lock === false ? 'sempre aperto' : 'può essere chiuso';
+  const html = `<div class="rifg"><div><canvas id="rfMap"></canvas>
+      <div class="row"><button id="rfNear">Vicino a me</button><button id="rfAll">Tutta la Lombardia</button><button id="rfIn" aria-label="Ingrandisci">+</button><button id="rfOut" aria-label="Riduci">−</button></div>
+      <p class="need">Casette rosse: rifugi · botti arancioni: bivacchi · cerchi verdi: i primi cinque dell'elenco. Trascina per spostarti, rotella per lo zoom, clic su un simbolo per sceglierlo. Dati © OpenStreetMap.</p></div>
+    <div class="rfr"><div class="row">${Object.entries(ORDINI).map(([k, [n]]) => `<button data-ord="${k}">${n}</button>`).join('')}</div>
+      <div class="row">${[['tutti', 'Tutti'], ['rifugi', 'Rifugi'], ['bivacchi', 'Bivacchi']].map(([k, n]) => `<button data-tipo="${k}">${n}</button>`).join('')}</div>
+      <div id="rfSel"></div><div class="list" id="rfList"></div></div></div>`;
+  openModal('Guida ai rifugi della Lombardia', html, b => {
+    b.closest('.mbox').classList.add('wide');
+    const cv2 = b.querySelector('#rfMap'), k = Math.min(2, devicePixelRatio || 1); cv2.width = CW * k; cv2.height = CH * k; const c = cv2.getContext('2d');
+    const draw = () => { c.setTransform(k, 0, 0, k, 0, 0); disegnaGuida(c, CW, CH, view2, { me, list: L2.map(v => v.r), top: top(), sel: rifUi.sel, goal: st.goal?.rif && rifById(st.goal.rif), bmp: mainBitmap() }); };
+    const facts = v => `${ore(v.h)} a piedi · ${fmtKm(v)} verso ${dirOf(v.r.kx - me[0], v.r.ky - me[1])} · ${v.z} m`;
+    const side = () => {
+      b.querySelectorAll('[data-ord]').forEach(x => x.classList.toggle('pri', x.dataset.ord === rifUi.ord)); b.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('pri', x.dataset.tipo === rifUi.tipo));
+      const r = rifUi.sel, v = r && byR.get(r), cur = r && st.goal?.rif === r.id;
+      b.querySelector('#rfSel').innerHTML = v ? `<div class="rfs"><h4>${esc(r.n)}</h4><p>${r.biv ? 'Bivacco' : 'Rifugio'} a ${v.z} m, ${porta(r)}${r.beds ? `, ${r.beds} posti letto` : ''}${r.fire ? ', camino o stufa' : ''}${r.water ? ', acqua potabile' : ''}.${st.rifugi?.[r.id] ? ' <strong>Ci sei già stato.</strong>' : ''}</p>
+        <p>${fmtKm(v)} verso ${dirOf(r.kx - me[0], r.ky - me[1])}, circa <strong>${ore(v.h)}</strong> a piedi, +${Math.round(v.up / 10) * 10} / −${Math.round(v.down / 10) * 10} m. Percorso ${DIFFICOLTA[v.diff]}${v.snow ? ', c\'è neve' : ''}.</p>${warn(v).length ? `<p class="rfw">Attenzione: ${warn(v).join(', ')}.</p>` : ''}
+        <div class="row"><button class="pri" id="rfGo" ${cur ? 'disabled' : ''}>${cur ? 'È il tuo obiettivo' : 'Segna come obiettivo'}</button></div></div>` : '<p class="need">Scegli un rifugio dall\'elenco o dalla mappa. I tempi sono stimati in linea d\'aria, con le salite, la neve e il peso che porti adesso.</p>';
+      const go = b.querySelector('#rfGo'); if (go) go.onclick = () => { rifGoal(r); side(); draw(); };
+      b.querySelector('#rfList').innerHTML = L2.slice(0, 40).map((v, i) => `<button class="rfi${v.r === r ? ' on' : ''}" data-rf="${i}"><b>${i + 1}</b><span>${esc(v.r.n)}<small>${facts(v)} · ${DIFFICOLTA[v.diff]} · ${porta(v.r)}${warn(v).length ? ` · <em>${warn(v)[0]}</em>` : ''}</small></span></button>`).join('') + (L2.length > 40 ? `<p class="need">Altri ${L2.length - 40} sulla mappa.</p>` : '');
+      b.querySelectorAll('[data-rf]').forEach(x => x.onclick = () => pick(L2[+x.dataset.rf].r));
+    };
+    const pick = r => { rifUi.sel = r; const x = (r.kx - view2.cx) * view2.sc, y = (r.ky - view2.cy) * view2.sc; if (Math.abs(x) > CW / 2 - 40 || Math.abs(y) > CH / 2 - 40) view2 = inquadra([me, [r.kx, r.ky]], CW, CH, 70); const s0 = b.querySelector('#rfList').scrollTop; side(); b.querySelector('#rfList').scrollTop = s0; draw(); };
+    const redo = () => { L2 = pool(); view2 = near(); side(); b.querySelector('#rfList').scrollTop = 0; draw(); };
+    const at = e => { const q = cv2.getBoundingClientRect(); return [(e.clientX - q.left) * CW / q.width, (e.clientY - q.top) * CH / q.height]; };
+    const zoomTo = (f, px = CW / 2, py = CH / 2) => { const s = Math.max(1.5, Math.min(40, view2.sc * f)), wx = (px - CW / 2) / view2.sc + view2.cx, wy = (py - CH / 2) / view2.sc + view2.cy; view2 = { sc: s, cx: wx - (px - CW / 2) / s, cy: wy - (py - CH / 2) / s }; draw(); };
+    b.querySelectorAll('[data-ord]').forEach(x => x.onclick = () => { rifUi.ord = x.dataset.ord; redo(); });
+    b.querySelectorAll('[data-tipo]').forEach(x => x.onclick = () => { rifUi.tipo = x.dataset.tipo; redo(); });
+    b.querySelector('#rfNear').onclick = () => { view2 = near(); draw(); }; b.querySelector('#rfAll').onclick = () => { view2 = whole(); draw(); };
+    b.querySelector('#rfIn').onclick = () => zoomTo(1.5); b.querySelector('#rfOut').onclick = () => zoomTo(1 / 1.5);
+    cv2.addEventListener('wheel', e => { e.preventDefault(); zoomTo(e.deltaY < 0 ? 1.2 : 1 / 1.2, ...at(e)); }, { passive: false });
+    let drag = null;
+    cv2.onpointerdown = e => { drag = { p: at(e), v: view2, moved: false }; cv2.setPointerCapture(e.pointerId); };
+    cv2.onpointermove = e => { const p = at(e); if (!drag) { cv2.style.cursor = rifugioSotto(L2.map(v => v.r), CW, CH, view2, ...p) ? 'pointer' : 'grab'; return; }
+      const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; if (!drag.moved && Math.hypot(dx, dy) < 5) return; drag.moved = true; view2 = { ...drag.v, cx: drag.v.cx - dx / drag.v.sc, cy: drag.v.cy - dy / drag.v.sc }; draw(); };
+    cv2.onpointerup = e => { const d = drag; drag = null; if (d && !d.moved) { const r = rifugioSotto(L2.map(v => v.r), CW, CH, view2, ...at(e)); if (r) pick(r); } };
+    cv2.onpointercancel = () => { drag = null; };
+    redo(); if (rifUi.sel) pick(rifUi.sel);
+  });
+}
+// la prima volta che arrivi a un rifugio vero
+let rifT = 0;
+function rifStep(dt) {
+  if ((rifT += dt) < 1 || modalOpen || view !== 'local') return; rifT = 0;
+  const lx = Math.floor(gx() / L), ly = Math.floor(gy() / L);
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const r = rifAtLot(lx + i, ly + j); if (!r || st.rifugi?.[r.id] || Math.hypot(r.x - gx(), r.y - gy()) > 40) continue;
+    (st.rifugi ||= {})[r.id] = st.t; gev('rifugio'); sting('discover'); save();
+    log(`${r.n}, ${quota(r)} m. ${r.biv ? 'Un bivacco: quattro pareti, qualche branda, e nessuno che venga a cercarti.' : 'Muri di pietra, una stufa, delle cuccette: qui si può passare l\'inverno.'}`, '#8fb36a'); }
+}
 // tempo di cammino lungo la linea d'aria, con la funzione di Tobler sulla quota reale e la neve
 function travelCost(kx, ky, tkx, tky) {
   const dist = Math.hypot(tkx - kx, tky - ky), n = Math.max(8, Math.min(200, Math.ceil(dist / 0.1)));
   let hrs = 0, up = 0, down = 0, z0 = elevAt(kx, ky);
-  const snowK = has('ciaspole') ? 0.85 : 0.6;
+  const snowK = has('ciaspole') ? 0.85 : 0.6, slow = loadSlow();
   for (let i = 1; i <= n; i++) {
     const f = i / n, z = elevAt(kx + (tkx - kx) * f, ky + (tky - ky) * f), d = dist / n, dz = z - z0;
     const S = dz / (d * 1000), v = Math.max(0.5, PACE_KMH * Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175)) * 0.9; // 7 km/h in piano su strada, in media 6,3 tra strade, campi e sentieri
-    hrs += d / (v * (z > snowLine - 200 ? snowK : 1) * loadSlow());
+    hrs += d / (v * (z > snowLine - 200 ? snowK : 1) * slow);
     if (dz > 0) up += dz; else down -= dz; z0 = z;
   }
   return { h: Math.max(hrs, dist / (PACE_KMH * 0.9)), up, down };
@@ -6657,7 +6742,7 @@ function stepLocal(dt) {
   if (st.home && !st.goalsTold && st.t > RAIN1 + 30 && !modalOpen && view === 'local') { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (!b || b.kind !== 'casa_tua') { st.goalsTold = true; openGoals(true); } }
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = PRESS[Math.min(day() - 2, PRESS.length - 1)]; if (P) log(P, '#e8d27a'); }
   if (st.centro && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - gx(), by - gy()) < 800) bunkerVisit(); }
-  centroSite(dt); bargeSite(dt);
+  centroSite(dt); bargeSite(dt); rifStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -6839,8 +6924,8 @@ function render(dt) {
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
-  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, know: subKnow, names: namesAt }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
-  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, visited: st.visited, know: bigKnow, names: namesAt }, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'sub') drawSub(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, know: subKnow, names: namesAt, huts: knowHuts() && RIFUGI }, curBig, { showRad, decay: decay(hoursSinceBlast()) });
+  if (view === 'main') drawMain(ctx, W - sideW(), H, { kx: gx() * TILE, ky: gy() * TILE, visited: st.visited, know: bigKnow, names: namesAt, huts: knowHuts() && RIFUGI }, { showRad, decay: decay(hoursSinceBlast()) });
   if ((view === 'sub' || view === 'main') && (hudTick += dt) > 0.5) { hudTick = 0; $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`; }
 }
 const sideW = () => $('side').hidden ? 0 : $('side').offsetWidth + 28;
@@ -7124,6 +7209,7 @@ function die() {
 
 // accesso per i test dalla console
 window.dbg = { boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n) });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), computeEnv: () => computeEnv() });

@@ -1,5 +1,6 @@
 // Schermata di gioco: il mondo a caselle da 1 m, generato a "lotti" di 30x30 m
 // a partire dalla copertura del suolo reale nel punto.
+import { rifAtLot } from './rifugi.js';
 import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine, toKm } from './world.js';
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
 import { isPocket, geo, pocketCorner, makeInterior } from './interiors.js';
@@ -130,6 +131,7 @@ export function lotKind(lx, ly) {
   if (site && lx === site[0] && ly === site[1]) return 'centro';
   const hl = homeLot();
   if (lx === hl[0] && ly === hl[1]) return 'casa_tua';
+  const rf = rifAtLot(lx, ly); if (rf) return rf.kind; // i rifugi veri della Lombardia, al loro posto
   const c = lotLand(lx, ly), h = hash(lx, ly, 5);
   if (c === 50) { for (const [p, k] of URBAN_CUM) if (h < p) return k; return 'giardino'; }
   if (c === 40 && h < 0.04) { const v = hash(lx, ly, 6); return v < 0.55 ? 'cascina' : v < 0.85 ? 'fienile' : v < 0.93 ? 'agrario' : 'vivaio'; }
@@ -345,7 +347,7 @@ function addCar(lot, x, y, horiz, R, type) {
 // quanto spesso la porta è chiusa a chiave: di più dove si custodiscono le cose migliori
 export const LOCK_P = { armeria: .95, banca: .95, carabinieri: .9, municipio: .9, farmacia: .85, elettronica: .75, ambulatorio: .7, veterinario: .7, sport: .7, ferramenta: .7, posta: .7,
   ospedale: .6, brico: .6, officina: .6, agrario: .6, alimentari: .6, scuola: .6, villa: .55, capannone: .55, abbigliamento: .55, supermercato: .5, pompieri: .5, panetteria: .5,
-  macelleria: .5, bar: .5, condominio: .5, casa: .45, distributore: .4, vivaio: .4, cascina: .35, chiesa: .3, fienile: .15, casa_tua: 0 };
+  macelleria: .5, bar: .5, condominio: .5, casa: .45, distributore: .4, vivaio: .4, cascina: .35, chiesa: .3, rifugio_alpino: .35, fienile: .15, bivacco: 0, casa_tua: 0 };
 function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   const g = lot.g, o = lot.o;
   const W = ax1 - ax0 + 1, H = ay1 - ay0 + 1;
@@ -419,6 +421,7 @@ function buildKind(lot, kind, ax0, ay0, ax1, ay1, rt, rl, R, set, at) {
   bld.front = [bld.door[0] + out[0], bld.door[1] + out[1]]; bld.fronts = [];
   for (let k = 0; k < doorW; k++) for (let d = 1; d <= 2; d++) bld.fronts.push([bld.door[0] + side[0] * k + out[0] * d, bld.door[1] + side[1] * k + out[1] * d]);
   bld.locked = R() < (LOCK_P[kind] ?? 0.45);
+  { const rf = rifAtLot(lot.lx, lot.ly); if (rf && rf.kind === kind) { bld.n = rf.n; bld.rif = rf.id; bld.locked = rf.lock ?? bld.locked; } }
   lot.solid = new Uint8Array(L * L);
   for (let y = by; y <= by1; y++) for (let x = bx; x <= bx1; x++) {
     if (at(x, y) === O.DOOR) { if (bld.locked) set(x, y, null, O.DOOR_LOCKED); continue; }

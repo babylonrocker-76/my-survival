@@ -46,6 +46,49 @@ Tuoni: mono, normalizzati, dissolvenza di 2 s in chiusura. Pioggia: loop di 28 s
 | `pioggia-1.mp3` | [Rain heavy 2 (rural)](https://freesound.org/s/200272/) | jmbphilmes | 2.0–30.0 s |
 | `pioggia-2.mp3` | [Rain_06.wav](https://freesound.org/s/56311/) | Q.K. | 60.0–88.0 s |
 
+## Armi
+
+In `armi/`: mono, normalizzati, tagliati sull'attacco del colpo, dissolvenza in chiusura. Dove i suoni sono due, sono sovrapposti.
+
+| File | Suono originale | Autore | Tratto |
+|---|---|---|---|
+| `armi/pistola-1.mp3` | [9mm pistol shot](https://freesound.org/s/427592/) | michorvath | 0.1–1.5 s |
+| `armi/pompa-1.mp3` | [Mossberg 500A - 1 shot and pump](https://freesound.org/s/159710/) | AnthonyChan0 | 0.0–1.9 s |
+| `armi/fucile-1.mp3` | [Shotgun kaliber 20 compressed the spike by 12 dB wav](https://freesound.org/s/410551/) | straget | 0.6–3.2 s |
+| `armi/fucile_ass-1.mp3` | [AR15 rifle shot](https://freesound.org/s/427596/) | michorvath | 0.1–2.0 s |
+| `armi/carabina-1.mp3` | [Sauer 404 close shot.wav](https://freesound.org/s/431834/) | moosegravy | 0.5–2.2 s |
+| `armi/pistola-silenziata-1.mp3` | [Pistol - perfect shot with silencer](https://freesound.org/s/489069/) | TILIADESIGN | 0.0–1.6 s |
+| `armi/carabina-silenziata-1.mp3` | [Silenced Sniper Rifle.flac](https://freesound.org/s/182815/) | qubodup | 1.0–1.9 s |
+| `armi/arco-1.mp3` | [Longbow Release 2.wav](https://freesound.org/s/394179/) | saturdaysoundguy | 0.1–0.3 s |
+| `armi/arco-2.mp3` | [Bow_release.wav](https://freesound.org/s/263675/) | PorkMuncher | 0.1–0.4 s |
+| `armi/arco_compound-1.mp3` | [Bow Release Hit](https://freesound.org/s/536068/) + [Bow Release (Bow and Arrow) 3](https://freesound.org/s/384918/) | EminYILDIRIM + Ali_6868 | 0.0–0.2 s + 0.0–0.3 s |
+| `armi/balestra-1.mp3` | [Crossbow Fire 1](https://freesound.org/s/384906/) | Ali_6868 | 0.1–0.5 s |
+| `armi/balestra-carica-1.mp3` | [mini crossbow foley](https://freesound.org/s/350345/) | nettimato | 8.8–10.5 s |
+| `armi/otturatore-1.mp3` | [Mosin Nagant Bolt (fast).wav](https://freesound.org/s/267895/) | rammbostein | 1.0–2.5 s |
+| `armi/cartuccia-1.mp3` | [shell load.ogg](https://freesound.org/s/108793/) | CeebFrack | 0.0–0.5 s |
+| `armi/vuoto-1.mp3` | [9mm Handgun Being Dry Fired](https://freesound.org/s/674568/) | serøutōnin--deprivəd | 0.0–0.3 s |
+| `armi/freccia-legno-1.mp3` | [ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01](https://freesound.org/s/534956/) | JoeDinesSound | 0.1–0.6 s |
+| `armi/freccia-legno-2.mp3` | [Axe Chop.mp3](https://freesound.org/s/583272/) | Evcy | 0.1–0.2 s |
+| `armi/accetta-legno-1.mp3` | [chopping wood with axe.wav](https://freesound.org/s/655325/) | 21100495 | 0.9–1.4 s |
+| `armi/accetta-legno-2.mp3` | [chopping wood with axe.wav](https://freesound.org/s/655325/) | 21100495 | 2.0–2.6 s |
+| `armi/lama-1.mp3` | [Knife Stab Pull.wav](https://freesound.org/s/411742/) | neilsher | 0.3–1.0 s |
+| `armi/lama-2.mp3` | [Knife Stab.wav](https://freesound.org/s/179222/) | Mixedupmoviestuff | 0.1–0.5 s |
+| `armi/lama-3.mp3` | [STABBING STAB KNIFE.mp3](https://freesound.org/s/521030/) | Podcapocalipsis | 3.2–3.7 s |
+| `armi/corpo-1.mp3` | [BodyHit1.wav](https://freesound.org/s/685204/) | Shakedown_M | 0.0–0.3 s |
+| `armi/corpo-2.mp3` | [Punch Hit 1.wav](https://freesound.org/s/439747/) | joe_anderson22 | 0.1–0.5 s |
+| `armi/pugno-1.mp3` | [Punch Punching Fist To Skin Hit](https://freesound.org/s/383882/) | utente cancellato | 1.4–1.9 s |
+| `armi/pugno-2.mp3` | [Punch Punching Fist To Skin Hit](https://freesound.org/s/383882/) | utente cancellato | 4.6–5.0 s |
+| `armi/pugno-3.mp3` | [Punch Punching Fist To Skin Hit](https://freesound.org/s/383882/) | utente cancellato | 7.7–8.2 s |
+| `armi/pala-1.mp3` | [Shovel Thwack 1.wav](https://freesound.org/s/73200/) | snardin42 | 0.0–1.3 s |
+| `armi/fendente-1.mp3` | [Several low fast swooshes.aiff](https://freesound.org/s/507470/) | Danjocross | 0.9–1.4 s |
+| `armi/fendente-2.mp3` | [Several low fast swooshes.aiff](https://freesound.org/s/507470/) | Danjocross | 2.1–2.6 s |
+| `armi/fendente-3.mp3` | [Several low fast swooshes.aiff](https://freesound.org/s/507470/) | Danjocross | 3.5–4.0 s |
+| `armi/esplosione-1.mp3` | [Real explosions Real gunshots.wav](https://freesound.org/s/262436/) | The_Sound_Side | 1.1–3.7 s |
+| `armi/esplosione-2.mp3` | [Real explosions Real gunshots.wav](https://freesound.org/s/262436/) | The_Sound_Side | 3.8–7.7 s |
+| `armi/molotov-1.mp3` | [Breaking a glass bottle](https://freesound.org/s/212698/) + [Fireball Explosion.wav](https://freesound.org/s/431174/) | dasebr + Blankened | 0.5–1.1 s + 0.0–1.1 s |
+| `armi/fumogeno-1.mp3` | [Gas Grenade.wav](https://freesound.org/s/551429/) | Themiwa100 | 0.0–4.5 s |
+| `armi/spray-1.mp3` | [spray can.WAV](https://freesound.org/s/108483/) | rpew1 | 3.0–4.0 s |
+
 Licenza: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 I brani in `nastri/` sono originali, scritti per questo gioco (`tools/brani.mjs`): gruppi e titoli sono inventati.

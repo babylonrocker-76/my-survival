@@ -8,7 +8,7 @@ import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, 
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, hexComposition, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
-import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage } from './sfx.js';
+import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage, sfxShot, sfxImpact, sfxMelee, sfxBomb, sfxTool } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
 import { CASSETTE, MC, MC_RADIO, TROVA, PILE as PILE_ST, PILE_ORE, VOLUMI, embedUrl, mangianastri, drawStereo } from './stereo.js';
 import { deal, table, won } from './solitario.js';
@@ -524,7 +524,7 @@ const inSmoke = () => !!smoke && performance.now() - smoke.t < SMOKE_S * 1000 &&
 function popSmoke() {
   if (view !== 'local') return;
   if (isPocket(st.x)) return log('Al chiuso soffocheresti anche tu.');
-  closeModal(); add('fumogeno', -1); smoke = { x: st.x, y: st.y, t: performance.now() }; let lost = 0;
+  closeModal(); add('fumogeno', -1); sfxTool('fumogeno'); smoke = { x: st.x, y: st.y, t: performance.now() }; let lost = 0;
   for (const n of npcs) if (n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) > 2.5) { n.lost = 5; n.lx = n.x + (st.x - n.x) * .5; n.ly = n.y + (st.y - n.y) * .5; lost++; }
   log(`Strappi la sicura e lasci cadere il fumogeno: in pochi secondi intorno a te è tutto grigio.${lost ? ' Chi ti inseguiva non ti vede più: muoviti.' : ''}`, '#8fb36a');
 }
@@ -3274,7 +3274,7 @@ function doorPanel(tx, ty) {
   openModal('Porta chiusa a chiave', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a, R = Math.random();
     const SC = skl('scasso'), P = a === 'blast' ? 1 : Math.min(0.97, { key: 1, pick: .65, screw: .35, bar: .85, axe: .7, kick: .2 }[a] + (a === 'key' ? 0 : 0.06 * SC)), mins = a === 'blast' ? 3 : Math.max(1, { key: 1, pick: 10, screw: 10, bar: 5, axe: 8, kick: 2 }[a] - (a === 'key' ? 0 : SC));
-    if (a === 'blast') { add('carica', -1); noise(150, 'L\'esplosione'); train('chimica', 3); }
+    if (a === 'blast') { add('carica', -1); sfxBomb('carica'); noise(150, 'L\'esplosione'); train('chimica', 3); }
     else if (a !== 'key') train('scasso', 2);
     passTime(mins);
     if (a === 'kick') { st.energy = Math.max(0, st.energy - 8); st.hp = Math.max(0, st.hp - 2); }
@@ -5803,6 +5803,10 @@ const scopeM = w => scoped(w) ? SCOPE[w] : 0; // metri di portata in più con l'
 const FIGHT_M = 9; // più vicino di così si combatte nel pannello a turni; più lontano si prende la mira sulla mappa
 const hushed = w => (w === 'carabina' || w === 'pistola') && has('moderatore');
 const shotNoise = w => hushed(w) ? 15 : 45;
+// da dove arriva il suono di un'arma che colpisce o spara in (x, y)
+const dove = (x, y, dopo = 0) => { const [dx, dy] = relTo(x, y), d = Math.hypot(dx, dy); return { pan: dx / Math.max(d, 3) * .7, dist: Math.min(.8, d / 80), fuori: isPocket(x) !== isPocket(st.x), dopo }; };
+// che arma da fuoco ha un nemico, dai danni che fa
+const fuocoDi = n => n.person?.kind === 'militare' ? 'fucile_ass' : cbSpec(n).gun?.[1] >= 26 ? 'carabina' : 'pistola';
 let atkCd = 0;
 function attack(target) {
   if (combat) return;
@@ -5823,12 +5827,13 @@ function attack(target) {
     const silent = QUIET.has(w) || thrown;
     if (thrown) dropAt(tgt.x + (Math.random() - .5) * 2, tgt.y + (Math.random() - .5) * 2, 'tomahawk', 1);
     if (!silent) alertNear(shotNoise(w));
+    sfxShot(w, hushed(w), {}, { left: st.inv[ammo] || 0 });
     train('tiro', 2); trainMano(w, 2);
     if (Math.random() < 0.8 + 0.04 * skl('tiro') + (scoped(w) ? .1 : 0) + manoAcc(w)) hitNpc(tgt, dmg, ITEMS[w].n); else log(`${ITEMS[w].n}: mancato.`);
     return;
   }
   const [w, dmg] = WEAPONS.find(([w, , , ammo]) => !ammo && has(w)) || ['pugni', 6];
-  const tgt = alive.filter(n => inFront(n, 1.7))[0];
+  const tgt = alive.filter(n => inFront(n, 1.7))[0]; sfxMelee(w, !!tgt);
   if (!tgt) return log('Colpisci l\'aria.');
   train('mischia', 2);
   hitNpc(tgt, dmg * (0.8 + Math.random() * 0.4) * (1 + 0.1 * skl('mischia')), w === 'pugni' ? 'i pugni' : ITEMS[w].n);
@@ -5879,7 +5884,7 @@ function throwBomb(k) {
   const miss = 1.6 * (1 - 0.15 * skl('tiro')); ix += (Math.random() - .5) * miss; iy += (Math.random() - .5) * miss;
   if (Math.hypot(ix - st.x, iy - st.y) < area * 0.8) return log('Troppo vicino: ti bruceresti anche tu. Allontanati prima di lanciare.');
   closeModal(); add(k, -1); train('tiro', 2); st.hidden = false; flashT = performance.now();
-  bombFx = { x: ix, y: iy, t: performance.now(), k, area };
+  bombFx = { x: ix, y: iy, t: performance.now(), k, area }; sfxBomb(k, dove(ix, iy));
   let hits = 0;
   for (const n of [...npcs]) { const d = Math.hypot(n.x - ix, n.y - iy); if (d > area || n.hp <= 0 || n.state === 'friend') continue;
     hits++; const dmg = BOMB[k].dmg * (1 - d / area * 0.5) * (1 + (k === 'carica' && skl('chimica') >= 5 ? 0.3 : 0));
@@ -5966,7 +5971,7 @@ function trapHurt(n, dmg, what) { // come hitNpc, ma non sei tu a colpire: chi �
   return true;
 }
 function trapBoom(x, y, T) { // ciò che esplode o brucia prende tutti, te compreso
-  bombFx = { x, y, t: performance.now(), k: T.bomb, area: T.area }; sfxPlay('colpo', 0, 0);
+  bombFx = { x, y, t: performance.now(), k: T.bomb, area: T.area }; sfxBomb(T.bomb, dove(x, y));
   for (const m of [...npcs]) { const d = Math.hypot(m.x - x, m.y - y); if (m.hp <= 0 || d > T.area) continue;
     trapHurt(m, (T.dmg[0] + Math.random() * (T.dmg[1] - T.dmg[0])) * (1 - d / T.area * .5), T.bomb === 'molotov' ? 'Le fiamme avvolgono' : 'L\'esplosione investe'); }
   const d = Math.hypot(st.x - x, st.y - y); if (d <= T.area && !hiddenFrom({ x, y })) feriscimi((T.dmg[0] + Math.random() * (T.dmg[1] - T.dmg[0])) * (1 - d / T.area * .5), T.bomb === 'molotov' ? 'Le fiamme della tua trappola ti prendono in pieno!' : 'L\'esplosione della tua trappola ti investe!');
@@ -5995,8 +6000,9 @@ function trapFire(n, k, s) {
     if (T.light) s.until = st.t + T.light;
     if (Math.random() < (D.animal ? (forte ? .9 : .4) : uomo(n) ? (forte ? [.8, .8, .4, .15] : [.3, .3, .1, 0])[n.tier || 0] : 0)) { for (const m of npcs) if (m.group === n.group && m.hp > 0) D.animal ? (m.state = 'flee', m.calm = 60) : uomo(m) && setVia(m); if (dist < 40) log(D.animal ? 'Il rumore lo spaventa: scappa.' : 'Il rumore basta a farli scappare.', '#8fb36a'); }
     return; }
-  if (T.noise) { if (!T.bomb) sfxPlay('colpo', pan, hear); if (dist < T.noise) noise(T.noise, T.bomb ? 'L\'esplosione' : 'Lo sparo della trappola'); }
-  else sfxPlay(T.gun ? 'scocco' : 'ramo', pan, hear);
+  if (T.gun) sfxShot(T.gun, false, dove(cx, cy));
+  if (T.noise) { if (dist < T.noise) noise(T.noise, T.bomb ? 'L\'esplosione' : 'Lo sparo della trappola'); }
+  else if (!T.gun) sfxPlay('ramo', pan, hear);
   if (dist >= 30 && dist < Math.max(50, T.noise || 0)) log(`${T.noise ? 'Un colpo' : 'Uno schianto e un grido'} verso ${dirOf(dx, dy)}: una delle tue trappole è scattata.`, '#e8d27a');
   if (T.area) return trapBoom(cx, cy, T);
   if (T.dmg && !trapHurt(n, (T.dmg[0] + Math.random() * (T.dmg[1] - T.dmg[0])) * (1 + .05 * skl('trappole')), TRAP_DICE[id])) return;
@@ -6024,7 +6030,7 @@ function trapStep(dt) {
     if (T.you && !st.su && moving && st.running && !st.horse && !st.drive && !st.boat && Math.hypot(st.x - cx, st.y - cy) < .5) { // di corsa non guardi dove metti i piedi
       trapCd.set(k, now + 2500); trapSpend(k, s);
       if (T.noise) noise(T.noise, T.bomb ? 'L\'esplosione' : 'Lo sparo');
-      if (T.area) trapBoom(cx, cy, T); else { sfxPlay(T.noise ? 'colpo' : 'ramo', 0, 0); feriscimi(T.dmg[0] * .7, `Corri sulla tua stessa trappola: ${STRUCTS[s.id].n.toLowerCase()}!`); }
+      if (T.area) trapBoom(cx, cy, T); else { if (T.gun) sfxShot(T.gun, false); else sfxPlay('ramo', 0, 0); feriscimi(T.dmg[0] * .7, `Corri sulla tua stessa trappola: ${STRUCTS[s.id].n.toLowerCase()}!`); }
       if (st.hp <= 0) return die(); continue; }
     for (const n of npcs) {
       if (n.hp <= 0 || n.held > 0 || n.sheltered || n.state === 'friend' || n.state === 'resa' || n.follow || n.lead || n.tied || n.tame || n.hname || n.person?.child) continue; // i tuoi animali le conoscono
@@ -6052,7 +6058,7 @@ function trapRaid(b, n, tier) {
       else log(T.scare ? 'La sirena urla e il faretto si accende: c\'è qualcuno davanti alla porta!' : 'I barattoli tintinnano: c\'è qualcuno davanti alla porta!', '#e8d27a');
       continue; }
     const q = Math.min(r.n, T.area ? 2 : 1); r.n -= q; r.hurt += q;
-    if (T.noise) sfxPlay('colpo', 0, .2); else sfxPlay('ramo', 0, .3);
+    const qui = { dist: .2, fuori: isPocket(st.x) }; if (T.bomb) sfxBomb(T.bomb, qui); else if (T.gun) sfxShot(T.gun, false, qui); else sfxPlay('ramo', 0, .3);
     log(`Fuori dalla porta scatta la tua trappola (${STRUCTS[s.id].n.toLowerCase()}): ${T.soft ? 'imprecazioni, qualcuno che si divincola' : 'un urlo'}. ${q > 1 ? 'Due di loro sono' : 'Uno di loro è'} fuori gioco${r.n > 0 ? '.' : ', e con lui la voglia di entrare: trascinano via i feriti.'}`, '#8fb36a');
     const [it, , lo, hi] = DROPS.bandito[Math.random() * DROPS.bandito.length | 0]; dropAt(x + .5, y + .5, it, lo + Math.floor(Math.random() * (hi - lo + 1))); // nella fuga perdono qualcosa
   }
@@ -6224,7 +6230,8 @@ function shootFixed(w, f) {
   if (isPaglia(f.o)) { const q = hit ? ringPoints(p) : 0; y.rings++; y.pts += q; if (hit) y.last = q === 10 ? 'centro! 10 punti' : `${q} punti`; }
   shots.push({ x0: st.x + Math.cos(st.dir) * .9, y0: st.y + Math.sin(st.dir) * .9, x1: end.x, y1: end.y, t: now, ms, len: quiet ? .12 : .5, quiet, hit, fixed: true });
   if (!quiet) flashT = now; else if (thrown) swingT = now;
-  sfxPlay(quiet ? 'scocco' : hushed(w.id) ? 'soffocato' : 'colpo', 0, 0);
+  sfxShot(w.id, hushed(w.id), {}, { left: st.inv[w.ammo] || 0 });
+  if (quiet && hit) sfxImpact(w.id, isPaglia(f.o) || f.o === O.HAY ? 'paglia' : 'legno', dove(f.x, f.y, ms / 1000));
   if (!quiet) noise(shotNoise(w.id), 'Lo sparo');
   if (quiet) { // frecce, dardi e tomahawk restano lì: piantati nel bersaglio o a terra poco oltre
     const whole = thrown || Math.random() < (hit ? FIXED.get(f.o) : .95), r = (st.tiri ||= {})[f.k] ||= { a, in: {}, terra: {} };
@@ -6277,6 +6284,7 @@ function shotChance(w, d, dodge = 0, speed = 0) {
 }
 function aimShoot() {
   const w = aimW(); if (!aim || !w || aim.cd > 0) return;
+  if (!w.left) { if (!QUIET.has(w.id) && w.id !== 'tomahawk') sfxTool('vuoto'); aim.cd = .4; } // il cane batte a vuoto
   if (!w.left) return log(`${w.n}: non hai più ${ITEMS[w.ammo].n.toLowerCase()}.`);
   const n = aim.n; if (!n && aim.fix) return shootFixed(w, aim.fix);
   if (!n) return; // niente nel mirino: non sprechi il colpo
@@ -6288,7 +6296,8 @@ function aimShoot() {
   const off = hit ? 0 : .7 + Math.random() * 1.2, oa = Math.random() * 6.283, ex = n.x + Math.cos(oa) * off, ey = n.y + Math.sin(oa) * off, ms = quiet ? 60 + d * 9 : 40 + d * .8;
   shots.push({ x0: st.x + Math.cos(st.dir) * .9, y0: st.y + Math.sin(st.dir) * .9, x1: ex, y1: ey, t: now, ms, len: quiet ? .12 : .5, quiet, hit });
   if (!quiet) flashT = now; else swingT = w.id === 'tomahawk' ? now : swingT;
-  sfxPlay(quiet ? 'scocco' : hushed(w.id) ? 'soffocato' : 'colpo', 0, 0);
+  sfxShot(w.id, hushed(w.id), {}, { left: st.inv[w.ammo] || 0 });
+  if (quiet && hit) sfxImpact(w.id, 'corpo', dove(n.x, n.y, ms / 1000));
   if (n.person && !n.hostile && !n.shotAt && n.person.kind !== 'delinquente') st.rep = (st.rep || 0) - 1; // sparare a chi non ti ha fatto niente si sa in giro
   if (!quiet) noise(shotNoise(w.id), 'Lo sparo');
   if (w.id === 'tomahawk') dropAt(ex, ey, 'tomahawk', 1); else if (quiet && Math.random() < .55) dropAt(ex, ey, w.ammo, 1); // frecce e dardi interi si recuperano
@@ -6598,7 +6607,8 @@ function petHit(f, dmg, msg) {
 function foeOnPet(f, D, sp) {
   const P = petUp(); if (!P || P.on !== f || Math.random() > .75) return false;
   const g = sp.gun && Math.random() < .5 ? sp.gun : null, d = g || sp.dmg; f.swingT = performance.now(); if (g) noise(45, 'Uno sparo');
-  if (Math.random() < Math.max(.05, (g ? g[3] : sp.hit) - petDodge(P.n))) { if (f.type === 'orso') f.hits = (f.hits || 0) + 1; petHit(f, d[0] + Math.random() * (d[1] - d[0]), g ? `${D.n} spara a ${P.name}!` : `${D.n} colpisce ${P.name}!`); }
+  const preso = Math.random() < Math.max(.05, (g ? g[3] : sp.hit) - petDodge(P.n)); foeSfx(f, g, preso);
+  if (preso) { if (f.type === 'orso') f.hits = (f.hits || 0) + 1; petHit(f, d[0] + Math.random() * (d[1] - d[0]), g ? `${D.n} spara a ${P.name}!` : `${D.n} colpisce ${P.name}!`); }
   else cbLog(g ? `${D.n} spara a ${P.name} e lo manca.` : `${D.n} si difende da ${P.name}, che schiva.`);
   return true;
 }
@@ -6660,22 +6670,26 @@ function cbAct(a, arg) {
     const mw = w.ranged ? { n: 'il calcio dell\'arma', dmg: w.melee || 10, reach: 1.5 } : w;
     if (t.cd > mw.reach) return;
     train('mischia', 2); swingT = performance.now(); combat.provoked = true;
-    if (Math.random() < meleeChance(t)) { const crit = Math.random() < .12 + .02 * skl('mischia'); cbDamage(t, mw.dmg * (.85 + Math.random() * .3) * (1 + .1 * skl('mischia')) * (crit ? 1.6 : 1), (w.ranged ? mw.n : w.id === 'pugni' ? 'i pugni' : ITEMS[w.id].n.toLowerCase()), crit ? 'Colpo pieno! Colpisci' : 'Colpisci'); }
+    const preso = Math.random() < meleeChance(t); sfxMelee(w.ranged ? 'calcio' : w.id, preso, dove(t.x, t.y));
+    if (preso) { const crit = Math.random() < .12 + .02 * skl('mischia'); cbDamage(t, mw.dmg * (.85 + Math.random() * .3) * (1 + .1 * skl('mischia')) * (crit ? 1.6 : 1), (w.ranged ? mw.n : w.id === 'pugni' ? 'i pugni' : ITEMS[w.id].n.toLowerCase()), crit ? 'Colpo pieno! Colpisci' : 'Colpisci'); }
     else cbLog(`${ndef(t).n} schiva il colpo.`);
   } else if (a === 'shoot') {
     if (!w.ranged || !w.left || t.cd > w.reach) return;
     add(w.ammo, -1); train('tiro', 2); trainMano(w.id, 2); flashT = QUIET.has(w.id) ? 0 : performance.now(); combat.provoked = true;
     if (!QUIET.has(w.id)) noise(shotNoise(w.id), 'Lo sparo');
-    if (Math.random() < rangedChance(t, w.reach, !QUIET.has(w.id), w.acc)) cbDamage(t, w.dmg * (.85 + Math.random() * .3), ITEMS[w.id].n.toLowerCase(), QUIET.has(w.id) ? 'Centri' : 'Colpisci');
+    const preso = Math.random() < rangedChance(t, w.reach, !QUIET.has(w.id), w.acc); sfxShot(w.id, hushed(w.id), {}, { left: st.inv[w.ammo] || 0 });
+    if (preso && QUIET.has(w.id)) sfxImpact(w.id, 'corpo', dove(t.x, t.y, .06 + t.cd * .009));
+    if (preso) cbDamage(t, w.dmg * (.85 + Math.random() * .3), ITEMS[w.id].n.toLowerCase(), QUIET.has(w.id) ? 'Centri' : 'Colpisci');
     else cbLog(`${ITEMS[w.id].n}: mancato.`);
   } else if (a === 'tomahawk') {
     const reach = 7 + (skl('tiro') >= 3 ? 2 : 0); if (!has('tomahawk') || t.cd > reach || t.cd < 2) return;
     add('tomahawk', -1); train('tiro', 2); trainMano('tomahawk', 2); combat.provoked = true; dropAt(t.x + (Math.random() - .5) * 2, t.y + (Math.random() - .5) * 2, 'tomahawk', 1);
-    if (Math.random() < rangedChance(t, reach, false, manoAcc('tomahawk'))) cbDamage(t, 34 * (.85 + Math.random() * .3), 'il tomahawk', 'Il tomahawk colpisce'); else cbLog('Il tomahawk vola oltre e si pianta a terra.');
+    const preso = Math.random() < rangedChance(t, reach, false, manoAcc('tomahawk')); sfxShot('tomahawk'); if (preso) sfxImpact('tomahawk', 'corpo', dove(t.x, t.y, .13 + t.cd * .009));
+    if (preso) cbDamage(t, 34 * (.85 + Math.random() * .3), 'il tomahawk', 'Il tomahawk colpisce'); else cbLog('Il tomahawk vola oltre e si pianta a terra.');
   } else if (BOMB[a]) {
     const reach = BOMB[a].range, area = a === 'molotov' ? 2.5 : BOMB[a].area, minD = BOMB[a].min;
     if (!has(a) || t.cd > reach || t.cd < minD) return;
-    add(a, -1); train('tiro', 2); combat.provoked = true; flashT = performance.now(); bombFx = { x: t.x, y: t.y, t: performance.now(), k: a, area };
+    add(a, -1); train('tiro', 2); combat.provoked = true; flashT = performance.now(); bombFx = { x: t.x, y: t.y, t: performance.now(), k: a, area }; sfxBomb(a, dove(t.x, t.y));
     noise(a === 'molotov' ? 40 : 150, a === 'molotov' ? 'Il fuoco e le urla' : 'L\'esplosione');
     const miss = Math.random() > rangedChance(t, reach, false) + .15;
     cbLog(a === 'molotov' ? (miss ? 'La bottiglia si frantuma un po\' più in là: le fiamme lambiscono appena.' : 'La bottiglia esplode in una vampata!') : (miss ? `${a === 'carica' ? 'La carica' : 'La bomba'} rotola lontano prima di esplodere.` : 'Un boato. Schegge e terra ovunque!'), '#e8d27a');
@@ -6684,10 +6698,10 @@ function cbAct(a, arg) {
       if (f.hp > 0 && a === 'molotov') f.burn = skl('chimica') >= 1 ? 5 : 3; if (f.hp > 0 && ndef(f).animal) { f.gone = 'fled'; f.state = 'flee'; f.calm = 60; cbLog(`${ndef(f).n} fugge terrorizzato dal fuoco.`, '#8fb36a'); } }
   } else if (a === 'fumogeno') {
     if (!has('fumogeno')) return;
-    add('fumogeno', -1); combat.smoke = 4; smoke = { x: st.x, y: st.y, t: performance.now() }; cbLog('Il fumogeno sibila e la scena sparisce nel grigio. È il momento di sparire anche tu.', '#8fb36a');
+    add('fumogeno', -1); sfxTool('fumogeno'); combat.smoke = 4; smoke = { x: st.x, y: st.y, t: performance.now() }; cbLog('Il fumogeno sibila e la scena sparisce nel grigio. È il momento di sparire anche tu.', '#8fb36a');
   } else if (a === 'spray') {
     if (!has('spray') || t.cd > 3) return;
-    add('spray', -1); combat.provoked = true;
+    add('spray', -1); sfxTool('spray'); combat.provoked = true;
     if (Math.random() < .85) { t.blind = 2; cbLog(`Lo spray prende ${ndef(t).n.toLowerCase()} in pieno: per due turni non ci vede.`, '#8fb36a'); } else cbLog('Lo spruzzo si perde nel vento.');
   } else if (a === 'defend') { combat.defend = true; cbLog('Ti metti in guardia: pronto a parare e a rispondere.'); }
   else if (a === 'closer') { t.cd = Math.max(1, t.cd - 3); for (const f of live()) if (f !== t) f.cd = Math.max(1, f.cd - 1.5); cbLog(`Ti avvicini: ${ndef(t).n.toLowerCase()} a ${fmtM(t.cd)}.`); }
@@ -6725,9 +6739,12 @@ function cede(f, resa) { // uno di loro molla: si arrende o scappa
   if (resa) { f.gone = 'resa'; setResa(f); cbLog(`${ndef(f).n} lascia cadere l'arma e alza le mani: «Basta! Mi arrendo!»`, '#8fb36a'); }
   else { f.gone = 'fled'; setVia(f); cbLog(`${ndef(f).n} si guarda intorno, capisce che si mette male e scappa.`, '#8fb36a'); }
 }
+// i nemici agiscono tutti insieme: i loro colpi si sentono uno dopo l'altro
+let foeT = 0;
+const foeSfx = (f, gun, hit) => { if (!gun && ndef(f).animal) return; const d = dove(f.x, f.y, foeT); foeT += .28 + Math.random() * .1; if (gun) sfxShot(fuocoDi(f), false, d); else sfxMelee(f.type === 'agente' ? 'manganello' : 'pugni', hit, d); };
 const fmtM = d => `${String(Math.round(d * 2) / 2).replace('.', ',')} m`;
 function enemyTurn(opening) {
-  if (!combat) return;
+  if (!combat) return; foeT = 0;
   if (!opening) petTurn(); // il compagno agisce subito dopo di te
   for (const f of live()) {
     const D = ndef(f), sp = cbSpec(f);
@@ -6747,7 +6764,7 @@ function enemyTurn(opening) {
     }
     if (f.cd > sp.reach) {
       if (sp.gun && f.cd <= sp.gun[2] && (f.type === 'agente' || Math.random() < .6)) { // spara
-        noise(45, 'Uno sparo');
+        noise(45, 'Uno sparo'); foeSfx(f, true);
         if (Math.random() < sp.gun[3] * (combat.defend ? .7 : 1) * (combat.smoke ? .5 : 1)) { const dmg = (sp.gun[0] + Math.random() * (sp.gun[1] - sp.gun[0])) * (1 - armor()) * DF().dmg; st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; cbLog(`${D.n} spara: ti prende! −${Math.round(dmg)}`, '#d04a3a'); if (Math.random() < .35) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini.', '#d04a3a'); } }
         else cbLog(`${D.n} spara e ti manca di poco.`);
         continue;
@@ -6760,7 +6777,8 @@ function enemyTurn(opening) {
     }
     // attacco
     f.swingT = performance.now();
-    if (Math.random() < foeChance(f)) {
+    const preso = Math.random() < foeChance(f); foeSfx(f, false, preso);
+    if (preso) {
       const P = petUp();
       if (P?.order === 'guard' && Math.random() < petSpec().block) { if (f.type === 'orso') f.hits = (f.hits || 0) + 1; petHit(f, sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0]), `${P.name} si mette in mezzo e prende il colpo al posto tuo!`); continue; }
       let dmg = (sp.dmg[0] + Math.random() * (sp.dmg[1] - sp.dmg[0])) * (1 - armor() * (D.animal ? .6 : 1)) * (combat.defend ? .5 : 1) * DF().dmg;
@@ -6769,7 +6787,7 @@ function enemyTurn(opening) {
       if (D.animal && Math.random() < (f.type === 'orso' ? .6 : .15)) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini: ti servono bende.', '#d04a3a'); }
       if (f.type === 'bandito' && Math.random() < .2) { const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k)); if (pool.length) { const it = pool[Math.random() * pool.length | 0], q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); cbLog(`Ti strappa di mano: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); } }
       if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso', agente: 'una pattuglia', bandito: 'una banda di predoni', civile: 'qualcuno che non voleva visite' }[f.type];
-    } else if (combat.defend && meleeOf(wielded()) && Math.random() < .35 + .05 * skl('mischia')) { cbLog(`Pari e rispondi!`, '#8fb36a'); cbDamage(f, wInfo(wielded()).dmg * .7, ITEMS[wielded()]?.n.toLowerCase() || 'i pugni', 'Contrattacchi:'); }
+    } else if (combat.defend && meleeOf(wielded()) && Math.random() < .35 + .05 * skl('mischia')) { cbLog(`Pari e rispondi!`, '#8fb36a'); sfxMelee(wielded(), true, dove(f.x, f.y, foeT)); foeT += .3; cbDamage(f, wInfo(wielded()).dmg * .7, ITEMS[wielded()]?.n.toLowerCase() || 'i pugni', 'Contrattacchi:'); }
     else cbLog(`${D.n} ti manca.`);
     if (st.hp <= 0) break;
   }
@@ -7824,7 +7842,7 @@ function openAudio(back) {
   if (perf) endPerf();
   const rows = [
     { id: 'vMus', n: 'Musica', d: 'La colonna sonora', off: 'spenta', on: musicOn, vol: musicVol, set: setMusicVol },
-    { id: 'vSfx', n: 'Effetti sonori', d: 'Passi, porte, animali, pioggia, motori, gli strumenti che suoni e lo stereo', off: 'spenti', on: sfxOn, vol: sfxVol, set: setSfxVol, test: () => sfxDoor(false) },
+    { id: 'vSfx', n: 'Effetti sonori', d: 'Armi, passi, porte, animali, pioggia, motori, gli strumenti che suoni e lo stereo', off: 'spenti', on: sfxOn, vol: sfxVol, set: setSfxVol, test: () => sfxDoor(false) },
   ];
   openModal('Volume', `<div class="vols">${rows.map(r => `<div class="vol"><label for="${r.id}"><b>${r.n}</b><small>${r.d}</small></label><output for="${r.id}"></output><input type="range" id="${r.id}" min="0" max="100" step="5"></div>`).join('')}</div>
     <div class="row"><button id="pBack">${back ? 'Indietro' : 'Chiudi'}</button></div>`, b => {

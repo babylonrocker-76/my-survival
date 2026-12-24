@@ -3,6 +3,8 @@ import { map, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, l
 import { LAND, EMP_KM } from './data.js';
 import { poiInArea, BTYPES } from './local.js';
 import { segno } from './rifugi.js';
+import { drawTerritori } from './societa.js';
+import { fiammella } from './incendi.js';
 
 const S3 = Math.sqrt(3);
 
@@ -95,6 +97,8 @@ export function drawMain(c, W, H, st, opts) {
       if (v.sel && v.sel[0] === q && v.sel[1] === r) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.lineWidth = 1; }
     }
   }
+  if (st.bande?.length) drawTerritori(c, st.bande, st.giorno, X, Y, v.sc);
+  for (const f of st.fuochi || []) { const x = X(f.x), y = Y(f.y); if (x > -20 && y > -20 && x < W + 20 && y < H + 20) fiammella(c, x, y, Math.max(4, Math.min(9, v.sc * 1.2)), performance.now()); }
   // città
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const t of townsKm) {
@@ -192,6 +196,8 @@ export function drawSub(c, W, H, st, big, opts) {
   // contorno dell'esagono principale
   const bc = hexCorners(X(big.cx), Y(big.cy), BIG * sc);
   c.strokeStyle = 'rgba(232,210,122,.7)'; c.lineWidth = 2; c.beginPath(); bc.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.stroke(); c.lineWidth = 1;
+  if (st.bande?.length) { c.save(); c.beginPath(); bc.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.clip(); drawTerritori(c, st.bande, st.giorno, X, Y, sc); c.restore(); }
+  for (const f of st.fuochi || []) { const [tq, tr] = pixToHex(f.x, f.y, BIG); if (tq === big.q && tr === big.r) fiammella(c, X(f.x), Y(f.y), Math.max(5, Math.min(13, sc * .3)), performance.now()); }
   // paesi
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const t of townsKm) {

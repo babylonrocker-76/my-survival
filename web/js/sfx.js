@@ -150,6 +150,8 @@ const SND = {
   // il drone che si alza: un ronzio che sale di tono e si allontana
   drone(pan) { const v = voice(pan, 0, .1), t = A.currentTime + .02, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 5); f.connect(v);
     for (const k of [1, 1.03, 1.52]) osc('sawtooth', t, 5, f, 150 * k, 215 * k, [.4, .22]); },
+  // il crepitio di un incendio: scoppiettii secchi sopra un soffio basso
+  incendio(pan, dist) { const v = voice(pan, dist, .8), t = A.currentTime + .02; burst(t, 2.4, v, 'lowpass', 380, .7, .35, .5); for (let i = 0; i < 9; i++) burst(t + R(0, 2.2), .03, v, 'bandpass', R(1400, 4200), 1.5, R(.2, .6), .001); },
   // un grido lontano, di notte in paese
   grido(pan, dist) { const v = voice(pan, Math.max(.7, dist), .35), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1000; f.Q.value = 3; f.connect(v); osc('sawtooth', t, 1.1, f, 700, 520, [0.15, 0.5]); },
 };

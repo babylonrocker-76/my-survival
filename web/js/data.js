@@ -268,6 +268,15 @@ export const RADIO = [
   [3, '10:00', '...qui Prefettura di Lecco... per i civili rimasti nelle case apre un centro di raccolta in Valsassina... ripeto... centro di raccolta... portate solo l\'essenziale...'],
   [5, '11:00', '...chiunque riceva questo messaggio... il ponte di Brivio è ancora in piedi... l\'Adda si può attraversare...'],
   [8, '14:00', '...siamo un gruppo di sopravvissuti a Erba... abbiamo medicine... cerchiamo carburante e semi...'],
+  // il collasso (nuove voci sempre in fondo: i salvataggi ricordano la posizione di quelle già sentite)
+  [5, '20:00', '...qui Prefettura di Lecco... del personale di polizia e carabinieri si è presentato in servizio meno di un terzo... chi ha lasciato il proprio posto è pregato di rientrare... non saranno presi provvedimenti...'],
+  [6, '18:30', '...a tutti i comandi stazione... i viveri per il personale finiscono domani... non abbiamo più carburante, né ordini da darvi... decidete secondo coscienza...'],
+  [7, '06:10', '...ultimo messaggio della Prefettura di Lecco... da stamattina le forze dell\'ordine civili non sono più operative... il coprifuoco non può più essere garantito... che ognuno protegga i suoi... chiudiamo le trasmissioni...'],
+  [7, '12:00', '...Esercito Italiano, comando provvisorio... i reparti superstiti in Lombardia sono poche centinaia di uomini... apriamo presìdi di soccorso ad alcuni incroci principali... acqua, razioni e primo soccorso, fino a esaurimento... servono bende e medicinali, chiunque ne abbia...'],
+  [9, '19:00', '...qui presidio... quattromila persone in coda e viveri per trecento... ripeto, viveri per trecento... se qualcuno al comando ci sente, rispondete... rispondete...'],
+  [10, '21:15', '...questo canale adesso è nostro... e anche la strada, dal ponte fino alla cava... chi vuole passare paga... chi non paga lo sa già...'],
+  [12, '08:00', '...a tutti i presìdi... le scorte sono finite... chi è circondato dalle bande si ritiri di notte, a piedi... lasciate i mezzi...'],
+  [15, '20:00', '...non so se qualcuno ascolta... non esiste più un comando... la pianura è divisa fra le bande, zona per zona... chi può salga in montagna... io spengo qui...'],
 ];
 
 // ================= ESPANSIONE: oggetti specifici degli edifici =================

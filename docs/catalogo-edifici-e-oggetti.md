@@ -330,9 +330,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |
 | Carabina | difesa | 3.6 kg | Precisa sulla distanza. Usa munizioni da carabina. |
 | Balestra | difesa | 2.8 kg | Silenziosa. I dardi si recuperano. |
-| Arco ricurvo | difesa | 1.2 kg | Leggero e silenzioso. Usa frecce. |
+| Arco ricurvo | difesa | 1.2 kg | Leggero e silenzioso. Usa frecce, che si recuperano. |
 | Fucile a pompa | difesa | 3.3 kg | Calibro 12, devastante da vicino. Usa cartucce. |
-| Arco compound | difesa | 1.8 kg | Carrucole e mirino: più potente e preciso dell'arco ricurvo, sempre silenzioso. Usa frecce. |
+| Arco compound | difesa | 1.8 kg | Carrucole e mirino: più potente e preciso dell'arco ricurvo, sempre silenzioso. Usa frecce, che si recuperano. |
 | Ottica di precisione | difesa | 0.4 kg | Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più. |
 | Moderatore di suono | difesa | 0.3 kg | Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45. |
 | Munizioni 9 mm | difesa | 0 kg |  |

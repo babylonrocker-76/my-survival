@@ -290,9 +290,9 @@ Object.assign(ITEMS, {
   fucile: { n: 'Fucile da caccia', cat: 'difesa', w: 3.2, d: 'Doppietta calibro 12. Usa cartucce.' },
   carabina: { n: 'Carabina', cat: 'difesa', w: 3.6, d: 'Precisa sulla distanza. Usa munizioni da carabina.' },
   balestra: { n: 'Balestra', cat: 'difesa', w: 2.8, d: 'Silenziosa. I dardi si recuperano.' },
-  arco: { n: 'Arco ricurvo', cat: 'difesa', w: 1.2, d: 'Leggero e silenzioso. Usa frecce.' },
+  arco: { n: 'Arco ricurvo', cat: 'difesa', w: 1.2, d: 'Leggero e silenzioso. Usa frecce, che si recuperano.' },
   pompa: { n: 'Fucile a pompa', cat: 'difesa', w: 3.3, v: 4, d: 'Calibro 12, devastante da vicino. Usa cartucce.' },
-  arco_compound: { n: 'Arco compound', cat: 'difesa', w: 1.8, v: 4, d: 'Carrucole e mirino: più potente e preciso dell\'arco ricurvo, sempre silenzioso. Usa frecce.' },
+  arco_compound: { n: 'Arco compound', cat: 'difesa', w: 1.8, v: 4, d: 'Carrucole e mirino: più potente e preciso dell\'arco ricurvo, sempre silenzioso. Usa frecce, che si recuperano.' },
   ottica: { n: 'Ottica di precisione', cat: 'difesa', w: 0.4, v: 0.5, d: 'Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più.' },
   moderatore: { n: 'Moderatore di suono', cat: 'difesa', w: 0.3, v: 0.3, d: 'Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45.' },
   // le munizioni non pesano (w: 0): occupano solo un po' di spazio

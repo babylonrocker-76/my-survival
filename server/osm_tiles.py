@@ -25,6 +25,7 @@ TYPES = {  # nome: (tema, tipo, colonne)
     'water': ('base', 'water', ['geometry', 'bbox', 'subtype', 'class', 'source_tags']),
     'landuse': ('base', 'land_use', ['geometry', 'bbox', 'subtype', 'class']),
     'places': ('places', 'place', ['geometry', 'bbox', 'names', 'basic_category']),
+    'infra': ('base', 'infrastructure', ['geometry', 'bbox', 'subtype', 'class', 'source_tags']),
 }
 def P(lon, lat): la, lo = origin(); return (round((lon - lo) * _kx(), 1), round((la - lat) * KY, 1))
 def LL(x, y): la, lo = origin(); return (lo + x / _kx(), la - y / KY)
@@ -85,7 +86,8 @@ def _index(cache):
 def _make_index(cache):
     p = os.path.join(cache, 'osm', 'index.json')
     if os.path.exists(p) and time.time() - os.path.getmtime(p) < 45 * 86400:  # Overture cancella le versioni vecchie dopo un paio di mesi
-        return json.load(open(p))
+        idx = json.load(open(p))
+        if all(k in idx for k in TYPES): return idx  # un indice di prima, senza i moli: si rifà
     try:
         return _build_index(p)
     except Exception:
@@ -133,7 +135,7 @@ def _rows_cache(idx, name, W, S, E, N):
     """Come _rows, ma tiene in memoria i blocchi letti."""
     import pyarrow as pa
     import numpy as np
-    jobs = [(name, key, size, r) for key, size, rgs in idx[name] for r, x0, y0, x1, y1 in rgs if x0 <= E and x1 >= W and y0 <= N and y1 >= S]
+    jobs = [(name, key, size, r) for key, size, rgs in idx.get(name, []) for r, x0, y0, x1, y1 in rgs if x0 <= E and x1 >= W and y0 <= N and y1 >= S]
     def read(j):
         t, (x0, y0, x1, y1) = _blocco(*j); return t.take(pa.array(np.nonzero((x0 <= E) & (x1 >= W) & (y0 <= N) & (y1 >= S))[0], type=pa.int64()))
     with ThreadPoolExecutor(6) as ex:
@@ -144,7 +146,7 @@ def _rows_cache(idx, name, W, S, E, N):
 def _rows(idx, name, W, S, E, N):
     import pyarrow as pa
     cols = TYPES[name][2]; jobs = []
-    for key, size, rgs in idx[name]:
+    for key, size, rgs in idx.get(name, []):  # un indice vecchio, tenuto perché manca la rete, può non avere tutto
         sel = [r for r, x0, y0, x1, y1 in rgs if x0 <= E and x1 >= W and y0 <= N and y1 >= S]
         if sel: jobs.append((key, size, sel))
     def read(j):
@@ -158,7 +160,7 @@ def _rows(idx, name, W, S, E, N):
 
 
 # ---------- conversione, come tools/build_real.py ----------
-VERSION = 4  # 2: ponti e gallerie (road_flags); 4: niente acque intubate, isole nei fiumi, larghezze. I pezzi in cache di una versione più vecchia si rifanno
+VERSION = 5  # 2: ponti e gallerie (road_flags); 4: niente acque intubate, isole nei fiumi, larghezze; 5: moli. I pezzi in cache di una versione più vecchia si rifanno
 WATER_W = {'river': 6, 'canal': 5, 'stream': 2.5}  # larghezza (m) dei corsi d'acqua disegnati come linee; fossi e rogge 1,5
 
 
@@ -180,6 +182,36 @@ def water_items(r, g, P, clip=None):
     try: w = min(40, max(1, float(tags['width'])))
     except (KeyError, ValueError): w = WATER_W.get(r['class'], 1.5)
     return out + [[r['class'], w, [P(x, y) for x, y in l.coords]] for l in lines]
+
+
+MOLI = {'pier': 0, 'breakwater': 1, 'quay': 1}  # 0 di legno, 1 di pietra
+MOLO_W = 3  # larghezza (m) dei moli disegnati come linee, se non è scritta: ci passa anche un cavallo
+
+
+def pier_items(r, g, P):
+    """Un molo di Overture nel formato del gioco: ['area', pietra, contorno] oppure ['linea', pietra, linea, larghezza]."""
+    from shapely.geometry import Polygon, LineString
+    pietra, out = MOLI[r['class']], []
+    try: w = min(12, max(MOLO_W, float(dict(r.get('source_tags') or [])['width'])))
+    except (KeyError, ValueError): w = MOLO_W
+    for q in getattr(g, 'geoms', [g]):
+        if isinstance(q, Polygon): out.append(['area', pietra, [P(x, y) for x, y in q.exterior.coords]])
+        elif isinstance(q, LineString): out.append(['linea', pietra, [P(x, y) for x, y in q.coords], w])
+    return out
+
+
+def tile_piers(cache, tx, ty):
+    from shapely import wkb
+    pad = 0.0004; W, N = LL(tx * TILE, ty * TILE); E, S = LL((tx + 1) * TILE, (ty + 1) * TILE)
+    return [q for r in _rows(_index(cache), 'infra', W - pad, S - pad, E + pad, N + pad) if r['class'] in MOLI for q in pier_items(r, wkb.loads(r['geometry']), P)]
+
+
+def build_or_update(cache, tx, ty):
+    """Un pezzo della versione 4 in cache è già buono: gli mancano solo i moli, e così non si riscarica tutto."""
+    try: d = json.load(open(tile_path(cache, tx, ty)))
+    except (OSError, ValueError): d = {}
+    if d.get('v') != 4: return build(cache, tx, ty)
+    return {**d, 'v': VERSION, 'piers': tile_piers(cache, tx, ty)}
 
 
 def split_flags(g, flags):
@@ -222,7 +254,7 @@ def build(cache, tx, ty):
     clip = box(W - pad, S - pad, E + pad, N + pad)
     polys = lambda g: [g] if isinstance(g, Polygon) else list(g.geoms) if isinstance(g, MultiPolygon) else []
     ring = lambda p: [P(x, y) for x, y in p.exterior.coords]
-    out = {'v': VERSION, 'tile': [tx, ty], 'size': TILE, 'release': idx['release'], 'roads': [], 'water': [], 'areas': [], 'buildings': []}
+    out = {'v': VERSION, 'tile': [tx, ty], 'size': TILE, 'release': idx['release'], 'roads': [], 'water': [], 'piers': [], 'areas': [], 'buildings': []}
     for r in _rows(idx, 'segments', W - pad, S - pad, E + pad, N + pad):
         g = wkb.loads(r['geometry']); c = r['class'] or 'unknown'
         if r['subtype'] == 'rail': c = 'rail'
@@ -233,6 +265,7 @@ def build(cache, tx, ty):
             out['roads'].append(e)
     for r in _rows(idx, 'water', W - pad, S - pad, E + pad, N + pad):
         out['water'] += water_items(r, wkb.loads(r['geometry']), P, clip)
+    out['piers'] = tile_piers(cache, tx, ty)
     lu = []
     for r in _rows(idx, 'landuse', W - pad, S - pad, E + pad, N + pad):
         g = wkb.loads(r['geometry'])
@@ -352,7 +385,7 @@ def get_tile(cache, tx, ty, o=None):
     """Il pezzo dalla cache, oppure lo scarica (una richiesta alla volta per pezzo). Restituisce il percorso o None.
     o = (lat, lon) dell'origine del personaggio, se non è quello di Casatenovo."""
     _set_origin(o)
-    return _once(tile_path(cache, tx, ty), VERSION, lambda: build(cache, tx, ty), f'pezzo {tx},{ty}')
+    return _once(tile_path(cache, tx, ty), VERSION, lambda: build_or_update(cache, tx, ty), f'pezzo {tx},{ty}')
 
 
 def _set_origin(o): _tl.o = (round(o[0], 5), round(o[1], 5)) if o else (LAT0, LON0)

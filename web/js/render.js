@@ -10,7 +10,8 @@ import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js
 import { drawAia, drawStalla } from './stalla.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
-import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
+import { realRoadsIn, realWaterIn, realMoliIn, roadHasWalk } from './real.js';
+import { drawMoli } from './moli.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
 import { drawMount } from './npc.js';
@@ -706,7 +707,7 @@ export function drawInWater(c, x, y, s, dir, depth, horse, moving) {
   c.restore();
 }
 function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
-  const roads = realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8); if (!roads.length) return;
+  const roads = realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8), moli = realMoliIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8); if (!roads.length && !moli.length) return;
   const vis = roads.filter(r => r.f !== 't' && r.box[2] + 12 > tx0 && r.box[0] - 12 < tx1 && r.box[3] + 12 > ty0 && r.box[1] - 12 < ty1); // le gallerie non si vedono
   const path = p => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); };
   const seg = (a, b) => { c.beginPath(); c.moveTo(a[0] * s - ox, a[1] * s - oy); c.lineTo(b[0] * s - ox, b[1] * s - oy); };
@@ -735,6 +736,7 @@ function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
           const e = .8 / (l || 1), q = [at(Math.max(0, j0 / n - e)), at(Math.min(1, j / n + e))];
           seg(...q); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = (wd + 3) * s; c.stroke(); seg(...q); c.strokeStyle = small ? '#7a5f3e' : '#a19d92'; c.lineWidth = (wd + 2.5) * s; c.stroke(); j0 = -1; } } } }
     c.lineCap = 'round'; }
+  drawMoli(c, moli, ox, oy, s);
   // 1. marciapiedi: solo dove il gioco li ha messi (centri abitati), tratto per tratto
   const walkSegs = [];
   for (const r of vis) { const [cls, wd, p] = r; if (!roadHasWalk(cls)) continue;

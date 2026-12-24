@@ -44,7 +44,7 @@ import { racconta, addio, raccontoStep, raccontoHtml, quandoDove } from './diari
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
 import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
-import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, armaPezzo, pezziCaricati, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
+import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, armaPezzo, pezziCaricati, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn, tuttiMoli } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, mainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
 
@@ -608,7 +608,7 @@ function footsteps() {
   stepAcc += d; const run = moving && (st.running || keys.shift), len = run ? 1.15 : 0.78;
   if (stepAcc < len) return; stepAcc = 0;
   const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, b = env?.b;
-  const kind = st.su ? 'wood' : b && (g === G.WOOD || g === G.CARPET) ? 'wood' : g === G.TILES ? 'tile' : g === G.ROAD || g === G.WALK || g === G.CONC ? 'hard' : g === G.GRAVEL || g === G.SNOW || g === G.ASH ? 'crunch' : g === G.WATER || g === G.MARSH || puddleAt(Math.floor(st.x), Math.floor(st.y)) ? 'water' : 'soft';
+  const kind = st.su ? 'wood' : g === G.WOOD || b && g === G.CARPET ? 'wood' : g === G.TILES ? 'tile' : g === G.ROAD || g === G.WALK || g === G.CONC ? 'hard' : g === G.GRAVEL || g === G.SNOW || g === G.ASH ? 'crunch' : g === G.WATER || g === G.MARSH || puddleAt(Math.floor(st.x), Math.floor(st.y)) ? 'water' : 'soft';
   sfxStep(kind, run);
 }
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
@@ -2449,10 +2449,13 @@ function zoneBase(c, W, H, sc, k) {
     if (vuoti.length) { const l = T * sc; c.save(); c.beginPath(); for (const [x, y] of vuoti) c.rect(x, y, l, l); c.clip(); c.strokeStyle = 'rgba(70,64,54,.22)'; c.lineWidth = 1.5; c.beginPath(); for (let d = -H; d < W; d += 12) { c.moveTo(d, H); c.lineTo(d + H, 0); } c.stroke(); c.restore(); } }
   if (md) {
     disegna(md, () => { if (R <= 7000) for (const b of md.blds) { if (b.x1 < ox || b.x0 > ex || b.y1 < oy || b.y0 > ey) continue; c.fillStyle = b.kind === 'casa_tua' ? '#c0392b' : ZONE_LABEL[b.kind] ? '#7a5a48' : '#a89d90'; poly(b.ring, true); c.fill(); } });
+    // i moli: un tratto di legno bordato di bianco, che da lontano resta visibile
+    const mo = R > 4000 ? [] : tuttiMoli().filter(m => inView(m.box)); for (const [col, piu] of [['#fff', 2.5], ['#7a4e24', 0]]) for (const m of mo) { c.strokeStyle = c.fillStyle = col; c.lineWidth = Math.max(2.5, (m[3] || 1) * sc) + piu; poly(m[2], m[0] === 'area'); if (m[0] === 'area') c.fill(); c.stroke(); }
     if (R <= 1800) { // i luoghi che non sono già fra le mete: un puntino e il nome in piccolo
       c.font = '600 11px "IBM Plex Sans",sans-serif'; const messi = zone.mete.map(m => [X(m.x), Y(m.y)]);
       for (const b of md.blds) { if (!ZONE_LABEL[b.kind]) continue; const [bx, by] = bCenter(b), x = X(bx), y = Y(by); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue;
-        messi.push([x, y]); c.fillStyle = '#5a3a2a'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill(); scritta(ZONE_LABEL[b.kind], x, y - 7, '#4a3a2c'); } }
+        messi.push([x, y]); c.fillStyle = '#5a3a2a'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill(); scritta(ZONE_LABEL[b.kind], x, y - 7, '#4a3a2c'); }
+      for (const m of mo) { const x = X((m.box[0] + m.box[2]) / 2), y = Y((m.box[1] + m.box[3]) / 2); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue; messi.push([x, y]); scritta('Molo', x, y - 9, '#5f3b18'); } }
   }
   // griglia leggera (500 m, da lontano 2 km) e nomi dei paesi
   const gr = R <= 2500 ? 500 : 2000; c.strokeStyle = 'rgba(40,40,60,.1)'; c.lineWidth = 1; for (let g = Math.ceil(ox / gr) * gr; g < ex; g += gr) { c.beginPath(); c.moveTo(X(g), 0); c.lineTo(X(g), H); c.stroke(); } for (let g = Math.ceil(oy / gr) * gr; g < ey; g += gr) { c.beginPath(); c.moveTo(0, Y(g)); c.lineTo(W, Y(g)); c.stroke(); }

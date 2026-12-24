@@ -2185,14 +2185,14 @@ function openZoneMap() {
   if (!orient) zoneRoute = false;
   const strada = (col, t, tratto) => `<span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M2 5h30" stroke="#5a5044" stroke-width="${tratto ? 0 : 7}"/><path d="M2 5h30" stroke="${col}" stroke-width="${tratto ? 2.5 : 4.5}" stroke-dasharray="${tratto || ''}"/></svg>${t}</span>`;
   const html = `<div class="zg"><div class="zl"><div class="zm" id="zbox"><canvas id="zmap" aria-label="Carta della zona"></canvas>
-        <div class="zb"><button id="zIn" aria-label="Ingrandisci" title="Ingrandisci">+</button><button id="zOut" aria-label="Riduci" title="Riduci">−</button><button id="zMe" title="Torna dove sei tu">Tu</button></div></div>
+        <div class="zb"><button id="zIn" aria-label="Ingrandisci" title="Ingrandisci">+</button><button id="zOut" aria-label="Riduci" title="Riduci">−</button><button id="zMe" title="Torna dove sei tu">Tu</button></div><div id="zstato" role="status" hidden></div></div>
       <p class="need" id="zinfo"></p></div>
     <div class="zs"><div id="zcard"></div>${orient ? `<button id="zRte"></button><div id="zroute"></div>` : ''}
       <h4>Dove puoi andare</h4><div class="zlist" id="zlist"></div>
       <details class="zleg"><summary>Legenda</summary><div>
         ${strada('#f0b95a', 'Strade provinciali')}${strada('#ffffff', 'Strade comunali')}${strada('#94784f', 'Carrarecce', '6 4')}${strada('#b0563c', 'Sentieri', '3 3')}${strada('#8a4fa0', 'Ciclabili', '4 3')}${strada('#2f6ea3', 'Fossi e torrenti: si passano a nuoto o a cavallo', '30 1')}${strada('#a8784a', 'Curve di livello', '2 2')}
         ${st.scout || st.visti?.length ? '<p>Segni del drone e del binocolo: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.</p>' : ''}
-        ${orient ? '<p>Con la bussola da orienteering leggi la quota passando sulla carta. «Traccia una rotta», poi clic sui punti in ordine; clic destro toglie l\'ultima tappa. La freccia ti porta da una tappa all\'altra.</p>' : ''}</div></details>
+        ${orient ? '<p>Con la bussola da orienteering leggi la quota passando sulla carta. «Traccia una rotta», poi clic sui punti in ordine; clic destro su una tappa la toglie, sulla linea toglie tutta la rotta, altrove l\'ultima tappa. La freccia ti porta da una tappa all\'altra.</p>' : ''}</div></details>
       <div class="row">${rifBtn('zRif')}<button id="zHex">Mappa dell'esagono</button></div></div></div>`;
   openModal(has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
     b.closest('.mbox').classList.add('carta');
@@ -2201,8 +2201,8 @@ function openZoneMap() {
     zoneHover = null;
     const aMisura = () => { zone.W = box.clientWidth; zone.H = box.clientHeight; cv2.width = zone.W * k; cv2.height = zone.H * k; zone.base = null; }; aMisura();
     const casa = () => { const g = zone.goal; if (g && g.km < 6) zoneFit([me(), [g.x, g.y]]); else { [zone.x, zone.y] = me(); zone.R = 1000; } };
-    let t = 0, drag = null;
-    const draw = (mosso) => { drawZone(cv2, k, mosso); zoneInfo(cv2); if (mosso) { clearTimeout(t); t = setTimeout(() => { if (cv2.isConnected) drawZone(cv2, k); }, 130); } };
+    let t = 0, drag = null, pronto = false;
+    const draw = (mosso) => { drawZone(cv2, k, mosso); zoneInfo(cv2); if (mosso) { clearTimeout(t); t = setTimeout(() => { if (cv2.isConnected) { drawZone(cv2, k); chiedi(); } }, 130); } else if (pronto) chiedi(); };
     const side = () => {
       const g = zone.goal, s = zone.sel && zone.sel !== g ? zone.sel : null, ore = m => fmtH(legInfo(gx(), gy(), m.x, m.y).h);
       q('zcard').innerHTML = (g ? `<div class="zc goal">${iconaSvg(g.ic, COL.goal)}<div><small>Stai andando qui</small><b>${esc(g.n)}</b><p>${g.dist}, circa ${ore(g)}</p></div><div class="row"><button id="zFit">Inquadra</button>${g.fisso ? '' : '<button id="zNo">Togli</button>'}</div></div>`
@@ -2221,7 +2221,17 @@ function openZoneMap() {
     const at = ([x, y]) => { const sc = zoneSc(); return [zone.x + (x - zone.W / 2) / sc, zone.y + (y - zone.H / 2) / sc]; };
     const centra = (x, y) => { const L = 20000; zone.x = Math.max(gx() - L, Math.min(gx() + L, x)); zone.y = Math.max(gy() - L, Math.min(gy() + L, y)); };
     const zoom = (f, p = [zone.W / 2, zone.H / 2]) => { const [wx, wy] = at(p); zone.R = Math.max(ZONE_R[0], Math.min(ZONE_R[1], zone.R * f)); const sc = zoneSc(); centra(wx - (p[0] - zone.W / 2) / sc, wy - (p[1] - zone.H / 2) / sc); draw(true); };
-    casa(); redraw();
+    // quello che si vede va riempito: prima i quadri a grandi linee, poi, da vicino, i pezzi con le case
+    let ta = 0;
+    const chiedi = () => {
+      const mx = zone.W / 2 / zoneSc(), my = zone.H / 2 / zoneSc(), v = [zone.x - mx, zone.y - my, zone.x + mx, zone.y + my], Q = cartaQuadri(...v); Q.forEach(cartaFetch);
+      if (zone.R <= 1800 && osmPend.size < 2) osmTiles(zone.x, zone.y, Math.max(mx, my)).filter(([a, b]) => a * OSM_TILE < v[2] && (a + 1) * OSM_TILE > v[0] && b * OSM_TILE < v[3] && (b + 1) * OSM_TILE > v[1]).forEach(([a, b]) => osmFetch(a, b));
+      const manca = Q.filter(q => !cartaQ.has(q)), giu = manca.filter(cartaGiu).length, el = q('zstato'); el.hidden = !manca.length;
+      el.textContent = manca.length > giu ? `Carico la carta: ${Q.length - manca.length} di ${Q.length} parti. Le zone tratteggiate arrivano fra poco.` : giu ? 'Le zone tratteggiate non sono arrivate: il server della mappa non le ha trovate. Riprovo fra un minuto.' : '';
+    };
+    zone.arrivo = () => { if (!cv2.isConnected || !modalOpen || ta) return; ta = setTimeout(() => { ta = 0; if (!cv2.isConnected || drag) return; zone.base = null; draw(); }, 250); };
+    const giro = setInterval(() => { if (!cv2.isConnected || !modalOpen) return clearInterval(giro); chiedi(); }, 2000);
+    casa(); redraw(); pronto = true; chiedi();
     const ro = new ResizeObserver(() => { if (!cv2.isConnected || !box.clientWidth) return ro.disconnect(); if (box.clientWidth !== zone.W || box.clientHeight !== zone.H) { aMisura(); draw(); } }); ro.observe(box); // la finestra cambia misura
     q('zIn').onclick = () => zoom(1 / 1.6); q('zOut').onclick = () => zoom(1.6); q('zMe').onclick = () => { [zone.x, zone.y] = me(); draw(); };
     q('zHex').onclick = () => { closeModal(); openSubMap(); };
@@ -2231,7 +2241,7 @@ function openZoneMap() {
     cv2.onpointerdown = e => { if (e.button) return; cv2.setPointerCapture(e.pointerId); drag = { p: px(e), x: zone.x, y: zone.y, mosso: false }; };
     cv2.onpointermove = e => { const p = px(e);
       if (drag) { const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; if (Math.abs(dx) + Math.abs(dy) > 5) drag.mosso = true; if (drag.mosso) { const sc = zoneSc(); centra(drag.x - dx / sc, drag.y - dy / sc); cv2.style.cursor = 'grabbing'; draw(true); } return; }
-      cv2.style.cursor = !zoneRoute && metaSotto(zone.hit, ...p) ? 'pointer' : 'crosshair'; zoneHover = at(p); zoneInfo(cv2); };
+      cv2.style.cursor = !zoneRoute && metaSotto(zone.hit, ...p) ? 'pointer' : 'crosshair'; zoneHover = at(p); zoneInfo(cv2); const t = sotto(p); cv2.title = t ? `Clic destro: togli ${t[0]}` : ''; };
     cv2.onpointerup = e => { const d = drag; drag = null; cv2.style.cursor = 'crosshair'; if (!d || d.mosso) return;
       const p = px(e), m = metaSotto(zone.hit, ...p), [x, y] = at(p);
       if (zoneRoute) { st.route = st.route || []; if (st.route.length >= 12) return log('Basta tappe: dodici bastano per una giornata di cammino.'); st.route.push({ x, y }); routeGoal(0); save(); return redraw(); }
@@ -2239,7 +2249,20 @@ function openZoneMap() {
       const dd = Math.hypot(x - gx(), y - gy()); pick({ id: 'punto', ic: 'punto', n: 'Punto sulla carta', why: '', x, y, km: dd / 1000, dist: `${fmtDist(dd)} verso ${dirOf(x - gx(), y - gy())}` }); };
     cv2.onpointercancel = () => { drag = null; };
     cv2.onpointerleave = () => { zoneHover = null; zoneInfo(cv2); };
-    cv2.oncontextmenu = e => { e.preventDefault(); if (!zoneRoute || !(st.route || []).length) return; st.route.pop(); routeGoal(0); save(); redraw(); };
+    // clic destro: toglie il segnaposto o la tappa che c'è lì sotto; sulla linea, tutta la rotta
+    const sotto = p => {
+      const sc = zoneSc(), S = ([x, y]) => [(x - zone.x) * sc + zone.W / 2, (y - zone.y) * sc + zone.H / 2], g = zone.goal, s = zone.sel, R = orient && st.route?.length ? routePts().map(S) : [];
+      const linea = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]) < 8; };
+      const via = () => { st.goal = null; st.route = []; }, tappa = i => () => { st.route.splice(i, 1); routeGoal(0); }, m = metaSotto(zone.hit, ...p);
+      const i = R.findIndex((q, n) => n && Math.hypot(q[0] - p[0], q[1] - p[1]) < 13); if (i > 0) return ['la tappa ' + i, tappa(i - 1)];
+      if (m && m === g) return g.fisso ? null : g.num ? ['la tappa ' + g.num, tappa(g.num - 1)] : ['l\'obiettivo', via];
+      if (m && m === s) return ['il punto scelto', () => { zone.sel = null; }]; if (m) return null;
+      if (R.some((q, n) => n && linea(R[n - 1], q))) return ['tutta la rotta', via];
+      if (s && s !== g && linea(S(me()), S([s.x, s.y]))) return ['il punto scelto', () => { zone.sel = null; }];
+      if (g && !g.fisso && linea(S(me()), S([g.x, g.y]))) return ['l\'obiettivo', via];
+      return null;
+    };
+    cv2.oncontextmenu = e => { e.preventDefault(); let t = sotto(px(e)); if (!t && zoneRoute && st.route?.length) t = ['', () => { st.route.pop(); routeGoal(0); }]; if (!t) return; t[1](); cv2.title = ''; save(); redraw(); };
   });
 }
 // la tabella delle tappe: rotta in gradi, distanza, dislivello, quota, terreno e tempo stimato
@@ -2261,7 +2284,7 @@ function drawZone(cv2, k, mosso) {
   let B = zone.base;
   if (!B || !mosso && (B.x !== zone.x || B.y !== zone.y || B.sc !== sc)) {
     const cv = B?.cv || document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
-    zoneBase(g, W, H, sc); B = zone.base = { cv, x: zone.x, y: zone.y, sc };
+    zoneBase(g, W, H, sc, k); B = zone.base = { cv, x: zone.x, y: zone.y, sc };
   }
   c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#e4dcc4'; c.fillRect(0, 0, W, H);
   { const f = sc / B.sc; c.drawImage(B.cv, W / 2 + (B.x - zone.x) * sc - W * f / 2, H / 2 + (B.y - zone.y) * sc - H * f / 2, W * f, H * f); }
@@ -2293,12 +2316,15 @@ function drawZone(cv2, k, mosso) {
   c.save(); c.translate(W - 32, 34); c.fillStyle = 'rgba(255,250,236,.92)'; c.beginPath(); c.arc(0, 0, 22, 0, 6.283); c.fill(); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(0, -5); c.lineTo(6, 14); c.lineTo(0, 10); c.lineTo(-6, 14); c.fill(); c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#222'; c.fillText('N', 0, -8); c.restore();
 }
 // il fondo della carta, a tinte tenui: deve far leggere il terreno senza coprire i segnaposti
-function zoneBase(c, W, H, sc) {
+function zoneBase(c, W, H, sc, k) {
   const R = zone.R, ox = zone.x - W / 2 / sc, oy = zone.y - H / 2 / sc, ex = ox + W / sc, ey = oy + H / sc, X = x => (x - ox) * sc, Y = y => (y - oy) * sc;
-  { // uso del suolo dalla mappa satellitare, a macchie sfumate
-    const step = 6, nx = Math.ceil(W / step), ny = Math.ceil(H / step), t = document.createElement('canvas'); t.width = nx; t.height = ny; const g = t.getContext('2d');
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { g.fillStyle = LAND[landAt((ox + (i + .5) * step / sc) * TILE, (oy + (j + .5) * step / sc) * TILE)]?.c || '#9a9a8a'; g.fillRect(i, j, 1, 1); }
-    c.imageSmoothingEnabled = true; c.drawImage(t, 0, 0, nx * step, ny * step); c.fillStyle = 'rgba(244,237,220,.55)'; c.fillRect(0, 0, W, H);
+  { // uso del suolo dalla mappa satellitare, a macchie sfumate. I pixel si scrivono direttamente: ingrandire una tela piccola con drawImage in qualche browser non disegna niente
+    const step = 6, nx = Math.ceil(W / step) + 2, ny = Math.ceil(H / step) + 2, col = new Float32Array(nx * ny * 3), tinte = {}, carta = [244, 237, 220];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = landAt((ox + (i - .5) * step / sc) * TILE, (oy + (j - .5) * step / sc) * TILE), t = tinte[v] ||= carta.map((p, n) => p * .55 + .45 * parseInt((LAND[v]?.c || '#9a9a8a').slice(1 + n * 2, 3 + n * 2), 16)); col.set(t, (j * nx + i) * 3); }
+    const w = c.canvas.width, h = c.canvas.height, img = c.createImageData(w, h), d = img.data, u = 1 / (step * k);
+    for (let y = 0, o = 0; y < h; y++) { const fy = y * u + .5, j = fy | 0, v = fy - j; for (let x = 0; x < w; x++, o += 4) { const fx = x * u + .5, i = fx | 0, t = fx - i, p = (j * nx + i) * 3, q = p + nx * 3;
+      for (let n = 0; n < 3; n++) d[o + n] = (col[p + n] * (1 - t) + col[p + 3 + n] * t) * (1 - v) + (col[q + n] * (1 - t) + col[q + 3 + n] * t) * v; d[o + 3] = 255; } }
+    c.putImageData(img, 0, 0);
   }
   { // curve di livello dalla quota reale, più marcata una ogni cinque
     const ci = R <= 600 ? 10 : R <= 1300 ? 25 : R <= 3000 ? 50 : R <= 8000 ? 100 : 200, cs = 4, nx = Math.ceil(W / cs) + 1, ny = Math.ceil(H / cs) + 1, Z = new Float32Array(nx * ny);
@@ -2309,21 +2335,31 @@ function zoneBase(c, W, H, sc) {
   const poly = (pts, close) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); if (close) c.closePath(); };
   const scritta = (t, x, y, col) => { c.lineWidth = 3.5; c.strokeStyle = 'rgba(255,250,236,.92)'; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
   c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center';
-  if (md) {
-    c.globalAlpha = .6; for (const a of md.areas) { if (!inView(a.box) || !ZONE_AREA[a[0]]) continue; c.fillStyle = ZONE_AREA[a[0]]; poly(a[1], true); c.fill(); } c.globalAlpha = 1;
+  const linee = (L, dash) => { c.setLineDash(dash || []); c.beginPath(); for (const p of L) p.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke(); };
+  const order = ['track', 'path', 'footway', 'cycleway', 'bridleway', 'steps', 'pedestrian', 'service', 'unknown', 'living_street', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway', 'rail'];
+  const minori = new Set(['footway', 'steps', 'cycleway', 'service', 'pedestrian']), kw = R <= 600 ? 1.6 : R <= 1300 ? 1.2 : R <= 4000 ? .9 : .6; // da lontano solo le strade che contano
+  const disegna = (dati, case_) => {
+    c.globalAlpha = .6; for (const a of dati.areas) { if (!inView(a.box) || !ZONE_AREA[a[0]]) continue; c.fillStyle = ZONE_AREA[a[0]]; poly(a[1], true); c.fill(); } c.globalAlpha = 1;
     // acque: i fiumi larghi e i laghi sono superfici azzurre col bordo blu, i fossi e i torrenti linee sottili; mai il tratto doppio delle strade
-    { const ws = md.water.filter(w => inView(w.box)); c.strokeStyle = '#2f6ea3';
-      for (const w of ws) if (w[0] !== 'area') { c.lineWidth = Math.max(w[0] === 'river' || w[0] === 'canal' ? 2 : 1, w[1] * sc); poly(w[2]); c.stroke(); }
+    { const ws = dati.water.filter(w => inView(w.box)); c.setLineDash([]); c.strokeStyle = '#2f6ea3';
+      for (const w of ws) if (w[0] !== 'area') { if (R > 7000 && w[0] !== 'river' && w[0] !== 'canal') continue; c.lineWidth = Math.max(w[0] === 'river' || w[0] === 'canal' ? 2 : 1, w[1] * sc); poly(w[2]); c.stroke(); }
       const wp = w => { c.beginPath(); for (const p of [w[1], ...(w[2] || [])]) { p.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); } };
       for (const w of ws) if (w[0] === 'area') { c.lineWidth = 2; wp(w); c.stroke(); } c.fillStyle = '#86bfe3'; for (const w of ws) if (w[0] === 'area') { wp(w); c.fill('evenodd'); } }
-    const order = ['track', 'path', 'footway', 'cycleway', 'bridleway', 'steps', 'pedestrian', 'service', 'unknown', 'living_street', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway', 'rail'];
-    const minori = new Set(['footway', 'steps', 'cycleway', 'service', 'pedestrian']), kw = R <= 600 ? 1.6 : R <= 1300 ? 1.2 : R <= 4000 ? .9 : .6; // da lontano solo le strade che contano
-    for (const b of md.blds) { if (b.x1 < ox || b.x0 > ex || b.y1 < oy || b.y0 > ey) continue; c.fillStyle = b.kind === 'casa_tua' ? '#c0392b' : ZONE_LABEL[b.kind] ? '#7a5a48' : '#a89d90'; poly(b.ring, true); c.fill(); }
-    for (const cls of order) { const s2 = ZONE_ROAD[cls]; if (!s2 || R > 1800 && minori.has(cls) || R > 4500 && s2[1] < 2) continue;
-      const rs = md.roads.filter(r => r[0] === cls && r.f !== 't' && inView(r.box));
-      if (s2[1] >= 2.5) { c.strokeStyle = 'rgba(70,58,46,.5)'; c.lineWidth = s2[1] * kw + 1.6; c.setLineDash([]); for (const r of rs) { poly(r[2]); c.stroke(); } }
-      c.strokeStyle = s2[0]; c.lineWidth = s2[1] * kw; c.setLineDash(s2[2] || []); for (const r of rs) { poly(r[2]); c.stroke(); } }
+    case_?.();
+    const per = {}; for (const r of dati.roads) if (r.f !== 't' && inView(r.box)) (per[r[0]] ||= []).push(r[2]);
+    for (const cls of order) { const s2 = ZONE_ROAD[cls], L = per[cls]; if (!s2 || !L || R > 1800 && minori.has(cls) || R > 4500 && s2[1] < 2 || R > 7000 && s2[1] < 3 && cls !== 'rail') continue;
+      if (s2[1] >= 2.5) { c.strokeStyle = 'rgba(70,58,46,.5)'; c.lineWidth = s2[1] * kw + 1.6; linee(L); }
+      c.strokeStyle = s2[0]; c.lineWidth = s2[1] * kw; linee(L, s2[2]); }
     c.setLineDash([]);
+  };
+  // dove il dettaglio non c'è: la carta a grandi linee, a quadri da 8 km; dove manca anche quella, un tratteggio
+  { const T = OSM_TILE, D = md?.bbox, vuoti = [], T2 = CARTA_Q / T, coperti = new Set();
+    c.save(); c.beginPath(); for (let ty = Math.floor(oy / T); ty * T < ey; ty++) for (let tx = Math.floor(ox / T); tx * T < ex; tx++) { if (tileLoaded(tx, ty) || D && tx * T >= D[0] && ty * T >= D[1] && (tx + 1) * T <= D[2] && (ty + 1) * T <= D[3]) continue;
+      const q = Math.floor(tx / T2) + ',' + Math.floor(ty / T2); if (cartaQ.has(q)) { coperti.add(q); c.rect(X(tx * T), Y(ty * T), T * sc, T * sc); } else vuoti.push([X(tx * T), Y(ty * T)]); }
+    if (coperti.size) { c.clip(); const Q = [...coperti].map(q => cartaQ.get(q)); disegna({ areas: Q.flatMap(q => q.areas), water: Q.flatMap(q => q.water), roads: Q.flatMap(q => q.roads) }); } c.restore();
+    if (vuoti.length) { const l = T * sc; c.save(); c.beginPath(); for (const [x, y] of vuoti) c.rect(x, y, l, l); c.clip(); c.strokeStyle = 'rgba(70,64,54,.22)'; c.lineWidth = 1.5; c.beginPath(); for (let d = -H; d < W; d += 12) { c.moveTo(d, H); c.lineTo(d + H, 0); } c.stroke(); c.restore(); } }
+  if (md) {
+    disegna(md, () => { if (R <= 7000) for (const b of md.blds) { if (b.x1 < ox || b.x0 > ex || b.y1 < oy || b.y0 > ey) continue; c.fillStyle = b.kind === 'casa_tua' ? '#c0392b' : ZONE_LABEL[b.kind] ? '#7a5a48' : '#a89d90'; poly(b.ring, true); c.fill(); } });
     if (R <= 1800) { // i luoghi che non sono già fra le mete: un puntino e il nome in piccolo
       c.font = '600 11px "IBM Plex Sans",sans-serif'; const messi = zone.mete.map(m => [X(m.x), Y(m.y)]);
       for (const b of md.blds) { if (!ZONE_LABEL[b.kind]) continue; const [bx, by] = bCenter(b), x = X(bx), y = Y(by); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue;
@@ -2343,7 +2379,7 @@ function zoneInfo(cv2) {
   if (zoneHover && orient) { const [hx, hy] = zoneHover, z = Math.round(elevAt(hx * TILE, hy * TILE) / 5) * 5, dz = z - here, d = Math.hypot(hx - gx(), hy - gy());
     hv = `<br>Sotto il dito: quota <strong>${z} m</strong> (${dz >= 0 ? '+' : '−'}${Math.abs(dz)} m da qui), ${fmtDist(d)} verso ${dirOf(hx - gx(), hy - gy())} · rotta ${deg(Math.atan2(hy - gy(), hx - gx()))}°, circa ${fmtH(legInfo(gx(), gy(), hx, hy).h)}.`; }
   info.innerHTML = (orient ? `Sei a quota ${here} m. ` : '') + (comp ? `Con la bussola: guardi verso <strong>${dirOf(Math.cos(st.dir), Math.sin(st.dir))}</strong> (${deg(st.dir)}°).` : 'Senza bussola non sai con precisione dove guardi: ti orienti su strade, case e fossi.') +
-    (comp && zone.goal ? ` L'obiettivo è a <strong>${deg(Math.atan2(zone.goal.y - gy(), zone.goal.x - gx()))}°</strong>.` : '') + hv;
+    (comp && zone.goal ? ` L'obiettivo è a <strong>${deg(Math.atan2(zone.goal.y - gy(), zone.goal.x - gx()))}°</strong>.` : '') + (zone.sel || zone.goal && !zone.goal.fisso ? ' Clic destro su un segnaposto o una linea per toglierli.' : '') + hv;
 }
 const goalBtn = id => hasMap() ? `<button id="${id}">Segna come obiettivo</button>` : '';
 const goalClear = () => st.goal ? `<button id="gClear">Togli l'obiettivo (${esc(st.goal.n)})</button>` : '';
@@ -7517,9 +7553,22 @@ function osmFetch(tx, ty) {
   fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(t => {
     if (!addTile(t)) return;
     armiPezzo(k);
-    const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; waterC.k = ''; unstickPlayer();
+    const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; waterC.k = ''; unstickPlayer(); zone?.arrivo?.();
   }).catch(() => osmFail.set(k, performance.now() + 300000)).finally(() => osmPend.delete(k));
 }
+// La carta a grandi linee (strade, acque, campi, senza edifici) per disegnare le zone lontane: quadri da 8 km, due alla volta
+const CARTA_Q = 8000, cartaQ = new Map(), cartaPend = new Set(), cartaFail = new Map();
+const cartaGiu = k => (cartaFail.get(k) || 0) > performance.now();
+function cartaFetch(k) {
+  if (cartaQ.has(k) || cartaPend.has(k) || cartaGiu(k) || cartaPend.size >= 2) return;
+  cartaPend.add(k); const [qx, qy] = k.split(',');
+  fetch(`osm/carta_${qx}_${qy}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(q => {
+    const box = o => { const p = o[0] === 'area' ? o[1] : o[2]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
+    for (const r of [...q.roads, ...q.water]) r.box = box(r); for (const a of q.areas) a.box = box(['area', a[1]]);
+    cartaQ.set(k, q); cartaFail.delete(k);
+  }).catch(() => cartaFail.set(k, performance.now() + 60000)).finally(() => { cartaPend.delete(k); zone?.arrivo?.(); });
+}
+const cartaQuadri = (x0, y0, x1, y1) => { const Q = CARTA_Q, out = [], mx = (x0 + x1) / 2, my = (y0 + y1) / 2; for (let qy = Math.floor(y0 / Q); qy * Q < y1; qy++) for (let qx = Math.floor(x0 / Q); qx * Q < x1; qx++) out.push([qx + ',' + qy, Math.hypot((qx + .5) * Q - mx, (qy + .5) * Q - my)]); return out.sort((a, b) => a[1] - b[1]).map(q => q[0]); };
 function osmTiles(x, y, R) { const T = OSM_TILE, out = [];
   for (let ty = Math.floor((y - R) / T); ty <= Math.floor((y + R) / T); ty++) for (let tx = Math.floor((x - R) / T); tx <= Math.floor((x + R) / T); tx++) out.push([tx, ty, Math.hypot((tx + .5) * T - x, (ty + .5) * T - y)]);
   return out.sort((a, b) => a[2] - b[2]); }
@@ -7543,6 +7592,7 @@ function osmTick(dt) {
   osmWaitT = osmWaiting ? osmWaitT + dt : 0; if (osmWaiting) endBino();
   if ((osmAcc += dt) < (osmWaiting ? 0.3 : 1.5)) return; osmAcc = 0;
   for (const [tx, ty] of osmTiles(gx(), gy(), st.drive ? 4200 : st.horse ? 3200 : 2400)) osmFetch(tx, ty);
+  if (!osmPend.size && hasDetailMap()) cartaQuadri(gx() - 6000, gy() - 6000, gx() + 6000, gy() + 6000).forEach(cartaFetch); // la carta attorno a te si prepara mentre giochi
 }
 // dopo che il terreno è cambiato sotto i piedi (un pezzo di mappa appena arrivato): mai dentro un muro
 function unstickPlayer() {

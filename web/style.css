@@ -450,6 +450,7 @@ div.cmd{cursor:default}
 .zb{position:absolute;right:10px;top:66px;display:flex;flex-direction:column;gap:6px}
 .zb button{width:44px;height:40px;padding:0;font-weight:700;font-size:18px;background:#fff8e6;color:#22313f;border-color:rgba(34,49,63,.4)}.zb button:hover{background:#fff}
 .zb #zMe{font-size:14px;color:#1a5fb4}
+#zstato{position:absolute;left:10px;top:10px;max-width:calc(100% - 90px);padding:6px 10px;border-radius:4px;background:rgba(20,24,28,.88);color:#fff4dc;font-size:13px;pointer-events:none}
 #zinfo{margin:8px 0 0;min-height:42px}
 .zs{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;padding-right:4px}
 .zs h4{margin:4px 0 0}.zs>*{flex:none}

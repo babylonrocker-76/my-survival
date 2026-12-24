@@ -113,6 +113,34 @@ def _build_index(p):
     return idx
 
 
+# i blocchi di righe letti da poco: i quadri vicini usano quasi sempre gli stessi (3-5 MB l'uno; edifici e attività, più pesanti, no)
+_blocchi, _blocchi_lock, BLOCCHI = {}, threading.Lock(), 24
+
+
+def _blocco(name, key, size, r):
+    k = (key, r)
+    with _blocchi_lock:
+        e = _blocchi.pop(k, None) or [threading.Lock(), None]; _blocchi[k] = e  # in fondo: usato adesso
+        while len(_blocchi) > BLOCCHI: _blocchi.pop(next(iter(_blocchi)))
+    with e[0]:  # chi chiede lo stesso blocco aspetta la prima lettura
+        if e[1] is None:
+            f = _pf(key, size); t = f.read_row_groups([r], columns=[c for c in TYPES[name][2] if c in f.schema_arrow.names])
+            bb = t.column('bbox').combine_chunks(); e[1] = (t, [bb.field(c).to_numpy(zero_copy_only=False) for c in ('xmin', 'ymin', 'xmax', 'ymax')])
+        return e[1]
+
+
+def _rows_cache(idx, name, W, S, E, N):
+    """Come _rows, ma tiene in memoria i blocchi letti."""
+    import pyarrow as pa
+    import numpy as np
+    jobs = [(name, key, size, r) for key, size, rgs in idx[name] for r, x0, y0, x1, y1 in rgs if x0 <= E and x1 >= W and y0 <= N and y1 >= S]
+    def read(j):
+        t, (x0, y0, x1, y1) = _blocco(*j); return t.take(pa.array(np.nonzero((x0 <= E) & (x1 >= W) & (y0 <= N) & (y1 >= S))[0], type=pa.int64()))
+    with ThreadPoolExecutor(6) as ex:
+        ts = [t for t in ex.map(read, jobs) if t.num_rows]
+    return pa.concat_tables(ts, promote_options='default').to_pylist() if ts else []
+
+
 def _rows(idx, name, W, S, E, N):
     import pyarrow as pa
     cols = TYPES[name][2]; jobs = []
@@ -256,6 +284,64 @@ def build(cache, tx, ty):
     return out
 
 
+# ---------- la carta a grandi linee: quadri da 8 km senza edifici, per disegnare le zone lontane dal giocatore ----------
+CARTA = 8000
+CARTA_V = 1
+CARTA_ROADS = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'track', 'path'}
+CARTA_AREAS = {'residential', 'industrial', 'farmland', 'meadow', 'grass', 'orchard', 'park', 'farmyard'}
+
+
+def build_carta(cache, qx, qy):
+    from shapely import wkb
+    from shapely.geometry import Polygon, MultiPolygon, LineString, MultiLineString, box
+    W, N = LL(qx * CARTA, qy * CARTA); E, S = LL((qx + 1) * CARTA, (qy + 1) * CARTA)
+    idx = _index(cache); clip = box(W, S, E, N); tol = 0.00006  # circa 6 m: a questa scala non si nota
+    polys = lambda g: [g] if isinstance(g, Polygon) else [p for p in getattr(g, 'geoms', []) if isinstance(p, Polygon)]
+    lines = lambda g: [g] if isinstance(g, LineString) else [l for l in getattr(g, 'geoms', []) if isinstance(l, LineString)]
+    pt = lambda x, y: [round(v) for v in P(x, y)]
+    ring = lambda p: [pt(x, y) for x, y in p.exterior.coords]
+    m2 = _kx() * KY
+    out = {'v': CARTA_V, 'q': [qx, qy], 'size': CARTA, 'roads': [], 'water': [], 'areas': []}
+    with ThreadPoolExecutor(3) as ex:
+        seg, wat, lu = ex.map(lambda n: _rows_cache(idx, n, W, S, E, N), ['segments', 'water', 'landuse'])
+    for r in seg:
+        rail = r['subtype'] == 'rail'; c = 'rail' if rail else r['class']
+        if r['subtype'] == 'water' or not rail and c not in CARTA_ROADS: continue
+        for l, f in split_flags(wkb.loads(r['geometry']), (r.get('road_flags') or []) + (r.get('rail_flags') or [])):
+            if f == 't': continue
+            for q in lines(l.intersection(clip)):
+                q = q.simplify(tol)
+                if len(q.coords) < 2: continue
+                if c in ('track', 'path') and q.length < 0.0008: continue
+                out['roads'].append([c, 0, [pt(x, y) for x, y in q.coords]])
+    for r in wat:
+        g = wkb.loads(r['geometry'])
+        if not g.is_valid: g = g.buffer(0)
+        g = g.intersection(clip).simplify(tol)  # il taglio può lasciare geometrie vuote o miste (un lago che tocca il bordo)
+        for e in [e for part in getattr(g, 'geoms', [g]) if not part.is_empty for e in water_items(r, part, P)]:
+            if e[0] == 'area':
+                xs, ys = zip(*e[1])
+                if (max(xs) - min(xs)) * (max(ys) - min(ys)) < 1500: continue
+            elif r['class'] not in ('river', 'canal', 'stream'): continue
+            out['water'].append(e)
+    for r in lu:
+        if r['class'] not in CARTA_AREAS: continue
+        g = wkb.loads(r['geometry'])
+        if not g.is_valid: g = g.buffer(0)
+        for q in polys(g.intersection(clip)):
+            a = q.area * m2
+            if a > 4000: out['areas'].append([r['class'], ring(q.simplify(tol)), round(a)])
+    out['areas'].sort(key=lambda a: -a[2])
+    return out
+
+
+def get_carta(cache, qx, qy, o=None):
+    """Un quadro della carta a grandi linee, dalla cache o scaricato. Restituisce il percorso o None."""
+    _set_origin(o)
+    p = os.path.join(os.path.dirname(tile_path(cache, 0, 0)), f'carta_{qx}_{qy}.json')
+    return _once(p, CARTA_V, lambda: build_carta(cache, qx, qy), f'quadro {qx},{qy}')
+
+
 def tile_path(cache, tx, ty):
     o = origin()
     sub = '' if o == (LAT0, LON0) else f'o{o[0]:.5f}_{o[1]:.5f}'
@@ -265,24 +351,31 @@ def tile_path(cache, tx, ty):
 def get_tile(cache, tx, ty, o=None):
     """Il pezzo dalla cache, oppure lo scarica (una richiesta alla volta per pezzo). Restituisce il percorso o None.
     o = (lat, lon) dell'origine del personaggio, se non è quello di Casatenovo."""
-    _tl.o = (round(o[0], 5), round(o[1], 5)) if o else (LAT0, LON0)
-    p = tile_path(cache, tx, ty)
+    _set_origin(o)
+    return _once(tile_path(cache, tx, ty), VERSION, lambda: build(cache, tx, ty), f'pezzo {tx},{ty}')
+
+
+def _set_origin(o): _tl.o = (round(o[0], 5), round(o[1], 5)) if o else (LAT0, LON0)
+
+
+def _once(p, version, make, name):
+    """Il file p dalla cache se è di questa versione; altrimenti lo fa make(), una volta sola anche con più richieste insieme."""
     if os.path.exists(p):
         with open(p) as fh: head = fh.read(16)
-        if f'"v":{VERSION}' in head: return p  # pezzi vecchi (senza ponti e gallerie): si rifanno
+        if f'"v":{version},' in head: return p  # pezzi vecchi (senza ponti e gallerie): si rifanno
     with _lock:
         ev = _busy.get(p); mine = ev is None
         if mine: ev = _busy[p] = threading.Event()
     if not mine:
         ev.wait(600); return p if os.path.exists(p) else None
     try:
-        t0 = time.time(); d = build(cache, tx, ty)
+        t0 = time.time(); d = make()
         os.makedirs(os.path.dirname(p), exist_ok=True)
         json.dump(d, open(p + '.tmp', 'w'), separators=(',', ':')); os.replace(p + '.tmp', p)
-        print(f'osm: pezzo {tx},{ty}: {len(d["buildings"])} edifici, {len(d["roads"])} strade, {len(d["water"])} acque in {time.time() - t0:.0f} s', flush=True)
+        print(f'osm: {name}: {len(d.get("buildings", []))} edifici, {len(d["roads"])} strade, {len(d["water"])} acque in {time.time() - t0:.0f} s', flush=True)
         return p
     except Exception as e:
-        print(f'osm: pezzo {tx},{ty} non riuscito: {e}', flush=True)
+        print(f'osm: {name} non riuscito: {e}', flush=True)
         return p if os.path.exists(p) else None  # senza rete: meglio il pezzo di una versione più vecchia che niente
     finally:
         with _lock: _busy.pop(p, None)

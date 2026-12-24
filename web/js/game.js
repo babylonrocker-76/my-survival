@@ -30,6 +30,7 @@ import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, g
 import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, setAlto, NPC_DEF, DROPS, ZOPPO, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande, drawChioma, drawCasetta } from './casetta.js';
+import { innevato } from './neve.js';
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
 import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
 import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
@@ -7349,7 +7350,7 @@ function drawAlberi(c, r, w, h, snow) {
   const m = 4, x0 = Math.floor(r.ox / r.s) - m, y0 = Math.floor(r.oy / r.s) - m, x1 = Math.ceil((r.ox + w) / r.s) + m, y1 = Math.ceil((r.oy + h) / r.s) + m, case_ = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (!alberoGrande(x, y, st.mods)) continue;
     const near = q => Math.hypot(q.x - x - .5, q.y - y - .5) < CHIOMA + .2, me = !st.su && near(st), under = me || npcs.some(n => n.hp > 0 && near(n)), X = (x + .5) * r.s - r.ox, Y = (y + .5) * r.s - r.oy, k = casettaA(x, y);
-    drawChioma(c, X, Y, r.s, x, y, under ? .4 : 1, snow > .2); if (k) case_.push([k, X, Y, me]); }
+    drawChioma(c, X, Y, r.s, x, y, under ? .4 : 1, snow > .2 || innevato(getLot(Math.floor(x / L), Math.floor(y / L), st.mods))); if (k) case_.push([k, X, Y, me]); }
   for (const [k, X, Y, me] of case_) { c.save(); if (me) c.globalAlpha = .6; drawCasetta(c, X, Y, r.s, k, { dentro: st.su === k.x + ',' + k.y, acceso: k.until > st.t, snow }); c.restore(); }
 }
 

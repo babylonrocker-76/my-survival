@@ -2,6 +2,7 @@
 // La logica (salire, costruire, dormire, chi resta sotto) sta in game.js. Coordinate in caselle (1 casella = 1 m), tronco al centro.
 import { hash } from './world.js';
 import { tileAt, O } from './local.js';
+import { drawNeveChioma } from './neve.js';
 
 // un albero su quaranta è un gigante: si riconosce dalla chioma, il doppio delle altre
 export const grande = (tx, ty) => hash(tx, ty, 1301) < .025;
@@ -50,8 +51,9 @@ export function drawChioma(c, x, y, s, tx, ty, a, snow) {
   });
   c.fillStyle = P[2]; c.beginPath(); c.arc(x - R * .1, y - R * .1, R * .3, 0, 7); c.fill();
   for (let k = 0; k < 26; k++) { const q = hash(tx, ty + k, 1305), an = k * 2.4, d = R * Math.sqrt(k / 26) * .86; // ciuffi di foglie in luce e in ombra
-    c.fillStyle = snow ? (k % 3 ? 'rgba(238,243,247,.8)' : 'rgba(215,225,233,.65)') : k % 3 ? P[3] : 'rgba(12,22,10,.35)'; c.globalAlpha = a * (snow ? .9 : .55);
+    c.fillStyle = k % 3 ? P[3] : 'rgba(12,22,10,.35)'; c.globalAlpha = a * .55;
     c.beginPath(); c.arc(x + Math.cos(an) * d - R * .03, y + Math.sin(an) * d - R * .03, R * (.045 + q * .05), 0, 7); c.fill(); }
+  if (snow) { c.globalAlpha = a; drawNeveChioma(c, x, y, R * .92, tx, ty); }
   c.restore();
 }
 const LEGNO = ['#9a7348', '#8d6840', '#a67e51', '#937044'];

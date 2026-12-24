@@ -16,6 +16,7 @@ import { drawMount } from './npc.js';
 import { drawBoat } from './barche.js';
 import { grande, drawTronco } from './casetta.js';
 import { drawBargeObj } from './barcone.js';
+import { innevato, drawAbeteInnevato, drawNeveChioma, drawNeveTerra } from './neve.js';
 
 const GROUND = {
   [G.GRASS]: ['#59633a', '#636d40', '#4f5934'], [G.FIELD]: ['#7a6a48', '#6f5f40', '#84734f'], [G.ROAD]: ['#3e3f41', '#434446', '#3a3b3d'],
@@ -97,12 +98,13 @@ function drawObj(c, o, px, py, tx, ty, lot) {
       const r = s * (0.7 + h * 0.35);
       c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(px + s / 2 + 4, py + s / 2 + 5, r, 0, 7); c.fill();
       if (o === O.DEADTREE) { c.strokeStyle = '#2a221c'; c.lineWidth = 3; for (let k = 0; k < 5; k++) { const a = k * 1.3 + h * 6; c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.lineTo(px + s / 2 + Math.cos(a) * r, py + s / 2 + Math.sin(a) * r); c.stroke(); } c.lineWidth = 1; break; }
-      drawTree(c, px + s / 2, py + s / 2, r, lot.alpine ? .8 + h * .2 : lot.elev > 700 && h > .45 ? .8 : h, tx, ty, lot.snowy && lot.elev > 900);
+      drawTree(c, px + s / 2, py + s / 2, r, lot.alpine ? .8 + h * .2 : lot.elev > 700 && h > .45 ? .8 : h, tx, ty, innevato(lot));
       break;
     }
     case O.BUSH: { c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(px + s * .6, py + s * .62, s * .42, s * .36, 0, 0, 7); c.fill();
       for (let k = 0; k < 5; k++) { const a = k * 1.26 + h * 6, d = s * .16; c.fillStyle = k & 1 ? '#3a4d2d' : '#435a33'; c.beginPath(); c.arc(px + s / 2 + Math.cos(a) * d, py + s / 2 + Math.sin(a) * d, s * .24, 0, 7); c.fill(); }
-      c.fillStyle = '#56703f'; c.beginPath(); c.arc(px + s * .42, py + s * .4, s * .16, 0, 7); c.fill(); break; }
+      c.fillStyle = '#56703f'; c.beginPath(); c.arc(px + s * .42, py + s * .4, s * .16, 0, 7); c.fill();
+      if (innevato(lot)) drawNeveChioma(c, px + s / 2, py + s / 2, s * .38, tx, ty); break; }
     case O.HEDGE: { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px + s * .2, py + s * .25, s, s - 2);
       c.fillStyle = '#30432a'; c.fillRect(px, py + 1, s, s - 2);
       for (let k = 0; k < 4; k++) { c.fillStyle = k & 1 ? '#3b5331' : '#46603a'; c.beginPath(); c.arc(px + s * (.2 + k * .22), py + s * (.42 + hash(tx, ty, k) * .16), s * .22, 0, 7); c.fill(); }
@@ -304,6 +306,7 @@ function shadeC(hex, f) { return shade(hex, f); }
 function drawTree(c, cx, cy, r, h, tx, ty, snow) {
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(cx + r * .45, cy + r * .55, r * 1.02, r * .9, 0, 0, 7); c.fill();
   if (h > .72) { // conifera
+    if (snow) return drawAbeteInnevato(c, cx, cy, r, tx, ty);
     const n = 9; c.fillStyle = '#243a26'; c.beginPath(); for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * 6.283, d = k & 1 ? r * .55 : r; k ? c.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d) : c.moveTo(cx + d, cy); } c.closePath(); c.fill();
     c.fillStyle = '#2f4b30'; c.beginPath(); for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * 6.283 + .3, d = k & 1 ? r * .32 : r * .65; k ? c.lineTo(cx - r * .1 + Math.cos(a) * d, cy - r * .1 + Math.sin(a) * d) : c.moveTo(cx - r * .1 + d, cy - r * .1); } c.closePath(); c.fill();
     c.fillStyle = '#3d5d39'; c.beginPath(); c.arc(cx - r * .12, cy - r * .12, r * .14, 0, 7); c.fill();
@@ -314,8 +317,8 @@ function drawTree(c, cx, cy, r, h, tx, ty, snow) {
     c.fillStyle = base[2]; c.beginPath(); c.arc(cx - r * .3, cy - r * .3, r * .26, 0, 7); c.fill();
     c.fillStyle = 'rgba(0,0,0,.2)'; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(cx + Math.cos(k * 1.6 + h) * r * .35, cy + Math.sin(k * 1.6 + h) * r * .35, r * .08, 0, 7); c.fill(); }
   }
+  if (snow) return drawNeveChioma(c, cx, cy, r * .9, tx, ty);
   c.fillStyle = 'rgba(130,120,100,.28)'; c.beginPath(); c.arc(cx + r * .2, cy - r * .3, r * .22, 0, 7); c.fill(); // cenere sulle foglie
-  if (snow) { c.fillStyle = 'rgba(240,244,247,.85)'; for (let k = 0; k < 6; k++) { const a = k * 1.05 + h * 7, d = r * (.25 + (k & 1) * .35); c.beginPath(); c.arc(cx - r * .15 + Math.cos(a) * d, cy - r * .15 + Math.sin(a) * d, r * .2, 0, 7); c.fill(); } }
 }
 
 function drawRoof(c, b, ox, oy, s, destr) {
@@ -384,6 +387,10 @@ export function drawLocal(c, W, H, st, mods, extra) {
     }
     if (lot.roads) roadMarks(c, lot, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   }
+  if (!pocket) for (const lot of lotsV) if (innevato(lot)) { // in montagna, sotto gli alberi innevati: chiazze di neve su prati e sentieri
+    const bx = lot.lx * L, by = lot.ly * L;
+    for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) { const g = lot.g[(y - by) * L + (x - bx)]; if (NAT.has(g)) drawNeveTerra(c, x * s - ox, y * s - oy, s, x, y, lot.elev, g === G.SNOW); }
+  }
   if (!pocket) drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
   if (extra.snow > 0) drawSnowCover(c, W, H, extra.snow, ox, oy, s); // la neve caduta copre prati, campi e strade
   // interni degli edifici reali: pavimenti continui, muri dritti lungo la sagoma vera, tramezzi sottili
@@ -433,10 +440,10 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if ((b.noRoof && b.kind !== 'cantiere') || b === inB || (inB && b.x0 === inB.x0 && b.y0 === inB.y0)) continue;
     if (b.poly) { // edifici reali: il tetto segue la sagoma vera
       c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
-      drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2); c.restore();
+      drawBuildingTop(c, b, ox, oy, s, lot.destr, innevato(lot) || extra.snow > .2); c.restore();
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
       roofDoors(c, b, ox, oy, s, mods); if (b.kind === 'armeria') drawRealSign(c, b, ox, oy, s);
-    } else { drawBuildingTop(c, b, ox, oy, s, lot.destr, lot.snowy && lot.elev > 900 || extra.snow > .2); if (!b.noRoof) roofDoors(c, b, ox, oy, s, mods); }
+    } else { drawBuildingTop(c, b, ox, oy, s, lot.destr, innevato(lot) || extra.snow > .2); if (!b.noRoof) roofDoors(c, b, ox, oy, s, mods); }
   }
   if (inB && !pocket) { // oscura l'esterno
     c.fillStyle = 'rgba(10,8,8,.45)';

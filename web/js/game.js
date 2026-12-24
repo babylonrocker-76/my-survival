@@ -20,7 +20,7 @@ import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, 
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup } from './render.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup, setShutLookup } from './render.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount } from './npc.js';
 import { SKILLS, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -592,6 +592,7 @@ function footsteps() {
 }
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setBarrLookup((tx, ty) => barrAt(tx, ty));
+setShutLookup(n => isShut(n));
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && FUOCHI[s.id] && s.until > st.t; });
 // i fuochi: quanti minuti dura un ramo (r) e un ciocco (l). Il camino tira forte e consuma di più; la stufa, chiusa, fa rendere la legna
@@ -679,6 +680,7 @@ function crossed(from) { // quello che succede a ogni passaggio, in un senso o n
     .map(n => ({ n, t: 1.2 + Math.hypot(n.x - from[0], n.y - from[1]) / (NPC_DEF[n.type].run || 5) + Math.random() }));
 }
 function goIn(b) {
+  st.shut = null;
   if (st.horse) return log('Non si entra a cavallo: smonta (V) e il cavallo ti aspetta qui fuori.');
   const n = innerOf(b, st.mods); if (!n) return;
   moveOldStuff(b, n);
@@ -690,6 +692,7 @@ function goIn(b) {
 function goOut() {
   if (bargeBelow()) return goUp();
   const n = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), b = n?.out, from = [st.x, st.y];
+  if (n && isShut(n)) { st.shut = null; outerDoor(n, O.DOOR, O.DOOR_OPEN); }
   let sp = outSpot(b); if (st.horse) sp = horseSpot(sp[0], sp[1]) || sp;
   [st.x, st.y] = sp; st.dir = { top: -Math.PI / 2, bottom: Math.PI / 2, left: Math.PI, right: 0 }[b?.facing] ?? st.dir;
   crossed(from); for (const k of { top: ['s', 'arrowdown'], bottom: ['w', 'arrowup'], left: ['d', 'arrowright'], right: ['a', 'arrowleft'] }[b?.facing] || []) keyHold.add(k); sfxDoor(false);
@@ -703,6 +706,11 @@ function doorStep(dt) {
   for (const c of chasers) { if ((c.t -= dt) > 0) continue; const n = c.n; c.done = true;
     if (n.hp <= 0 || !npcs.includes(n) || isPocket(n.x) === isPocket(st.x)) continue;
     const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (isPocket(st.x) && !b) continue;
+    if (isPocket(st.x) && isShut(b)) { // la porta è chiusa: la prende a spallate, e a volte lascia perdere
+      if (saidOnce('shutHit' + n.group)) log('Una spallata contro la porta: chi ti inseguiva è lì fuori. Il chiavistello per ora tiene.', '#d04a3a');
+      sfxBang(false, 0, .3); shutHp -= RAID[n.tier || 1].dmg * (.7 + Math.random() * .6);
+      if (shutHp > 0) { if (Math.random() < .07) { n.state = 'wander'; log('I colpi smettono: chi ti inseguiva ha lasciato perdere.', '#8fb36a'); } else { n.state = 'chase'; n.lost = 0; c.done = false; c.t = HIT_EVERY; } continue; }
+      st.shut = null; outerDoor(b, O.DOOR, O.DOOR_BROKEN); log('Il chiavistello salta e la porta si spalanca!', '#d04a3a'); }
     [n.x, n.y] = isPocket(st.x) ? inSpot(b) : outSpot(buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods)?.out); n.state = 'chase'; n.lost = 0; n.lx = st.x; n.ly = st.y; if (n.home) n.home = [n.x, n.y];
     if (saidOnce('follow' + n.group)) log(isPocket(st.x) ? 'La porta si spalanca dietro di te: ti ha seguito dentro.' : 'Ti viene dietro anche fuori.', '#d04a3a'); }
   if (chasers.length) chasers = chasers.filter(c => !c.done);
@@ -723,6 +731,38 @@ function goToDoor(tx, ty, run) {
   if (px === f[0] && py === f[1]) { doAction(); return true; }
   if (!startPath(f[0], f[1], false, run) && !startPath(d[0], d[1], true, run)) { action = null; log('Non riesco ad arrivare alla porta.'); }
   return true;
+}
+// ================= CHIUDERE LE PORTE =================
+// Da dentro, senza attrezzi: le porte interne si accostano, quella d'ingresso si chiude con il chiavistello.
+// st.shut: la chiave (come in exitBarr) dell'ingresso chiuso; vale finché resti dentro. shutHp: quanto regge contro chi ti insegue
+const SHUT_HP = 26, SHUT_RAID = 10; let shutHp = SHUT_HP;
+const doorKey = n => n.door[0] + ',' + n.door[1];
+const isShut = n => !!n?.pocket && st?.shut === doorKey(n);
+function outerTiles(n) { const b = n.out, [x, y, w = 1] = b.door, v = b.facing === 'left' || b.facing === 'right', L2 = []; for (let i = 0; i < w; i++) L2.push(v ? [x, y + i] : [x + i, y]); return L2; }
+function outerDoor(n, from, to) { for (const [x, y] of outerTiles(n)) if (tileAt(x, y, st.mods).o === from) setTile(x, y, null, to); }
+const exitBroken = n => outerTiles(n).some(([x, y]) => tileAt(x, y, st.mods).o === O.DOOR_BROKEN);
+const canShut = n => !!n?.pocket && !st.below && !isShut(n) && !exitBarr(n) && !exitBroken(n);
+function shutExit(n) {
+  if (!canShut(n)) return;
+  outerDoor(n, O.DOOR_OPEN, O.DOOR); st.shut = doorKey(n); shutHp = SHUT_HP; path = null; sfxDoor(false);
+  if (st.siege) st.siege.door += SHUT_RAID;
+  log('Chiudi la porta e tiri il chiavistello. Regge qualche spallata: per resistere di più, barricala.', '#8fb36a');
+}
+function openDoorNear() { // la porta interna aperta più vicina, anche se le dai le spalle
+  if (!isPocket(st.x)) return null; let best = null, bd = 1.8; const px = Math.floor(st.x), py = Math.floor(st.y);
+  for (let y = py - 1; y <= py + 1; y++) for (let x = px - 1; x <= px + 1; x++) { if (x === px && y === py || tileAt(x, y, st.mods).o !== O.DOOR_OPEN) continue; const d = Math.hypot(x + .5 - st.x, y + .5 - st.y); if (d < bd) { bd = d; best = [x, y]; } }
+  return best;
+}
+function shutDoor(x, y) { // tutti i battenti
+  const ks = doorSpan(x, y).map(k => k.split(',').map(Number)).filter(([a, c]) => tileAt(a, c, st.mods).o === O.DOOR_OPEN);
+  if (ks.some(([a, c]) => Math.floor(st.x) === a && Math.floor(st.y) === c)) return log('Sei sulla soglia: spostati di un passo.');
+  if (npcs.some(n => n.hp > 0 && ks.some(([a, c]) => Math.floor(n.x) === a && Math.floor(n.y) === c))) return log('C\'è qualcuno sulla soglia.');
+  path = null; for (const [a, c] of ks) setTile(a, c, null, O.DOOR);
+}
+function shutActions(A) { // per «Qui e ora»
+  const f = frontTile(), n = isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), d = openDoorNear();
+  if (canShut(n) && Math.hypot(n.start[0] + .5 - st.x, n.start[1] + .5 - st.y) < 2) A.push(['door', 'Chiudi la porta d\'ingresso', 'Con il chiavistello: non servono attrezzi', '⇧E', () => shutExit(n)]);
+  if (d && tileAt(...f, st.mods).o !== O.DOOR_OPEN) A.push(['door', 'Chiudi la porta', 'Quella accanto a te', '', () => shutDoor(...d)]);
 }
 // ================= BARRICATE =================
 // Da dentro si può barricare l'uscita o una porta interna: la casella diventa O.SBARRATA e in st.barr resta quanto tiene.
@@ -788,19 +828,24 @@ function unbarr(r, broken) {
 function barrPanel(x, y) {
   const r = barrAt(x, y), ex = r ? r.ex : tileAt(x, y, st.mods).o === O.USCITA, list = [];
   const need = req => ['martello', ...Object.keys(req)].map(k => { const n = req[k] || 1, ok = has(k, n); return `<span style="color:${ok ? '#8fb36a' : '#e07a5a'}">${ITEMS[k].n}${req[k] ? ` ${st.inv[k] || 0}/${n}` : ok ? '' : ' (manca)'}</span>`; }).join(' · ');
+  const inn = ex && !r ? buildingAt(x, y, st.mods) : null;
   const row = (id, t, d, ok, lab, pri) => list.push(`<div class="it"><div>${t}<small>${d}</small></div><div class="row"><button data-b="${id}" ${ok ? '' : 'disabled'}${pri ? ' class="pri"' : ''}>${lab}</button></div></div>`);
+  if (inn) { if (isShut(inn)) list.push('<div class="it"><div>La porta è chiusa con il chiavistello<small>Regge qualche spallata. Se esci, la riapri.</small></div></div>');
+    else if (canShut(inn)) row('lock', 'Chiudi la porta con il chiavistello', 'Subito, senza attrezzi. Chi vuole entrare deve forzarla, ma regge solo qualche spallata.', true, 'Chiudi', !barrReady());
+    else if (exitBroken(inn)) list.push('<div class="it"><div>La porta è sfondata<small>Il chiavistello non tiene più: puoi solo barricarla.</small></div></div>'); }
+  if (!r && !ex) row('shut', tileAt(x, y, st.mods).o === O.DOOR_OPEN ? 'Chiudi soltanto la porta' : 'Lascia stare', 'Una porta chiusa ferma gli animali, non le persone.', true, 'Va bene');
   for (const m of ['a', 'l']) if (!r?.[m]) row(m, `${r ? 'Aggiungi' : 'Barrica con'} ${BARR[m].n} (${barrMins(m)} min)`, `${BARR[m].d} Resistenza +${barrMax({ [m]: 1 }, skl('ripari'))}.<br>${need(BARR[m].in)}`, canBarr(m), r ? 'Rinforza' : 'Inchioda', canBarr(m));
   if (r && r.hp < r.max - 1) for (const m of ['a', 'l']) { const req = { [BARR[m].id]: 1, chiodi: 3 }; if (r[m]) row('f' + m, `Ripara con ${m === 'a' ? 'un\'asse' : 'una lamiera'} (3 min)`, `Resistenza +${BARR[m].fix}.<br>${need(req)}`, has('martello') && has(BARR[m].id) && has('chiodi', 3), 'Ripara', true); }
   if (r) row('off', 'Togli la barricata (5 min)', `Recuperi ${skl('ripari') >= 3 ? 'tutto quello che è ancora intero' : 'buona parte del materiale, se è ancora intero'}.${st.siege && r.ex ? ' <strong style="color:#e07a5a">Là fuori c\'è qualcuno: entrerebbero subito.</strong>' : ''}`, true, 'Togli');
-  if (!r && !ex) row('shut', tileAt(x, y, st.mods).o === O.DOOR_OPEN ? 'Chiudi soltanto la porta' : 'Lascia stare', 'Una porta chiusa ferma gli animali, non le persone.', true, 'Va bene');
   const html = `<p>${r ? `La barricata tiene al <strong>${barrPct(r)}%</strong> (${Math.ceil(r.hp)} su ${r.max}), fatta di ${['a', 'l'].filter(m => r[m]).map(m => BARR[m].n).join(' e ')}.` : ex ? 'È l\'unica entrata: se la blocchi, chi vuole entrare deve sfondarla, e tu lo senti in tempo.' : 'Puoi chiuderti in questa parte dell\'edificio: chi è già dentro dovrà sfondare la porta.'}</p>
     <div class="list">${list.join('')}</div><p class="need">Le assi si segano dai ciocchi o si trovano sui bancali. Le lamiere sono nei cantieri, nei negozi di bricolage, sui bancali e sulle auto (piede di porco).${ex ? ' Finché è barricata non esci nemmeno tu.' : ''}</p>`;
-  openModal(ex ? 'Barrica l\'ingresso' : 'Barrica la porta', html, b => b.querySelectorAll('[data-b]').forEach(e => e.onclick = () => {
+  openModal(inn ? 'Chiudi o barrica l\'ingresso' : ex ? 'Barrica l\'ingresso' : r ? 'Porta barricata' : 'Chiudi o barrica la porta', html, b => b.querySelectorAll('[data-b]').forEach(e => e.onclick = () => {
     const a = e.dataset.b; closeModal();
     if (a === 'a' || a === 'l') barricade(x, y, a);
     else if (a === 'fa' || a === 'fl') { if (barrAt(x, y) === r) barrFix(r, a[1]); }
     else if (a === 'off') { if (barrAt(x, y) !== r) return; const got = unbarr(r); passTime(5); log(`Hai tolto la barricata${got ? `. Recuperi: ${got}` : ''}.`); }
-    else if (tileAt(x, y, st.mods).o === O.DOOR_OPEN) setTile(x, y, null, O.DOOR);
+    else if (a === 'lock') shutExit(inn);
+    else if (tileAt(x, y, st.mods).o === O.DOOR_OPEN) shutDoor(x, y);
   }));
 }
 function barrActions(A) { // per «Qui e ora»
@@ -829,7 +874,7 @@ function raidStart(b, sleeping, count) {
   const tier = Math.max(1, banditTier(day())), T = BANDIT_TIER[tier], P = RAID[tier];
   const tr = trapRaid(b, count || T.size[0] + (Math.random() * (T.size[1] - T.size[0] + 1) | 0), tier); // prima devono passare le tue trappole davanti alla porta
   if (tr.n <= 0) { st.raidT = st.t + 18 * 60; return; }
-  st.siege = { k: b.x0 + ',' + b.y0, n: tr.n, tier, left: P.patience * (.8 + Math.random() * .5), cd: 1, door: (sleeping && !st.dog && !tr.alarm ? 6 : 16) + tr.alarm };
+  st.siege = { k: b.x0 + ',' + b.y0, n: tr.n, tier, left: P.patience * (.8 + Math.random() * .5), cd: 1, door: (sleeping && !st.dog && !tr.alarm ? 6 : 16) + tr.alarm + (isShut(b) ? SHUT_RAID : 0) };
   if (tr.hurt) st.siege.left *= .6; // con un ferito a terra hanno meno voglia di insistere
   { const d = dogNpc(); st.siege.cane = d && !d.tied && isPocket(d.x) && Math.random() < ({ 1: .4, 2: .15 }[tier] || 0) ? 1 : 0; if (st.siege.cane) st.siege.left = 4; } // il cane abbaia: i meno decisi lasciano perdere
   if (netHere()?.loads.some(l => l.id === 'allarme' && l.s.lit)) { st.siege.sirena = 1; st.siege.door = Math.max(st.siege.door, 16); if (!st.siege.cane && Math.random() < { 1: .6, 2: .35, 3: .15 }[tier]) { st.siege.via = 1; st.siege.left = 4; } noise(45, 'La sirena'); }
@@ -856,7 +901,7 @@ function siegeTick(dt) {
   if (st.siege && s.left <= 0) { st.siege = null; log(s.cane ? `${st.dog?.name || 'Il cane'} abbaia come un matto contro la porta. «C'è un cane grosso, lascia stare.» Se ne vanno.` : s.via ? 'Con la sirena che urla non se la sentono: li senti correre via.' : exitBarr(n) ? 'I colpi smettono. Una bestemmia, passi che si allontanano: la barricata ha tenuto.' : 'Più niente. Hanno lasciato perdere.', '#8fb36a'); }
 }
 function breakIn(n, msg) {
-  const s = st.siege, T = BANDIT_TIER[s.tier], [x, y] = inSpot(n); st.siege = null; env = null;
+  const s = st.siege, T = BANDIT_TIER[s.tier], [x, y] = inSpot(n); st.siege = null; if (isShut(n)) st.shut = null; env = null;
   const b = n.out, [dx, dy, dw = 1] = b.door, side = b.facing === 'left' || b.facing === 'right' ? [0, 1] : [1, 0];
   for (let i = 0; i < dw; i++) if (isDoor(tileAt(dx + side[0] * i, dy + side[1] * i, st.mods).o)) setTile(dx + side[0] * i, dy + side[1] * i, null, O.DOOR_BROKEN); // la porta di fuori resta sfondata
   const g = spawnGroup('bandito', x, y, s.n, Math.random, { tier: s.tier, ov: T.ov, hp: T.ov.hp, max: T.ov.hp, raid: 1, hunt: 45, state: 'chase', lx: st.x, ly: st.y });
@@ -892,7 +937,7 @@ function raidLeave(n) { // non ti trovano, o si stancano: se ne vanno tutti insi
 }
 function raidHint(e) {
   if (!e.b?.pocket) return ''; if (st.below) return ' In mezzo al lago nessuno può arrivare alla porta.'; const r = exitBarr(e.b);
-  return r ? ` La porta è barricata (tiene al ${barrPct(r)}%): se qualcuno prova a entrare, i colpi ti svegliano in tempo.` : banditTier(day()) ? ' La porta non è barricata: di notte qualcuno potrebbe entrare.' : '';
+  return r ? ` La porta è barricata (tiene al ${barrPct(r)}%): se qualcuno prova a entrare, i colpi ti svegliano in tempo.` : isShut(e.b) ? ` La porta è chiusa con il chiavistello${banditTier(day()) ? ': regge qualche spallata, ma non è barricata' : ''}.` : banditTier(day()) ? ' La porta non è barricata: di notte qualcuno potrebbe entrare.' : '';
 }
 // ---------- partite salvate prima degli interni separati ----------
 const oldKeys = (o, b) => Object.keys(o || {}).filter(k => { const m = /^(-?\d+),(-?\d+)$/.exec(k); return m && +m[1] >= b.x0 && +m[1] <= b.x1 && +m[2] >= b.y0 && +m[2] <= b.y1 && (!b.inside || b.inside(+m[1], +m[2])); });
@@ -1292,7 +1337,7 @@ const CMDS = [
   ['Andatura e furtività', [['sneak', 'Furtivo', 'Metà velocità, ti vedono molto meno', 'Z', 'z', () => !!st.sneak && !st.hidden], ['hide', 'Nasconditi', 'Da fermo, vicino a un riparo', 'X', 'x', () => !!st.hidden],
     ['light', 'Accendi / spegni la luce', 'Al buio la luce ti fa vedere da lontano', 'T', 't', () => lightOn()]]],
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
-    ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx'], ['hammer', 'Barrica una porta', 'Da dentro, accanto alla porta: martello, chiodi e assi o lamiere', '⇧E', () => { const d = doorHere(); d ? barrPanel(...d) : log('Per barricarti devi essere dentro un edificio, accanto a una porta o all\'uscita.'); }]]],
+    ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx'], ['door', 'Chiudi o barrica una porta', 'Da dentro, accanto alla porta. Per barricarla: martello, chiodi e assi o lamiere', '⇧E', () => { const d = doorHere(); d ? barrPanel(...d) : log('Per chiudere o barricare devi essere dentro un edificio, accanto a una porta o all\'uscita.'); }]]],
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
@@ -1335,7 +1380,7 @@ function contextActions() {
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg && !isBarge(myBoat())) A.push(['use', tg.replace(/^E: /, '').replace(/ · Maiusc\+E.*/, ''), 'Davanti a te', 'E', 'e']);
-  barrActions(A);
+  shutActions(A); barrActions(A);
   if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
   if (nearWater() && !bargeOn()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
   { const g = bargeOn(); if (g) {
@@ -2945,7 +2990,7 @@ function describeTarget() {
   if (st.boat && landing()) return 'E: scendi a riva';
   if (!st.boat && !t.o) { const b = nearBoat(); if (b) return `E: ${boatLow(b)}: guarda o sali`; }
   if (t.o === O.BAG) return 'E: guarda la roba a terra';
-  if (t.o === O.USCITA) return 'E: esci · Maiusc+E: barrica la porta';
+  if (t.o === O.USCITA) { const n = buildingAt(fx, fy, st.mods); return isShut(n) ? 'E: apri ed esci · Maiusc+E: barrica la porta' : `E: esci · Maiusc+E: ${canShut(n) ? 'chiudi o barrica' : 'barrica'} la porta`; }
   if (t.o === O.SBARRATA) return `E: porta barricata (tiene al ${barrPct(barrAt(fx, fy))}%)`;
   const ext = isDoor(t.o) && outerAt(fx, fy); // la porta di un edificio, vista da fuori
   if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : ext ? `E: entra (${ext.n.toLowerCase()})` : 'E: apri la porta';
@@ -2976,13 +3021,14 @@ function interact(target, opt = {}) {
     const b = buildingAt(fx, fy, st.mods), inB = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), rec = b && b !== inB ? homeRec(outer(b)) : null;
     if (rec && alive(rec).length && rec.knock !== 'ok') return knockPanel(rec, fx, fy, () => interact([fx, fy], { ...opt, noKnock: true }));
   }
-  if (t.o === O.SBARRATA || (!target && keys.shift && barrable(fx, fy))) return barrPanel(fx, fy);
+  if (t.o === O.SBARRATA) return barrPanel(fx, fy);
+  if (!target && keys.shift && (!t.o || t.o === O.WALL || barrable(fx, fy))) { const d = doorHere(); if (d) return barrPanel(...d); } // anche se le dai le spalle
   if (t.o === O.USCITA) return goOut();
   const ext = isDoor(t.o) && outerAt(fx, fy);
   if (ext && t.o === O.DOOR_LOCKED && brokenBefore(ext)) { setTile(fx, fy, null, O.DOOR_OPEN); return goIn(ext); }
   if (ext && t.o !== O.DOOR_LOCKED) { if (t.o === O.DOOR && !st.horse) setTile(fx, fy, null, O.DOOR_OPEN); return goIn(ext); }
   if (t.o === O.DOOR) { setTile(fx, fy, null, O.DOOR_OPEN); return; }
-  if (t.o === O.DOOR_OPEN) { if (Math.floor(st.x) === fx && Math.floor(st.y) === fy) return; setTile(fx, fy, null, O.DOOR); return; }
+  if (t.o === O.DOOR_OPEN) { if (Math.floor(st.x) === fx && Math.floor(st.y) === fy) return; if (isPocket(fx)) shutDoor(fx, fy); else setTile(fx, fy, null, O.DOOR); return; }
   if (t.o === O.DOOR_BROKEN) return isPocket(fx) ? barrPanel(fx, fy) : log('La porta è sfondata: non si chiude più.');
   if (t.o === O.DOOR_LOCKED) { st.knownLocked = st.knownLocked || {}; if (!st.knownLocked[k]) { st.knownLocked[k] = 1; log('È chiusa a chiave.'); } return doorPanel(fx, fy); }
   if (t.o === O.BAG && k === st.packAt) return packPanel();
@@ -3547,7 +3593,7 @@ function openHelp() {
   <tr><td>Z</td><td>Furtivo: metà della velocità, ti vedono molto meno e recuperi fiato.</td></tr>
   <tr><td>X</td><td>Nasconditi: solo da fermo e vicino a un riparo (cespugli, siepi, alberi, auto, macerie, mobili, fieno, canne). Ti vedono solo da vicinissimo; gli animali ti fiutano a pochi metri.</td></tr>
   <tr><td>E</td><td>Interagisci con ciò che hai davanti (alternativa al clic destro): apri mobili e auto, raccogli rami, macerie, acqua, accendi fuochi, dormi.</td></tr>
-  <tr><td>Maiusc+E</td><td>Dentro un edificio, davanti all'uscita o a una porta: barricala con martello, chiodi e assi (o lamiere, più resistenti). Chi vuole entrare deve prima sfondarla.</td></tr>
+  <tr><td>Maiusc+E</td><td>Dentro un edificio, davanti all'uscita o a una porta: chiudila (l'ingresso con il chiavistello, senza attrezzi) oppure barricala con martello, chiodi e assi (o lamiere, più resistenti). Chi vuole entrare deve prima sfondarla.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>

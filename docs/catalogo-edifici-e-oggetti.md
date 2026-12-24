@@ -280,12 +280,12 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Carne cruda | cibo | 0.5 kg | Va cotta sul fuoco. |
 | Carne cotta | cibo | 0.4 kg |  |
 | Verdura dell'orto | cibo | 0.3 kg | Coltivata al riparo. |
-| Bottiglia d'acqua | acqua | 1 kg | Acqua minerale sigillata. |
-| Acqua contaminata | acqua | 1 kg | Da fiumi, laghi o pozzanghere. Va filtrata e bollita. |
-| Acqua filtrata | acqua | 1 kg | Meglio bollirla. |
-| Acqua radioattiva | acqua | 1 kg | Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte. |
-| Acqua bollita | acqua | 1 kg | Sicura da bere. |
-| Bottiglia vuota | varie | 0.1 kg | Si riempie alle fonti d'acqua (E vicino all'acqua). |
+| Bottiglia d'acqua | acqua | 0.5 kg | Mezzo litro di acqua minerale, sigillata. |
+| Acqua contaminata | acqua | 0.5 kg | Da fiumi, laghi o pozzanghere. Va filtrata e bollita. |
+| Acqua filtrata | acqua | 0.5 kg | Meglio bollirla. |
+| Acqua radioattiva | acqua | 0.5 kg | Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte. |
+| Acqua bollita | acqua | 0.5 kg | Sicura da bere. |
+| Bottiglia vuota | varie | 0.02 kg | Da mezzo litro. Si riempie alle fonti d'acqua (E vicino all'acqua). |
 | Bottiglia di vino | acqua | 1 kg | Scalda il cuore, non il corpo. |
 | Bende | medicina | 0.03 kg | Ferma le emorragie. |
 | Disinfettante | medicina | 0.3 kg |  |
@@ -415,7 +415,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Borse da sella | attrezzo | 2 kg | Due bisacce di cuoio da appendere alla sella: 80 litri e fino a 60 kg che porta il cavallo, non tu. |
 | Sacco di biada | risorsa | 3 kg | Avena e orzo per i cavalli: nutre più del fieno e pesa meno. |
 | Uova | cibo | 0.06 kg | Fresche di pollaio. Si mangiano anche crude. |
-| Latte fresco | acqua | 1 kg | Munto da poco. Va bevuto in giornata. |
+| Latte fresco | acqua | 0.5 kg | Munto da poco. Va bevuto in giornata. |
 | Fieno | risorsa | 1 kg | Nutre mucche, cavalli e capre. Fa anche da giaciglio. |
 | Manuale di bushcraft | varie | 0.5 kg | Fuoco, legna, acqua, ripari. Leggerlo insegna (Usa). |
 | Manuale del cacciatore | varie | 0.4 kg | Trappole, macellazione, conservazione della carne (Usa). |

@@ -68,6 +68,10 @@ const DIFF = {
 };
 const DF = () => DIFF[(st && st.diff) || 'normale'] || DIFF.normale;
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch { } }
+// il punto a cui torni se esci senza salvare: l'ultimo salvataggio fatto da te o, se non ce n'è, com'era quando hai iniziato a giocare.
+// Il salvataggio automatico non lo sposta. kept: la partita che riprenderai con «Continua» (null: nessuna); own: è questa partita, non una di prima
+let backup = { kept: null, own: false };
+function keepPoint() { backup = { kept: JSON.stringify(st), own: true }; }
 // salvataggi manuali: 3 slot, più il salvataggio automatico (ogni ora di gioco)
 const SLOTS = 3, slotKey = i => SAVE + '.slot' + i;
 function slotInfo(i) { try { const r = JSON.parse(localStorage.getItem(slotKey(i))); return r && r.st && r.st.v === 1 ? r : null; } catch { return null; } }
@@ -76,7 +80,7 @@ function saveSlot(i) {
   if (combat) return log('Non puoi salvare durante un combattimento.', '#d04a3a'), false;
   if (view === 'dead') return false;
   const where = ($('where').textContent || '').split(' · ').slice(0, 2).join(' · ');
-  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), name: heroName(), diff: DF().n, day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
+  try { localStorage.setItem(slotKey(i), JSON.stringify({ at: Date.now(), name: heroName(), diff: DF().n, day: day(), time: fmtTime(), where, hp: Math.round(st.hp), st })); save(); keepPoint(); log(`Partita salvata nello slot ${i}.`, '#8fb36a'); return true; }
   catch { log('Salvataggio non riuscito: spazio del browser esaurito. Sovrascrivi un altro slot.', '#d04a3a'); return false; }
 }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.v === 1 ? s : null; } catch { return null; } }
@@ -104,10 +108,10 @@ const PUDDLE_END = 6 * 1440;
 const puddleK = (t = st.t) => t < RAIN0 + 20 ? 0 : t < RAIN1 ? (t - RAIN0 - 20) / (RAIN1 - RAIN0 - 20) : Math.max(0, 1 - (t - RAIN1) / (PUDDLE_END - RAIN1));
 // fiumi, laghi e rogge restano carichi di ricaduta per una settimana dopo la pioggia
 const waterK = (t = st.t) => t < RAIN0 + 30 ? 0 : t < RAIN1 ? 1 : Math.max(0, 1 - (t - RAIN1) / (7 * 1440));
-const day = () => Math.floor(st.t / 1440); // giorno 0 = 19 dicembre, giorno dell'attacco
+const day = (s = st) => Math.floor(s.t / 1440); // giorno 0 = 19 dicembre, giorno dell'attacco
 const hourOf = () => (st.t % 1440) / 60;
 const hhmm = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const fmtTime = () => { const h = Math.floor(hourOf()), m = Math.floor(st.t % 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
+const fmtTime = (s = st) => { const h = Math.floor(s.t % 1440 / 60), m = Math.floor(s.t % 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
 const ALIAS = {}; for (const [k, it] of Object.entries(ITEMS)) for (const a of it.as || []) (ALIAS[a] = ALIAS[a] || []).push(k);
 const has = (id, n = 1) => (st.inv[id] || 0) >= n || (n === 1 && !!ALIAS[id]?.some(a => st.inv[a] > 0));
 const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
@@ -1342,7 +1346,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -7162,6 +7166,7 @@ $('iNext').onclick = nextIntro; $('iSkip').onclick = () => beginGame(true);
 function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } introScene(null); show('intro', false); show('title', false);
   if (fresh) {
+    const old = load(); backup = { kept: old && JSON.stringify(old), own: false }; // la partita di prima: torna se esci senza salvare questa
     st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear();
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
@@ -7192,7 +7197,7 @@ function beginGame(fresh) {
     setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
     setTimeout(() => log('In tasca hai la tua armonica a bocca. Quando devi aspettare, suonala: virgola (,).'), 16000);
   }
-  save();
+  save(); if (!fresh) keepPoint();
 }
 function slotsHtml(mode) {
   const fmtAt = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -7230,20 +7235,33 @@ function openPause() {
   if (view !== 'local' && view !== 'sub' && view !== 'main') return;
   if (combat) return;
   const menu = () => openModal('In pausa', `<p class="need">Il tempo è fermo. ${esc(heroName())} · difficoltà ${DF().n.toLowerCase()} · giorno ${day()}, ore ${fmtTime()}. La partita si salva anche da sola ogni ora di gioco.</p>
-    <div class="pmenu"><button class="pri" id="pRes">Riprendi <kbd>P</kbd></button><button id="pSave">Salva partita</button><button id="pLoad">Carica partita</button><button id="pHelp">Aiuto</button><button id="pQuit">Salva ed esci al menu</button></div>`, b => {
+    <div class="pmenu"><button class="pri" id="pRes">Riprendi <kbd>P</kbd></button><button id="pSave">Salva partita</button><button id="pLoad">Carica partita</button><button id="pHelp">Aiuto</button><button id="pQuit">Salva ed esci al menu</button><button id="pDrop">Esci senza salvare</button></div>`, b => {
       b.querySelector('#pRes').onclick = closeModal;
       b.querySelector('#pSave').onclick = saveMenu;
       b.querySelector('#pLoad').onclick = () => openLoadMenu(menu);
       b.querySelector('#pHelp').onclick = () => { closeModal(); pressKey('h'); };
-      b.querySelector('#pQuit').onclick = quitToTitle;
+      b.querySelector('#pQuit').onclick = () => quitToTitle();
+      b.querySelector('#pDrop').onclick = dropMenu;
     });
+  const dropMenu = () => {
+    const k = backup.kept && JSON.parse(backup.kept), lost = k && backup.own ? st.t - k.t : 0;
+    const txt = !backup.own ? `Questa partita non l'hai mai salvata: se esci adesso la perdi tutta.${k ? ` Con «Continua» ritrovi quella di prima${k.name ? `, di ${esc(k.name)}` : ''}: giorno ${day(k)}, ore ${fmtTime(k)}.` : ''}`
+      : `Con «Continua» riprenderai da giorno ${day(k)}, ore ${fmtTime(k)}. ${lost >= 1 ? `Perdi quello che hai fatto da allora: ${fmtH(lost / 60)} di gioco.` : 'Da allora non è passato quasi niente.'}`;
+    openModal('Esci senza salvare', `<p>${txt}</p><p class="need">${backup.own ? 'Anche il salvataggio automatico torna a quel punto. ' : ''}I tuoi slot restano come sono.</p>
+      <div class="row"><button id="pBack" class="pri">Indietro</button><button id="pDropOk">Esci senza salvare</button></div>`, b => {
+      b.querySelector('#pBack').onclick = menu;
+      b.querySelector('#pDropOk').onclick = () => quitToTitle(true);
+    });
+  };
   const saveMenu = () => openModal('Salva partita', slotsHtml('save') + '<div class="row"><button id="pBack">Indietro</button></div>', b => { bindSlots(b, 'save', saveMenu); b.querySelector('#pBack').onclick = menu; });
   menu();
 }
-function quitToTitle() {
+function quitToTitle(drop = false) {
   endBino();
-  save(); closeModal(); if (view === 'sub' || view === 'main') backToLocal();
+  if (!drop) save();
+  closeModal(); if (view === 'sub' || view === 'main') backToLocal();
   view = 'title'; sfxEngine(null); hudVisible(false); show('side', false); clearNpcs(); musicUpdate({ danger: 0 });
+  if (drop) try { if (backup.kept) localStorage.setItem(SAVE, backup.kept); else localStorage.removeItem(SAVE); } catch { }
   $('bCont').hidden = !load(); $('bLoad').hidden = !anySaves(); show('title', true);
 }
 function die() {

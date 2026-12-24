@@ -34,7 +34,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | L | Obiettivi: scegli dove andare (casa, maneggio, montagne a nord, piazza della chiesa, provinciale, una cascina fuori mano, negozi) e una freccia ti indica la direzione |
 | Tab | Mostra o nascondi il pannello laterale |
 | Rotellina del mouse | Zoom nella vista di gioco, nella mappa dell'esagono e nella mappa del Nord Italia |
-| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, esci al menu |
+| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, esci al menu salvando o senza salvare (torni all'ultimo salvataggio fatto da te o, se non ce n'è, a come era la partita quando l'hai ripresa) |
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
 | , (virgola) | Suona la chitarra o l'armonica per passare il tempo |
 | . (punto) | Fischia: richiama il cavallo legato, il cane o il lupo che ti aspetta |

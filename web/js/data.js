@@ -301,7 +301,7 @@ Object.assign(ITEMS, {
   fornello: { n: 'Fornello da campo', cat: 'attrezzo', w: 0.4, d: 'Con una bombola cucina e bolle l\'acqua anche senza fuoco.' },
   bombola: { n: 'Bombola di gas', cat: 'risorsa', w: 0.4, d: 'Per il fornello da campo.' },
   pastiglie: { n: 'Pastiglie potabilizzanti', cat: 'medicina', w: 0.01, d: 'Rendono bevibile l\'acqua (non tolgono le radiazioni).' },
-  binocolo: { n: 'Binocolo', cat: 'attrezzo', w: 0.5, d: 'Per osservare da lontano.' },
+  binocolo: { n: 'Binocolo', cat: 'attrezzo', w: 0.5, d: 'Vedi fino a 400 m senza farti vedere: chi c\'è, quanti sono, se sono armati, se una porta è chiusa a chiave. Si usa da qui o con Maiusc+B.' },
   bussola: { n: 'Bussola', cat: 'attrezzo', w: 0.04, d: '' },
   razione: { n: 'Razione militare', cat: 'cibo', w: 0.6, food: [50, 5, 15], d: 'Pasto completo autoriscaldante.' },
   barretta: { n: 'Barretta energetica', cat: 'cibo', w: 0.05, food: [10, -2, 12], d: '' },
@@ -641,6 +641,8 @@ for (const [t, m, p] of [['armadio', 'chitarra', .05], ['sacrestia', 'chitarra',
 // ---------- carte da gioco: il solitario (solitario.js); nei bar vedi game.js ----------
 ITEMS.carte_gioco = { n: 'Mazzo di carte', cat: 'varie', w: 0.1, v: 0.1, d: 'Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore.' };
 for (const [t, p] of [['cassetto', .08], ['scrivania', .04], ['sacrestia', .12], ['cassa_auto', .04], ['posta', .05], ['rifugio', .3], ['rifugio_cassetto', .4], ['baita', .2], ['bivacco', .25]]) LOOT[t].push(['carte_gioco', p, 1, 1]);
+// il binocolo: di cacciatori, escursionisti e guardie, non solo nei negozi
+for (const [t, p] of [['baita', .2], ['bivacco', .12], ['rifugio_armadio', .25], ['cassa_auto', .03]]) LOOT[t].push(['binocolo', p, 1, 1]);
 LOOT.sport.push(['pagaia', .18, 1, 1]); LOOT.brico.push(['pagaia', .04, 1, 1]); LOOT.attrezzi.push(['remi', .03, 1, 1], ['pagaia', .04, 1, 1]);
 // ---------- trappole: la scheda «Trappole» di Crea (numeri, effetti e disegno in trappole.js; logica in game.js) ----------
 // Come le altre ricette del gioco sono volutamente astratte. Le armi montate su una trappola si riprendono smontandola.

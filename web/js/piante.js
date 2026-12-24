@@ -8,6 +8,7 @@
 // Arredi:           L letto  t tavolo  s sedia  g sgabello  d divano  p panca  b bancone  r cassa  a altare  c cucina a gas
 //                   l lavello  w water  v doccia  u lavatrice  q televisore  j libreria  y pianta  m macchina del caffè
 //                   N forno  n lavagna  k carrello  H stufa  o abbeveratoio  h balla di fieno  f staccionata
+//                   Q quadro di bordo  G motore (barconi)
 //                   X angolo in alto a sinistra di un'auto (2 x 4 caselle, le altre sono x)
 //
 // a: [area minima, area massima] dell'edificio reale (m²) per cui la pianta è adatta. Senza "a" va sempre bene.
@@ -285,6 +286,21 @@ W.2..#................#
 #hh....KK....hh#
 #hhh........hhh#
 ######EEE#######` },
+  ],
+  barcone: [ // sottocoperta: cabina, bagno, salone con cucina, ricovero dei cavalli; sotto, cabina ospiti, sala macchine, timoneria coperta, cambusa
+    { r: { 1: 'camera', 2: 'bagno', 4: 'soggiorno', 5: 'scuderia', 6: 'officina', 7: 'camera', 8: 'corridoio', 9: 'magazzino' }, m: `
+####WW###W###WW####WW###WW#####
+#LL..AC#vwl#DFlcNm..jjj#o.fo..#
+#LL...C#..u#..........y#..f...#
+W.1...y#2B.#4bbb..sts.q#..f..5W
+#......#...#.ggg..sts..#......#
+###+#####+##___________###+####
+W.............................W
+#...........dddd..8.....y.....#
+###+#######+####_____####+#####
+#LL..AC#T.6..SS#Q....#KK.9.DDS#
+#LL.7..#TT...GG#Q...y#K......S#
+####WW########W##EEE###WW######` },
   ],
   maneggio: [ // la scuderia: corsia al centro, box dei cavalli sui due lati, in fondo selleria e fienile
     { r: { 1: 'scuderia', 2: 'selleria', 3: 'fienile' }, m: `

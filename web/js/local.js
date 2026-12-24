@@ -4,6 +4,7 @@ import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, s
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
 import { isPocket, geo, pocketCorner, makeInterior } from './interiors.js';
 import { fillCentro } from './centro.js';
+import { BARGE_DUP, bargeOut } from './barcone.js';
 import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
 
 export const L = 30; // lato del lotto in caselle (m)
@@ -18,19 +19,21 @@ export const O = {
   // arredi
   BED: 40, TABLE: 41, SOFA: 42, PEW: 43, COUNTER: 44, ALTAR: 45, STOVE: 46, WC: 47, TROUGH: 48, SEDIA: 49, LAVELLO: 50, DOCCIA: 51, PIANTA: 52, CASSA: 53, TV: 54, CAFFE: 55, LIBRERIA: 56, LAVATRICE: 57, FORNO: 58, LAVAGNA: 59, SGABELLO: 32, CARRELLO: 33,
   TENDONE: 36, SACCHI: 37, // tende militari e sacchi di sabbia del centro di accoglienza
+  QUADRO: 38, MOTORE: 39, // il quadro di bordo e il motore dei barconi
   SBARRATA: 35, // porta (o uscita) barricata dall'interno: vedi barricate.js
   USCITA: 34, // la soglia, vista da dentro: ci metti piede e sei fuori
   STRUCT: 60, // + indice struttura (vedi STRUCT_IDS)
 };
 export const CONTAINER_LOOT = { 20: 'armadio', 21: 'frigo', 22: 'dispensa', 23: 'cassetto', 24: 'bagno', 25: 'scaffale', 26: 'farmacia', 27: 'attrezzi', 28: 'bancale', 29: 'scrivania', 30: 'sacrestia', 31: 'rifugio' };
 export const OBJ_NAME = {
+  38: 'Quadro di bordo', 39: 'Motore diesel',
   1: 'Muro', 2: 'Finestra', 3: 'Porta', 4: 'Albero', 5: 'Cespuglio', 6: 'Masso', 7: 'Macerie', 8: 'Auto abbandonata', 9: 'Recinzione', 10: 'Siepe', 11: 'Ceppo', 12: 'Pompa di benzina', 13: 'Balla di fieno', 14: 'Albero bruciato', 15: 'Canneto', 16: 'Roba a terra', 17: 'Porta aperta', 18: 'Porta', 19: 'Porta sfondata',
   20: 'Armadio', 21: 'Frigorifero', 22: 'Dispensa', 23: 'Cassettiera', 24: 'Mobiletto del bagno', 25: 'Scaffale', 26: 'Scaffale della farmacia', 27: 'Banco attrezzi', 28: 'Bancale', 29: 'Scrivania', 30: 'Armadio della sacrestia', 31: 'Armadietto del rifugio',
   40: 'Letto', 41: 'Tavolo', 42: 'Divano', 43: 'Panca', 44: 'Bancone', 45: 'Altare', 46: 'Cucina a gas', 47: 'Bagno', 48: 'Abbeveratoio', 49: 'Sedia', 50: 'Lavello', 51: 'Doccia', 52: 'Pianta', 53: 'Registratore di cassa', 54: 'Televisore', 55: 'Macchina del caffè', 56: 'Libreria', 57: 'Lavatrice', 58: 'Forno', 59: 'Lavagna', 32: 'Sgabello', 33: 'Carrelli', 34: 'Uscita', 35: 'Porta barricata', 36: 'Tenda militare', 37: 'Sacchi di sabbia',
 };
 export const STRUCT_IDS = ['fuoco', 'giaciglio', 'letto', 'banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'raccoglitore', 'stufa', 'trappola', 'orto', 'rifugio', 'generatore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio'];
 
-const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
+const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
 export function blocks(o) {
   if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio'].includes(STRUCT_IDS[o - O.STRUCT]);
   return BLOCK.has(o);
@@ -174,13 +177,14 @@ const inners = new Map();
 export function innerOf(b, mods) {
   if (!b || b.noRoof) return null;
   if (b.pocket) return b;
-  const same = getLot(Math.floor(b.x0 / L), Math.floor(b.y0 / L), mods).blds.filter(q => q.x0 === b.x0 && q.y0 === b.y0), dup = Math.max(0, same.indexOf(b));
+  const dup = b.dup ?? Math.max(0, getLot(Math.floor(b.x0 / L), Math.floor(b.y0 / L), mods).blds.filter(q => q.x0 === b.x0 && q.y0 === b.y0).indexOf(b));
   const k = b.x0 + ',' + b.y0 + ',' + dup + ',' + b.kind; let n = inners.get(k);
   if (n) n.out = b; else inners.set(k, n = makeInterior(b, { O, G }, dup));
   return n;
 }
 // una casella interna, un salvataggio: basta la posizione per ritrovare l'edificio
 function innerAtCorner([x, y, dup], mods) {
+  if (dup === BARGE_DUP) return innerOf(bargeOut(x, y), mods);
   const b = getLot(Math.floor(x / L), Math.floor(y / L), mods).blds.filter(q => q.x0 === x && q.y0 === y)[dup];
   return innerOf(b, mods);
 }
@@ -189,10 +193,10 @@ function pocketLot(lx, ly, mods) {
   const lot = { lx, ly, g, o, blds: [], cars: [], cls: 50, roads: null, destr: 0, elev: 0, slope: 0, pocket: true };
   for (const [cx, cy] of [[x0, y0], [x0 + L - 1, y0], [x0, y0 + L - 1], [x0 + L - 1, y0 + L - 1]]) { const n = innerAtCorner(pocketCorner(cx, cy), mods); if (n && !lot.blds.includes(n) && n.x0 < x0 + L && n.x1 >= x0 && n.y0 < y0 + L && n.y1 >= y0) lot.blds.push(n); }
   for (const n of lot.blds) {
-    const out = getLot(Math.floor(n.out.x0 / L), Math.floor(n.out.y0 / L), mods); lot.cls = out.cls; lot.destr = out.destr; lot.elev = out.elev;
+    if (n.kind === 'barcone') lot.cls = 80; else { const out = getLot(Math.floor(n.out.x0 / L), Math.floor(n.out.y0 / L), mods); lot.cls = out.cls; lot.destr = out.destr; lot.elev = out.elev; }
     for (let y = Math.max(0, n.y0 - y0); y < L && y0 + y <= n.y1; y++) for (let x = Math.max(0, n.x0 - x0); x < L && x0 + x <= n.x1; x++) {
       const i = y * L + x, j = (y0 + y - n.y0) * n.w + (x0 + x - n.x0); g[i] = n.g[j]; o[i] = n.o[j];
-      if (!o[i] && out.destr > .05 && hash(x0 + x, y0 + y, 31) < out.destr * .12) o[i] = O.RUBBLE; // calcinacci caduti dal soffitto
+      if (!o[i] && lot.destr > .05 && hash(x0 + x, y0 + y, 31) < lot.destr * .12) o[i] = O.RUBBLE; // calcinacci caduti dal soffitto
     }
     for (const [x, y] of n.cars) { const cx = n.x0 + x - x0, cy = n.y0 + y - y0, cols = ['#7b2d26', '#2f4b6e', '#c9c4b8', '#3c3c3c', '#56603f', '#8f7a3a', '#5b5f66'];
       if (cx + 2 > 0 && cy + 4 > 0 && cx < L && cy < L) lot.cars.push({ x: cx, y: cy, w: 2, h: 4, c: n.kind === 'pompieri' ? '#b3261e' : cols[hash(n.x0 + x, n.y0 + y, 885) * cols.length | 0], type: n.kind === 'pompieri' ? 'pompieri' : undefined, burnt: false }); }

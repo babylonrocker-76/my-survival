@@ -113,5 +113,11 @@ export const GUIDE = [
     <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
+  { id: 'barconi', t: 'I barconi di Lecco', when: g => g.nearBarge,
+    b: `<ul><li>Al largo del <b>lungolago di Lecco</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
+    <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
+    <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
+    <li>Le <b>batterie</b> si caricano col sole e col motore. Motore, stufa e cucina vanno a <b>gasolio</b>: si travasa con un tubo, anche da un barcone all'altro.</li>
+    <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

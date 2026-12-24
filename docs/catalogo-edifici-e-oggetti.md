@@ -11,6 +11,20 @@ Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabili
 
 ## Edifici speciali
 
+### Barcone
+
+Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Armadio di bordo**: Coperta (90%, 1-2) · Giaccone invernale (50%) · Stoffa (50%, 1-3) · Corda (35%) · Poncho impermeabile (30%)
+- **Cassetto**: Batterie (50%, 1-4) · Torcia elettrica (30%) · Fiammiferi (40%, 1-2) · Mazzo di carte (30%) · Cartina stradale (20%) · Antidolorifici (30%) · Coltello (30%)
+- **Cambusa**: Scatoletta di fagioli (70%, 1-3) · Tonno in scatola (70%, 1-3) · Pasta secca (70%, 1-3) · Biscotti (50%, 1-2) · Tavoletta di cioccolato (40%, 1-2) · Bottiglia di vino (40%, 1-2) · Bottiglia vuota (60%, 1-3)
+- **Frigorifero di bordo**: Carne salata (60%, 1-2) · Tavoletta di cioccolato (50%) · Mela (60%, 1-3) · Bottiglia d'acqua (60%, 1-2)
+- **Mobiletto del bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
+- **Scaffale della cambusa**: Scatoletta di fagioli (70%, 1-3) · Tonno in scatola (70%, 1-3) · Pasta secca (70%, 1-3) · Biscotti (50%, 1-2) · Tavoletta di cioccolato (40%, 1-2) · Bottiglia di vino (40%, 1-2) · Bottiglia vuota (60%, 1-3)
+- **Casse in stiva**: Gasolio (1 l) (60%, 4-10) · Corda (60%, 1-2) · Fieno (70%, 2-4) · Telo di plastica (50%) · Canna da pesca (35%)
+- **Banco di sala macchine**: Chiave inglese (80%) · Rottame metallico (80%, 1-2) · Nastro adesivo (60%, 1-2) · Tubo di gomma (70%) · Viti e bulloni (50%, 3-8)
+
 ### Armeria
 
 Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.

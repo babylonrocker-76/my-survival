@@ -1411,7 +1411,7 @@ const CMDS = [
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Inventario', 'Addosso, nello zaino e sui cavalli: usa, sposta, posa a terra', 'I', 'i'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
-  ['Mondo', [['map', 'Mappa', 'Obiettivo e mete sulla carta della zona. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette anni 80 e 90', '⇧N', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
+  ['Mondo', [['map', 'Mappa', 'Obiettivo e mete sulla carta della zona. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette, dal rock anni 70 agli anni 90', '⇧N', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
@@ -1493,7 +1493,7 @@ function contextActions() {
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (e.b && !foe && !moving && st.energy >= 45) A.push(['sleep', 'Aspetta qui, o dormi', 'Lascia passare qualche ora al riparo', '', openWait]);
   if ((e.b || e.nearFire) && !foe && !moving && !perf && has('carte_gioco') && !soliNo()) A.push(['cards', st.soli ? 'Riprendi il solitario' : 'Fai un solitario', 'Con le carte: il tempo passa e ti rilassi', '', openSoli]);
-  if (has('stereo') && !foe && !perf && !ster) A.push(['music', 'Accendi lo stereo', MC.some(k => has(k)) ? 'Una cassetta anni 80 o 90, per sentirti meno solo' : 'Ti serve una musicassetta', '⇧N', () => openStereo()]);
+  if (has('stereo') && !foe && !perf && !ster) A.push(['music', 'Accendi lo stereo', MC.some(k => has(k)) ? 'Una cassetta di una volta, per sentirti meno solo' : 'Ti serve una musicassetta', '⇧N', () => openStereo()]);
   if (st.energy < 45 && !st.horse && !moving && !foe) { const k = sleepKit(); A.push(['sleep', 'Dormi qui', `${k.how[0].toUpperCase() + k.how.slice(1)}: ${k.q >= .8 ? 'riposi quasi come a letto' : k.q >= .6 ? 'riposi abbastanza' : 'riposi male'}`, '', sleepHere, st.energy < 15]); }
   if (st.diff === 'semplice') { const c = guideFocus(), nx = c && nextStep(c); if (nx) A.push(['book', `Guida · ${c.t}`, nx, 'H', () => openGuide(c.id)]); }
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), [dx, dy] = relTo(px + .5, py + .5), d = Math.hypot(dx, dy); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(dx, dy)}`, '', d < 2.5 ? packUp : null, d > 60]); }
@@ -3765,9 +3765,10 @@ function waitBreak(p, more) {
 let perf = null;
 const tuaArmonica = () => !has('armonica') && (add('armonica'), true); // ce l'hai sempre: se manca (una partita di prima) torna in tasca. true: l'ha appena ritrovata
 const myInstr = () => Object.keys(PLAY).filter(k => has(k));
+const knows = m => skl('musica') >= (m.lev || 0); // le prime cinque per strumento le sai da subito, i brani western si imparano
 function playSel() { // l'ultima scelta fatta, se vale ancora
   const S = st.play ||= {}, own = myInstr(); if (!own.includes(S.ins)) S.ins = own[0];
-  const M = MELODIES[(S.mel ||= {})[S.ins]]; if (S.mel[S.ins] !== 'tutte' && M?.ins !== S.ins) S.mel[S.ins] = S.ins && melodiesOf(S.ins)[0].id;
+  const M = MELODIES[(S.mel ||= {})[S.ins]]; if (S.mel[S.ins] !== 'tutte' && !(M?.ins === S.ins && knows(M))) S.mel[S.ins] = S.ins && melodiesOf(S.ins)[0].id;
   return S;
 }
 function openPlay(ins) {
@@ -3775,13 +3776,13 @@ function openPlay(ins) {
   if (perf) endPerf();
   const S = playSel(); if (own.includes(ins)) S.ins = ins; playSel();
   const I = PLAY[S.ins], L2 = melodiesOf(S.ins), cur = S.mel[S.ins], e = env || computeEnv(), lv = skl('musica');
-  const row = (id, n, d) => `<div class="it"><div>${esc(n)}<small>${esc(d)}</small></div><div class="row"><button data-mel="${id}" aria-pressed="${id === cur}"${id === cur ? ' class="pri"' : ''}>${id === cur ? 'Scelta' : 'Scegli'}</button></div></div>`;
+  const row = (id, n, d, lev) => `<div class="it"${lev ? ' style="opacity:.55"' : ''}><div>${esc(n)}<small>${esc(d)}</small></div><div class="row">${lev ? `<span class="need">Musica ${lev}</span>` : `<button data-mel="${id}" aria-pressed="${id === cur}"${id === cur ? ' class="pri"' : ''}>${id === cur ? 'Scelta' : 'Scegli'}</button>`}</div></div>`;
   const opts = [['15 min', 15], ['30 min', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['Fino all\'alba', untilHour(7.5)], ['Fino al tramonto', untilHour(16.75)]];
   const html = `${own.length > 1 ? `<div class="tabs">${own.map(k => `<button data-ins="${k}"${k === S.ins ? ' class="on"' : ''}>${PLAY[k].n}</button>`).join('')}</div>` : ''}
     <p>Sono le ${fmtTime()}. Suoni finché vuoi: il tempo passa e ti stanchi meno. Smetti quando ti muovi o premi un tasto.</p>
-    <h4>Cosa suoni</h4><div class="list">${L2.map(m => row(m.id, m.n, m.d)).join('')}${row('tutte', 'Una dopo l\'altra', 'Tutto quello che sai suonare, a giro.')}</div>
+    <h4>Cosa suoni</h4><div class="list">${L2.filter(knows).map(m => row(m.id, m.n, m.d)).join('')}${row('tutte', 'Una dopo l\'altra', 'Tutto quello che sai suonare, a giro.')}${L2.filter(m => !knows(m)).map(m => row(m.id, m.n, m.d, m.lev)).join('')}</div>
     <h4>Per quanto</h4><div class="row">${opts.map(([l, m]) => `<button data-pl="${m}" title="Fino ${clockAt(st.t + m)}">${l}</button>`).join('')}</div>
-    <p class="need">Abilità Musica: ${LEVEL_NAMES[lv].toLowerCase()} (livello ${lv}). ${e.b ? `Ti sente chi è qui dentro; da fuori, chi passa a meno di ${Math.round(I.r / 2)} m.` : `Ti sente chi è a meno di ${I.r} m.`}${raidHint(e)}</p>
+    <p class="need">Abilità Musica: ${LEVEL_NAMES[lv].toLowerCase()} (livello ${lv}). ${L2.every(knows) ? '' : 'Suonando impari brani nuovi. '}${e.b ? `Ti sente chi è qui dentro; da fuori, chi passa a meno di ${Math.round(I.r / 2)} m.` : `Ti sente chi è a meno di ${I.r} m.`}${raidHint(e)}</p>
     <div class="row"><button id="plNo">Annulla</button></div>`;
   openModal(`Suona ${I.art}`, html, b => {
     b.querySelectorAll('[data-ins]').forEach(x => x.onclick = () => openPlay(x.dataset.ins));
@@ -3792,7 +3793,7 @@ function openPlay(ins) {
 }
 function startPerf(ins, mel, mins) {
   closeModal(); if (aim) endAim(); endBino(); sterStop();
-  const list = mel === 'tutte' ? melodiesOf(ins).map(m => m.id) : [mel], s = sfxStage(isPocket(st.x));
+  const list = mel === 'tutte' ? melodiesOf(ins).filter(knows).map(m => m.id) : [mel], s = sfxStage(isPocket(st.x));
   path = null; action = null; moving = false; st.hidden = false; if (!st.horse && !st.boat && !st.drive) st.dir = Math.PI / 2; // si gira verso di te
   // almeno una melodia intera; per le attese lunghe l'orologio corre di più
   perf = { ins, list, mins, done: 0, el: 0, real: Math.min(100, Math.max(score(list[0]).len + 1, 20 + mins * .4)), pl: s && player(s.A, s.dest, ins, list), t0: st.t, dose: st.dose, bpm: MELODIES[list[0]].bpm, warned: new Set() };
@@ -3806,7 +3807,10 @@ function perfGo(n) {
   const P = perf, t = st.t; let news = false;
   passTime(n, 0); const d = st.t - t; P.done += n;
   st.energy = Math.min(100, st.energy + d * 2.6 / 60 * [.4, .5, .6, .7, .9, .9][skl('musica')]); // ti riposa
-  P.xp = (P.xp || 0) + d / 6; if (P.xp >= 1) { train('musica', Math.floor(P.xp)); P.xp %= 1; }
+  P.xp = (P.xp || 0) + d / 6; if (P.xp >= 1) {
+    const l0 = skl('musica'); train('musica', Math.floor(P.xp)); P.xp %= 1;
+    const nw = Object.values(MELODIES).filter(m => m.lev > l0 && knows(m) && has(m.ins)); if (nw.length) log(`A forza di provare hai imparato ${nw.length > 1 ? 'dei brani nuovi' : 'un brano nuovo'}: ${nw.map(m => `«${m.n}»`).join(' e ')}.`, '#e8d27a');
+  }
   if (st.hp <= 0) return endPerf();
   // quello che succede intorno te lo dice, una volta sola: se smettere lo decidi tu
   for (const w of [heardBy(PLAY[P.ins].r), waitBreak(0, false)?.replace('Smetti di aspettare e ti alzi di scatto.', 'Qualcuno sta cercando di entrare.')]) if (w && !P.warned.has(w)) { P.warned.add(w); news = true; log(w, '#d0643a'); }
@@ -4467,7 +4471,7 @@ function openHelp() {
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Pesca</td><td>Maiusc+E vicino all'acqua, su un molo, in barca o sul ponte di un barcone. Servono una canna (anche un ramo con lenza e amo) e un'esca: vermi, pane, polenta, carne, pesce o un cucchiaino. Quando il galleggiante va giù premi Spazio o clicca per ferrare; poi tieni premuto per tirare e molla quando il pesce scappa, prima che la barra arrivi al rosso. Clic destro sull'acqua: lanci lì. Muoviti o premi Esc per smettere.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
-  <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
+  <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi, e suonando impari brani western. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
   <tr><td>Maiusc+N</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE_ST} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
   <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
   <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane o lupo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. A cane e lupo puoi dire «Resta qui» dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>

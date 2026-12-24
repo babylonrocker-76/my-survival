@@ -11,15 +11,17 @@ export const PLAY = {
 // accordi di chitarra, dalla corda più bassa alla più alta (note MIDI)
 const CH = {
   Am: [45, 52, 57, 60, 64], A: [45, 52, 57, 61, 64], E: [40, 47, 52, 56, 59], Em: [40, 47, 52, 55, 59], C: [48, 52, 55, 60, 64], G: [43, 50, 55, 59, 62],
-  Dm: [50, 57, 62, 65], D: [50, 57, 62, 66], F: [41, 48, 53, 57, 60], Bm: [47, 54, 59, 62], Fsm: [42, 49, 54, 57, 61], B7: [47, 51, 57, 59],
+  Dm: [50, 57, 62, 65], D: [50, 57, 62, 66], F: [41, 48, 53, 57, 60], Bm: [47, 54, 59, 62], Fsm: [42, 49, 54, 57, 61], B7: [47, 51, 57, 59], Gm: [43, 50, 55, 58, 62], Bb: [46, 53, 58, 62],
 };
 // accompagnamento: [battito, corda dell'accordo (0 = basso), forza]. La corda più alta manca apposta: lì c'è la melodia
 const PAT = {
   valzer: [[0, 0, .8], [.5, 1, .4], [1, 2, .45], [1.5, 3, .4], [2, 2, .45], [2.5, 1, .35]],
   ballata: [[0, 0, .8], [.5, 2, .4], [1, 3, .42], [1.5, 2, .38], [2, 1, .6], [2.5, 2, .4], [3, 3, .42], [3.5, 2, .38]],
   culla: [[0, 0, .7], [1, 2, .35], [2, 3, .35]],
+  galoppo: [0, 1, 2, 3].flatMap(b => [[b, b % 2, b % 2 ? .55 : .8], [b + .5, 2, .34], [b + .75, 3, .38]]), // lungo, corto corto: gli zoccoli
+  duello: [[0, 0, .85], [1, 2, .4], [1 + 1 / 3, 1, .3], [1 + 2 / 3, 2, .34], [2, 0, .7], [3, 2, .4], [3 + 1 / 3, 1, .3], [3 + 2 / 3, 2, .34]],
 };
-// bars: battute «accordo|note», note = altezza:durata in battiti, - pausa, + insieme, ~ nota piegata
+// lev: il livello di Musica che serve (senza: la sai da subito). bars: battute «accordo|note», note = altezza:durata in battiti, - pausa, + insieme, ~ nota piegata
 export const MELODIES = {
   neve: { ins: 'chitarra', n: 'Neve sul davanzale', bpm: 100, beats: 3, pat: 'valzer', d: 'Un valzer lento in la minore: una finestra, l\'inverno, nessuno per strada.', bars: [
     'Am|E5:2 D5:1', 'Am|C5:3', 'Dm|F5:2 E5:1', 'Dm|D5:3', 'G|D5:2 C5:1', 'G|B4:2 D5:1', 'C|E5:3', 'C|-:1 G4:1 C5:1',
@@ -56,8 +58,36 @@ export const MELODIES = {
   stella: { ins: 'armonica', n: 'Stella fissa', bpm: 68, beats: 4, d: 'Quasi un inno, tutto a due voci. Per le notti in cui il cielo si apre.', bars: [
     'E4+G4:2 G4+C5:2', 'F4+A4:3 G4+B4:1', 'G4+C5:2 C5+E5:2', 'B4+D5:4', 'C5+E5:1 D5+F5:1 E5+G5:2', 'D5+F5:1 C5+E5:1 A4+D5:2',
     'A4+C5:2 F4+A4:1 G4+B4:1', 'G4+C5:2 E4+G4:2', 'F4+A4:1 A4+C5:1 C5+F5:2', 'C5+E5:2 G4+C5:2', 'F4+A4:1 A4+D5:1 G4+B4:2', 'E4+G4+C5:4'] },
+  // brani western, originali anche questi: si imparano salendo di livello in Musica
+  polvere: { ins: 'chitarra', n: 'Polvere sulla provinciale', lev: 1, bpm: 112, beats: 4, pat: 'galoppo', d: 'Western. Un cavallo al trotto sotto le corde, e la strada dritta fino all\'orizzonte.', bars: [
+    'Em|B4:1.5 E5:.5 G5:2', 'D|F#5:1.5 E5:.5 D5:2', 'C|E5:1 G5:1 E5:1 C5:1', 'B7|B4:3 -:1', 'Em|E5:1.5 F#5:.5 G5:1 B5:1', 'D|A5:2 F#5:1 D5:1', 'Am|C5:1 E5:1 A5:1 G5:1', 'B7|F#5:4',
+    'G|G5:1.5 A5:.5 B5:2', 'D|A5:1 F#5:1 D5:2', 'Am|E5:1.5 D5:.5 C5:1 A4:1', 'Em|B4:3 E5:1', 'C|G5:1 E5:1 C5:1 E5:1', 'B7|D#5:1 F#5:1 B5:2', 'Em|G5:1 F#5:.5 D#5:.5 E5:2', 'Em|E5:4'] },
+  ombre: { ins: 'chitarra', n: 'Due ombre a mezzogiorno', lev: 2, bpm: 76, beats: 4, pat: 'duello', d: 'Western. Un duello lento: due uomini fermi, una piazza vuota, nessuno che respira.', bars: [
+    'Dm|A4:3 D5:1', 'Dm|F5:2 E5:1 D5:1', 'Gm|D5:3 A#4:1', 'A|C#5:4', 'Dm|D5:1 E5:1 F5:2', 'Bb|F5:2 D5:1 F5:1', 'Gm|G5:3 F5:1', 'A|E5:4',
+    'F|A5:3 F5:1', 'C|G5:2 E5:1 C5:1', 'Bb|D5:1.5 F5:.5 A#5:2', 'A|A5:3 G5:1', 'Dm|F5:1.5 E5:.5 D5:2', 'Gm|A#4:1 D5:1 G5:1 F5:1', 'A|E5:2 C#5:2', 'Dm|D5:4'] },
+  diligenza: { ins: 'chitarra', n: 'La diligenza non si ferma', lev: 3, bpm: 138, beats: 4, pat: 'galoppo', d: 'Western. Al galoppo, con le dita che corrono: guai a perdere le redini.', bars: [
+    'Am|A4:.5 C5:.5 E5:1 E5:.5 D5:.5 C5:1', 'G|B4:.5 D5:.5 G5:1 D5:2', 'F|A4:.5 C5:.5 F5:1 F5:.5 E5:.5 D5:1', 'E|E5:3 B4:1',
+    'Am|E5:.5 E5:.25 E5:.25 A5:1 G5:.5 F5:.5 E5:1', 'G|D5:.5 D5:.25 D5:.25 G5:1 F5:.5 E5:.5 D5:1', 'F|C5:.5 C5:.25 C5:.25 F5:1 E5:.5 D5:.5 C5:1', 'E|B4:1 D5:1 G#4:2',
+    'C|G5:1.5 E5:.5 C5:1 G5:1', 'G|D5:1.5 B4:.5 G4:1 D5:1', 'Dm|F5:1 A5:1 F5:1 D5:1', 'Am|E5:3 C5:1',
+    'F|A5:.5 G5:.5 F5:.5 E5:.5 F5:1 C5:1', 'E|E5:.5 F5:.5 E5:.5 D5:.5 B4:1 G#4:1', 'Am|A4:.5 B4:.5 C5:.5 E5:.5 A5:2', 'Am|A4:4'] },
+  sole: { ins: 'chitarra', n: 'L\'ultimo sole', lev: 4, bpm: 72, beats: 3, trem: true, d: 'Western. Tutta in tremolo, larga come una pianura: qualcuno se ne va a cavallo e non si volta.', bars: [
+    'Am|A4:1 E5:2', 'F|C5:1 F5:1 A5:1', 'C|G5:2 E5:1', 'G|D5:3', 'Am|E5:1 C5:1 A5:1', 'F|A5:2 G5:1', 'Dm|F5:1 E5:1 D5:1', 'E|E5:3',
+    'F|A5:2 C6:1', 'G|B5:2 G5:1', 'C|G5:1 E5:1 C6:1', 'Am|A5:3', 'Dm|F5:1 A5:1 D6:1', 'E|B5:2 G#5:1', 'Am|C6:1 B5:1 E5:1', 'A|A5:3'] },
+  forestiero: { ins: 'armonica', n: 'Il forestiero', lev: 1, bpm: 66, beats: 4, d: 'Western. Note lunghe e piegate: uno arriva da lontano e nessuno gli chiede il nome.', bars: [
+    'E5~:3 C5:1', 'D5:1 C5:.5 B4:.5 A4:2', 'A4:1 C5:1 G5~:2', 'E5:4', 'F5~:2 E5:.5 D5:.5 C5:1', 'D5:1 F5:1 A5~:2',
+    'G5:1 E5:.5 D5:.5 B4:2', 'A4:3 -:1', 'A5~:3 G5:1', 'E5:1.5 D5:.5 C5:2', 'D5~:1 F5:1 E5:1 B4:1', 'A4+E5:4'] },
+  ovest: { ins: 'armonica', n: 'Al trotto verso ovest', lev: 2, bpm: 120, beats: 4, d: 'Western. Gli zoccoli li fai con il fiato, e fra uno e l\'altro canti.', bars: [
+    '&& &&', 'B4:1 E5:1 G5~:2', 'F#5:.5 E5:.5 D5:1 &&', 'A4:1 D5:1 F#5~:2', 'E5:1 B4:1 &&', 'G5:1 A5:1 B5~:2', 'A5:.5 G5:.5 F#5:1 &&', 'E5:1 G5:.5 F#5:.5 D5:1 B4:1',
+    'E5:2 &&', 'D5:1.5 E5:.5 G5:2', 'C5:1.5 D5:.5 E5:1 G5:1', 'B4:1 D5:1 F#5~:2', 'E5:1 D5:.5 B4:.5 &&', 'G4:1 A4:1 B4:1 D5:1', 'E4+B4:1 D4+A4:1 E4+B4:2', 'E4+G4+B4:4'] },
+  passi: { ins: 'armonica', n: 'Tre passi nella polvere', lev: 3, bpm: 58, beats: 4, d: 'Western. La resa dei conti: contano più i silenzi delle note.', bars: [
+    'D5~:2 -:2', 'D5:.5 F5:.5 A5~:2 -:1', 'G5:1 F5:.5 E5:.5 C#5+E5:2', 'D5+F5:3 -:1', 'A#4~:1 D5:1 G5~:2', 'F5:1 E5:1 C5+F5:2',
+    'E5:1 G5:1 A#5~:2', 'A5:3 -:1', 'D5:.5 F5:.5 A5:1 C6~:2', 'A#5:1 A5:.5 G5:.5 D5+F5:2', 'E5~:1 G5:1 C#5+E5:2', 'A4+D5:4'] },
+  titoli: { ins: 'armonica', n: 'Titoli di coda', lev: 4, bpm: 72, beats: 4, d: 'Western. Il gran finale a due voci: lo schermo si allarga, la musica sale, si accendono le luci.', bars: [
+    'D5:1 G5:1 B5~:2', 'A5:1.5 G5:.5 D5+F#5:2', 'E5+G5:1.5 D5:.5 C5+E5:2', 'D5+F#5:3 D5:1', 'B4+G5:1 D5+A5:1 G5+B5:2', 'G5+C6:1.5 B5:.5 E5+A5:2',
+    'G5:1 E5:1 C5+A5:1 D5+F#5:1', 'B4+G5:3 -:1', 'E5+B5~:2 D5+A5:1 B4+G5:1', 'C5+E5:1 E5+G5:1 G5+C6:2', 'G5+B5:1 D5+G5:1 D5+F#5:2', 'B4+D5+G5:4'] },
 };
 const CHUG = 'D4+G4:.5 D4+G4:.25 B3+D4:.25 D4+G4:.5 D4+G4:.25 B3+D4:.25'; // il treno: due battiti di accordi soffiati
+const TROT = 'E4+B4:.5 E4+B4:.25 E4+B4:.25 E4+G4:.5 E4+G4:.25 E4+G4:.25'; // gli zoccoli: lungo, corto corto
 export const melodiesOf = ins => Object.entries(MELODIES).filter(([, m]) => m.ins === ins).map(([id, m]) => ({ id, ...m }));
 const ST = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const midi = s => { const m = /^([A-G])(#?)(\d)$/.exec(s); if (!m) throw new Error('nota: ' + s); return 12 * (+m[3] + 1) + ST[m[1]] + (m[2] ? 1 : 0); };
@@ -65,7 +95,7 @@ export const midi = s => { const m = /^([A-G])(#?)(\d)$/.exec(s); if (!m) throw 
 export function score(id) {
   const M = MELODIES[id], q = 60 / M.bpm, out = [], put = (b, d, m, v, bend) => out.push({ t: b * q, d: d * q, m, v, bend });
   M.bars.forEach((bar, i) => {
-    const b0 = i * M.beats, [ch, notes] = M.ins === 'chitarra' ? bar.split('|') : [null, bar.replaceAll('%%', CHUG)], C = CH[ch];
+    const b0 = i * M.beats, [ch, notes] = M.ins === 'chitarra' ? bar.split('|') : [null, bar.replaceAll('%%', CHUG).replaceAll('&&', TROT)], C = CH[ch];
     if (M.pat) for (const [b, s, v] of PAT[M.pat]) put(b0 + b, 2, C[Math.min(s, C.length - 1)], v * .7);
     if (M.strum) for (const [b, up, v] of [[0, 0, .6], [1, 0, .32], [1.5, 1, .28], [2, 0, .5], [2.5, 1, .28], [3, 0, .4], [3.5, 1, .3]]) (up ? C.slice(1).reverse() : C).forEach((m, k) => put(b0 + b + k * .028, .9, m, v * .55));
     let b = b0;

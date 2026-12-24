@@ -488,6 +488,10 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Stereo portatile anni 90 | varie | 2.6 kg | Due casse, il manico, lo sportello della cassetta. Niente chip: l'impulso non gli ha fatto nulla. Va con 4 batterie, per 10 ore. |
 | Cassetta «Dalla radio, anni 80» | varie | 0.05 kg | Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web). |
 | Cassetta «Dalla radio, anni 90» | varie | 0.05 kg | Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web). |
+| Cassetta «Dalla radio, rock anni 70» | varie | 0.05 kg | Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web). |
+| Cassetta «Dalla radio, rock anni 80» | varie | 0.05 kg | Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web). |
+| Cassetta degli Altoforno, «Ghisa» | varie | 0.05 kg | Lato A: «Ghisa». Lato B: «Fino alle ultime file». Serve uno stereo. |
+| Cassetta dei Lupi del Brennero, «Oltre il valico» | varie | 0.05 kg | Lato A: «Oltre il valico». Lato B: «Autogrill». Serve uno stereo. |
 | Cassetta dei Vetrosabbia, «Notti al neon» | varie | 0.05 kg | Lato A: «Lungolago '84». Lato B: «Cabina telefonica». Serve uno stereo. |
 | Cassetta dei Pendolari del Nord, «Turno di notte» | varie | 0.05 kg | Lato A: «Turno di notte». Lato B: «Cuore di latta». Serve uno stereo. |
 | Cassetta di DJ Brinata, «Onda 94» | varie | 0.05 kg | Lato A: «Tangenziale Est». Lato B: «Ore piccole». Serve uno stereo. |

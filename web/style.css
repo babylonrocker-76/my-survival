@@ -124,6 +124,7 @@ h4:first-child{margin-top:0}
 .rmreti small{font-size:12px;color:var(--dim)}.rmreti em{margin-top:auto;font-style:normal;font-size:12px;color:var(--dim)}.rmreti em.on{color:#c9e59a}
 .rmtxt{margin-top:10px;padding:8px 14px;border-left:3px solid #6d7d50;background:rgba(255,255,255,.03)}.rmtxt p{margin:6px 0}.rmtxt b{color:#c9e59a;font-weight:600;margin-right:8px}
 .rmtxt .rmnota{margin-top:10px;font-size:13px;color:var(--dim)}.rmnota strong{color:var(--acc)}
+.radio p.rmnota,.radio p.need{font-style:normal;border-left:0;padding-left:0}.radio p.rmnota{color:var(--dim)}
 .rmold summary{cursor:pointer;padding:5px 0;font-size:14px}
 @media(max-width:620px){.rmreti{grid-template-columns:minmax(0,1fr)}.rmtop{flex-wrap:wrap;gap:10px}}
 #death{background:radial-gradient(ellipse at center,#3a0f0a,#060606);text-align:center}

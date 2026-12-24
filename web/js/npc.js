@@ -2,6 +2,7 @@
 import { G, O, groundBlocks, blocks, isDoor, tileAt, buildingAt, vehOcc } from './local.js';
 import { isPocket, geo } from './interiors.js';
 import { drawCharacter, npcLook } from './character.js';
+import { SELVATICI, CARNE, drawSelvatico } from './fauna.js';
 
 export const NPC_DEF = {
   agente: { n: 'Agente', p: 'agenti', hp: 80, speed: 3.3, run: 5.2, sight: 15, body: '#1d2333', head: '#151821' },
@@ -19,11 +20,13 @@ export const NPC_DEF = {
   maiale: { n: 'Maiale', p: 'maiali', animal: true, dom: true, hp: 70, speed: 1.4, run: 4.5, sight: 7, shy: 0, flee: 1, size: 1.0 },
   mucca: { n: 'Mucca', p: 'mucche', animal: true, dom: true, hp: 140, speed: 1.1, run: 4, sight: 8, shy: 0, flee: 1, size: 1.6 },
   cavallo: { n: 'Cavallo', p: 'cavalli', animal: true, dom: true, hp: 120, speed: 1.6, run: 9, sight: 10, shy: 2.5, flee: 1, size: 1.6 },
+  ...SELVATICI, // la selvaggina dei boschi e della montagna (fauna.js)
   orso: { n: 'Orso', p: 'orsi', animal: true, hp: 220, speed: 2.2, run: 8, sight: 9, flee: 0.45, dmg: [22, 38], size: 1.7 },
 };
 export const ZOPPO = .55; // chi è finito su una tagliola o sui chiodi va poco più che al passo
 export const DROPS = {
   agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['radio_mil', .05, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
+  ...Object.fromEntries(Object.entries(CARNE).map(([k, [a, b]]) => [k, [['carne', 1, a, b]]])),
   civile: [], cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
   bandito: [['coltello', .4, 1, 1], ['mazza', .25, 1, 1], ['sigarette', .3, 1, 1], ['cracker', .3, 1, 2], ['fagioli', .3, 1, 2], ['acqua_sporca', .3, 1, 1], ['cartucce', .2, 2, 8], ['oro', .15, 1, 2], ['stoffa', .4, 1, 3], ['benzina', .15, 1, 2]],
 };
@@ -150,7 +153,7 @@ export function updateNpcs(dt, api) {
     const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
       const mood = reaction(n, d, dist, api);
-      if (mood === 'flee') { n.state = 'flee'; }
+      if (mood === 'flee') { n.state = 'flee'; if (d.wild) for (const m of npcs) if (m.group === n.group && m.hp > 0) m.state = 'flee'; } // scappa uno, scappa il branco
       else if (mood === 'chase') { if (n.state !== 'chase') { n.state = 'chase'; api.onSpot(n); } }
       else if (mood === 'wary' && n.state !== 'chase') { if (n.state !== 'wary') { n.state = 'wary'; api.onWary?.(n); } }
       n.lost = 0; n.lx = st.x; n.ly = st.y;
@@ -169,7 +172,7 @@ export function updateNpcs(dt, api) {
       tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;
       if ((n.fleeT = (n.fleeT || 0) + dt) > 6) { n.fleeT = 0; n.state = 'wander'; n.calm = 3; }
     }
-    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? (api.raining ? d.run * .8 : d.speed * 1.3) : d.run; if (api.raining && n.state === 'leave' && dist > 28) n.sheltered = true; if (dist > (d.dom ? (n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
+    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? (api.raining ? d.run * .8 : d.speed * 1.3) : d.run; if (api.raining && n.state === 'leave' && dist > 28) n.sheltered = true; if (dist > (d.dom ? (d.wild ? d.shy + 24 : n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
     else if (n.state === 'wary') { // tiene la distanza, gira attorno, abbaia o ringhia
       const keep = n.type === 'civile' ? (d.keep ?? 4) : n.type === 'orso' ? 6 : n.type === 'lupo' ? 9 : 5, k = dist < keep ? -1 : dist > keep + 3 ? 1 : 0, side = (n.id % 2 ? 1 : -1) * 0.6;
       tx = n.x + (dx / (dist || 1)) * k * 3 - (dy / (dist || 1)) * side * 3; ty = n.y + (dy / (dist || 1)) * k * 3 + (dx / (dist || 1)) * side * 3; sp = d.speed;
@@ -180,7 +183,7 @@ export function updateNpcs(dt, api) {
       if (n.t <= 0 || Math.hypot(n.tx - n.x, n.ty - n.y) < 1) {
         // i membri di un branco restano vicini al capo
         const lead = npcs.find(m => m.group === n.group && m.hp > 0);
-        const rr0 = n.cp ? 2.5 : 5, cx = n.home ? n.home[0] : lead && lead !== n ? lead.x : n.x, cy = n.home ? n.home[1] : lead && lead !== n ? lead.y : n.y, rr = n.home ? rr0 : lead && lead !== n ? 6 : d.dom ? 10 : 30;
+        const rr0 = n.cp ? 2.5 : 5, cx = n.home ? n.home[0] : lead && lead !== n ? lead.x : n.x, cy = n.home ? n.home[1] : lead && lead !== n ? lead.y : n.y, rr = n.home ? rr0 : lead && lead !== n ? 6 : d.wild ? 24 : d.dom ? 10 : 30;
         n.tx = cx + (Math.random() - 0.5) * rr; n.ty = cy + (Math.random() - 0.5) * rr; n.t = 4 + Math.random() * 6;
       }
       tx = n.tx; ty = n.ty; sp = d.speed * (n.chiuso ? 0.3 : d.dom ? 0.5 : 0.6);
@@ -333,6 +336,7 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo ques
 const COATS = { cane: [['#8a6a45', '#5e4630'], ['#2a2522', '#4a403a'], ['#c9b38a', '#8f7b58'], ['#6e4a2e', '#c9b38a'], ['#9a8f84', '#4a4440']],
   branco: [['#5e5246', '#3a332c'], ['#3a332c', '#6a5c4c'], ['#7a6650', '#4a3c2e']], lupo: [['#857f74', '#4f4b44']], orso: [['#3d2a1c', '#24180f']] };
 function drawAnimal(c, x, y, s, n, swing) {
+  if (NPC_DEF[n.type].wild) return drawSelvatico(c, x, y, s, n);
   if (DOM_DRAW[n.type]) return drawDomestic(c, x, y, s, n, swing);
   const t = n.type, d = NPC_DEF[t], u = s * d.size, cs = COATS[t][Math.floor(n.coat * COATS[t].length)], [col, dark] = cs;
   const bear = t === 'orso', wolf = t === 'lupo', ph = n.walk * 6, lw = n.moving ? Math.sin(ph) : 0;

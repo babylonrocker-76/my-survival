@@ -3,6 +3,7 @@
 // Qui ci sono i numeri, i testi e i disegni, senza stato di gioco: la logica sta in game.js (cerca «IL COLLASSO»).
 import { hash, elevAt, landAt } from './world.js';
 import { drawCamion } from './centro.js';
+import { VUOTO } from './fauna.js';
 
 export const CROLLO = 7, BANDE_FINE = 15; // giorni dall'attacco
 export const T_CROLLO = CROLLO * 1440 + 6 * 60; // all'alba del settimo giorno, al cambio turno
@@ -63,7 +64,7 @@ export function drawSegno(c, k, col, r) {
 export function drawTerritori(c, L, g, X, Y, sc) {
   c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   for (const b of L) {
-    c.beginPath(); for (let a = 0; a < 6.283; a += PASSO) { const r = raggio(b, g, a); c.lineTo(X(b.x + Math.cos(a) * r), Y(b.y + Math.sin(a) * r)); } c.closePath();
+    c.beginPath(); for (let a = 0; a < 6.283; a += PASSO) { let r = raggio(b, g, a); while (r > .3 && elevAt(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r) >= VUOTO) r -= .15; c.lineTo(X(b.x + Math.cos(a) * r), Y(b.y + Math.sin(a) * r)); } c.closePath();
     c.globalAlpha = .26; c.fillStyle = b.col; c.fill(); c.globalAlpha = 1; c.strokeStyle = b.col; c.lineWidth = 2; c.setLineDash([7, 4]); c.stroke(); c.setLineDash([]);
     const x = X(b.x), y = Y(b.y), q = Math.max(5, Math.min(13, sc * .3));
     c.save(); c.translate(x, y); drawSegno(c, b.segno, 'rgba(15,12,10,.75)', q * 1.12); drawSegno(c, b.segno, b.col, q); c.restore();

@@ -18,7 +18,16 @@ const M = {
   moto_s: 'E4:1 G4:1 B4:1 A4:.5 G4:.5|G4:2 E4:1 G4:1|A4:1.5 G4:.5 F#4:1 D4:1|E4:2 A4:2|E4:1 G4:1 B4:1 D5:1|B4:1.5 G4:.5 E4:1 G4:1|F#4:1 A4:1 D5:1 A4:1|C#5:2 A4:2',
   moto_r: 'B4:1 E5:1 D5:.5 B4:1.5|C5:1.5 B4:.5 G4:2|D5:1 B4:1 D5:1 G5:1|F#5:1.5 E5:.5 D5:2|E5:1 E5:.5 D5:.5 B4:2|G5:1.5 E5:.5 C5:2|D5:1 G4:1 B4:1 D5:1|A4:1 D5:1 F#5:2',
   cem: '-:2 C5:.5 D5:.5 D#5:1|D5:1.5 C5:.5 A#4:1 G4:1|-:1 G#4:.5 C5:.5 D#5:2|D5:3 B4:1|-:2 G5:1 D#5:1|F5:1.5 D#5:.5 D5:1 A#4:1|C5:2 G#4:1 D#5:1|D5:1 B4:1 G4:2',
+  ghisa_s: '-:1 E5:.5 G5:.5 B5:1 A5:.5 G5:.5|E5:3 D5:1|C5:.5 D5:.5 E5:1 A5:1 G5:1|E5:1.5 D5:.5 B4:2|-:1 B5:.5 A5:.5 G5:1 E5:1|G5:1 E5:1 B4:2|A4:1 C5:1 E5:1.5 G5:.5|B5:3 -:1',
+  ghisa_r: 'G5:1.5 E5:.5 C5:1 E5:1|F#5:1.5 D5:.5 A5:2|G5:.5 A5:.5 B5:1 G5:1 E5:1|B4:3 D5:1|E5:1 G5:1 C6:1 B5:1|A5:1.5 F#5:.5 D5:2|E5:.5 G5:.5 B5:1 E6:2|D6:.5 B5:.5 G5:1 E5:2',
+  file_s: 'C#5:1 E5:2 C#5:1|D5:1.5 B4:.5 G4:2|F#4:1 A4:1 D5:1 E5:1|C#5:3 E5:1|A5:1.5 E5:.5 C#5:1 E5:1|G5:2 D5:1 B4:1|A4:1 D5:1 F#5:1.5 E5:.5|E5:4',
+  file_r: 'F#5:1 F#5:.5 G5:.5 A5:1 F#5:1|E5:3 C#5:1|B4:1 E5:1 G#5:1 B5:1|A5:2 F#5:2|G5:1.5 G5:.5 B5:1 G5:1|A5:2 F#5:1 D5:1|E5:1 G#5:1 B5:2|B5:1 G#5:1 E5:2',
+  valico_s: 'A5:.5 G5:.5 E5:1 C5:1 E5:1|F5:1.5 E5:.5 C5:2|D5:.5 E5:.5 G5:1 B5:1 G5:1|A5:3 -:1|C6:.5 B5:.5 A5:1 E5:1 A5:1|A5:1 F5:1 C5:1 F5:1|G5:.5 A5:.5 B5:1 D6:1 B5:1|C6:1 A5:1 E5:2',
+  valico_r: 'A5:1.5 G5:.5 F5:1 C5:1|B5:1.5 A5:.5 G5:1 D5:1|E5:1 G5:1 C6:2|C6:1 B5:.5 A5:.5 E5:2|F5:1 A5:1 D6:1 A5:1|C6:1.5 A5:.5 F5:2|G#5:1 B5:1 E6:1 B5:1|G#5:2 E5:2',
+  grill_s: 'D5:1 B4:.5 D5:.5 G5:1 D5:1|E5:1.5 D5:.5 C5:1 G4:1|B4:1 D5:1 G5:1 B5:1|A5:2 F#5:1 D5:1|G5:1 G5:.5 F5:.5 D5:1 B4:1|C5:1 E5:1 G5:2|D5:1 B4:1 G4:1 B4:1|A4:1 D5:1 F#5:2',
+  grill_r: 'E5:.5 E5:.5 G5:1 C6:1 G5:1|B5:1.5 A5:.5 G5:2|F#5:.5 F#5:.5 A5:1 D6:1 A5:1|B5:3 D5:1|E5:1 G5:1 C6:1 E6:1|D6:1.5 B5:.5 G5:2|A5:1 F#5:1 D5:1 F#5:1|A5:4',
 };
+// riff: come le melodie, ma in semitoni sopra la fondamentale dell'accordo; lo suonano insieme chitarra, basso e, se c'è, l'organo
 export const BRANI = {
   lungolago: { bpm: 120, giri: { s: 'Dm Dm A# C', r: 'A# C Am Dm' }, kit: 'elettronica', parti: [
     [4, 's', 'cassa basso8'], [4, 's', 'disco basso8 arp'], [8, 's', 'disco basso8 arp pad lead', 'lungo_s'], [8, 'r', 'disco basso8 arp pad brass lead', 'lungo_r'],
@@ -41,6 +50,20 @@ export const BRANI = {
     [8, 's', 'garage bassol pulita solo', 'moto_s'], [8, 'r', 'garagef bassop distorta solo', 'moto_r'], [2, 's', 'pulita']] },
   cemento: { bpm: 82, giri: { s: 'Cm Gm G# G', r: 'Cm Gm G# G' }, kit: 'secca', parti: [
     [2, 's', 'vinile epiano'], [2, 's', 'vinile trip epiano bassol'], [8, 's', 'vinile trip epiano bassol campane', 'cem'], [4, 's', 'vinile trip pad bassol'], [8, 's', 'vinile trip epiano pad bassol organo', 'cem'], [2, 's', 'vinile epiano']] },
+  // rock anni 70: riff all'unisono, organo distorto, batteria che non sta mai ferma
+  ghisa: { bpm: 126, giri: { s: 'Em Em Am Em', r: 'C D Em Em' }, kit: 'secca', riff: '0:1 0:.5 10:.5 12:1 7:.5 5:.5|0:1 0:.5 3:.5 5:.5 3:.5 0:1', parti: [
+    [4, 's', 'riff'], [4, 's', 'hard riff riffo'], [8, 's', 'hard riff leslie', 'ghisa_s'], [8, 'r', 'furia bassf potenza hammond solo', 'ghisa_r'], [4, 's', 'hard riff riffo'],
+    [8, 's', 'hard riff solo', 'ghisa_s'], [8, 'r', 'furia bassf potenza hammond leslie', 'ghisa_r'], [4, 's', 'hard riff riffo'], [2, 'r', 'potenza hammond']] },
+  file: { bpm: 132, giri: { s: 'A G D A', r: 'D A E F#m G D E E' }, kit: 'secca', parti: [
+    [4, 's', 'arp'], [4, 's', 'arp potenza'], [8, 's', 'furia arp bassf potenza solo', 'file_s'], [8, 'r', 'hard bassf potenza hammond solo', 'file_r'], [4, 's', 'arp pad'],
+    [8, 's', 'furia arp bassf potenza leslie', 'file_s'], [8, 'r', 'furia bassf potenza hammond solo', 'file_r'], [4, 's', 'furia arp bassf potenza']] },
+  // hard rock anni 80: chitarra al galoppo, rullante da palazzetto
+  valico: { bpm: 144, giri: { s: 'Am F G Am', r: 'F G C Am Dm F E E' }, kit: 'gated', parti: [
+    [4, 's', 'galoppo'], [4, 's', 'hard galoppo bassop'], [8, 's', 'hard galoppo bassop solo', 'valico_s'], [8, 'r', 'hard bassop potenza pad solo', 'valico_r'], [4, 's', 'hard galoppo bassop'],
+    [8, 's', 'hard galoppo bassop pad lead', 'valico_s'], [8, 'r', 'furia bassop potenza pad solo', 'valico_r'], [4, 's', 'hard galoppo bassop']] },
+  grill: { bpm: 118, giri: { s: 'G C G D', r: 'C G D G C G D D' }, kit: 'gated', parti: [
+    [4, 's', 'boogie'], [4, 's', 'rock boogie bassop'], [8, 's', 'rock boogie bassop solo', 'grill_s'], [8, 'r', 'hard bassop potenza hammond solo', 'grill_r'],
+    [8, 's', 'rock boogie bassop leslie', 'grill_s'], [8, 'r', 'hard bassop potenza hammond solo', 'grill_r'], [4, 's', 'rock boogie bassop']] },
 };
 // batteria: sedicesimi. k cassa, s rullante, c battimani, h charleston, o charleston aperto, m tom. Maiuscolo: più forte
 const BATT = {
@@ -50,8 +73,9 @@ const BATT = {
   house: { k: 'K...K...K...K...', c: '....C.......C...', o: '..O...O...O...O.', h: 'h..hh..hh..hh.hh', s: '.......s.......s' },
   garage: { k: 'K.....k...k.....', s: '....S.......S...', h: 'H.h.H.h.H.h.H.h.' }, garagef: { k: 'K..k..k.K.k...k.', s: '....S.......S..s', o: 'O...O...O...O...' },
   trip: { k: 'K.k.......k..k..', s: '....S..s.s..S...', h: 'h.hhh.h.h.hhh.h.' },
+  hard: { k: 'K..k....K.k.....', s: '....S..s....S...', h: 'H.h.H.h.H.h.H.h.' }, furia: { k: 'K..k..k.K.k..k..', s: '....S..s.s..S..s', o: 'O...O...O...O...', m: '..............mm' },
 };
-const HIT = { k: ['kick', .72], s: ['snare', .8], c: ['clap', .6], h: ['hat', .22], o: ['open', .26] };
+const HIT = { k: ['kick', .72], s: ['snare', .8], c: ['clap', .6], h: ['hat', .22], o: ['open', .26], m: ['tom', .6] };
 const giro = c => { const m = /^([A-G]#?)(m?)$/.exec(c), r = midi(m[1] + '3'); return { r, n: [r, r + (m[2] ? 3 : 4), r + 7] }; };
 const inOtt = (m, lo) => { while (m < lo) m += 12; while (m >= lo + 12) m -= 12; return m; };
 // le voci: o = [onda, ottava o semitoni, stonatura in centesimi, forza], f = filtro [da, a, in quanti secondi], a attacco, r rilascio, dec = si spegne da sé
@@ -75,6 +99,9 @@ const VOCI = {
   distorta: { o: [['sawtooth', 0, -6, .7], ['sawtooth', 0, 6, .7]], f: [2600, 2200, .4], a: .005, r: .07, v: .3, bus: 'dist' },
   palm: { o: [['sawtooth', 0, -4, .7], ['square', 0, 4, .4]], f: [900, 350, .1], a: .003, r: .04, dec: .14, v: .34, bus: 'dist' },
   solo: { o: [['sawtooth', 0, 0, .8], ['square', 0, 5, .3]], f: [3000, 2600, .3], a: .012, r: .1, v: .30, vib: 1.2, bus: 'solo' },
+  // l'organo a ruote foniche spinto nell'amplificatore: accordi e assolo
+  hammond: { o: [['sine', -12, 0, .7], ['sine', 0, 0, 1], ['sine', 7, 0, .5], ['sine', 12, 0, .5], ['sine', 24, 0, .2]], f: [4200, 3600, .1], a: .006, r: .05, v: .16, vib: .9, bus: 'org' },
+  leslie: { o: [['sine', -12, 0, .6], ['sine', 0, 0, 1], ['sine', 7, 0, .45], ['sine', 12, 0, .5], ['sine', 24, 0, .3]], f: [5200, 4200, .1], a: .005, r: .06, v: .3, vib: 1.4, bus: 'orgs' },
 };
 // il brano come elenco di eventi: { t, b: colpo di batteria, v } oppure { t, w: voce, m, d, v }; t e d in secondi
 export function partitura(id) {
@@ -103,8 +130,16 @@ export function partitura(id) {
         else if (s === 'chitarra') [0, 2, 3, 2, 1, 2, 3, 1].forEach((k, j) => nota(s, b0 + j / 2, [...ch, ch[0] + 12][k], .5));
         else if (s === 'distorta') for (const [b, d] of [[0, 1.4], [1.5, .9], [2.5, 1.4]]) for (const k of [0, 7, 12]) nota(s, b0 + b, inOtt(A.r, 40) + k, d);
         else if (s === 'palm') for (let j = 0; j < 8; j++) for (const k of [0, 7]) nota(s, b0 + j / 2, inOtt(A.r, 40) + k, .3, j % 4 ? .8 : 1);
+        else if (s === 'riff' || s === 'riffo') {
+          const R = B.riff.split('|'); let b = b0;
+          for (const tok of R[i % R.length].split(' ')) { const [k, d] = tok.split(':').map(Number); if (s === 'riff') { nota('distorta', b, inOtt(A.r, 40) + k, d * .85); nota('distorta', b, inOtt(A.r, 40) + k + 7, d * .85, .7); nota('bassop', b, lo + k, d * .9); } else nota('leslie', b, inOtt(A.r, 52) + k, d * .85, .6); b += d; }
+        } else if (s === 'potenza') for (const [b, d] of i % 2 ? [[0, 1.9], [2, .4], [2.5, .4], [3, .9]] : [[0, 2.8], [3, .4], [3.5, .45]]) for (const k of [0, 7, 12]) nota('distorta', b0 + b, inOtt(A.r, 40) + k, d);
+        else if (s === 'galoppo') for (let j = 0; j < 4; j++) for (const [b, d] of [[0, .4], [.5, .2], [.75, .2]]) for (const k of [0, 7]) nota('palm', b0 + j + b, inOtt(A.r, 40) + k, d, b ? .8 : 1.1);
+        else if (s === 'boogie') for (let j = 0; j < 8; j++) for (const k of [0, j % 4 > 1 ? 9 : 7]) nota('distorta', b0 + j / 2, inOtt(A.r, 40) + k, .36, j % 2 ? .75 : 1);
+        else if (s === 'bassf') [0, 0, 12, 7, 0, 7, 12, 7].forEach((k, j) => nota('bassop', b0 + j / 2, lo + k, .46, j % 2 ? .85 : 1));
+        else if (s === 'hammond') ch.forEach(m => { nota(s, b0, m, 2.9); nota(s, b0 + 3, m, .9, .9); });
         else if (s === 'vinile') ev.push({ t: b0 * q, b: 'vinile', v: .5 });
-        else if (['lead', 'solo', 'super', 'organo', 'campane'].includes(s) && mb) {
+        else if (['lead', 'solo', 'super', 'organo', 'campane', 'leslie'].includes(s) && mb) {
           let b = b0; for (const tok of mb[i % mb.length].split(' ')) { const [p, d] = tok.split(':'); if (p !== '-') nota(s, b, midi(p), +d * .95); b += +d; }
           if (Math.abs(b - b0 - 4) > 1e-6) throw new Error(`${mel}: la battuta ${i % mb.length + 1} dura ${b - b0} battiti`);
         } else throw new Error(`${id}: che cos'è «${s}»?`);
@@ -118,12 +153,13 @@ const SR = 32000, hz = m => 440 * Math.pow(2, (m - 69) / 12);
 // i colpi di batteria, campione per campione
 function kitOf(A, kit) {
   const mk = (sec, f) => { const n = SR * sec | 0, b = A.createBuffer(1, n, SR), d = b.getChannelData(0); let lp = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; lp += .35 * (w - lp); d[i] = f(i / SR, w, w - lp, lp); } return b; };
-  const el = kit === 'elettronica' || kit === 'dance', gate = kit === 'gated'; let ph = 0, p2 = 0;
+  const el = kit === 'elettronica' || kit === 'dance', gate = kit === 'gated'; let ph = 0, p2 = 0, p3 = 0;
   return {
     kick: mk(.4, t => { ph += 6.283 * (el ? 48 + 190 * Math.exp(-t * 38) : 55 + 110 * Math.exp(-t * 45)) / SR; return Math.tanh(Math.sin(ph) * 1.7) * Math.exp(-t * (el ? 7.5 : 11)) * Math.min(1, t * 900); }),
     // il rullante degli anni 80: una coda larga di riverbero, tagliata di netto
     snare: mk(gate ? .36 : .28, (t, w, hi) => { p2 += 6.283 * (175 + 60 * Math.exp(-t * 40)) / SR; return Math.sin(p2) * Math.exp(-t * 20) * .7 + (gate ? (w * .5 + hi * .3) * (t < .24 ? .75 - t : .5 * Math.exp(-(t - .24) * 70)) : (w * .45 + hi * .45) * Math.exp(-t * 17)); }),
     clap: mk(.3, (t, w, hi, lo) => (hi * .5 + lo * .9) * (t < .03 ? 1 - (t % .01) * 80 : Math.exp(-(t - .03) * 16))),
+    tom: mk(.4, t => { p3 += 6.283 * (85 + 70 * Math.exp(-t * 18)) / SR; return Math.sin(p3) * Math.exp(-t * 9) * Math.min(1, t * 700); }),
     hat: mk(.07, (t, w, hi) => hi * Math.exp(-t * 75)), open: mk(.28, (t, w, hi) => hi * Math.exp(-t * 13)), crash: mk(1.8, (t, w, hi) => hi * Math.exp(-t * 2.6)),
     vinile: mk(3.2, (t, w, hi, lo) => lo * .02 + (Math.random() < .0004 ? w * .5 : 0)),
   };
@@ -139,7 +175,8 @@ export async function incidi(id) {
   const eco = A.createDelay(1); eco.delayTime.value = P.q * .75; const fb = g(.35, eco); eco.connect(fb); eco.connect(g(.6, mix));
   const dist = (drive, out) => { const s = A.createWaveShaper(), n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = Math.tanh((i / n * 2 - 1) * drive); s.curve = c; s.connect(fil('highpass', 90, fil('peaking', 1500, fil('lowpass', 3600, out), 1, 4))); return s; };
   const cab = g(.18, mix); cab.connect(g(.25, rev)); const sl = g(.26, mix); sl.connect(g(.4, eco)); sl.connect(g(.35, rev));
-  const bus = { dist: dist(5, cab), solo: dist(4, sl) }, voci = {};
+  const og = g(.2, mix); og.connect(g(.3, rev)); const os = g(.26, mix); os.connect(g(.35, rev));
+  const bus = { dist: dist(5, cab), solo: dist(4, sl), org: dist(1.8, og), orgs: dist(2.2, os) }, voci = {};
   const uscita = w => voci[w] ||= (() => { const V = VOCI[w], x = g(1, V.bus ? bus[V.bus] : mix); if (V.eco) x.connect(g(V.eco, eco)); if (V.rev) x.connect(g(V.rev, rev)); return x; })();
   const metti = e => {
     if (e.b) { const s = A.createBufferSource(); s.buffer = K[e.b]; const x = g(e.v, mix); if (e.b === 'snare' || e.b === 'clap') x.connect(g(.2, rev)); s.connect(x); s.start(e.t); return; }

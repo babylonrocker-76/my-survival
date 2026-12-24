@@ -369,6 +369,7 @@ Object.assign(STRUCTS, {
   tenda: { n: 'Tenda', sleep: 0.85, d: 'Dormi al riparo dal vento (E).' },
   muro_mattoni: { n: 'Muro di mattoni', wall: 1, shield: 0.2, d: 'Solido: schermatura migliore dei sacchi.' },
   filo: { n: 'Barriera di filo spinato', wall: 1, d: 'Tiene lontano chi non è invitato.' },
+  grammofono: { n: 'Grammofono', d: 'Un grammofono a manovella, con la tromba d\'ottone. Quattro dischi, qualche graffio, nessuna pila.' },
   solare: { n: 'Impianto solare', light: 8, d: 'Luce e corrente senza carburante (E per accendere).' },
 });
 
@@ -431,6 +432,9 @@ LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri =
 // dimensioni [wMin,wMax,hMin,hMax,margine], pavimento, disposizione e bottino per contenitore.
 // loot: { contenitore: [tabella, nome mostrato] }  — contenitori: scaffale, armadio, bancale, attrezzi, cassetto, scrivania, frigo, dispensa
 export const BUILDINGS = {
+  isola: { n: 'La casa sull\'isola', d: 'Una casa dell\'Ottocento, lunga e bassa, su un\'isola privata nell\'Adda davanti a Pescarenico. Abbandonata da sessant\'anni: si rimette a posto un lavoro alla volta.', sh: 0.25, roof: '#8f4e37', dims: [28, 29, 17, 18, 0], floor: 'WOOD', layout: 'rooms', rooms: [], loot: {} },
+  faro: { n: 'Il Faro', d: 'La torretta sulla punta sud dell\'isola, tonda come la prua di una nave, con una cantina sotto.', sh: 0.2, roof: '#7d4a38', dims: [7, 8, 7, 8, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
+    loot: { bancale: ['faro_materiali', 'Bancale coperto da un telo'], scaffale: ['faro_scaffale', 'Scaffale della cantina'], attrezzi: ['faro_attrezzi', 'Banco del giardiniere'], scrivania: ['faro_scrivania', 'Scrittoio'] } },
   barcone: { n: 'Barcone', d: 'Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.', sh: 0.4, roof: '#7a5a3c', dims: [30, 31, 11, 12, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
     loot: { armadio: ['barcone_armadio', 'Armadio di bordo'], cassetto: ['barcone_cassetto', 'Cassetto'], dispensa: ['barcone_cambusa', 'Cambusa'], frigo: ['barcone_frigo', 'Frigorifero di bordo'], bagno: ['bagno', 'Mobiletto del bagno'], scaffale: ['barcone_cambusa', 'Scaffale della cambusa'], bancale: ['barcone_stiva', 'Casse in stiva'], attrezzi: ['barcone_attrezzi', 'Banco di sala macchine'] } },
   armeria: { n: 'Armeria', d: 'Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.', sh: 0.4, roof: '#5f5a52', dims: [9, 12, 8, 10, 0], floor: 'TILES', layout: 'shop',
@@ -638,6 +642,11 @@ Object.assign(ITEMS, {
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
 // i barconi di Lecco: chi li teneva era ben fornito
 Object.assign(LOOT, {
+  // il Faro dell'isola di Pescarenico: gli attrezzi dell'ultimo giardiniere, e quello che serviva a cominciare i lavori
+  faro_materiali: [['asse', 1, 6, 9], ['mattoni', 1, 4, 6], ['chiodi', 1, 12, 20], ['cemento', .6, 1, 1], ['plastica', 1, 1, 2]],
+  faro_scaffale: [['corda', .9, 1, 2], ['vetro', .8, 2, 3], ['viti', .8, 4, 8], ['vino', .8, 1, 3], ['bottiglia', .8, 1, 3], ['semi', .7, 1, 2], ['tubo', .6, 1, 1]],
+  faro_attrezzi: [['pala', 1, 1, 1], ['martello', 1, 1, 1], ['sega', .7, 1, 1], ['chiodi', 1, 10, 20], ['chiave_inglese', .5, 1, 1]],
+  faro_scrivania: [['lampada', .6, 1, 1], ['fiammiferi', .8, 1, 2], ['coperta', .6, 1, 1], ['carte_gioco', .4, 1, 1], ['lampadina', .4, 1, 1]],
   barcone_armadio: [['coperta', .9, 1, 2], ['giacca', .5, 1, 1], ['stoffa', .5, 1, 3], ['corda', .35, 1, 1], ['poncho', .3, 1, 1]],
   barcone_cassetto: [['batteria', .5, 1, 4], ['torcia', .3, 1, 1], ['fiammiferi', .4, 1, 2], ['carte_gioco', .3, 1, 1], ['mappa_carta', .2, 1, 1], ['antidolorifici', .3, 1, 1], ['coltello', .3, 1, 1]],
   barcone_cambusa: [['fagioli', .7, 1, 3], ['tonno', .7, 1, 3], ['pasta', .7, 1, 3], ['biscotti', .5, 1, 2], ['cioccolato', .4, 1, 2], ['vino', .4, 1, 2], ['bottiglia', .6, 1, 3]],

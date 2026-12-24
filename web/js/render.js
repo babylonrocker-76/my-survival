@@ -18,6 +18,7 @@ import { drawMount } from './npc.js';
 import { drawBoat } from './barche.js';
 import { grande, drawTronco } from './casetta.js';
 import { drawBargeObj } from './barcone.js';
+import { drawGrammofono } from './isola.js';
 import { innevato, drawAbeteInnevato, drawNeveChioma, drawNeveTerra } from './neve.js';
 
 const GROUND = {
@@ -262,6 +263,7 @@ export function drawStruct(c, id, px, py, s) {
     case 'sacchi': for (let k = 0; k < 4; k++) { c.fillStyle = k & 1 ? '#a8946a' : '#b9a57a'; c.beginPath(); c.ellipse(px + (k % 2 ? .7 : .3) * s, py + (k < 2 ? .3 : .7) * s, s * .26, s * .2, 0, 0, 7); c.fill(); } break;
     case 'raccoglitore': c.fillStyle = '#5a4329'; c.fillRect(px + 2, py + 2, 3, 3); c.fillRect(px + s - 5, py + 2, 3, 3); c.fillRect(px + 2, py + s - 5, 3, 3); c.fillRect(px + s - 5, py + s - 5, 3, 3); c.fillStyle = 'rgba(120,160,190,.7)'; c.fillRect(px + 4, py + 4, s - 8, s - 8); break;
     case 'stufa': case 'camino': drawFocolare(c, id, px, py, s, false); break;
+    case 'grammofono': drawGrammofono(c, px, py, s); break;
     case 'orto': c.fillStyle = '#4a3a28'; c.fillRect(px + 1, py + 1, s - 2, s - 2); c.fillStyle = '#5f8a3a'; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(px + 6 + (k % 2) * (s - 12), py + 6 + (k >> 1) * (s - 12), 3, 0, 7); c.fill(); } break;
     case 'rifugio': c.fillStyle = '#5e5a4a'; c.fillRect(px, py, s, s); c.fillStyle = '#e1c43c'; c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 0, 1.05); c.fill(); c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 2.1, 3.15); c.fill(); c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 4.2, 5.25); c.fill(); break;
     case 'tenda': c.fillStyle = '#5d7a4a'; c.beginPath(); c.moveTo(px + 1, py + s - 2); c.lineTo(px + s / 2, py + 1); c.lineTo(px + s - 1, py + s - 2); c.closePath(); c.fill(); c.fillStyle = '#3e5532'; c.fillRect(px + s / 2 - 1, py + 3, 2, s - 5); break;

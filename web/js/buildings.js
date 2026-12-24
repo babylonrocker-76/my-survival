@@ -39,6 +39,7 @@ const K = {
   rifugio_alpino: { r: 'gable', stone: 1, chim: 1, sign: ['RIFUGIO', '#5a3b22', '#f3e3c0', '#d9b77a'], flag: 1, solar: 1 },
   baita: { r: 'gable', stone: 1, chim: 1 },
   bivacco: { r: 'barrel' },
+  isola: { r: 'hip', chim: 1 }, faro: { r: 'hip', stone: 1 },
 };
 export const buildingStyle = k => K[k] || { r: 'hip' };
 

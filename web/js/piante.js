@@ -303,6 +303,39 @@ W.............................W
 #LL.7..#TT...GG#Q...y#K......S#
 ####WW########W##EEE###WW######` },
   ],
+  isola: [ // la casa dell'isola: camera, bagno, camera degli ospiti, magazzino; corridoio; cucina, soggiorno, officina; la veranda. È vuota: la arredano i lavori (isola.js)
+    { fisso: 1, r: { 1: 'camera', 2: 'bagno', 3: 'camera', 4: 'magazzino', 5: 'corridoio', 6: 'cucina', 7: 'soggiorno', 8: 'officina', 9: 'veranda' }, m: `
+###W##W##W####W##W####W##W###
+#.......#....#......#.......#
+#.......#....#......#.......#
+W...1...#..2.#..3...#...4...W
+#.......#....#......#.......#
+####+######+####+#######+####
+W.............5.............W
+#...........................#
+####+########__#########+####
+#.......#...........#.......#
+#.......#...........#.......#
+W...6...#.....7.....#...8...W
+#.......#...........#.......#
+#.......#...........#.......#
+###W##W###W##_##W##W##W##W###
+W.............9.............W
+W...........................W
+#WWWWWWWWWWWWWEWWWWWWWWWWWWW#` },
+  ],
+  faro: [ // la torretta: in basso la cantina, davanti una stanza sola
+    { fisso: 1, r: { 1: 'soggiorno', 2: 'cantina' }, m: `
+#######
+#K.S.T#
+#..2..#
+#.....#
+##_####
+#..1.R#
+W.....W
+#L....#
+###E###` },
+  ],
   maneggio: [ // la scuderia: corsia al centro, box dei cavalli sui due lati, in fondo selleria e fienile
     { r: { 1: 'scuderia', 2: 'selleria', 3: 'fienile' }, m: `
 ########################

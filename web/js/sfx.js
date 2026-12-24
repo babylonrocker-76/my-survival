@@ -239,8 +239,8 @@ export function sfxDebug() { return { ready: !!A, on, S, inside, rainOut: rainOu
 // il motore di un mezzo: due oscillatori a dente di sega (scoppi e ronzio), filtrati; il giro sale con la velocità.
 // I mezzi vecchi e i trattori battono più bassi e irregolari, il motorino è acuto
 let eng = null;
-const ENG = { utilitaria: [32, .8], berlina: [28, .6], fuoristrada: [24, .9], furgone: [22, .8], camper: [20, .8], trattore: [14, 1.1], ape: [38, 1], motorino: [55, .9], gommone: [48, .9], lancia: [36, .9] };
-export function sfxEngine(type, load = 0) {
+const ENG = { utilitaria: [32, .8], berlina: [28, .6], fuoristrada: [24, .9], furgone: [22, .8], camper: [20, .8], trattore: [14, 1.1], ape: [38, 1], motorino: [55, .9], gommone: [48, .9], lancia: [36, .9], generatore: [27, .7] };
+export function sfxEngine(type, load = 0, vol = 1) {
   if (!A || A.state !== 'running') return;
   if (!type) { if (eng) { const e = eng; eng = null; e.g.gain.setTargetAtTime(0, A.currentTime, .15); setTimeout(() => { try { e.o1.stop(); e.o2.stop(); e.lfo.stop(); } catch {} }, 800); } return; }
   if (!eng || eng.type !== type) {
@@ -254,5 +254,5 @@ export function sfxEngine(type, load = 0) {
   const [base, rough] = ENG[type] || [30, .8], now = A.currentTime, r = Math.max(0, Math.min(1.2, load));
   eng.o1.frequency.setTargetAtTime(base * (1 + r * 2.2), now, .25); eng.o2.frequency.setTargetAtTime(base * .5 * (1 + r * 2.2) + 1.3, now, .25);
   eng.lfo.frequency.setTargetAtTime(base / 4 * (1 + r), now, .3); eng.f.frequency.setTargetAtTime(300 + r * 900 * rough, now, .3);
-  eng.g.gain.setTargetAtTime(on ? .16 + r * .12 : 0, now, .2);
+  eng.g.gain.setTargetAtTime(on ? (.16 + r * .12) * vol : 0, now, .2);
 }

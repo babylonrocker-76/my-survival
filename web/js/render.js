@@ -2,6 +2,7 @@
 import { drawTenda, drawCamion } from './centro.js';
 import { G, O, L, getLot, STRUCT_IDS, blocks } from './local.js';
 import { TRAPS, drawTrap } from './trappole.js';
+import { drawEnergy } from './energia.js';
 import { drawCharacter } from './character.js';
 import { drawBarricata } from './barricate.js';
 import { drawArredi, drawIngresso, isArredo } from './arredi.js';
@@ -230,8 +231,7 @@ export function drawStruct(c, id, px, py, s) {
     case 'bersaglio': c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(px + s * .56, py + s * .58, s * .47, 0, 7); c.fill();
       for (const [r, col] of [[.48, '#8f7337'], [.44, '#d2b46c'], [.34, '#e9e2d0'], [.25, '#2f3b46'], [.16, '#b8322a'], [.07, '#e8c84a']]) { c.fillStyle = col; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * r, 0, 7); c.fill(); } break;
     case 'filo': c.strokeStyle = '#9a9a9a'; for (let k = 0; k < 3; k++) { c.beginPath(); for (let x = 0; x <= s; x += 3) c.lineTo(px + x, py + 5 + k * (s / 3) + ((x / 3) % 2) * 3); c.stroke(); } break;
-    case 'solare': c.fillStyle = '#263d5e'; c.fillRect(px + 1, py + 1, s - 2, s - 2); c.strokeStyle = '#7f9bc0'; for (let k = 1; k < 3; k++) { c.beginPath(); c.moveTo(px + k * s / 3, py + 1); c.lineTo(px + k * s / 3, py + s - 1); c.moveTo(px + 1, py + k * s / 3); c.lineTo(px + s - 1, py + k * s / 3); c.stroke(); } break;
-    case 'generatore': box(c, px, py, s, '#b8892c', 1); c.fillStyle = '#333'; c.fillRect(px + 5, py + 5, s - 10, s - 10); c.fillStyle = '#e1c43c'; c.fillRect(px + s / 2 - 2, py + 7, 4, s - 14); break;
+    default: drawEnergy(c, id, px, py, s); // generatori, pannelli, batterie e quello che ci si attacca
   }
 }
 
@@ -376,6 +376,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     }
   }
   if (extra.ghost) { c.globalAlpha = .55; drawStruct(c, extra.ghost.id, extra.ghost.x * s - ox, extra.ghost.y * s - oy, s); c.globalAlpha = 1; c.strokeStyle = extra.ghost.ok ? '#e8d27a' : '#d04a3a'; c.strokeRect(extra.ghost.x * s - ox + .5, extra.ghost.y * s - oy + .5, s - 1, s - 1); }
+  if (extra.ground) extra.ground(c, { ox, oy, s }); // cavi stesi per terra, spie e fumo dei generatori: sotto il giocatore e sotto i tetti
   // giocatore
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
   if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2, 0, 7); c.fill(); } }

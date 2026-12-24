@@ -19,7 +19,7 @@ export const TRAPS = {
   chiodi: { who: 'mlu', dmg: [10, 18], spot: .3, limp: 1, multi: 1, you: 1 },
   rete_strappo: { who: 'mu', hold: [45, 360], spot: .3, mins: 15, soft: 1 },
   filo_barattoli: { who: 'smlu', alarm: 14, spot: .25, multi: 1, r: 1.1 },
-  allarme: { who: 'smlu', alarm: 30, scare: 1, light: 40, spot: .2, multi: 1, r: 1.2 },
+  allarme_filo: { who: 'smlu', alarm: 30, scare: 1, light: 40, spot: .2, multi: 1, r: 1.2 },
   filo_arco: { who: 'mlu', gun: 'arco', dmg: [30, 42], arm: { frecce: 1 }, spot: .3, mins: 10, r: 1, you: 1, q: 1 },
   filo_balestra: { who: 'mlu', gun: 'balestra', dmg: [45, 62], arm: { dardi: 1 }, spot: .3, mins: 10, r: 1, you: 1, q: 1 },
   filo_pistola: { who: 'mlu', gun: 'pistola', dmg: [35, 50], arm: { mun9: 3 }, shots: 3, noise: 45, spot: .25, mins: 10, r: 1, you: 1 },
@@ -91,7 +91,7 @@ export function drawTrap(c, id, px, py, s, s0) {
     case 'chiodi': c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(X(3), Y(6), 20 * q, 15 * q); for (const y of [4, 12]) { c.fillStyle = '#8b6a44'; c.fillRect(X(2), Y(y), 20 * q, 7 * q); for (let k = 0; k < 10; k++) { const x = 4 + (k % 5) * 4, yy = y + 2 + (k / 5 | 0) * 3.2; line('rgba(0,0,0,.5)', .8, x, yy, x + 1.5, yy + 1.2); dot('#d7dbdf', x, yy, .8); } } break;
     case 'rete_strappo': c.globalAlpha *= on ? .75 : 1; for (let k = 0; k <= 6; k++) { line(rope, .7, 2 + k * 3.3, on ? 2 : 5, 2 + k * 3.3, on ? 22 : 19); line(rope, .7, 2, 2 + k * 3.3, 22, 2 + k * 3.3); } for (const [x, y] of [[2, 2], [22, 2], [2, 22], [22, 22]]) dot(on ? dark : '#77736c', x, y, 2); break;
     case 'filo_barattoli': for (const x of [7, 12, 17]) { c.fillStyle = '#a9adb0'; c.fillRect(X(x - 1.6), Y(12.5), 3.2 * q, 4.5 * q); c.fillStyle = '#b0463a'; c.fillRect(X(x - 1.6), Y(14), 3.2 * q, 1.5 * q); } break;
-    case 'allarme': { const lit = s0?.until > 0 && s0.lit; c.fillStyle = '#2f3338'; c.fillRect(X(8), Y(3), 8 * q, 6 * q); dot(lit ? '#fff3b0' : '#8d8a6a', 12, 6, 2.4); line('#b8322a', .8, 16, 6, 20, 9, 22, 12); break; }
+    case 'allarme_filo': { const lit = s0?.until > 0 && s0.lit; c.fillStyle = '#2f3338'; c.fillRect(X(8), Y(3), 8 * q, 6 * q); dot(lit ? '#fff3b0' : '#8d8a6a', 12, 6, 2.4); line('#b8322a', .8, 16, 6, 20, 9, 22, 12); break; }
     case 'filo_molotov': c.fillStyle = '#5d7a4a'; c.fillRect(X(9), Y(3), 6 * q, 8 * q); c.fillRect(X(11), Y(0), 2 * q, 4 * q); dot('#e8c84a', 12, 1, 1.6); break;
     case 'filo_granata': dot('#4b5a34', 12, 7, 4); line('#c9ced3', 1.2, 12, 3, 16, 5, 15, 12); break;
     case 'filo_carica': c.fillStyle = '#8a5a3a'; c.fillRect(X(6), Y(3), 12 * q, 7 * q); line('#2a2622', 1, 10, 3, 10, 10); line('#2a2622', 1, 14, 3, 14, 10); line('#b8322a', .9, 18, 6, 21, 8, 22, 12); break;

@@ -17,6 +17,10 @@ Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di
 | `cane-1.mp3` | [Angry big dog barking - Far [d15].wav](https://freesound.org/s/440865/) | v23 | 0.5–7.5 s |
 | `cane-2.mp3` | [Angry big dog barking - Far [d15].wav](https://freesound.org/s/440865/) | v23 | 11.0–17.5 s |
 | `cane-3.mp3` | [Dogs barking far with echo in a small village at night](https://freesound.org/s/705299/) | felix.blume | 13.0–25.0 s |
+| `nitrito-1.mp3` | [horse.mp3](https://freesound.org/s/59569/) | 3bagbrew | 0.0–2.5 s |
+| `nitrito-2.mp3` | [Renill de cavall / Horse Neigh](https://freesound.org/s/826753/) | Salsero_classic | 0.0–2.1 s |
+| `nitrito-3.mp3` | [horse's whinny](https://freesound.org/s/347036/) | Kubuzz | 1.3–3.9 s |
+| `nitrito-4.mp3` | [Whinnying horse-far away.WAV](https://freesound.org/s/636554/) | L.Finck | 4.3–6.4 s |
 | `corvo-1.mp3` | [crow.wav](https://freesound.org/s/75162/) | nigelcoop | 0.0–4.1 s |
 | `corvo-2.mp3` | [Crows_02.wav](https://freesound.org/s/56234/) | Q.K. | 0.0–4.7 s |
 | `ramo-1.mp3` | [Crack of branch 3.wav](https://freesound.org/s/164472/) | utente cancellato | 0.0–0.6 s |

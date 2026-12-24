@@ -43,6 +43,7 @@ import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, d
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
+import { ORO, MISSIONI, CATENA, CAMPI, GRADINI, LIVELLI, livello, uomini, passo, bottino, drawCampo, drawRogo, drawSegnale } from './missioni.js';
 import { racconta, addio, raccontoStep, raccontoHtml, quandoDove } from './diario.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
 import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
@@ -1476,6 +1477,7 @@ function contextActions() {
   if (st.hidden) A.push(['hide', 'Esci dal nascondiglio', 'Muoverti ti scopre', 'X', 'x']);
   if (dayLight() < 0.5 && lightOn() && curfew()) A.push(['light', 'Spegni la luce', 'Di notte ti vedono da lontano', 'T', 't']);
   { const cp = !e.b && !st.horse && cpVicino(); if (cp) A.push(['hand', cpMil(cp) ? 'Fruga nel presidio abbandonato' : 'Fruga nell\'auto di servizio', cpMil(cp) ? 'Casse sfondate, un camion vuoto' : 'L\'hanno lasciata qui, le portiere aperte', '', () => cpFruga(cp)]); }
+  missAzioni(A);
   { const n = !foe && npcs.find(n => n.hp > 0 && n.person?.kind === 'militare' && !n.hostile && n.state !== 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6); if (n) A.push(['heal', 'Parla con i militari', 'Una razione, un medico, notizie', 'Clic dx', () => milPanel(n)]); }
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
@@ -1517,6 +1519,7 @@ function renderCtx() {
 }
 function renderChips() {
   const chips = [[gaitTxt().replace(/<[^>]+>/g, ''), st.hidden || st.sneak ? 'on' : st.running ? 'warn' : ''], st.drive ? [vehLights() ? 'Fari accesi' : 'Fari spenti', vehLights() && dayLight() < 0.5 ? 'warn' : ''] : [lightOn() ? 'Luce accesa' : 'Luce spenta', lightOn() && dayLight() < 0.5 ? 'warn' : '']];
+  { const q = st.miss?.q[st.miss.segui]; if (q && missMia(q)) chips.push([`Missione: ${missT(q)}`, 'on']); }
   if (curfew()) chips.push(['Coprifuoco', 'warn']);
   { const b = st.inBanda && bandaQui(); if (b) chips.push([`Territorio: ${b.n}`, passOk(b) ? 'on' : 'bad']); }
   { const e = env || computeEnv(); if (!(e.b && e.rate < 0.01) && e.rate > 1) chips.push([e.rate > 5 ? 'Radiazioni alte' : 'Radiazioni', e.rate > 5 ? 'bad' : 'warn']); }
@@ -2134,6 +2137,7 @@ function armiPezzo(key) {
 }
 function goalsList() {
   const G2 = [], add2 = (id, n, why, p) => { if (p) G2.push({ id, n, why, x: p[0], y: p[1] }); };
+  for (const q of missAperte()) add2('miss:' + q.id, missNome(q), missPerche(q), missMeta(q));
   if (st.homeAt) add2('casa', 'Casa', 'La tua casa: le tue cose, un tetto che conosci.', st.homeAt);
   for (const [k, h] of Object.entries(st.casette || {})) add2('al' + k, 'Il rifugio sull\'albero', `${misura(h).w} metri per ${misura(h).h}, fra i rami. Lassù non ti raggiunge nessuno.`, [h.x + .5, h.y + .5]);
   { const [x, y] = toKm(LECCO[1], LECCO[0]), mio = barges().find(b => b.moor) || barges().find(b => b.vis), on = !!mio; if (Math.hypot(x / TILE - gx(), y / TILE - gy()) < 6e4) add2('barconi', mio?.moor ? `Il tuo barcone «${mio.name}»` : 'I barconi sul lungolago di Lecco', on ? 'La tua casa galleggiante, lontana da tutti.' : 'Te li ricordi: barche enormi, ormeggiate al largo del lungolago. Un letto, una stufa, un motore diesel, e l\'acqua tutt\'intorno. Ci si arriva a nuoto, in kayak o con un\'altra barca: lascia gli animali a riva, con acqua e fieno, e torna a prenderli.', mio ? [mio.x, mio.y] : [x / TILE, y / TILE]); }
@@ -2238,6 +2242,7 @@ function centroVisit() {
 }
 function northRoad() { const md = realMapData(); if (!md) return null; let best = null; for (const r of md.roads) { if (r[0] !== 'tertiary') continue; for (const p of r[2]) if (p[1] < gy() - 300) { const d = Math.hypot(p[0] - gx(), p[1] - gy()); if (!best || d < best[1]) best = [p, d]; } } return best?.[0] || null; }
 function goalGo(g) { // da adesso si va lì
+  if (st.miss) st.miss.segui = String(g.id).startsWith('miss:') ? g.id.slice(5) : null;
   if (g.rif) return rifGoal(rifById(g.rif));
   st.route = []; st.goal = { x: g.x, y: g.y, n: g.n }; save(); log(`Obiettivo: ${g.n}, ${fmtDist(Math.hypot(g.x - gx(), g.y - gy()))} verso ${dirOf(g.x - gx(), g.y - gy())}. Segui la freccia.`, '#e8d27a');
 }
@@ -3737,6 +3742,7 @@ const doseTxt = before => st.dose - before > 5 ? `, assorbendo ${Math.round(st.d
 function waitBreak(p, more) {
   const e = env || computeEnv();
   if (st.siege) return 'Smetti di aspettare e ti alzi di scatto.';
+  { const m = missSveglia(); if (m) return m; }
   if (sterWhy === st.t) return 'Smetti di aspettare.'; // qualcuno ha sentito lo stereo
   if (st.co > 11) return 'Hai mal di testa e nausea: sono i gas di scarico. Esci!';
   if (!e.b && rainK() > 0) return 'Comincia a piovere: la pioggia radioattiva. Mettiti al chiuso, subito!';
@@ -4153,6 +4159,7 @@ function doSleep(q, mins) {
   for (let left = mins; left > 0 && st.hp > 0;) {
     const step = Math.min(60, left); passTime(step, q); left -= step;
     if (st.siege) { why = 'Ti svegli di soprassalto. ' + siegeTxt(); break; }
+    if (missSveglia()) { why = missSveglia(); break; }
     if (wakeUp) { const w = wx(); why = wakeUp === 'raid' ? 'Il fracasso davanti alla porta ti sveglia: le trappole hanno fatto il loro lavoro.' : wakeUp === 'gas' ? 'Ti svegli con la testa che scoppia e la nausea: il generatore acceso qui dentro. Esci!' : wakeUp === 'boat' ? 'Ti svegli con l\'acqua addosso: la barca sta affondando!' : wakeUp === 'wx' ? (w.precip > .05 ? (w.phase === 'pioggia' ? 'Ti svegli: comincia a piovere, e sei all\'aperto.' : 'Ti svegli con la neve sulla faccia.') : 'Ti svegli: il cielo sta cambiando, e sei all\'aperto.') : 'Ti svegli di soprassalto: ti piove addosso.'; break; }
     if (st.warm < 12) { why = 'Ti svegli tremando dal freddo: così non si dorme.'; break; }
     if (st.water < 5 || st.food < 3 || st.hp < 25) { why = st.water < 5 ? 'Ti svegli con la gola in fiamme: devi bere, subito.' : st.food < 3 ? 'I crampi della fame ti svegliano: devi mangiare qualcosa.' : 'Ti svegli che stai male: così non puoi continuare a dormire.'; break; }
@@ -4957,8 +4964,13 @@ function bandaOffesa(id) { // hai attaccato i loro: niente più patti
   const B = BS(id); if (B.ostile) return; B.ostile = 1; if (B.pass > st.t) log('Il patto con la banda è rotto. Se lo ricorderanno.', '#d04a3a'); B.pass = 0; for (const m of npcs) if (m.banda === id) m.pass = 0;
 }
 function bandaPersa(n) { // una banda che perde troppi uomini si sfalda
-  if (!n.banda) return; const b = bandaDi(n), B = BS(n.banda); bandaOffesa(n.banda); B.persi = (B.persi || 0) + 1; if (!b || B.persi < b.forza) return;
-  B.sciolta = 1; st.inBanda = null; st.rep = (st.rep || 0) + 2; sting('discover'); save();
+  if (n.miss) missFuori(n);
+  if (!n.banda) return; const b = bandaDi(n), B = BS(n.banda); bandaOffesa(n.banda); B.persi = (B.persi || 0) + 1; if (!b || B.sciolta || B.persi < b.forza) return;
+  const S = st.miss; if (S && S.banda === b.id && !S.q.capo) { if (!S.mem.ultima) { S.mem.ultima = 1; S.arco = 0; S.prox = Math.min(S.prox, st.t + 60); } return; } if (S?.q.capo?.p === 'corso' && S.banda === b.id) return; // resta da fare i conti con chi la comanda
+  bandaSfalda(b);
+}
+function bandaSfalda(b) {
+  const B = BS(b.id); B.sciolta = 1; st.inBanda = null; st.rep = (st.rep || 0) + 2; sting('discover'); save();
   log(`Non torneranno: hanno perso troppi uomini e gli altri si sono sparpagliati. Questa banda non esiste più: ${b.n}. La voce gira in fretta.`, '#8fb36a'); diaryAdd('cronaca', `La zona è libera, la banda si è sfaldata: ${b.n}.`, 'lo hai visto con i tuoi occhi');
 }
 let bandaLogT = -1e9;
@@ -5034,6 +5046,242 @@ function drawVernice(c, r, W2, H2, neve) {
   for (let ly = Math.floor(r.oy / r.s / L); ly <= Math.floor((r.oy + H2) / r.s / L); ly++) for (let lx = Math.floor(r.ox / r.s / L); lx <= Math.floor((r.ox + W2) / r.s / L); lx++) {
     const id = lx + ',' + ly; if (!vern.has(id)) { let v = null; if (hash(lx, ly, 541) < .3) { const b = bandaAt((lx + .5) * L * TILE, (ly + .5) * L * TILE); if (b) for (let i = 0; i < 40 && !v; i++) { const x = lx * L + Math.floor(hash(i, lx, 542) * L), y = ly * L + Math.floor(hash(ly, i, 543) * L); if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, q]) => { const t = tileAt(x + a, y + q, st.mods); return t.g === G.ROAD && !t.o; })) v = { x: x + .5, y: y + .5, b, a: (hash(x, y, 544) - .5) * .7 }; } } vern.set(id, v); }
     const v = vern.get(id); if (!v) continue; c.save(); c.translate(v.x * r.s - r.ox, v.y * r.s - r.oy); c.rotate(v.a); c.globalAlpha = .82 * (1 - neve * .8); drawSegno(c, v.b.segno, v.b.col, r.s * 1.05); c.restore(); }
+}
+// ================= LE MISSIONI =================
+// Storie, scelte e disegni in missioni.js; qui si decide quando arrivano, dove stanno le persone e i campi, e si contano gli uomini.
+// st.miss: { q: { id: { id, p: 'voce' | 'corso' | 'fatta' | 'persa', f: passo, t0, tf: scadenza, g: dov'è chi te l'ha chiesto, who: le persone, pos: dove stanno,
+// l: il posto del passo, b: l'edificio, fix: 0 se il posto è ancora da scegliere sulla mappa vera, n: uomini rimasti (senza numero: non ancora visti), d: memoria, banda, bn, bc, bs } },
+// prox: prossima voce, arco: da quando può arrivare il prossimo gradino, banda: quella della catena, segui, campi: [{ x, y, tipo, t2, seg }], poi: [cose che succedono dopo], mem }
+const MS = () => st.miss ||= { q: {}, prox: st.t + 20, arco: 0, campi: [], poi: [], mem: {}, rip: {} };
+const missAperte = () => Object.values(st.miss?.q || {}).filter(q => q.p === 'voce' || q.p === 'corso');
+const missIn = p => Object.values(st.miss?.q || {}).filter(q => q.p === p);
+const bandaLiv = id => Math.max(st.miss?.banda === id ? GRADINI[Math.min(5, CATENA.filter(k => /fatta|persa/.test(st.miss.q[k]?.p)).length)] : 1, livello(day(), st.bande?.[id]));
+const missT = q => MISSIONI[q.id].t, missChi = q => q.who[0].name;
+const missNpc = (q, i = 0) => npcs.find(n => n.hp > 0 && n.person?.miss === q.id && n.person.mi === i);
+const missUomini = q => npcs.filter(n => n.hp > 0 && n.type === 'bandito' && n.miss === q.id && !n.fuori);
+const missMeta = q => q.p === 'voce' || passo(q).dove === 'chi' ? q.g : q.l;
+let missT0 = 0;
+function missBanda(id) { return bandeVicine(...km(), 60, st.t / 1440, bseed()).find(b => b.id === id) || null; }
+function bandaDaMissione() { const [kx, ky] = km(); return crollo() && bandeTutte(14).sort((p, q) => Math.hypot(p.x - kx, p.y - ky) - Math.hypot(q.x - kx, q.y - ky))[0] || null; }
+// ---------- quale, e quando ----------
+function missProssima() {
+  const S = MS(), d = day(), arcoB = S.banda ? missBanda(S.banda) : bandaDaMissione(), attive = missAperte();
+  const giu = S.banda && BS(S.banda).sciolta, libera = k => !S.q[k] || MISSIONI[k].ripeti && S.q[k].p !== 'voce' && S.q[k].p !== 'corso';
+  let arco = !giu && arcoB && !attive.some(q => MISSIONI[q.id].arco) && st.t >= (S.arco || 0) ? S.mem.ultima ? 'capo' : CATENA.find(k => !S.q[k]) : null;
+  if (arco && (S.q[arco] || MISSIONI[arco].da > d)) arco = null;
+  const vicina = bandaDaMissione();
+  const L2 = Object.keys(MISSIONI).filter(k => { const M = MISSIONI[k]; return !M.arco && libera(k) && d >= M.da && d <= (M.fino ?? 1e9) && !(S.rip[k] > st.t) && (!M.bandaVicina || vicina); });
+  if (arco && (S.ult !== 'arco' || !L2.length)) return [arco, arcoB];
+  const k = L2[Math.random() * L2.length | 0]; return k ? [k, vicina] : null;
+}
+const missCalma = () => view === 'local' && !modalOpen && !combat && !st.boat && !st.drive && !st.su && !st.siege && !bino && !aim && !perf && !pesca && !place && !isPocket(st.x) && !stormOff() && genteQui() > 0 && dayLight() > .3 && distIsola(st.x, st.y) > 400 && !npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.miss && distTo(n.x, n.y) < 90));
+function missVoce(id, b) { // qualcuno ha bisogno di te. false: qui non c'è posto
+  const S = MS(), M = MISSIONI[id]; let g = M.base && S.base;
+  if (!g || distTo(...g) > 9000) { const c = missEdificio(['casa', 'villa', 'cascina', 'condominio', 'box', 'officina'], [70, 420], [st.x, st.y]); if (!c) return false; g = outSpot(c); if (M.base) S.base = g; }
+  const q = S.q[id] = { id, p: 'voce', f: 0, t0: st.t, g, d: {}, who: M.chi.map(({ kind = 'onesto', campo, ...x }, mi) => makePerson(Math.random, kind, day(), { armed: false, gun: false, hurt: false, ...x, hostile: false, inv: {}, wants: [], said: { parla: 1 }, met: 1, trust: 2, miss: id, mi, campo })) };
+  q.d.caso = Math.random() * 6 | 0; if (b) { q.banda = b.id; q.bn = b.n; q.bc = b.col; q.bs = b.segno; bandaNota(b); if (M.arco) S.banda = b.id; } S.ult = M.arco ? 'arco' : id;
+  q.pos = q.who.map((p, i) => i && !p.campo ? missAccanto(g, 3 + i * 1.5) : g);
+  save(); return true;
+}
+function missAnnuncia(q) {
+  const M = MISSIONI[q.id], [x, y] = relTo(...q.g), d = Math.hypot(x, y); sting('discover');
+  log(`Nuova missione: ${M.t}. ${missChi(q)} è a ${fmtDist(d)} verso ${dirOf(x, y)}. La ritrovi nel diario (J) e fra gli obiettivi (L).`, ORO);
+  openModal('Qualcuno ha bisogno di te', `<p>${M.voce(missX(q))}</p><p class="need">${esc(missChi(q))} · ${fmtDist(d)} verso ${dirOf(x, y)}. Se non ci vai, dopo qualche giorno non ti aspetterà più${M.arco ? ', e la banda si farà più forte' : ''}.</p><div class="row"><button class="pri" id="mVai">Vai a sentire</button><button id="mNo">Un'altra volta</button></div>`, b => {
+    b.querySelector('#mVai').onclick = () => { closeModal(); missSegui(q); }; b.querySelector('#mNo').onclick = closeModal; });
+}
+function missSegui(q) { const m = missMeta(q); if (!m) return; MS().segui = q.id; goalGo({ id: 'miss:' + q.id, n: missNome(q), x: m[0], y: m[1] }); }
+const missMia = q => st.miss?.segui === q.id && !!st.goal?.n?.startsWith(missT(q) + ':'); // la freccia porta a questa missione
+const missNome = q => q.p === 'voce' ? `${missT(q)}: ${missChi(q)}` : `${missT(q)}: ${passo(q).n}`;
+const missPerche = q => q.p === 'voce' ? 'Ti sta aspettando, e ha qualcosa da chiederti.' : passo(q).why(missX(q));
+// ---------- dove ----------
+const missLontano = (x, y, r = 60) => { const h = st.homeAt; return (!h || Math.hypot(x - h[0], y - h[1]) > 180) && (!st.centroAt || Math.hypot(x - st.centroAt[0], y - st.centroAt[1]) > 150) && distIsola(x, y) > 400 && genteA(x, y) > 0
+  && !missAperte().some(q => [q.l, q.g].some(p => p && Math.hypot(x - p[0], y - p[1]) < r)) && !(st.miss?.campi || []).some(c => Math.hypot(x - c.x, y - c.y) < 40); };
+const missCopre = (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)) || !realCovers(Math.floor(gx() / L), Math.floor(gy() / L)); // la mappa vera è arrivata; se non c'è nemmeno dove sei, si usa quella generata
+function missLotti(kinds, ox, oy, R = 10) { const a = Math.floor(ox / L), b = Math.floor(oy / L), out = []; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) for (const q of getLot(a + x, b + y, st.mods).blds) if (kinds.includes(q.kind)) out.push(q); return out; }
+function missEdificio(kinds, [r0, r1], [ox, oy]) { // un edificio vuoto, in un pezzo di mappa già arrivato
+  const tutti = realCovers(Math.floor(ox / L), Math.floor(oy / L)) ? kinds.flatMap(k => realBldsOf(k)) : missLotti(kinds, ox, oy);
+  for (const [a, b] of [[r0, r1], [Math.min(60, r0), r1 * 1.8]]) {
+    const L2 = tutti.filter(b2 => { const [x, y] = bCenter(b2), d = Math.hypot(x - ox, y - oy); return d >= a && d <= b && !lives(b2) && !st.bruciati?.[b2.x0 + ',' + b2.y0] && missLontano(x, y) && missCopre(x, y); });
+    for (let i = 0; i < 14 && L2.length; i++) { const [c] = L2.splice(Math.random() * L2.length | 0, 1), [x, y] = bCenter(c), v = getLot(Math.floor(x / L), Math.floor(y / L), st.mods).blds.find(q => q.x0 === c.x0 && q.y0 === c.y0) || c;
+      if (v.front && !v.noRoof && innerOf(v, st.mods)) return v; } }
+  return null;
+}
+function missAccanto([x0, y0], r) { for (let k = 0; k < 40; k++) { const a = k * 2.4 + r, d = r + k * .12, x = Math.floor(x0 + Math.cos(a) * d), y = Math.floor(y0 + Math.sin(a) * d); if (freeOut(x, y) && !tileAt(x, y, st.mods).o) return [x + .5, y + .5]; } return [x0, y0]; }
+const SGOMBRO = new Set([0, O.BUSH, O.STUMP, O.REED, O.ROCK, O.DEADTREE, O.RUBBLE]);
+function missSpiazzo([ox, oy], [r0, r1], R = 5) { // un prato libero di 11 caselle per lato, da cui si può uscire
+  for (let k = 0; k < 160; k++) {
+    const a = Math.random() * 6.283, d = r0 + (r1 * (k > 90 ? 1.8 : 1) - r0) * Math.sqrt(Math.random()), cx = Math.floor(ox + Math.cos(a) * d), cy = Math.floor(oy + Math.sin(a) * d);
+    if (R > 3 && (!missLontano(cx, cy, 90) || distTo(cx, cy) < 30) || !missCopre(cx - R, cy - R) || !missCopre(cx + R, cy + R) || realBldsIn(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1).some(b => b.x1 >= cx - R - 1 && b.x0 <= cx + R + 1 && b.y1 >= cy - R - 1 && b.y0 <= cy + R + 1)) continue;
+    let ok = true; for (let y = -R; y <= R && ok; y++) for (let x = -R; x <= R && ok; x++) { const t = tileAt(cx + x, cy + y, st.mods); if (!SGOMBRO.has(t.o) || [G.WATER, G.SEA, G.ROAD, G.WALK].includes(t.g) || buildingAt(cx + x, cy + y, st.mods) || st.structs[(cx + x) + ',' + (cy + y)]) ok = false; }
+    if (!ok) continue;
+    const seen = new Set([cx + ',' + cy]), Q = [[cx, cy]]; let esce = false; // si arriva fin lì a piedi?
+    for (let i = 0; i < Q.length && i < 5000 && !esce; i++) { const [x, y] = Q[i]; if (Math.hypot(x - cx, y - cy) > 26) esce = true; for (const [p, q] of N4DIR) { const s = (x + p) + ',' + (y + q); if (!seen.has(s) && walkable(x + p, y + q)) { seen.add(s); Q.push([x + p, y + q]); } } }
+    if (esce) return [cx + .5, cy + .5]; }
+  return null;
+}
+function missPosto(q) { // sceglie il posto del passo. false: la mappa vera non c'è ancora
+  const D = passo(q).dove; if (D === 'chi') { q.l = q.g; q.b = null; q.fix = 1; return true; }
+  if (D.banda && !q.fix) { const b = missBanda(q.banda); if (b && !q.l) q.l = [b.x / TILE, b.y / TILE]; if (!q.l) return false; if (distTo(...q.l) > 700) { q.fix = 0; return true; } }
+  if (D.tipo === 'edificio') {
+    let b = missEdificio(D.kinds, D.r, q.g); if (!b && D.poi) { b = missEdificio(D.poi, D.r, q.g); q.d.altro = 1; } if (!b) return false;
+    const [dx, dy, dw = 1] = b.door; for (const [x, y] of [[dx, dy], ...(dw > 1 ? [b.facing === 'left' || b.facing === 'right' ? [dx, dy + 1] : [dx + 1, dy]] : [])]) if (tileAt(x, y, st.mods).o === O.DOOR_LOCKED) { setTile(x, y, null, O.DOOR); if (st.knownLocked) delete st.knownLocked[x + ',' + y]; }
+    q.b = [b.x0, b.y0]; q.l = outSpot(b);
+  } else {
+    const vecchio = q.l, p = missSpiazzo(D.banda ? q.l : q.g, D.banda ? [0, 320] : D.r, D.tipo === 'tomba' ? 2 : 5); if (!p) return false; q.l = p; q.b = null; missCampo(q, D.tipo);
+    if (st.goal && vecchio && Math.hypot(st.goal.x - vecchio[0], st.goal.y - vecchio[1]) < 2) { st.goal.x = p[0]; st.goal.y = p[1]; } }
+  q.fix = 1; env = null; return true;
+}
+function missCampo(q, tipo) { // le cose del campo sono vere: il fuoco scalda, le casse si aprono, dietro le tende ci si nasconde
+  const S = MS(), D = CAMPI[tipo], [x, y] = q.l.map(Math.floor), liv = q.banda ? bandaLiv(q.banda) : 1, R = tipo === 'tomba' ? 2 : 5, t2 = liv >= 3 || tipo === 'covo' ? 1 : 0;
+  for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if (tileAt(x + a, y + b, st.mods).o) setTile(x + a, y + b, null, 0);
+  const blocco = ([a, b, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) setTile(x + a + i, y + b + j, null, O.TENDONE); };
+  for (const T of [...(D.T || []), ...(t2 && D.T2 || [])]) blocco(T); if (D.C) blocco(D.C);
+  (D.B || []).forEach(([a, b], i) => { setTile(x + a, y + b, null, O.BANCALE); st.cont[(x + a) + ',' + (y + b)] = bottino(tipo, i, liv, x + y); });
+  for (const [a, b] of D.S || []) setTile(x + a, y + b, null, O.SACCHI);
+  if (D.F) { const k = (x + D.F[0]) + ',' + (y + D.F[1]); setTile(x + D.F[0], y + D.F[1], null, O.STRUCT + STRUCT_IDS.indexOf('fuoco')); st.structs[k] = { id: 'fuoco', t: st.t, until: st.t + 6 * 1440 }; }
+  S.campi.push({ x: x + .5, y: y + .5, tipo, id: q.id, t2, seg: q.banda && tipo !== 'camion' && tipo !== 'tomba' ? { segno: q.bs, col: q.bc } : 0 }); if (S.campi.length > 30) S.campi.shift();
+}
+const missCampoDi = q => (st.miss?.campi || []).findLast(c => c.id === q.id && q.l && Math.hypot(c.x - q.l[0], c.y - q.l[1]) < 1);
+// sei nel posto giusto? dentro l'edificio, o in mezzo al campo
+const missQui = q => q.p === 'corso' && q.fix && passo(q).dove !== 'chi' && (q.b ? isPocket(st.x) && (b => b && b.x0 === q.b[0] && b.y0 === q.b[1])(outer(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods))) : !isPocket(st.x) && Math.hypot(st.x - q.l[0], st.y - q.l[1]) < (passo(q).dove.tipo === 'tomba' ? 3.5 : 6.5));
+// ---------- quello che una missione può fare al gioco ----------
+function missX(q) {
+  const M = MISSIONI[q.id], S = MS(), X = {
+    q, d: q.d, t: st.t, g: day(), facile: st.diff === 'semplice', liv: q.banda ? bandaLiv(q.banda) : Math.min(3, banditTier(day()) || 1), bn: q.bn || 'una banda', meno: st.bande?.[q.banda]?.meno || 0,
+    has, add, quanti: k => st.inv[k] || 0, conta: L2 => L2.reduce((a, k) => a + (st.inv[k] || 0), 0), togli: (L2, n) => { for (const k of L2) while (n > 0 && has(k)) { add(k, -1); n--; } },
+    libero1: k => (st.inv[k] || 0) > (Object.values(st.eq || {}).includes(k) ? 1 : 0), nome: k => ITEMS[k].n, armato: () => wielded() !== 'pugni',
+    dai: o => { for (const k in o) add(k, o[k]); log(`Ricevi: ${outTxt(o)}.`, '#8fb36a'); }, passa: n => passTime(n), log, sting, rep: n => { st.rep = (st.rep || 0) + n; }, stanca: n => { st.energy = Math.max(0, st.energy - n); },
+    cura: () => { st.hp = Math.max(st.hp, Math.min(100, st.hp + 40)); st.bleed = 0; st.warm = Math.max(st.warm, 85); },
+    banda: n => { if (!q.banda) return; const B = BS(q.banda), k = n > 0 ? 'piu' : 'meno'; B[k] = (B[k] || 0) + Math.abs(n); },
+    memo: (k, v) => { S.mem[k] = v; }, memoria: k => S.mem[k], diario: (kind, txt, from) => diaryAdd(kind, txt, from), poi: (t, txt, kind, from) => S.poi.push({ t, txt, kind, from }),
+    pista: () => { st.fam ||= 0; if (st.fam >= FAMILY.length) return ''; const t = FAMILY[st.fam++]; diaryAdd('famiglia', t, missChi(q)); return t; },
+    sera: h => { const o = Math.floor(st.t / 1440) * 1440 + h * 60; return o - st.t > 240 ? o : o + 1440; }, quando: t => { const g = Math.floor(t / 1440) - Math.floor(st.t / 1440); return g <= 0 ? 'stasera' : g === 1 ? 'domani sera' : `fra ${g} giorni`; },
+    vivi: () => q.id === 'notte' ? missUomini(q).length : q.n ?? passo(q).guardie?.(X) ?? 0, libero: () => q.n === 0, visto: () => missUomini(q).some(n => n.state === 'chase'), lontano: () => distTo(...q.g), dentro: () => isPocket(st.x),
+    osserva: () => { if (!q.fix) return false; const d = distTo(...q.l), U = missUomini(q); if (!U.length || isPocket(st.x) && !bino) return false;
+      if (bino) return Math.hypot(bino.x - q.l[0], bino.y - q.l[1]) < 14 && (!bino.hz || U.some(n => bino.hz.at(n.x, n.y, true) === 1));
+      return !!st.drone && d < 105 || d < 45 && dayLight() > .3 && U.some(n => lineOfSight(st.x, st.y, n.x, n.y, st.mods)); },
+    passo: f => { q.f = f; const da = passo(q).dove; if (da === 'chi') { q.l = q.g; q.b = null; q.fix = 1; } else { q.n = undefined; q.l = null; q.b = null; q.fix = 0; if (!missPosto(q)) q.l = q.g; } if (S.segui === q.id && (!st.goal || missMia(q))) missSegui(q); save(); },
+    di: (t, html, L2) => openModal(t, html + (L2 ? `<div class="list">${L2.map((o, i) => `<div class="it"><div>${o.t}<small>${o.s || ''}</small></div><div class="row"><button data-o="${i}" ${o.no ? 'disabled' : ''}>Scegli</button></div></div>`).join('')}</div>` : '<div class="row"><button class="pri" id="mOk">Continua</button></div>'), b => {
+      b.querySelectorAll('[data-o]').forEach(x => x.onclick = () => { closeModal(); L2[+x.dataset.o].fa(); }); const k = b.querySelector('#mOk'); if (k) k.onclick = closeModal; }),
+    fatta: (html, mio, premi) => missFine(q, 'fatta', html, mio, premi), persa: (html, mio) => missFine(q, 'persa', html, mio),
+    resta: () => { q.resta = 1; }, riapri: (i = 0) => missPanel(q, i),
+    incendia: () => { const c = missCampoDi(q); if (!c) return; c.fuoco = st.t + 200; c.arso = 1; const [x, y] = q.l.map(Math.floor); for (const [a, b] of CAMPI[c.tipo].B) { setTile(x + a, y + b, null, O.RUBBLE); delete st.cont[(x + a) + ',' + (y + b)]; } noise(80, 'Il fuoco'); },
+    libera: () => { for (const n of npcs) if (n.type === 'cavallo' && n.miss === q.id) { n.tied = false; n.state = 'flee'; n.home = null; } sfxPlay('cavallo', .2, .6); }, croce: () => { const c = missCampoDi(q); if (c) c.croce = 1; },
+    cavallo: () => { const [x, y] = missAccanto(q.g, 3); if (!st.horse && !st.parkedHorse) { st.parkedHorse = { name: 'Nebbia', coat: .82, hp: 90, max: 90, food: 80, drink: 80, x, y, tied: false }; log('Nebbia ti segue. Lo monti con V.', '#8fb36a'); } else { const [n] = spawnGroup('cavallo', x, y, 1, Math.random, { tame: true, coat: .82 }); log('Hai già un cavallo: clic destro su Nebbia per legarlo al tuo e usarlo per il trasporto.', '#8fb36a'); } },
+    tregua: v => { for (const n of missUomini(q)) { n.pass = v; if (v) { n.state = 'wary'; n.lost = 0; } } q.d.pace = v; }, capoVivo: () => q.d.capo !== 2,
+    duello: () => { const c = npcs.find(n => n.capo && n.hp > 0); if (!c) return; q.d.pace = 1; for (const n of missUomini(q)) n.pass = 1; c.pass = 0; c.group = -c.id; c.mente = null; menteDi(c).trattato = 1; c.state = 'chase'; c.lost = 0; c.lx = st.x; c.ly = st.y; startCombat(c, 'enemy'); },
+    sciogli: () => { for (const n of missUomini(q)) { n.fuori = 1; n.group = 9e6 + n.id; n.pass = 0; setVia(n, 1); } q.n = 0; const b = missBanda(q.banda); if (b) bandaSfalda(b); }, sgombra: () => { for (const n of missUomini(q)) { n.fuori = 1; setVia(n, 1); } },
+    assalto: n => missAssalto(q, n), vattene: i => { q.who[i].via = 1; const n = missNpc(q, i); if (n) { n.home = null; n.presidio = 0; setVia(n, 1); } },
+  };
+  return X;
+}
+function missFine(q, p, html, mio, premi) {
+  const S = MS(), M = MISSIONI[q.id]; q.p = p; q.tf = null; q.fine = st.t; S.prox = Math.max(S.prox, st.t + (6 + Math.random() * 6) * 60); if (M.arco) S.arco = st.t + 14 * 60; if (M.ripeti) S.rip[q.id] = st.t + M.ripeti * 1440;
+  if (missMia(q)) { st.goal = null; st.route = []; } if (S.segui === q.id) S.segui = null;
+  if (premi) for (const k in premi) add(k, premi[k]);
+  if (mio) racconta(st, M.ripeti ? '' : 'miss:' + q.id, mio, luogo());
+  sting(p === 'fatta' ? 'discover' : 'danger'); log(p === 'fatta' ? `Missione compiuta: ${M.t}.${premi ? ` Ricevi: ${outTxt(premi)}.` : ''}` : `Missione finita male: ${M.t}.`, p === 'fatta' ? '#8fb36a' : '#d0643a'); save();
+  openModal(M.t, `${html}<p class="need">${p === 'fatta' ? `Missione compiuta.${premi ? ` Ricevi: ${esc(outTxt(premi))}.` : ''}` : 'Missione finita.'}</p><div class="row"><button class="pri" id="mOk">Continua</button></div>`, b => { b.querySelector('#mOk').onclick = closeModal; });
+}
+// ---------- le persone e gli uomini ----------
+function missPersone(q) {
+  if (isPocket(st.x) || q.p === 'persa' || q.p === 'fatta' && !q.resta && st.t - q.fine > 720) return;
+  q.who.forEach((p, i) => { if (p.dead || p.via || i && q.p === 'fatta' || p.campo && !(q.p === 'corso' && q.f === 0 && q.fix) || i && q.p === 'voce') return;
+    const [x, y] = p.campo ? [q.l[0] + 2, q.l[1] + 2] : i ? q.pos[i] : q.g; if (distTo(x, y) > 90 || missNpc(q, i)) return;
+    const ov = { ...PKIND[p.kind], n: p.name, keep: 1.6, flee: 0, hp: 90 }; spawnGroup('civile', x, y, 1, Math.random, { person: p, ov, hp: 90, max: 90, scared: false, home: [x, y], presidio: 1, tx: x, ty: y }); });
+}
+function missUomo(q, x, y, extra = {}) {
+  const X = missX(q), tier = q.banda ? X.liv >= 2 ? 3 : 2 : banditTier(day()) || 1, T = BANDIT_TIER[tier], hp = Math.round(T.ov.hp * (1 + .1 * Math.max(0, X.liv - 3)));
+  const [n] = spawnGroup('bandito', x, y, 1, Math.random, { tier, ov: { ...T.ov, hp }, hp, max: hp, miss: q.id, home: [x, y], tx: x, ty: y, ...(q.banda ? { banda: q.banda, fascia: q.bc } : {}), pass: q.d.pace ? 1 : 0, ...extra }); return n;
+}
+function missGuardie(q) {
+  const P = passo(q), X = missX(q); if (!P.guardie || !q.fix || isPocket(st.x) || q.n === 0 || distTo(...q.l) > 100 || missUomini(q).length) return;
+  const n = q.n ?? P.guardie(X); if (!n) return; q.n = n; let g = 0;
+  for (let i = 0; i < n; i++) { const capo = P.capo && !i && q.d.capo !== 2, [x, y] = capo ? [q.l[0] + 1.5, q.l[1] + 2] : missAccanto(q.l, 2.2 + i * .9);
+    const m = missUomo(q, x, y, { ...(g ? { group: g } : {}), ...(capo ? { capo: 1 } : {}) }); g ||= m.group;
+    if (capo) { q.d.capo = 1; const hp = X.facile ? 100 : 130; m.ov = { ...m.ov, n: 'L\'uomo in arancione', hp }; m.hp = m.max = hp; m.look = { ...npcLook('bandito', m.id, null, null, q.bc), jacket: '#dd7a1c' }; } }
+  const u = missUomini(q)[0]; if (u) menteDi(u).trattato = 1; // con chi è di guardia non si contratta
+  if (P.dove.tipo === 'recinto' && !npcs.some(n => n.type === 'cavallo' && n.miss === q.id)) for (const a of [0, 1]) spawnGroup('cavallo', q.l[0] + 2 + a * 2, q.l[1] + 3.4, 1, Math.random, { tied: true, miss: q.id, coat: .3 + a * .5 });
+}
+function missAssalto(q, k) { // vengono a prenderti: da un lato solo, di corsa
+  const a0 = Math.random() * 6.283; let g = 0; q.n = k;
+  for (let i = 0; i < k; i++) { let p = null; for (let j = 0; j < 40 && !p; j++) { const a = a0 + j * .5 + i * .12, d = 34 - j * .3, x = Math.floor(q.g[0] + Math.cos(a) * d), y = Math.floor(q.g[1] + Math.sin(a) * d); if (freeOut(x, y) && lineOfSight(x + .5, y + .5, ...q.g, st.mods)) p = [x + .5, y + .5]; } p ||= missAccanto(q.g, 16);
+    const n = missUomo(q, ...p, { home: [...q.g], ...(g ? { group: g } : {}) }); g ||= n.group; if (!i) n.hp = Math.round(n.hp * .4); n.state = 'chase'; n.lx = gx(); n.ly = gy(); }
+  const u = missUomini(q)[0]; if (u) menteDi(u).trattato = 1; sting('danger');
+}
+function missFuori(n) { // uno di meno: a terra, in fuga o arreso
+  const q = st.miss?.q[n.miss]; if (!q || n.fuori || n.type !== 'bandito') return; n.fuori = 1; if (n.capo) q.d.capo = 2; if (q.n > 0) q.n--;
+  if (!q.n && q.p === 'corso' && q.id !== 'notte' && passo(q).guardie) log('Non è rimasto nessuno. Il campo è vuoto.', '#8fb36a');
+}
+function missMorto(p) { // è morto chi te l'aveva chiesto, o chi dovevi trovare
+  const q = st.miss?.q[p.miss], M = q && MISSIONI[q.id]; if (!q || q.p !== 'voce' && q.p !== 'corso') { if (q) q.resta = 0; return; }
+  if (p.mi && !p.campo) return; const X = missX(q); setTimeout(() => { if (q.p !== 'voce' && q.p !== 'corso') return; if (combat) endCombat('won'); X.persa(M.morto?.(X, p.mi) || `<p>${esc(p.name)} non si muove più. Quello che ti aveva chiesto non serve più a nessuno.</p>`, p.mi ? M.mortoMio : `${p.name} mi aveva chiesto aiuto. È finita nel modo peggiore, e c'ero io.`); }, 900);
+}
+// ---------- a ogni passo ----------
+function missStep(dt) {
+  if ((missT0 -= dt) > 0 || view !== 'local' || combat) return; const el = .5; missT0 = el; const S = MS();
+  for (const e of [...S.poi]) if (st.t >= e.t && (e.kind !== 'radio' || has('radio'))) { S.poi.splice(S.poi.indexOf(e), 1); diaryAdd(e.kind, e.txt, e.from); log(`${e.from}. «${e.txt}»`, ORO); sting('discover'); return; }
+  if (st.t >= S.prox && missCalma()) { S.prox = st.t + 45; if (missAperte().length < 3) { const [k, b] = missProssima() || []; if (k && missVoce(k, b)) { S.prox = st.t + (9 + Math.random() * 5) * 60; missAnnuncia(S.q[k]); return; } } }
+  for (const n of npcs) if (n.miss && !n.fuori && n.type === 'bandito' && (n.state === 'via' || n.state === 'resa')) missFuori(n);
+  for (const q of Object.values(S.q)) {
+    missPersone(q); const M = MISSIONI[q.id];
+    if (q.p === 'voce' && st.t - q.t0 > 3 * 1440) { // non sei mai andato a sentire
+      delete S.q[q.id]; if (missMia(q)) st.goal = null; if (S.segui === q.id) S.segui = null; if (M.arco && q.banda) { const B = BS(q.banda); B.piu = (B.piu || 0) + 1; S.arco = st.t + 1200; log(`${missChi(q)} non ti aspetta più. E la banda, intanto, è cresciuta.`, '#d0643a'); } else { if (M.ripeti) S.rip[q.id] = st.t + M.ripeti * 1440; else S.rip[q.id] = st.t + 4 * 1440; log(`${missChi(q)} non ti aspetta più.`, '#a79f90'); } continue; }
+    if (q.p !== 'corso') continue; const P = passo(q), X = missX(q);
+    if (q.tf && st.t > q.tf) { if (M.arco) X.banda(1); missFine(q, 'persa', M.scade(X), M.scadeMio); return; }
+    if (!q.fix) { if (!missPosto(q)) q.l ||= q.g; if (S.segui === q.id && q.fix && !st.goal) missSegui(q); }
+    missGuardie(q);
+    if (P.soglia && !q.d.sog && missUomini(q).length && distTo(...q.l) < 42 && !missUomini(q).some(n => n.state === 'chase')) { q.d.sog = 1; q.d.tr = 1; X.tregua(1); sting('danger'); const [t, h, A] = P.soglia(X); X.di(t, h, A.map(a => ({ ...a, fa: () => { a.fa(); if (!q.d.tr) X.tregua(0); } }))); return; }
+    P.tick?.(X, el); if (modalOpen || combat) return;
+    if (missQui(q) && !q.d['v' + q.f] && P.posto && !npcs.some(n => n.state === 'chase')) { q.d['v' + q.f] = 1; missPostoPanel(q); return; }
+  }
+}
+const missSveglia = () => { const q = st.miss?.q.notte; return q?.p === 'corso' && !q.d.on && st.t >= q.d.ora - 25 && distTo(...q.g) < 75 ? 'Qualcuno ti scuote per una spalla: «Arrivano». Fuori si sentono dei fischi.' : null; };
+// ---------- parlare e scegliere ----------
+const missRighe = A => `<div class="list">${A.map((a, i) => `<div class="it"><div>${a.t}<small>${a.s || ''}</small></div><div class="row"><button data-a="${i}" ${a.no ? 'disabled' : ''}>${a.id?.[0] === 'a' && /^«È/.test(a.t) ? 'Accusa' : /^«/.test(a.t) ? 'Digli' : 'Fallo'}</button></div></div>`).join('')}</div>`;
+function missApri(t, html, A, extra = '') {
+  openModal(t, `${html}${A.length ? missRighe(A) : ''}<div class="row" style="margin-top:10px">${extra}<button id="mGo">Vattene</button></div>`, b => {
+    b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { closeModal(); A[+x.dataset.a].fa(); }); b.querySelector('#mGo').onclick = closeModal;
+    const si = b.querySelector('#mSi'), no = b.querySelector('#mNo'); if (si) si.onclick = () => si.go(); if (no) no.onclick = () => no.go(); });
+}
+function missPanel(q, i = 0) {
+  const M = MISSIONI[q.id], p = q.who[i], X = missX(q), chi = `<p class="k">${esc(p.name)}, ${esc(p.role)}. ${esc(p.story)}</p>`, n = missNpc(q, i); if (n) { n.state = 'wary'; n.calm = 4; }
+  if (i) { const R = q.p === 'corso' ? M.parla?.(X, i) : null; if (R?.fa) R.fa(); return missApri(p.name, `${chi}<p>${R?.t || '«Parla con ' + esc(missChi(q)) + '.»'}</p>`, R?.atti || []); }
+  if (q.p === 'voce') { missApri(M.t, chi + M.ask(X), [], `<button class="pri" id="mSi">${esc(M.si)}</button>`); return void ($('mbody').querySelector('#mSi').go = () => { closeModal(); missAccetta(q); }); }
+  if (q.p !== 'corso') { const D = q.resta && M.dopo?.(X); return missApri(p.name, `${chi}<p>${D?.t || (q.p === 'fatta' ? '«Non me lo dimentico, quello che hai fatto.»' : '«Non abbiamo più niente da dirci.»')}</p>`, D?.atti || []); }
+  const P = passo(q), qui = P.dove === 'chi'; missApri(p.name, `${chi}<p>${qui ? P.parla(X) : '«Ti aspetto qui.»'}</p>${qui ? '' : `<p class="need">${esc(P.n)}. ${esc(P.why(X))}</p>`}`, qui ? P.atti?.(X) || [] : []);
+}
+function missAccetta(q) {
+  const M = MISSIONI[q.id], X = missX(q); q.p = 'corso'; q.f = 0; q.fix = 0; if (M.ore) q.tf = st.t + M.ore * 60; M.inizio?.(X);
+  if (!missPosto(q)) { q.p = 'voce'; q.t0 = st.t; return log('La strada da qui non è chiara. Torna fra un momento.', '#e8d27a'); }
+  sting('level'); log(`Missione accettata: ${M.t}.`, ORO); if (passo(q).dove !== 'chi') missSegui(q); else if (!st.goal) MS().segui = q.id; save();
+  if (q.id === 'lista' || q.id === 'notte') missPersone(q);
+}
+function missPostoPanel(q) { const P = passo(q), X = missX(q); missApri(P.n, `${P.posto?.(X) || ''}`, P.atti?.(X) || []); }
+function missAzioni(A) { // in "Qui e ora"
+  if (combat) return; const caccia = npcs.some(n => n.state === 'chase');
+  for (const n of npcs) if (n.hp > 0 && n.person?.miss && !caccia && Math.hypot(n.x - st.x, n.y - st.y) < 5) { const q = st.miss?.q[n.person.miss]; if (q) A.push(['use', `Parla con ${n.person.name}`, missT(q), 'Clic dx', () => missPanel(q, n.person.mi), q.p === 'voce' || q.p === 'corso']); }
+  if (!caccia) for (const q of missIn('corso')) if (missQui(q) && passo(q).atti?.(missX(q)).length) A.push(['hand', passo(q).n, `${missT(q)}: decidi cosa fare`, '', () => missPostoPanel(q), true]);
+}
+function missDiario() {
+  const S = MS(), riga = (q, btn) => `<div class="it"><div><strong>${esc(missT(q))}</strong>${missMia(q) ? ' <strong style="color:#e8d27a">· la stai seguendo</strong>' : ''}<small>${esc(q.p === 'voce' ? missChi(q) + ' ti sta aspettando.' : passo(q).n + '. ' + passo(q).why(missX(q)))}</small><small>${(m => m ? `${fmtDist(distTo(...m))} verso ${dirOf(...relTo(...m))}` : '')(missMeta(q))}${q.tf ? ` · ti restano ${fmtH((q.tf - st.t) / 60)}` : ''}</small></div><div class="row">${btn}</div></div>`;
+  const A = missAperte(), F = [...missIn('fatta'), ...missIn('persa')].sort((a, b) => b.fine - a.fine), B = S.banda && st.bande?.[S.banda], q0 = Object.values(S.q).find(q => q.banda === S.banda);
+  let h = `<h4>Le missioni</h4>${A.length ? `<div class="list">${A.map(q => riga(q, `<button data-ms="${q.id}">Vai</button>${q.p === 'corso' ? `<button data-ml="${q.id}">Lascia perdere</button>` : ''}`)).join('')}</div>` : '<p class="k">Nessuno, per ora, ti ha chiesto niente. La gente ti ferma di giorno, quando cammini all\'aperto vicino alle case.</p>'}`;
+  if (S.banda && q0) { const l = bandaLiv(S.banda); h += `<h4>La banda: <span style="color:${q0.bc}">${esc(q0.bn)}</span></h4><p>${B?.sciolta ? 'Non esiste più.' : `Forza ${'●'.repeat(l)}${'○'.repeat(5 - l)} · ${LIVELLI[l]}`}</p>${B?.sciolta ? '' : '<p class="need">Cresce col passare dei giorni, e a ogni colpo che riceve manda gente migliore. Quello che lasci cadere la rafforza; quello che le togli, alla fine, pesa.</p>'}`; }
+  return h + (F.length ? `<h4>Com'è andata</h4><div class="list">${F.map(q => `<div class="it"><div>${esc(missT(q))}<small>${esc(missChi(q))} · ${q.p === 'fatta' ? 'compiuta' : 'finita male'}, giorno ${Math.floor(q.fine / 1440)}</small></div></div>`).join('')}</div>` : '');
+}
+// ---------- disegno ----------
+function missSuolo(c, r) { for (const k of st.miss?.campi || []) if (distTo(k.x, k.y) < 160) drawCampo(c, k, r, performance.now(), k.seg); }
+function missLuci(lights, s, rox, roy) { for (const n of npcs) if (n.miss === 'notte' && n.hp > 0 && distTo(n.x, n.y) < 60) lights.push({ x: n.x * s - rox, y: n.y * s - roy, r: s * 3.6 * (.95 + .05 * Math.sin(performance.now() / 70 + n.id)), k: .85, warm: true }); // le torce di chi viene a prendersi la roba
+  for (const k of st.miss?.campi || []) if (k.fuoco > st.t && distTo(k.x, k.y) < 120) lights.push({ x: k.x * s - rox, y: (k.y - 1.5) * s - roy, r: s * 17 * (.97 + .03 * Math.sin(performance.now() / 80)), warm: true }); }
+function missSegni(c, s, rox, roy, now) {
+  if (!st.miss) return; const dentro = isPocket(st.x);
+  if (!dentro) for (const k of st.miss.campi) if (k.fuoco > st.t && distTo(k.x, k.y) < 120) drawRogo(c, k.x * s - rox, (k.y - 1.5) * s - roy, s, now, Math.min(1, (k.fuoco - st.t) / 60));
+  for (const q of missAperte()) {
+    const P = passo(q), X = missX(q), via = q.p === 'voce' || P.dove === 'chi'; q.who.forEach((p, i) => { const n = missNpc(q, i); if (!n || isPocket(n.x) !== dentro || !(i ? p.campo ? q.f === 0 : q.id === 'lista' && !q.d.s?.[i] : via)) return; drawSegnale(c, n.x * s - rox, (n.y - .75) * s - roy, s, now); });
+    if (!dentro && !via && q.fix && q.id !== 'figlio' && distTo(...q.l) < 90) { const o = passo(q).dove.tipo === 'edificio' || !P.guardie || q.n === 0 || P.lontano || distTo(...q.l) < 60; if (o && !missQui(q)) drawSegnale(c, q.l[0] * s - rox, (q.l[1] - .4) * s - roy, s, now, .9); }
+    if (P.lontano && q.p === 'corso' && q.d.oss > 0) { const x = W / 2, y = H * .2, w = 180; c.fillStyle = 'rgba(10,12,14,.72)'; c.fillRect(x - w / 2 - 10, y - 24, w + 20, 40); c.fillStyle = '#e8e2d6'; c.font = '600 13px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.fillText('Li stai contando…', x, y - 7); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x - w / 2, y + 2, w, 6); c.fillStyle = ORO; c.fillRect(x - w / 2, y + 2, w * Math.min(1, q.d.oss / 6), 6); }
+  }
 }
 // ================= GLI INCENDI =================
 // incendi.js dice dove e quando; qui si scelgono le case che bruciano davvero. st.incendi: quelli visti da vicino; st.bruciati: le case perse
@@ -6536,6 +6784,7 @@ function tellNews(p, rec) {
   const i = free[Math.random() * free.length | 0]; st.newsHeard.push(i); diaryAdd('notizia', NEWS[i], whoIs(p)); return `«${NEWS[i]}»`;
 }
 function personPanel(p, n, rec, door) {
+  if (p.miss && st.miss?.q[p.miss]) return missPanel(st.miss.q[p.miss], p.mi);
   if (p.kind === 'militare') return milPanel(n);
   meet(p);
   if (n) { n.state = n.hostile ? 'chase' : 'wary'; n.calm = 4; if (n.hostile) return; if (p.trust >= 1) n.scared = false; n.ov.n = p.said.parla ? p.name : n.ov.n; }
@@ -6655,12 +6904,13 @@ function diarioStep(dt) {
   raccontoStep(st, { luogo, dentro: c && { kind: b.kind, id: b.x0 + ',' + b.y0, x: c[0], y: c[1] }, paese: paeseAt(gx(), gy()), casa: st.homeAt && nearestTown(st.homeAt[0] * TILE, st.homeAt[1] * TILE, 3.5),
     mezzo: v?.on && vehName(v).toLowerCase(), barca: !!st.boat && !barges().some(q => q.id === st.boat), barconi: barges() });
 }
-const DTAB = [['racconto', 'Il racconto'], ['famiglia', 'La tua famiglia'], ['voci', 'Voci e notizie'], ['persone', 'Persone e bande']];
+const DTAB = [['racconto', 'Il racconto'], ['missioni', 'Missioni'], ['famiglia', 'La tua famiglia'], ['voci', 'Voci e notizie'], ['persone', 'Persone e bande']];
 function openDiary(tab = 'racconto') {
   raccT = 0; diarioStep(0);
   const D = st.diary || [], voci = (L, vuoto) => L.length ? `<div class="list">${L.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>${esc(x.from)}${x.kind === 'voce' ? ' · non sai se fidarti' : ''}</small><small>${esc(quandoDove(x))}</small></div></div>`).join('')}</div>` : `<p class="k">${vuoto}</p>`;
   let html = '';
   if (tab === 'racconto') html = raccontoHtml(st);
+  if (tab === 'missioni') html = missDiario();
   if (tab === 'famiglia') {
     const fam = D.filter(x => x.kind === 'famiglia');
     html = `<h4>La tua famiglia</h4><p class="k">${has('biglietto') ? esc(ITEMS.biglietto.d) : 'Non sai niente. A casa, forse, hanno lasciato qualcosa.'}</p>`;
@@ -6679,6 +6929,8 @@ function openDiary(tab = 'racconto') {
   openModal('Diario', `<div class="tabs">${DTAB.map(([k, n]) => `<button data-dtab="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>${html}`, b => {
     b.closest('.mbox').classList.add('wide');
     b.querySelectorAll('[data-dtab]').forEach(x => x.onclick = () => openDiary(x.dataset.dtab));
+    b.querySelectorAll('[data-ms]').forEach(x => x.onclick = () => { closeModal(); missSegui(st.miss.q[x.dataset.ms]); });
+    b.querySelectorAll('[data-ml]').forEach(x => x.onclick = () => { const q = st.miss.q[x.dataset.ml]; if (x.textContent !== 'Sicuro?') { x.textContent = 'Sicuro?'; return; } closeModal(); if (MISSIONI[q.id].arco) missX(q).banda(1); missFine(q, 'persa', `<p>Hai deciso di non occupartene. ${esc(missChi(q))} lo capirà da sé, non vedendoti tornare.</p>`); });
     const p = b.querySelector('.dpag'); if (p) { p.scrollTop = p.scrollHeight; st.racconto.letto = st.t; } // si apre sull'ultima pagina
   });
 }
@@ -6796,7 +7048,7 @@ function trySpawn() {
   else if (groups('bandito') < bandMax && R() < bandP * Math.max(1, DF().foes) * (0.6 + e.destr) * genteQui()) type = 'bandito';
   let count = 0, extra = {};
   if (type === 'agente') { const cs = R() < 0.4 ? 'ps' : 'cc'; extra = { corps: cs, ov: { n: CORPS[cs].n, p: CORPS[cs].p } }; }
-  if (type === 'bandito') { const T = BANDIT_TIER[tier]; count = T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0); extra = bandExtra(tier, gx(), gy()); }
+  if (type === 'bandito') { const T = BANDIT_TIER[tier]; count = T.size[0] + (R() * (T.size[1] - T.size[0] + 1) | 0); extra = bandExtra(tier, gx(), gy()); if (extra.banda && bandaLiv(extra.banda) >= 4) count++; } // una banda cresciuta gira in gruppi più grossi
   let street = null;
   if (!type && !horses && (street = streetPerson(e, R))) type = 'civile';
   if (!type) { const a = horses || trySpawnAnimal(e, R); if (!a) return; [type, count, extra] = a; }
@@ -6934,7 +7186,7 @@ function hitNpc(n, dmg, what, kind = 'Colpisci') {
 }
 function cade(n) { // è a terra: il corpo, la roba, la carne
   const D = NPC_DEF[n.type], Df = ndef(n);
-  if (n.person) personDown(n); bandaPersa(n);
+  if (n.person) { personDown(n); if (n.person.miss) missMorto(n.person); } bandaPersa(n);
   addBody(n); rendi(n);
   log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.`, '#e8d27a'); animalGone(n);
   if (!n.vuoto) for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(...(D.acqua ? aRiva(n) : [n.x, n.y]), id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
@@ -7910,7 +8162,7 @@ function renderCombat() {
   if (has('spray')) A.push(['spray', 'Usa lo spray al peperoncino', t && t.cd <= 3 ? `85% · acceca per due turni · ne hai ${st.inv.spray}` : 'fino a 3 m', t && t.cd <= 3]);
   if (soldier) A.push(['surrender', 'Arrenditi', 'ti arrestano: perdi armi e metà delle provviste', true]);
   if (bandit) A.push(['intima', 'Intima la resa', `${pct(intimaP())} · dipende da armi, compagno e quanti sono`, true]);
-  if (bandit) A.push(['pay', 'Consegna le provviste', 'metà del cibo e dell\'acqua, se ne vanno', true]);
+  if (bandit && !live().some(f => f.miss)) A.push(['pay', 'Consegna le provviste', 'metà del cibo e dell\'acqua, se ne vanno', true]);
   if (beast) A.push(['meat', 'Getta della carne', meat ? 'per distrarre cani e lupi' : 'non hai carne', meat]);
   const now = performance.now(), hitFx = id => combat.fx[id] && now - combat.fx[id].t < 900 ? `<b class="cdmg">−${combat.fx[id].dmg}</b>` : '';
   const shake = id => combat.fx[id] && now - combat.fx[id].t < 450 ? ' hit' : '';
@@ -8459,7 +8711,7 @@ function stepLocal(dt) {
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
   if (crollo() && !st.crolloTold && !perf && !pesca && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
   if ((st.centro || st.fam >= 4) && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - gx(), by - gy()) < 800) bunkerVisit(); }
-  centroSite(dt); bargeSite(dt); isolaStep(dt); rifStep(dt); staffStep(dt); diarioStep(dt);
+  centroSite(dt); bargeSite(dt); isolaStep(dt); rifStep(dt); staffStep(dt); diarioStep(dt); missStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -8511,7 +8763,7 @@ function render(dt) {
       if (cpMil(cp)) { drawPresidio(ctx, cp, r.ox, r.oy, r.s, nowT, milActive(cp)); continue; }
       const off = cpCarOff(cp);
       drawCheckpoint(ctx, cp, r.ox, r.oy, r.s, nowT, cpActive(cp) || (off != null && off > 0), off); }
-    if (!isPocket(st.x)) { drawVernice(ctx, r, W / zoomK, H / zoomK, snowA); drawTetti(ctx, r, W / zoomK, H / zoomK, nowT); }
+    if (!isPocket(st.x)) { drawVernice(ctx, r, W / zoomK, H / zoomK, snowA); missSuolo(ctx, r); drawTetti(ctx, r, W / zoomK, H / zoomK, nowT); }
     const pk = puddleK();
     if (pk > 0) { // pozzanghere radioattive: scure, con un riflesso oleoso
       const x0 = Math.floor(r.ox / r.s) - 1, y0 = Math.floor(r.oy / r.s) - 1, x1 = x0 + Math.ceil(W / zoomK / r.s) + 3, y1 = y0 + Math.ceil(H / zoomK / r.s) + 3;
@@ -8569,7 +8821,7 @@ function render(dt) {
     }
     for (const h of Object.values(st.casette || {})) if (h.until > st.t && !isPocket(st.x) && Math.abs(h.x - tx) < rad && Math.abs(h.y - ty) < rad) lights.push({ x: (h.x + .5) * s - rox, y: (h.y + .5) * s - roy, r: s * (h.up.pareti && !st.su ? 3 : 4.5), k: .8, warm: true }); // la stufetta sull'albero
     if (!isPocket(st.x)) for (const q of Object.values(st.quadri || {})) if (q.lit && q.door) lights.push({ x: q.door[0] * s - rox, y: q.door[1] * s - roy, r: s * 4.5, k: .75, warm: true }); // le finestre accese di casa, viste da fuori
-    if (!isPocket(st.x)) luciFuochi(lights, s, rox, roy);
+    if (!isPocket(st.x)) { luciFuochi(lights, s, rox, roy); missLuci(lights, s, rox, roy); }
     for (const cp of cps) lights.push({ x: cp.x * s - rox, y: cp.y * s - roy, r: s * 11 }); // fari e lampeggianti illuminano la strada
     // velo di polvere nucleare
     ctx.fillStyle = `rgba(70,55,40,${0.12 + Math.min(.18, e.outside / 60)})`; ctx.fillRect(0, 0, W, H);
@@ -8581,6 +8833,7 @@ function render(dt) {
       const d = Math.hypot(cx - st.x, cy - st.y), k = Math.max(0, Math.min(1, (9 - d) / 3)) * (.55 + .25 * Math.sin(nowT / 420)), lk = st.knownLocked?.[dx + ',' + dy] && tileAt(dx, dy, st.mods).o === O.DOOR_LOCKED;
       ctx.save(); ctx.translate(cx * s - rox, cy * s - roy); ctx.rotate(Math.atan2(-oy2, -ox2)); ctx.globalAlpha = k; ctx.strokeStyle = lk ? '#e07a5a' : '#f0d68a'; ctx.lineWidth = Math.max(2, s * .11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); for (const q of [0, .28]) { ctx.moveTo((q - .3) * s, -s * .22); ctx.lineTo((q - .1) * s, 0); ctx.lineTo((q - .3) * s, s * .22); } ctx.stroke(); ctx.restore(); }
+    missSegni(ctx, s, rox, roy, nowT);
     if (st.tiri && !bino) segnaTiri(s, rox, roy, nowT, e.b);
     if (nitritoDa && !isPocket(st.x) && !bino) nitritoSegno(s, rox, roy, nowT);
     for (const cp of isPocket(st.x) ? [] : cpList(260)) { const off = cpCarOff(cp); if (!off) continue; const m = { ...cp, x: cp.x + Math.cos(cp.ang) * off, y: cp.y + Math.sin(cp.ang) * off }; drawFlashGlow(ctx, m, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark))); } // l'auto che se ne va a sirene spiegate
@@ -8654,7 +8907,7 @@ function render(dt) {
     if (view === 'local') renderBino(s, rox, roy, cps);
     if (view === 'local') renderAim(e, s, rox, roy, snowA, Math.max(0, Math.min(darkMax, dark)));
     if (view === 'local' && hoverMouse && !modalOpen && !aim && !bino && !pesca) {
-      const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom && !NPC_DEF[hoverNpc.type].wild) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
+      const lab = hoverNpc ? (hoverNpc.person?.miss ? `${hoverNpc.person.name} · clic destro: parla` : hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom && !NPC_DEF[hoverNpc.type].wild) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
@@ -9008,6 +9261,7 @@ Object.assign(window.dbg, { roba: { volume: () => volume(), volCap: () => volCap
 Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });
 Object.assign(window.dbg, { soc: { st: () => st, vern: () => { const v = [...vern.values()].find(v => v); return v && [v.x, v.y]; }, crollo: () => crollo(), bande: r => bandeTutte(r), bandaQui: () => bandaQui(), bandaStep: () => bandaStep(), crolloStep: () => crolloStep(), cpStep: () => cpStep(), cpList: r => cpList(r), milActive: c => milActive(c), milPanel: n => milPanel(n), cpVicino: () => cpVicino(), cpFruga: c => cpFruga(c), fuochi: () => fuochiQui(), fuochiStep: () => fuochiStep(), fuochiMappa: b => fuochiMappa(b), fuochiCitta: () => fuochiCitta(), bandExtra: (...a) => bandExtra(...a), spawnGroup: (...a) => spawnGroup(...a), personPanel: n => personPanel(n.person, n), tellNews: p => tellNews(p), bandaPersa: n => bandaPersa(n), openDiary: () => openDiary(), raggio, prob: probIncendio, casaDi: q => casaDi(q), fuocoNo: b => fuocoNo(b), computeEnv: () => computeEnv(), tierQui: () => tierQui() }, openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
+Object.assign(window.dbg, { miss: { colpisci: n => hitNpc(n, 999, 'prova'), MS, edificio: missEdificio, lontano: missLontano, voce: (k, b) => missVoce(k, b || bandaDaMissione()) && MS().q[k], annuncia: missAnnuncia, panel: missPanel, posto: missPostoPanel, X: missX, qui: missQui, step: () => { missT0 = 0; missStep(1); }, uomini: missUomini, npc: missNpc, case: k => realBldsOf(k).map(b => bCenter(b)), fuori: missFuori, accetta: missAccetta, passo, M: MISSIONI, diario: () => openDiary('missioni'), prossima: missProssima, calma: missCalma } });
 Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });
 Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r), toScreen: (x, y) => [(x * lastView.s - lastView.ox) * lastView.k, (y * lastView.s - lastView.oy) * lastView.k], trapStep: dt => trapStep(dt), trapHours: () => trapHours(), trapPanel: (x, y) => structPanel(x, y, structAt(x, y).id), trapRaid: (b, n, t) => trapRaid(b, n, t), raidStart: b => raidStart(b, false), presoPanel: n => presoPanel(n), recipe: (id, x, y) => { place = { r: RECIPES.find(r => r.struct === id) }; placeStruct(x, y); } });
 

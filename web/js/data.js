@@ -782,3 +782,6 @@ for (const [t, k, p, a = 1, b = 1] of [
   ['dispensa', 'piastra', .03], ['elettronica', 'piastra', .14], ['brico', 'piastra', .04],
   ['officina', 'cb', .03], ['elettronica', 'cb', .03], ['attrezzi', 'cb', .015], ['cassa_auto', 'cb', .01]]) LOOT[t].push([k, p, a, b]);
 CENTRO_STOCK.bancale.push({ generatore_p: 1, benzina: 4, cavi: 2 }); // il gruppo elettrogeno del centro, ancora nella cassa
+// ---------- il rifugio sull'albero (misure, migliorie e disegno in casetta.js) ----------
+STRUCTS.casetta = { n: 'Rifugio sull\'albero', d: 'Una piattaforma fra i rami, con la scala che si tira su: lassù non ti raggiunge nessuno. Serve un albero grande, quelli con la chioma il doppio delle altre. Poi si amplia e si migliora.' };
+RECIPES.push({ struct: 'casetta', in: { asse: 6, chiodi: 12 }, tools: ['martello'], cat: 'Strutture' });

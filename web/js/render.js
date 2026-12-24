@@ -13,6 +13,7 @@ import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
 import { drawBoat } from './barche.js';
+import { grande, drawTronco } from './casetta.js';
 
 const GROUND = {
   [G.GRASS]: ['#59633a', '#636d40', '#4f5934'], [G.FIELD]: ['#7a6a48', '#6f5f40', '#84734f'], [G.ROAD]: ['#3e3f41', '#434446', '#3a3b3d'],
@@ -90,6 +91,7 @@ function drawObj(c, o, px, py, tx, ty, lot) {
     case O.DOOR_OPEN: drawDoor(c, px, py, s, tx, ty, lot, 'open'); break;
     case O.DOOR_BROKEN: drawDoor(c, px, py, s, tx, ty, lot, 'broken'); break;
     case O.TREE: case O.DEADTREE: {
+      if (o === O.TREE && grande(tx, ty)) { drawTronco(c, px, py, s, tx, ty); break; } // la chioma la disegna il gioco, sopra a chi ci passa sotto
       const r = s * (0.7 + h * 0.35);
       c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(px + s / 2 + 4, py + s / 2 + 5, r, 0, 7); c.fill();
       if (o === O.DEADTREE) { c.strokeStyle = '#2a221c'; c.lineWidth = 3; for (let k = 0; k < 5; k++) { const a = k * 1.3 + h * 6; c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.lineTo(px + s / 2 + Math.cos(a) * r, py + s / 2 + Math.sin(a) * r); c.stroke(); } c.lineWidth = 1; break; }

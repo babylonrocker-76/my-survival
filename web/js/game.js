@@ -18,7 +18,7 @@ import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, 
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setDoorKnown, setBarrLookup } from './render.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup } from './render.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -584,7 +584,18 @@ function footsteps() {
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setBarrLookup((tx, ty) => barrAt(tx, ty));
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
-setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
+setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && FUOCHI[s.id] && s.until > st.t; });
+// i fuochi: quanti minuti dura un ramo (r) e un ciocco (l). Il camino tira forte e consuma di più; la stufa, chiusa, fa rendere la legna
+const FUOCHI = { fuoco: { r: 60, l: 180 }, stufa: { r: 60, l: 210 }, camino: { r: 45, l: 120 } };
+const isFocolare = id => id === 'camino' || id === 'stufa';
+// da che parte sta il muro dietro a un camino o a una stufa (0 in alto, 1 a destra, 2 in basso, 3 a sinistra): il fuoco guarda dall'altra
+const N4DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+function focolareDir(tx, ty) {
+  let best = 0, bs = -1;
+  N4DIR.forEach(([a, c], d) => { const q = tileAt(tx + a, ty + c, st.mods).o, v = (q === O.WALL ? 2 : q === O.WINDOW ? 1.5 : 0) + (blocks(tileAt(tx - a, ty - c, st.mods).o) ? 0 : 1); if (v > bs) { bs = v; best = d; } });
+  return best;
+}
+setBackLookup(focolareDir);
 setTrapLookup((tx, ty) => { const s = structAt(tx, ty); if (s) s.lit = s.until > st.t; return s; });
 
 const trainAcc = { walk: 0, ride: 0, sneak: 0 };
@@ -791,7 +802,7 @@ function barrActions(A) { // per «Qui e ora»
 function raidRate(e) { // probabilità all'ora
   const tier = banditTier(day()); if (!tier || !e?.b?.pocket || stormOff() || st.t < (st.raidT || 0)) return 0;
   const rec = homeRec(outer(e.b), false); if (rec && alive(rec).length) return 0;
-  return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere()) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
+  return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere() || e.camino) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
 }
 function raidMinute(e, sleeping) {
   if (inViaggio || combat || inAssalto() || !e?.b?.pocket) return false;
@@ -1091,11 +1102,14 @@ function computeEnv() {
   const lot = getLot(Math.floor(tx / L), Math.floor(ty / L), st.mods);
   let shelter = 1, where = 'all\'aperto';
   if (b) { shelter = lot.destr > .55 ? (lot.destr - .55) * .5 : 0; where = b.n; } // al coperto la ricaduta resta fuori; solo dove il tetto è crollato ne entra un po'
-  let heat = 0, light = quadroHere() ? 1 : 0, bonusShield = 0, nearBanco = false, nearFire = false, plate = null;
-  for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+  let heat = 0, light = quadroHere() ? 1 : 0, bonusShield = 0, nearBanco = false, nearFire = false, cook = false, camino = false, plate = null; const RF = b ? 8 : 5;
+  for (let dy = -RF; dy <= RF; dy++) for (let dx = -RF; dx <= RF; dx++) {
     const s = structAt(tx + dx, ty + dy); if (!s) continue;
     const d = Math.hypot(dx, dy), def = STRUCTS[s.id];
-    if ((s.id === 'fuoco' || s.id === 'stufa') && s.until > st.t && d <= 4) { heat = Math.max(heat, def.heat * (s.id === 'stufa' && !b ? 0.4 : 1)); nearFire = true; }
+    if (FUOCHI[s.id] && s.until > st.t && (d <= 4 || b && isFocolare(s.id) && d <= 8)) { // camini e stufe scaldano anche le stanze accanto, ma meno
+      heat = Math.max(heat, def.heat * (d > 4 ? .55 : s.id === 'stufa' && !b ? 0.4 : 1)); if (s.id === 'camino') camino = true;
+      if (d <= 4) { nearFire = true; if (s.id !== 'camino') cook = true; } }
+    if (d > 5) continue;
     if (s.lit && def.light) light = 1;
     if (s.id === 'stufetta' && s.lit && d <= 4) heat = Math.max(heat, def.heat * (b ? 1 : .4));
     if (s.id === 'piastra' && d <= 4) plate = (tx + dx) + ',' + (ty + dy);
@@ -1109,7 +1123,7 @@ function computeEnv() {
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
   const veh = !b && st.drive ? vehOf(st.drive) : null; if (veh) { shelter *= .75; where = 'dentro: ' + vehName(veh).toLowerCase(); }
-  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, plate, light, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
+  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, cook, camino, plate, light, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh };
   e.puddle = puddleAt(tx, ty) ? 90 * puddleK() * iod : 0;
   e.rain = rainRate(e);
   e.rate = outside * shelter * (1 - protect) * iod + e.rain + e.puddle;
@@ -1321,7 +1335,7 @@ function contextActions() {
   if (has('drone') && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `Sale a ${DRONE.alt} m e perlustra 1 km · ${(st.droneCh ?? 2) === 1 ? '1 volo' : `${st.droneCh ?? 2} voli`}`, 'Usa', () => useItem('drone')]);
   if (st.co > 5) A.push(['warn', 'Gas di scarico: esci o spegni il generatore', 'Il monossido uccide senza che te ne accorga', '', () => openPower(), true]);
   { const n = !foe && netHere(); if (n) A.push(['bolt', 'Impianto elettrico', netTxt(n), '', () => openPower(e.b ? undefined : n.nodes.filter(q => nodeNear(q, 4)).sort((p, q) => Math.hypot(p.x - st.x, p.y - st.y) - Math.hypot(q.x - st.x, q.y - st.y))[0]?.k)]); }
-  if (e.nearFire || e.nearBanco) A.push(['hammer', e.nearFire ? 'Cucina e scaldati al fuoco' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
+  if (e.nearFire || e.nearBanco) A.push(['hammer', e.cook ? 'Cucina e scaldati al fuoco' : e.nearFire ? 'Arrostisci e scaldati al camino' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
   else if (plateOk(e)) A.push(['hammer', 'Cucina sulla piastra elettrica', 'Bolli l\'acqua, cuoci il cibo', 'C', 'c']);
   else if (stoveOk() && st.home) A.push(['hammer', 'Cucina col fornello a biomassa', 'Bolli l\'acqua, cuoci il cibo: consuma un ramo', 'C', 'c']);
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
@@ -2687,7 +2701,10 @@ function drawSkillLinks() {
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
 // il fornello a biomassa sostituisce il fuoco per cucinare e bollire: brucia rametti, pigne, cortecce
 const stoveOk = () => has('fornello_bio') && (has('ramo') || has('legno')) && (has('accendino') || has('acciarino') || has('fiammiferi'));
-function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire || plateOk(e) || stoveOk() : e.nearBanco); }
+// nel camino si arrostisce sulla brace e si scalda una pentola d'acqua; per i piatti in pentola serve un fuoco a terra o la piastra di una stufa
+const inPentola = r => (r.tools || []).includes('pentola') && !r.out?.acqua_bollita;
+const fireFor = (r, e) => e.cook || e.nearFire && !inPentola(r);
+function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? fireFor(r, e) || plateOk(e) || stoveOk() : e.nearBanco); }
 // ingredienti: conta anche le alternative (IN_ALT); si consuma prima quello scritto nella ricetta, poi l'alternativa
 const inIds = k => [k, ...(IN_ALT[k] || [])];
 const inCount = k => inIds(k).reduce((s, i) => s + (st.inv[i] || 0), 0);
@@ -2719,7 +2736,7 @@ function openCraft() {
       .concat((r.tools || []).map(t => `<span class="${has(t) || (t === 'ascia' && has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
       .concat(r.any ? [`<span class="${r.any.some(has) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
       .concat(r.skill ? [`<span class="${sk(r.skill[0]) >= r.skill[1] ? 'ok' : 'no'}">abilità: ${SKILLS[r.skill[0]].n} ${r.skill[1]}</span>`] : [])
-      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? 'un fuoco acceso, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)' : 'un banco da lavoro'}</span>`] : []).join(' · ');
+      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? (inPentola(r) ? 'un fuoco o una stufa accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)' : 'un fuoco, una stufa o un camino accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)') : 'un banco da lavoro'}</span>`] : []).join(' · ');
     const desc = r.struct ? STRUCTS[r.struct].d : ITEMS[Object.keys(r.out)[0]].d;
     html += `<div class="it"><div>${TRAPS[r.struct] ? `<canvas class="trapic" width="72" height="72" data-trap="${r.struct}"></canvas>` : ''}${esc(recipeName(r))}<small>${esc(desc)}</small><div class="need">${need}</div></div><div class="row"><button data-craft="${i}" ${ok ? '' : 'disabled'} class="${ok ? 'pri' : ''}">${r.struct ? 'Costruisci' : 'Crea'}</button></div></div>`;
   });
@@ -2735,8 +2752,8 @@ function craft(r) {
   if (!canCraft(r, e)) return;
   if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. Clic sinistro sul punto (o E davanti a te), Esc per annullare.`, '#e8d27a'); return; }
   payIn(r);
-  if (r.near === 'fuoco' && !e.nearFire && plateOk(e)) { give(netOf(e.plate), LOAD.piastra.cook, eco()); netsTouch(); }
-  else if (r.near === 'fuoco' && !e.nearFire) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
+  if (r.near === 'fuoco' && !fireFor(r, e) && plateOk(e)) { give(netOf(e.plate), LOAD.piastra.cook, eco()); netsTouch(); }
+  else if (r.near === 'fuoco' && !fireFor(r, e)) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
   if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
   for (const [k, n] of Object.entries(r.out)) add(k, n);
   if (r.ret) for (const [k, n] of Object.entries(r.ret)) add(k, n);
@@ -2898,7 +2915,7 @@ function describeTarget() {
   if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : ext ? `E: entra (${ext.n.toLowerCase()})` : 'E: apri la porta';
   if (ext) return `E: entra (${ext.n.toLowerCase()})`;
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta' + (isPocket(fx) && barrReady() ? ' · Maiusc+E: barricala' : '');
-  if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${TRAPS[id] ? ` (${trapTxt(s, id)})` : id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : SRC[id]?.tank && s ? (genOn(s) ? ' (acceso)' : ' (spento)') : id === 'accumulo' && s ? ` (carica al ${Math.round((s.wh || 0) / 10)}%)` : ''}`; }
+  if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${TRAPS[id] ? ` (${trapTxt(s, id)})` : FUOCHI[id] ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : id === 'stufa' ? ' (spenta)' : ' (spento)') : SRC[id]?.tank && s ? (genOn(s) ? ' (acceso)' : ' (spento)') : id === 'accumulo' && s ? ` (carica al ${Math.round((s.wh || 0) / 10)}%)` : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, placeKind(fx, fy))[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
   const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas', [O.TROUGH]: 'E: abbeveratoio' };
   if (names[t.o]) return names[t.o];
@@ -3077,6 +3094,10 @@ function carPanel(car) {
     carPanel(car);
   }));
 }
+// quello che si recupera da una stufa smontata: circa metà di quello che serve per costruirla, un po' di più se sei pratico
+const stufaPezzi = () => ({ rottame: skl('bricolage') >= 3 ? 7 : 5, viti: 2, tubo: 1 });
+const fireTxt = m => { const q = Math.round(m / 5) * 5, h = Math.floor(q / 60); return [h && h + ' h', q % 60 && q % 60 + ' min'].filter(Boolean).join(' '); };
+const durTxt = m => fireTxt(Math.max(5, m));
 function structPanel(tx, ty, id) {
   const k = tx + ',' + ty, s = structAt(tx, ty) || (st.structs[k] = { id, t: st.t });
   const def = STRUCTS[id];
@@ -3087,27 +3108,33 @@ function structPanel(tx, ty, id) {
   if (id === 'letto') return sleep(1, 'ti stendi sul letto');
   if (id === 'tenda') return sleep(STRUCTS.tenda.sleep, 'ti infili nella tenda');
   let html = `<p>${esc(def.d)}</p>`; const btn = [];
-  if (id === 'fuoco' || id === 'stufa') {
-    const burning = s.until > st.t;
-    html += `<p class="need">${burning ? `Acceso: ancora ${Math.ceil((s.until - st.t) / 60)} ore.` : 'Spento.'}</p>`;
+  const burning = s.until > st.t, foc = isFocolare(id);
+  if (FUOCHI[id]) {
+    html += `<p class="need">${burning ? `${id === 'stufa' ? 'Accesa' : 'Acceso'}: ancora ${foc ? durTxt(s.until - st.t) : Math.ceil((s.until - st.t) / 60) + ' ore'}.` : id === 'stufa' ? 'Spenta.' : 'Spento.'}${foc ? ` Hai ${st.inv.ramo || 0} rami e ${st.inv.legno || 0} ciocchi.` : ''}</p>`;
     if (!burning) btn.push(['light', 'Accendi (2 rami + acciarino, accendino o fiammiferi)', has('ramo', 2) && (has('acciarino') || has('accendino') || has('fiammiferi'))]);
-    btn.push(['ramo', 'Aggiungi un ramo (+1 h)', has('ramo')], ['legno', 'Aggiungi un ciocco (+3 h)', has('legno')]);
-    if (burning) html += '<p class="need">Puoi cucinare e bollire l\'acqua: apri Crea (C), scheda Cibo e acqua.</p>';
+    const F = FUOCHI[id], h = m => fireTxt(m * fireK()), pronto = !foc || burning; // in un camino o in una stufa la legna si aggiunge quando il fuoco ha preso
+    btn.push(['ramo', `Aggiungi un ramo (+${h(F.r)})`, has('ramo') && pronto], ['legno', `Aggiungi un ciocco (+${h(F.l)})`, has('legno') && pronto]);
+    if (burning) html += `<p class="need">${id === 'camino' ? 'Sulla brace puoi arrostire e scaldare una pentola d\'acqua' : 'Puoi cucinare e bollire l\'acqua'}: apri Crea (C), scheda Cibo e acqua.</p>`;
   }
   if (id === 'raccoglitore') { const ready = st.t - (s.last || s.t) >= 360; btn.push(['rain', ready ? 'Riempi una bottiglia' : 'Si sta riempiendo...', ready && has('bottiglia')]); }
   if (id === 'orto') { const grow = (3 - 0.3 * skl('coltivazione')) * 1440, ready = st.t - (s.last || s.t) >= grow; btn.push(['crop', ready ? 'Raccogli la verdura' : `Cresce... (pronto fra ${Math.ceil((grow - (st.t - (s.last || s.t))) / 60)} h)`, ready]); }
   if (id === 'bersaglio') html += `<p class="need">Allontanati di almeno 4 metri, prendi la mira (Spazio) e punta il bersaglio: da più lontano impari di più. La mano cresce per il tipo di arma che usi.</p>${manoHtml()}`;
-  btn.push(['remove', 'Smonta (recuperi metà dei materiali)', true]);
+  if (id === 'stufa') btn.push(['remove', burning ? 'Smonta: aspetta che si spenga, adesso scotta' : `Smonta con una chiave inglese o un martello (mezz'ora): recuperi ${Object.entries(stufaPezzi()).map(([i, n]) => `${n} × ${ITEMS[i].n.toLowerCase()}`).join(', ')}`, !burning && (has('chiave_inglese') || has('martello'))]);
+  else if (id !== 'camino') btn.push(['remove', 'Smonta (recuperi metà dei materiali)', true]);
   html += '<div class="list">' + btn.map(([a, d, ok]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${a}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(def.n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a;
-    if (a === 'light') { add('ramo', -2); if (!has('acciarino') && !has('accendino') && has('fiammiferi')) add('fiammiferi', -1); s.until = st.t + 120 * fireK(); train('fuoco', 3); log(has('acciarino') || has('accendino') || has('fiammiferi') ? 'Il fuoco riprende vita.' : 'Con l\'archetto e un po\' di pazienza, la brace prende.'); }
+    if (a === 'light') { add('ramo', -2); if (!has('acciarino') && !has('accendino') && has('fiammiferi')) add('fiammiferi', -1); s.until = st.t + 2 * FUOCHI[id].r * fireK(); train('fuoco', 3); if (foc) gev('b_fuoco'); log(foc && (has('acciarino') || has('accendino') || has('fiammiferi')) ? id === 'camino' ? 'La legna secca prende subito: la fiamma sale nella cappa e la stanza si riempie di luce.' : 'Chiudi lo sportello, il tubo comincia a tirare. Fra poco la ghisa scotta.' : has('acciarino') || has('accendino') || has('fiammiferi') ? 'Il fuoco riprende vita.' : 'Con l\'archetto e un po\' di pazienza, la brace prende.'); }
     if (a === 'ramo' || a === 'legno') gev('feed');
-    if (a === 'ramo') { add('ramo', -1); s.until = Math.max(s.until || st.t, st.t) + 60 * fireK(); train('fuoco', 1); }
-    if (a === 'legno') { add('legno', -1); s.until = Math.max(s.until || st.t, st.t) + 180 * fireK(); train('fuoco', 1); }
+    if (a === 'ramo') { add('ramo', -1); s.until = Math.max(s.until || st.t, st.t) + FUOCHI[id].r * fireK(); train('fuoco', 1); }
+    if (a === 'legno') { add('legno', -1); s.until = Math.max(s.until || st.t, st.t) + FUOCHI[id].l * fireK(); train('fuoco', 1); }
     if (a === 'rain' && (s.last || s.t) < RAIN1 && st.t > RAIN0) { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add('acqua_radioattiva', 1); log('Nel raccoglitore c\'è la pioggia di stanotte: radioattiva. Va filtrata due volte prima di pensare di berla.', '#e0a060'); }
     else if (a === 'rain') { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add(day() > 4 ? 'acqua_filtrata' : 'acqua_sporca', 1); log(day() > 4 ? 'Acqua piovana, ormai abbastanza pulita.' : 'Acqua piovana: nei primi giorni porta giù la ricaduta. Va trattata.'); }
     if (a === 'crop') { s.last = st.t; train('coltivazione', 6); add('verdura', 3 + (skl('coltivazione') >= 4 ? 2 : skl('coltivazione') >= 2 ? 1 : 0)); add('semi', skl('coltivazione') >= 3 || Math.random() < 0.5 ? 1 : 0); log('Hai raccolto la verdura.'); }
+    if (a === 'remove' && id === 'stufa') {
+      for (const [i, n] of Object.entries(stufaPezzi())) add(i, n);
+      setTile(tx, ty, null, 0); delete st.structs[k]; closeModal(); train('bricolage', 4); passTime(30); return log('Sviti il tubo, stacchi la piastra, smonti la ghisa a pezzi. Una parte si rompe, il resto si riusa.', '#8fb36a');
+    }
     if (a === 'remove') {
       const r = RECIPES.find(r => r.struct === id); if (r) for (const [i, n] of Object.entries(r.in)) if (ITEMS[i].cat === 'risorsa') add(i, Math.floor(n / 2));
       setTile(tx, ty, null, 0); delete st.structs[k]; closeModal(); return log('Struttura smontata.');
@@ -3490,6 +3517,7 @@ function openHelp() {
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
+  <h4>Camini e stufe</h4><p>Qualche casa in collina, molte cascine e tutte le case di montagna hanno un camino o una stufa a legna. Clic destro (o E): accendili con 2 rami e un accendino, poi aggiungi rami e ciocchi. Scaldano molto, anche le stanze accanto. Il camino illumina tutta la stanza ma consuma di più, e di notte la luce si nota da fuori; sulla brace arrostisci e scaldi l'acqua. Sulla stufa cucini di tutto, e da spenta si smonta con una chiave inglese o un martello, recuperando una parte dei pezzi.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire.</p>
   <h4>Tiro a distanza</h4><p>Con un'arma da tiro in mano colpisci dalla mappa chi vedi, prima che ti arrivi addosso. Portata: ${Object.keys(REACH).map(k => `${ITEMS[k].n.toLowerCase()} ${REACH[k]} m`).join(', ')}. Con l'ottica di precisione la carabina arriva a ${REACH.carabina + SCOPE.carabina} m e la balestra a ${REACH.balestra + SCOPE.balestra} m. Tieni fermo il mirino finché il cerchio si stringe: la percentuale sale. Muri, alberi, siepi e auto coprono; nebbia e buio accorciano la vista: di notte vedi solo chi è illuminato (la tua torcia, un fuoco, i fari di un posto di blocco) o vicinissimo. Lo sparo si sente, arco e balestra no. Chi colpisci ti viene a cercare, e se è armato risponde al fuoco.</p>
   <h4>Allenarsi al tiro</h4><p>Quando non ci sono nemici a tiro, prendi la mira (Spazio) e punta un albero, un ceppo, una balla di fieno o un bersaglio di paglia (Crea: 2 fieno, 4 rami, 1 corda), ad almeno 4 metri. Ogni colpo migliora la mano con quel tipo di arma: archi, balestre, pistole, fucili, carabine e tomahawk hanno ognuno i loro 5 livelli, e per ogni livello centri il 3% in più, fermi la mira prima e ricarichi più in fretta. Da lontano impari di più; dopo 30 colpi in un giorno rende meno. Frecce, dardi e tomahawk restano piantati nel bersaglio o a terra poco oltre: clic destro sul bersaglio e li riprendi tutti insieme (qualcuno si spezza, meno nella paglia). Le munizioni delle armi da fuoco invece si consumano, e lo sparo si sente. I livelli si vedono in Armi (B).</p>
@@ -6255,6 +6283,9 @@ function render(dt) {
       if (!(sv.until > st.t || sv.lit) || !STRUCTS[sv.id].light) continue;
       const [sx, sy] = k2.split(',').map(Number);
       if (Math.abs(sx - tx) > rad || Math.abs(sy - ty) > rad) continue;
+      if (sv.id === 'camino') { // la fiamma illumina la stanza dal davanti della bocca, e si ferma contro i muri
+        const [a, c] = N4DIR[focolareDir(sx, sy)], cx = sx + .5 - a * .55, cy = sy + .5 - c * .55, now = performance.now(), fl = .95 + Math.sin(now / 90) * .02 + Math.sin(now / 230 + sx) * .03, r = STRUCTS.camino.light;
+        lights.push({ x: cx * s - rox, y: cy * s - roy, r: s * r * fl, poly: lightRays(cx, cy, 0, Math.PI, r, 72, e.b?.poly ? e.b : null).map(([x, y]) => [x * s - rox, y * s - roy]), soft: s * .5, warm: true, glow: .34 }); continue; }
       lights.push({ x: (sx + .5) * s - rox, y: (sy + .5) * s - roy, r: s * STRUCTS[sv.id].light * (sv.lit ? 1 : 0.95 + Math.sin(performance.now() / 90) * 0.04), warm: true });
     }
     if (!isPocket(st.x)) for (const q of Object.values(st.quadri || {})) if (q.lit && q.door) lights.push({ x: q.door[0] * s - rox, y: q.door[1] * s - roy, r: s * 4.5, k: .75, warm: true }); // le finestre accese di casa, viste da fuori
@@ -6590,6 +6621,8 @@ function loadGame(data) {
   clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0;
   st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot);
   beginGame(false);
+  if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
+    const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }
   log(`Partita caricata: giorno ${day()}, ore ${fmtTime()}.`, '#8fb36a');
 }
 function openLoadMenu(back) {

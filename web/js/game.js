@@ -56,7 +56,6 @@ function newState() {
     v: 1, interni: 1, x: 0, y: 0, dir: 0, t: BLAST_MIN + 3,
     hp: 80, food: 55, water: 50, warm: 60, energy: 55, dose: 0, iodUntil: 0, home: false,
     inv: { telefono: 1, acqua: 1, cracker: 1, accendino: 1, sigarette: 14, armonica: 1, abiti_lavoro: 1, giacca_lavoro: 1, scarpe_citta: 1 },
-    armData: 1, // l'armonica a bocca ce l'hai dall'inizio; le partite di prima la ricevono una volta sola (beginGame)
     eq: { vestiti: 'abiti_lavoro', esterno: 'giacca_lavoro', piedi: 'scarpe_citta' }, // vestito come al lavoro
     mods: {}, cont: {}, structs: {}, picked: {}, visited: {}, seenSub: {}, heard: {}, log: [], cause: '', stats: { looted: 0, built: 0 },
   };
@@ -1443,7 +1442,7 @@ function openInventory() {
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
       const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco', 'guida_rifugi'].includes(k) || !!PLAY[k] || !!MOUNT[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}${k === 'armonica' && q < 2 ? '' : `<button data-drop="${k}">Posa a terra</button>`}${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1517,7 +1516,7 @@ function horseHere(n) { return n ? Math.hypot(n.x - st.x, n.y - st.y) < 4 : !!st
 // Ogni posto: id, h (titolo), btn (il pulsante per metterci qualcosa), all() (cosa c'è), ok(k) (quella cosa può starci),
 // room(k, q) (quanti ce ne stanno), full(k) (perché non ci sta), take(k, q) e put(k, q)
 const ARM_M = 2.9; // fin dove arrivi senza muoverti
-const spareOf = k => (st.inv[k] || 0) - (isWorn(k) ? 1 : 0);
+const spareOf = k => (st.inv[k] || 0) - (isWorn(k) || k === 'armonica' ? 1 : 0); // quelli che puoi dar via: non ciò che indossi, e un'armonica resta sempre in tasca
 const boxTake = (o, k, q) => { o[k] -= q; if (!(o[k] > 0)) delete o[k]; };
 const inReach = (x, y) => !st.su && Math.hypot(x + .5 - st.x, y + .5 - st.y) < ARM_M && (Math.floor(st.x) === x && Math.floor(st.y) === y || lineOfSight(st.x, st.y, x + .5, y + .5, st.mods));
 function groundPiles() { // i mucchi di roba a terra vicino a te, il più vicino per primo
@@ -1536,7 +1535,7 @@ function movePlaces() {
       if (had) st.inv[k] = had; else delete st.inv[k]; if (wears) delete st.eq[SLOT_OF[k]]; return n; },
     full: k => ITEMS[k].w && weight() + ITEMS[k].w > capacity() ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${equippedIn('schiena') ? ' nello zaino' : ': ti serve uno zaino'}.`,
     take: (k, q) => add(k, -q), put: (k, q) => add(k, q) });
-  P.push({ id: 'worn', h: 'Addosso', empty: 'Niente.', all: () => Object.fromEntries(worn().map(k => [k, 1])), ok: () => false, take: k => add(k, -1) });
+  P.push({ id: 'worn', h: 'Addosso', empty: 'Niente.', all: () => Object.fromEntries([...worn(), ...(has('armonica') ? ['armonica'] : [])].map(k => [k, 1])), ok: () => false, take: k => add(k, -1) });
   P.push({ id: 'gnd', h: 'A terra, vicino a te', btn: 'A terra', ok: () => true, hideEmpty: true,
     all: () => { const o = {}; for (const p of groundPiles()) for (const [k, n] of Object.entries(st.cont[p] || {})) if (n > 0 && ITEMS[k]) o[k] = (o[k] || 0) + n; return o; },
     room: (k, q) => groundNo() ? 0 : q, full: groundNo,
@@ -1579,7 +1578,7 @@ function openAllInventory(keep, back) { // keep: ridisegna senza tornare in cima
   const top = keep ? $('mbody').scrollTop : 0, P = movePlaces(), by = id => P.find(p => p.id === id), herd = myHorses();
   const kg = o => fmtN(sumKg(o || {})), where = (x, y) => { const [dx, dy] = relTo(x, y), d = Math.hypot(dx, dy); return d < 3 ? 'qui' : `a ${fmtD(d)} verso ${dirOf(dx, dy)}`; };
   const row = (p, k, q) => { const pack = p.id === 'worn' && k === 'zaino' && !st.horse && !st.packAt;
-    const btns = pack ? '<button data-packdown="1">Posalo con tutto dentro</button>' : P.filter(t => t !== p && t.btn && !(p.id === 'worn' && t.id === 'inv') && t.ok(k)).map(t => `<button data-mv="${p.id}|${t.id}|${k}">${t.btn}</button>`).join('');
+    const btns = p.id === 'worn' && k === 'armonica' ? '<span class="need">Sempre in tasca</span>' : pack ? '<button data-packdown="1">Posalo con tutto dentro</button>' : P.filter(t => t !== p && t.btn && !(p.id === 'worn' && t.id === 'inv') && t.ok(k)).map(t => `<button data-mv="${p.id}|${t.id}|${k}">${t.btn}</button>`).join('');
     return `<div class="it"><div>${esc(ITEMS[k].n)} ×${q}<small>${fmtN((ITEMS[k].w || 0) * q)} kg${p.id === 'worn' ? '' : ` · ${fmtN(volOf(k) * q)} L`}</small></div><div class="row">${btns}</div></div>`; };
   const sect = p => { const e = Object.entries(p.all()).filter(([k, n]) => n > 0 && ITEMS[k]); if (!e.length && p.hideEmpty) return '';
     const bulk = !e.length ? '' : p.id === 'pack' ? '<button data-packup="1">Rimettilo in spalla</button>' : p.id === 'inv' || p.id === 'worn' ? '' : `<button data-bulk="${p.id}|inv">Prendi tutto</button>${p.id === 'gnd' ? '' : `<button data-bulk="${p.id}|gnd">Tutto a terra</button>`}`;
@@ -2901,7 +2900,7 @@ function openContainer(k, name, items, canDeposit) {
   let html = `<div class="cols"><div><h4>${esc(name)}</h4><div class="list">` +
     (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row"><button data-take="${id}">Prendi</button></div></div>`).join('') : '<p class="need">Vuoto.</p>') +
     `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
-  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><p class="k">Lascia qui quello che non ti serve: lo ritrovi quando torni.</p><div class="list">` + Object.entries(st.inv).map(([id, n]) => [id, n - (isWorn(id) ? 1 : 0)]).filter(([id, n]) => n > 0 && ITEMS[id]).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${fmtN((ITEMS[id].w || 0) * n)} kg</small></div><div class="row"><button data-put="${id}">Lascia</button>${n > 1 ? `<button data-putall="${id}">Tutti</button>` : ''}</div></div>`).join('') + '</div></div>';
+  if (canDeposit) html += `<div><h4>Il tuo zaino</h4><p class="k">Lascia qui quello che non ti serve: lo ritrovi quando torni.</p><div class="list">` + Object.entries(st.inv).map(([id]) => [id, spareOf(id)]).filter(([id, n]) => n > 0 && ITEMS[id]).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${fmtN((ITEMS[id].w || 0) * n)} kg</small></div><div class="row"><button data-put="${id}">Lascia</button>${n > 1 ? `<button data-putall="${id}">Tutti</button>` : ''}</div></div>`).join('') + '</div></div>';
   else html += `<div><h4>Il tuo carico</h4><p class="need">${loadTxt()}</p></div>`;
   html += '</div>';
   const clearBag = () => { if (Object.keys(items).some(i => items[i] > 0) || !/^-?\d+,-?\d+$/.test(k)) return; const [x, y] = k.split(',').map(Number); if (tileAt(x, y, st.mods).o === O.BAG) { setTile(x, y, null, 0); delete st.cont[k]; closeModal(); log('Hai raccolto tutto.'); return true; } };
@@ -2920,7 +2919,7 @@ function openContainer(k, name, items, canDeposit) {
     };
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { take(x.dataset.take); if (!clearBag()) openContainer(k, name, items, canDeposit); });
     b.querySelectorAll('[data-put]').forEach(x => x.onclick = () => { const id = x.dataset.put; add(id, -1); items[id] = (items[id] || 0) + 1; depoNote(k, name, id, 1); openContainer(k, name, items, canDeposit); });
-    b.querySelectorAll('[data-putall]').forEach(x => x.onclick = () => { const id = x.dataset.putall, n = st.inv[id] - (isWorn(id) ? 1 : 0); if (n > 0) { add(id, -n); depoNote(k, name, id, n); items[id] = (items[id] || 0) + n; } openContainer(k, name, items, canDeposit); });
+    b.querySelectorAll('[data-putall]').forEach(x => x.onclick = () => { const id = x.dataset.putall, n = spareOf(id); if (n > 0) { add(id, -n); depoNote(k, name, id, n); items[id] = (items[id] || 0) + n; } openContainer(k, name, items, canDeposit); });
     const ta = b.querySelector('#takeAll'); if (ta) ta.onclick = () => { for (const id of Object.keys(items)) if (!(k === st.packAt && id === 'zaino')) take(id); if (!clearBag()) openContainer(k, name, items, canDeposit); };
   });
 }
@@ -3263,6 +3262,7 @@ function waitBreak(p, more) {
 // (si perde meno energia), allena Musica (nuove melodie) e scioglie chi ascolta; ma ti sente anche chi non dovrebbe.
 // perf: { ins, list: melodie, mins: quanto, done: minuti già passati, el, real: secondi veri, pl: chi suona, dose, t0 }
 let perf = null;
+const tuaArmonica = () => !has('armonica') && (add('armonica'), true); // ce l'hai sempre: se manca (una partita di prima) torna in tasca. true: l'ha appena ritrovata
 const myInstr = () => Object.keys(PLAY).filter(k => has(k));
 const knows = m => skl('musica') >= m.lev;
 function playSel() { // l'ultima scelta fatta, se vale ancora
@@ -3284,7 +3284,7 @@ function playNo(ins) { // perché adesso non puoi suonare questo strumento. null
   return null;
 }
 function openPlay(ins) {
-  const own = myInstr(); if (!own.length) return log('Non hai niente da suonare: la tua armonica l\'hai lasciata da qualche parte. Altre, e qualche chitarra, si trovano negli armadi e nei cassetti delle case, in chiesa, nei rifugi di montagna.');
+  tuaArmonica(); const own = myInstr();
   if (perf) endPerf();
   const S = playSel(); if (own.includes(ins)) S.ins = ins; playSel();
   const I = PLAY[S.ins], no = playNo(S.ins), L2 = melodiesOf(S.ins), cur = S.mel[S.ins], e = env || computeEnv(), lv = skl('musica');
@@ -7130,7 +7130,7 @@ function beginGame(fresh) {
     let spot = findSpot(Math.floor(sx / TILE), Math.floor(sy / TILE));
     st.x = spot[0] + 0.5; st.y = spot[1] + 0.5; st.visited['0,0'] = 1;
   }
-  if (!st.armData) { st.armData = 1; if (!has('armonica')) { add('armonica'); setTimeout(() => log('In fondo a una tasca ritrovi la tua armonica a bocca. Quando devi aspettare, suonala: virgola (,).', '#e8d27a'), 2200); } }
+  if (tuaArmonica()) setTimeout(() => log('In fondo a una tasca ritrovi la tua armonica a bocca. Quando devi aspettare, suonala: virgola (,).', '#e8d27a'), 2200);
   ensureEq(); buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
   view = 'local'; hudVisible(true); updateHud();
   const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? `${heroName()} · 19 dicembre 2026, ore 16:15` : `Bentornato, ${heroName()}`;

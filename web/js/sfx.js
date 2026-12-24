@@ -232,10 +232,18 @@ function tick() {
 export function sfxUpdate(o) { Object.assign(S, o); S.at = performance.now(); S.wild = S.cls === 10 || S.cls === 20 || S.cls === 30 || S.cls === 40 || S.cls === 90 || S.cls === 100; S.urban = S.cls === 50; }
 export function sfxLog(f) { logFn = f; }
 export function toggleSfx() { on = !on; localStorage.setItem('sfx', on ? 'on' : 'off'); if (bus) { bus.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); amb.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .3); } return on; }
+// il volume scelto dal giocatore (0..1): a zero gli effetti sono spenti, sopra lo zero si riaccendono
+// keep: il volume a cui tornare riaccendendo (trascinando a zero non deve restare l'ultimo 5%)
+export function setSfxVol(v, keep = vol) {
+  on = v > 0; vol = on ? v : keep;
+  try { localStorage.setItem('sfx', on ? 'on' : 'off'); localStorage.setItem('sfxVol', vol); } catch { }
+  if (bus) for (const g of [bus, amb]) g.gain.setTargetAtTime(on ? vol : 0, A.currentTime, .05);
+}
 export const sfxOn = () => on;
+export const sfxVol = () => vol;
 // chi suona uno strumento: il contesto audio e un'uscita con un po' di stanza attorno (più eco al chiuso). null se l'audio non c'è
 export function stage(room) { if (!A || A.state !== 'running') return null; const g = A.createGain(), wet = A.createGain(); wet.gain.value = room ? .3 : .1; g.connect(bus); g.connect(wet).connect(rev); return { A, dest: g }; }
-export function sfxDebug() { return { ready: !!A, on, S, inside, rainOut: rainOut?.gain.value, rainInd: rainInd?.gain.value, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }
+export function sfxDebug() { return { ready: !!A, on, vol, bus: bus?.gain.value, amb: amb?.gain.value, S, inside, rainOut: rainOut?.gain.value, rainInd: rainInd?.gain.value, rates: rates(), clips: Object.fromEntries(Object.entries(BUF).map(([k, l]) => [k, l.length])) }; }
 // il motore di un mezzo: due oscillatori a dente di sega (scoppi e ronzio), filtrati; il giro sale con la velocità.
 // I mezzi vecchi e i trattori battono più bassi e irregolari, il motorino è acuto
 let eng = null;

@@ -34,7 +34,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | L | Obiettivi: scegli dove andare (casa, maneggio, montagne a nord, piazza della chiesa, provinciale, una cascina fuori mano, negozi) e una freccia ti indica la direzione |
 | Tab | Mostra o nascondi il pannello laterale |
 | Rotellina del mouse | Zoom nella vista di gioco, nella mappa dell'esagono e nella mappa del Nord Italia |
-| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, esci al menu |
+| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, regola il volume di musica ed effetti, esci al menu |
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
 | , (virgola) | Suona la chitarra o l'armonica per passare il tempo |
 | . (punto) | Fischia: richiama il cavallo legato, il cane o il lupo che ti aspetta |
@@ -52,7 +52,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | O · U · B | Inventario completo: sposta o lascia la roba (addosso, zaino, cavalli, casse, a terra) · Equipaggiamento indossato · Armi |
 | J | Diario: la pista della tua famiglia, voci e notizie, persone conosciute |
-| N · Y | Musica on/off · Effetti sonori on/off |
+| N · Y | Musica on/off · Effetti sonori on/off (il volume di ciascuno si regola da «Volume», nella schermata del titolo, nella pausa e nel pannello dei comandi) |
 | + / − | Zoom |
 
 ## Contenuti

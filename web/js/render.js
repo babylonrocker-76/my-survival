@@ -136,6 +136,8 @@ function box(c, px, py, s, col, inset = 2, top) { c.fillStyle = col; c.fillRect(
 let doorKnown = () => false;
 export const setDoorKnown = f => { doorKnown = f; };
 let barrOf = () => null; // la barricata su una casella (game.js)
+let shutOf = () => false; // l'ingresso di questo interno è chiuso con il chiavistello (game.js)
+export const setShutLookup = f => { shutOf = f; };
 export const setBarrLookup = f => { barrOf = f; };
 // orientamento della porta: muri a destra/sinistra => porta orizzontale
 function doorHoriz(tx, ty, lot) {
@@ -602,10 +604,15 @@ function drawPocket(c, b, ox, oy, s, tAt) {
   const [ex, ey] = b.door; let ew = 1; while (isEx(ex + ew, ey)) ew++;
   const gx = X(ex), gy = Y(ey), gw = ew * s; c.fillStyle = '#2c241d'; c.fillRect(gx, gy, gw, s);
   { const g = c.createLinearGradient(0, gy, 0, gy + s); g.addColorStop(0, '#7c8a90'); g.addColorStop(1, '#dfe9ec'); c.fillStyle = g; c.fillRect(gx + s * .1, gy + s * .1, gw - s * .2, s * .95); }
-  { const g = c.createLinearGradient(0, gy, 0, gy - s * 2.2); g.addColorStop(0, 'rgba(225,238,242,.34)'); g.addColorStop(1, 'rgba(225,238,242,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(gx + s * .1, gy); c.lineTo(gx + gw - s * .1, gy); c.lineTo(gx + gw + s * .5, gy - s * 2.2); c.lineTo(gx - s * .5, gy - s * 2.2); c.fill(); }
+  if (!shutOf(b)) { const g = c.createLinearGradient(0, gy, 0, gy - s * 2.2); g.addColorStop(0, 'rgba(225,238,242,.34)'); g.addColorStop(1, 'rgba(225,238,242,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(gx + s * .1, gy); c.lineTo(gx + gw - s * .1, gy); c.lineTo(gx + gw + s * .5, gy - s * 2.2); c.lineTo(gx - s * .5, gy - s * 2.2); c.fill(); }
   c.fillStyle = '#6a4a30'; c.fillRect(gx - s * .04, gy, s * .14, s); c.fillRect(gx + gw - s * .1, gy, s * .14, s);
   c.fillStyle = '#6b3a2c'; c.fillRect(gx + s * .08, gy - s * .72, gw - s * .16, s * .56); c.strokeStyle = '#c9a36a'; c.lineWidth = Math.max(1, s * .05); c.strokeRect(gx + s * .16, gy - s * .64, gw - s * .32, s * .4);
   c.fillStyle = '#2a5a3a'; c.beginPath(); c.moveTo(gx + gw / 2 - s * .22, gy + s * .35); c.lineTo(gx + gw / 2 + s * .22, gy + s * .35); c.lineTo(gx + gw / 2, gy + s * .72); c.fill();
+  if (shutOf(b)) { // chiusa: niente luce da fuori, i battenti e il chiavistello tirato
+    c.fillStyle = '#2c241d'; c.fillRect(gx + s * .1, gy, gw - s * .2, s); c.fillStyle = '#7a5334'; c.fillRect(gx + s * .1, gy + s * .12, gw - s * .2, s * .4);
+    c.fillStyle = 'rgba(255,220,170,.2)'; c.fillRect(gx + s * .1, gy + s * .12, gw - s * .2, s * .06);
+    if (ew > 1) { c.fillStyle = '#3e2a1a'; c.fillRect(gx + gw / 2 - s * .02, gy + s * .12, s * .04, s * .4); }
+    c.fillStyle = '#c9ced1'; c.fillRect(gx + gw / 2 - s * .26, gy + s * .26, s * .52, s * .11); c.fillStyle = '#7d868b'; c.fillRect(gx + gw / 2 - s * .3, gy + s * .21, s * .09, s * .21); c.fillRect(gx + gw / 2 + s * .21, gy + s * .21, s * .09, s * .21); }
   // le barricate: una per ogni tratto di porta
   each((x, y, o) => { if (o !== O.SBARRATA) return; const r = barrOf(x, y); if (!r) return;
     const sb = (a, d) => tAt(a, d).o === O.SBARRATA, vert = !(isW(x - 1, y) || isW(x + 1, y)) && !sb(x - 1, y) && !sb(x + 1, y), [dx, dy] = vert ? [0, 1] : [1, 0];

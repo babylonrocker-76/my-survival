@@ -202,11 +202,17 @@ export function sting(kind) {
   }
 }
 export function toggleMusic() { on = !on; localStorage.setItem('music', on ? 'on' : 'off'); initMusic(); if (out) out.gain.setTargetAtTime(on ? vol * ducked : 0, A.currentTime, 0.4); return on; }
-export function setVolume(v) { vol = v; localStorage.setItem('musicVol', v); if (out && on) out.gain.setTargetAtTime(v * ducked, A.currentTime, 0.2); }
+// il volume scelto dal giocatore (0..1): a zero la musica è spenta, sopra lo zero si riaccende
+// keep: il volume a cui tornare riaccendendo (trascinando a zero non deve restare l'ultimo 5%)
+export function setMusicVol(v, keep = vol) {
+  on = v > 0; vol = on ? v : keep;
+  try { localStorage.setItem('music', on ? 'on' : 'off'); localStorage.setItem('musicVol', vol); } catch { }
+  if (out) out.gain.setTargetAtTime(on ? vol * ducked : 0, A.currentTime, 0.1);
+}
 // la colonna sonora si fa da parte mentre il personaggio suona uno strumento
 let ducked = 1;
 export function duckMusic(v) { if (v === ducked) return; ducked = v; if (out) out.gain.setTargetAtTime(on ? vol * v : 0, A.currentTime, v < 1 ? .5 : 1.5); }
 export const musicOn = () => on;
 export const musicVol = () => vol;
 // per i test: stato e livello del segnale in uscita
-export function musicDebug() { if (!an) return { running: false }; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let r = 0; for (const v of d) r += v * v; return { running: A.state, mood: S.intro || S.mood, danger: S.danger, rms: Math.sqrt(r / d.length) }; }
+export function musicDebug() { if (!an) return { running: false }; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); let r = 0; for (const v of d) r += v * v; return { running: A.state, gain: out.gain.value, mood: S.intro || S.mood, danger: S.danger, rms: Math.sqrt(r / d.length) }; }

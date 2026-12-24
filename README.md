@@ -34,7 +34,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | L | Obiettivi: scegli dove andare (casa, maneggio, montagne a nord, piazza della chiesa, provinciale, una cascina fuori mano, negozi) e una freccia ti indica la direzione |
 | Tab | Mostra o nascondi il pannello laterale |
 | Rotellina del mouse | Zoom nella vista di gioco, nella mappa dell'esagono e nella mappa del Nord Italia |
-| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, esci al menu |
+| P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, regola il volume di musica ed effetti, esci al menu salvando o senza salvare (torni all'ultimo salvataggio fatto da te o, se non ce n'è, a come era la partita quando l'hai ripresa) |
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
 | , (virgola) | Suona la chitarra o l'armonica per passare il tempo |
 | . (punto) | Fischia: richiama il cavallo legato, il cane o il lupo che ti aspetta |
@@ -43,7 +43,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |
 | WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
 | E | Interagisci con ciò che hai davanti: apri mobili e auto, raccogli rami e macerie, prendi acqua, accendi fuochi, dormi, piazza costruzioni |
-| Maiusc+E | Dentro un edificio, davanti all'uscita o a una porta interna: barricala |
+| Maiusc+E | Dentro un edificio, davanti all'uscita o a una porta interna: chiudila o barricala |
 | Q | Bevi da fiumi e laghi |
 | F | Attacca: apre il combattimento a turni col nemico più vicino (entro 9 m); se è più lontano ma a tiro, prende la mira |
 | Spazio | Prendi la mira con l'arma da tiro in mano, o abbassala. Mentre miri: clic sinistro o F spara, Tab passa da un bersaglio all'altro, rotellina per lo zoom, clic destro o Esc per smettere |
@@ -52,7 +52,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | I · C · M · R · H | Zaino · Crea e costruisci · Mappa · Radio · Aiuto |
 | O · U · B | Inventario completo: sposta o lascia la roba (addosso, zaino, cavalli, casse, a terra) · Equipaggiamento indossato · Armi |
 | J | Diario: la pista della tua famiglia, voci e notizie, persone conosciute |
-| N · Y | Musica on/off · Effetti sonori on/off |
+| N · Y | Musica on/off · Effetti sonori on/off (il volume di ciascuno si regola da «Volume», nella schermata del titolo, nella pausa e nel pannello dei comandi) |
 | + / − | Zoom |
 
 ## Contenuti
@@ -61,6 +61,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - Partenza alle coordinate reali: l'auto si ferma sulla provinciale a circa un chilometro da casa. La mappa di dettaglio usa ovunque edifici con la loro sagoma vera, strade, sentieri, campi, giardini, fiumi e rogge (dintorni di casa già pronti, il resto scaricato a pezzi mentre esplori, vedi Avvio); vicino a casa c'è il maneggio con i cavalli nei box della stalla, accanto agli steccati, con abbeveratoi, balle di fieno e l'armadio dei finimenti. Solo se un pezzo non si riesce a scaricare il terreno torna a essere generato dalla copertura del suolo satellitare.
 - Luce del giorno calcolata dall'altezza reale del sole: a dicembre tramonta verso le 16:45 e alle 17:45 è notte fonda. La partita comincia alle 16:15, tre minuti dopo l'esplosione: l'auto è morta, sei a piedi e hai mezz'ora di luce prima del buio; albeggia verso le 7:30.
 - Edifici: fuori hanno la sagoma reale, con un ingresso ben riconoscibile (vialetto, zerbino, porta colorata, tettoia o tenda a strisce per i negozi, lucchetto se sai che è chiusa) e un segno dorato quando sei vicino. Passando dalla porta entri in un interno separato, che non segue la forma esterna ma la funzione: il bar ha bancone e tavolini, il supermercato corsie, reparti e casse, le case ingresso, cucina, bagno e camere, e così scuole, chiese, ospedali, officine, stalle. Le piante sono disegnate a mano in `web/js/piante.js`, e nessun mobile chiude un passaggio. Cane e inseguitori ti vengono dietro; il cavallo aspetta fuori. Nelle partite salvate prima di questa versione, ciò che avevi costruito o lasciato in un edificio si ritrova vicino all'ingresso la prima volta che ci rientri.
+- Porte chiuse: da dentro, senza attrezzi, puoi accostare le porte interne (E, o «Qui e ora» quando sei accanto) e chiudere l'ingresso con il chiavistello (Maiusc+E accanto all'uscita, o «Qui e ora»). Il chiavistello regge qualche spallata, sia contro chi ti insegue sia nelle irruzioni; si riapre quando esci.
 - Barricate: da dentro puoi bloccare l'ingresso o una porta interna (Maiusc+E, o il pulsante in «Qui e ora» quando sei accanto alla porta). Serve un martello, più 3 assi e 6 chiodi (resistenza 200, 15 minuti) oppure 2 lamiere e 8 chiodi (resistenza 450, 25 minuti); si possono sommare, riparare e togliere recuperando parte del materiale. Finché è barricata non esci nemmeno tu. Le lamiere si trovano nei cantieri, nei negozi di bricolage, sui bancali, e si ricavano dalle auto con un piede di porco. Numeri e disegno sono in `web/js/barricate.js`.
 - Irruzioni: dal terzo giorno, mentre sei al chiuso, sbandati e predoni possono provare a entrare (più spesso di notte, in paese e con la luce accesa; mai più di una volta ogni 18 ore). Senza barricata forzano la porta in pochi secondi; con la barricata i colpi ti svegliano, puoi ripararla mentre picchiano, e se tiene abbastanza se ne vanno. I danni restano: una barricata mai riparata prima o poi cede. Chi è già dentro ti cerca di stanza in stanza e deve sfondare le porte interne barricate.
 - Torcia realistica: un fascio a cono di circa 16 m che si ferma contro muri, porte chiuse, armadi, alberi e auto (le finestre lo lasciano passare), con i bordi in penombra e una luce leggermente calda. Al chiuso la luce rimbalza sulle pareti: tutta la stanza si vede, fioca, e dove il fascio colpisce il muro c'è una chiazza più chiara. All'aperto il riflesso è debole. Senza batterie, o con una torcia improvvisata, il fascio è più largo e corto; la lampada illumina tutto intorno.

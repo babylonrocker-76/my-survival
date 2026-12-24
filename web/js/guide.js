@@ -76,6 +76,7 @@ export const GUIDE = [
     <li><b>Nasconditi</b> con <b>X</b> vicino a cespugli, auto, siepi, mobili: ti vedono solo da vicino. <b>Z</b> per muoverti furtivo.</li>
     <li>Dal giorno 3 compaiono i <b>predoni</b>: loro entrano negli edifici. <b>F</b> per combattere, se non puoi evitarli.</li>
     <li>Pesano le forze: un'arma in mano e un cane accanto spesso bastano a farli scappare o trattare. A mani nude ti saltano addosso. Non metterti fra loro e la porta, se vuoi che se ne vadano. Chi si arrende ha le mani alzate: <b>clic destro</b> per decidere cosa farne.</li>
+    <li>Appena entri, <b>chiudi la porta d'ingresso</b> con il chiavistello (<b>Maiusc+E</b> accanto all'uscita, o «Qui e ora»): non servono attrezzi e regge qualche spallata.</li>
     <li>Prima di dormire in un edificio, <b>barrica la porta</b>: accanto all'uscita premi <b>Maiusc+E</b> (o il pulsante in «Qui e ora»). Servono martello, 6 chiodi e 3 assi, oppure 8 chiodi e 2 lamiere, che tengono più del doppio. I colpi ti svegliano e hai il tempo di reagire; se tieni duro, dopo un po' se ne vanno.</li></ul>` },
   { id: 'ferite', steps: [['Fai delle bende con 2 stoffa (Crea, Sopravvivenza) o trovale', g => g.inv.bende || g.inv.kit_medico]],
     t: 'Ferite e salute', when: g => g.bleed || g.hp < 60,

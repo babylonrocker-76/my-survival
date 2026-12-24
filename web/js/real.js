@@ -4,6 +4,7 @@
 // la schermata resta generata dalla copertura del suolo satellitare.
 import { landAt, hash, rng, TILE } from './world.js';
 import { WORLD } from './data.js';
+import { rifInBox } from './rifugi.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
 const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [] }
@@ -32,8 +33,24 @@ export function addTile(t) {
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3]; if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
-  for (const [kind, ring, area] of t.buildings) { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) continue; blds.push(mkBld(blds.length, kind, ring, area)); }
+  const rif = tileRifugi(t);
+  t.buildings.forEach(([kind, ring, area], i) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; const b = mkBld(blds.length, kind, ring, area), rf = rif.get(i); if (rf) { b.n = rf.n; b.rif = rf.id; b.lock = rf.lock; } blds.push(b); });
   tiles.add(key); return true;
+}
+// i rifugi e i bivacchi veri che cadono in questo pezzo: l'edificio reale più vicino al punto (entro 45 m) diventa il rifugio;
+// se lì non ce n'è uno, o è troppo piccolo per entrarci, ha una sagoma sua. Dipende solo dal pezzo, quindi è sempre lo stesso
+function tileRifugi(t) {
+  const T = OSM_TILE, [tx, ty] = t.tile, out = new Map();
+  for (const r of rifInBox(tx * T, ty * T, (tx + 1) * T, (ty + 1) * T)) {
+    let best = -1, bd = 45;
+    t.buildings.forEach(([kind, ring], i) => { if (out.has(i) || kind === 'chiesa' || kind === 'maneggio') return; const [x0, y0, x1, y1] = bb(ring);
+      const d = pip(ring, r.x, r.y) ? -1 : Math.hypot(Math.max(x0 - r.x, 0, r.x - x1), Math.max(y0 - r.y, 0, r.y - y1)); if (d < bd) { bd = d; best = i; } });
+    const [w, h] = r.biv ? [6, 5] : [13, 9], box = (x, y) => [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2], [x - w / 2, y - h / 2]];
+    if (best < 0) { t.buildings.push([r.kind, box(r.x, r.y), w * h]); best = t.buildings.length - 1; }
+    else { const B = t.buildings[best], [x0, y0, x1, y1] = bb(B[1]); t.buildings[best] = B[2] < 20 ? [r.kind, box((x0 + x1) / 2, (y0 + y1) / 2), w * h] : [r.kind, B[1], B[2]]; }
+    out.set(best, r);
+  }
+  return out;
 }
 export const realReady = () => !!(D && K);
 
@@ -130,7 +147,7 @@ function nearestRoad(x, y, maxD = 80) {
 
 // ---------- le caselle di un edificio reale (generate una volta, coerenti tra i lotti) ----------
 // Da fuori è pieno: muri, finestre e una porta sola verso la strada. Dentro c'è un ambiente a parte (interiors.js).
-const LOCK_P = { armeria: 1, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, casa_tua: 0 };
+const LOCK_P = { armeria: 1, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0 };
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // un edificio diverso da b sopra questa casella?
 function otherAt(b, x, y) {
@@ -167,7 +184,7 @@ function buf(b) {
   const [, dx, dy, out] = cands.find(free) || cands[0], side = [Math.abs(out[1]), Math.abs(out[0])];
   const doors = [[dx, dy]], wide = ['capannone', 'maneggio', 'fienile', 'chiesa'].includes(kind) || (kind === 'box' && b.area > 20);
   if (wide) for (const s of [1, -1]) { const x = dx + side[0] * s, y = dy + side[1] * s; if (wall(x, y) && !M(x + out[0], y + out[1])) { doors.push([x, y]); break; } }
-  b.locked = hash(b.x0, b.y0, 886) < (LOCK_P[kind] ?? .45);
+  b.locked = b.lock ?? hash(b.x0, b.y0, 886) < (LOCK_P[kind] ?? .45);
   for (const [x, y] of doors) o[y * w + x] = b.locked ? O.DOOR_LOCKED : O.DOOR;
   b.door = [x0 + Math.min(...doors.map(d => d[0])), y0 + Math.min(...doors.map(d => d[1])), doors.length];
   b.facing = out[0] ? (out[0] < 0 ? 'left' : 'right') : (out[1] < 0 ? 'top' : 'bottom');

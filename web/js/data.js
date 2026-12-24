@@ -491,7 +491,7 @@ for (const k of ['termico', 'scarponi', 'guanti', 'berretto', 'poncho', 'tuta', 
 export const HOME_GEAR = [
   // [oggetto, quantità, dove può essere]
   ['zaino', 1, ['armadio']], ['vestiti_inv', 1, ['armadio']], ['giacca', 1, ['armadio']], ['cappello', 1, ['armadio', 'cassetto']], ['scarpe_trek', 1, ['armadio']],
-  ['torcia', 1, ['cassetto', 'dispensa']], ['carta_topografica', 1, ['cassetto', 'armadio']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
+  ['torcia', 1, ['cassetto', 'dispensa']], ['carta_topografica', 1, ['cassetto', 'armadio']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['guida_rifugi', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
   // la chiave del ripostiglio: nello svuotatasche dell'ingresso, nella prima stanza dove entri
   ['chiave_rip', 1, ['ingresso']],
   // nel ripostiglio al piano terra, l'unica stanza chiusa a chiave: tutta la roba da sopravvivenza
@@ -608,6 +608,10 @@ Object.assign(ITEMS, {
 for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'carta_stradale', .05], ['posta', 'carta_stradale', .2], ['posta', 'carta_topografica', .15],
   ['carabinieri', 'carta_topografica', .5], ['carabinieri', 'carta_stradale', .3], ['sport', 'carta_topografica', .3], ['scrivania', 'carta_topografica', .03], ['cassetto', 'carta_topografica', .015], ['rifugio_cassetto', 'carta_topografica', .4], ['pompieri', 'carta_topografica', .35], ['agrario', 'carta_topografica', .15]])
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
+
+// ---------- la guida ai rifugi: la mappa con tutti i rifugi e i bivacchi veri della regione (rifugi.js) ----------
+ITEMS.guida_rifugi = { n: 'Guida ai rifugi della Lombardia', cat: 'attrezzo', w: 0.35, v: 0.5, d: 'Un libretto sgualcito con la mappa pieghevole di tutti i rifugi e i bivacchi della regione. Consultala per trovare quelli più comodi da raggiungere da dove sei.' };
+for (const [t, p] of [['cassetto', .012], ['scrivania', .04], ['posta', .2], ['sport', .45], ['cassa_auto', .04], ['rifugio_cassetto', .5], ['bivacco', .15], ['baita', .1]]) LOOT[t].push(['guida_rifugi', p, 1, 1]);
 
 // ---------- veicoli ----------
 Object.assign(ITEMS, {

@@ -121,5 +121,12 @@ export const GUIDE = [
     <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
+  { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],
+    t: 'Rifugi di montagna', when: g => g.inv.guida_rifugi,
+    b: `<p>In Lombardia ci sono più di 500 rifugi e bivacchi veri, e nel gioco sono al loro posto. Lontani dai posti di blocco e dai predoni, e spesso anche dalla ricaduta: il posto giusto dove passare l'inverno.</p>
+    <ul><li>La <b>guida ai rifugi</b> è fra le tue cose, in un cassetto o in un armadio di casa. Se l'hai persa: cassetti e scrivanie, uffici postali, negozi di sport, cruscotti delle auto.</li>
+    <li>Aprila dallo zaino (<b>I</b>), dagli obiettivi (<b>L</b>) o dalla mappa (<b>M</b>). Li mette in ordine da dove sei <b>adesso</b>: ore di cammino, salita, neve, laghi in mezzo e ricaduta.</li>
+    <li><b>Bivacchi</b> (arancioni): piccoli, di solito sempre aperti. <b>Rifugi</b> (rossi): stufa, cuccette e dispensa, ma possono essere chiusi a chiave.</li>
+    <li>Sopra i 1100 m c'è neve: ciaspole, ramponi, vestiti pesanti e cibo per il viaggio.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

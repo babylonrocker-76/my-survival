@@ -44,7 +44,7 @@ export const SKILLS = {
     ic: '<path d="M3 20 12 5l9 15zM12 5V3M9.5 20l2.5-5 2.5 5"/>' },
   musica: { n: 'Musica', b: 'sopravvivenza', at: [0, 2],
     d: 'Suonare riposa mentre passano le ore, e chi ti ascolta si fida un po\' di più di te.',
-    tip: 'Ti serve una chitarra o un\'armonica: premi virgola (,) per suonare. Attento, ti sente anche chi passa vicino.',
+    tip: 'Hai un\'armonica in tasca: premi virgola (,) per suonare. In giro si trovano anche chitarre. Attento, ti sente anche chi passa vicino.',
     how: [['Suoni per un\'ora', '10']],
     fx: ['Due melodie per strumento', 'Una melodia nuova per strumento; suonando riposi di più', 'Un\'altra melodia nuova; suonando riposi di più', 'L\'ultima melodia, la più difficile; suonando riposi di più', 'Suonando riposi più del doppio di quando hai cominciato', 'Chi ti ascolta si fida il doppio'],
     st: [['Melodie per strumento', ['2', '3', '4', '5', '5', '5']], ['Riposo per un\'ora di musica', ['+1', '+1,3', '+1,6', '+1,8', '+2,3', '+2,3']], ['Fiducia di chi ti ascolta', ['+1', '+1', '+1', '+1', '+1', '+2']]],

@@ -400,7 +400,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Tomahawk da lancio | difesa | 0.45 kg | Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato. |
 | Bussola da orienteering | attrezzo | 0.03 kg | Bussola a piastra per misurare rotte sulla carta. |
 | Pala pieghevole multifunzione | attrezzo | 1 kg | Pala, piccone e sega in un attrezzo. Scava, e all'occorrenza è un'arma. |
-| Drone | attrezzo | 0.5 kg | Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno, segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli. |
+| Drone | attrezzo | 0.5 kg | Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno (di più, con la pratica), segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli. |
 | Sacco a pelo | vestito | 1.1 kg | Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre. |
 | Paracord 15 m | risorsa | 0.12 kg | Cordino militare da 15 metri. Si taglia in spezzoni di corda. |
 | Coltellino svizzero | attrezzo | 0.08 kg | Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite. |

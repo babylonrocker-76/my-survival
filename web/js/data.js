@@ -482,7 +482,7 @@ Object.assign(ITEMS, {
   pala_pieghevole: { n: 'Pala pieghevole multifunzione', cat: 'attrezzo', w: 1, v: 1.2, as: ['pala'], d: 'Pala, piccone e sega in un attrezzo. Scava, e all\'occorrenza è un\'arma.' },
   torcia: { n: 'Torcia elettrica', cat: 'attrezzo', w: 0.15, v: 0.2, d: 'Illumina la notte (consuma batterie).' },
   powerbank: { n: 'Battery bank', cat: 'risorsa', w: 0.4, v: 0.25, d: '20.000 mAh. Ricarica il drone tre volte (Usa).' },
-  drone: { n: 'Drone', cat: 'attrezzo', w: 0.5, v: 1.5, d: 'Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno, segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli.' },
+  drone: { n: 'Drone', cat: 'attrezzo', w: 0.5, v: 1.5, d: 'Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno (di più, con la pratica), segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli.' },
   sacco_pelo_n: { n: 'Sacco a pelo', cat: 'vestito', w: 1.1, v: 10, warm: 8, noWear: true, d: 'Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre.' },
   sacco_pelo: { n: 'Sacco a pelo invernale', cat: 'vestito', w: 1.6, v: 9, warm: 15, noWear: true, d: 'Comfort fino a -10 °C.' },
   coperta: { n: 'Coperta', cat: 'vestito', w: 1.2, v: 6, warm: 10, noWear: true, d: 'Scalda, e serve per un giaciglio.' },

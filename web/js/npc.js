@@ -119,6 +119,8 @@ export function updateNpcs(dt, api) {
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
     // un animale che hai liberato: esce dalla porta aperta e se ne va per la sua strada
     if (n.freed) { freedStep(n, dt, api, d); continue; }
+    // l'allevatore esperto: gli animali da cortile che ha nutrito gli vanno dietro, nei dintorni
+    if (api.tameFollow && n.tame && d.dom && !n.hname && n.state === 'wander' && n.type !== 'cavallo' && dist > 3.5 && dist < 25) { move(n, st.x, st.y, dist > 8 ? d.run * .6 : d.speed * 1.3, dt, mods); if (n.moving) continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
     // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
     const hid = api.hiddenFrom?.(n);

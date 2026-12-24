@@ -44,7 +44,7 @@ export const SKILLS = {
   meccanica: { n: 'Meccanica', b: 'tecnica', tier: 1, req: [['bricolage', 2]], d: 'Smontare auto e motori, recuperare pezzi e carburante.', train: 'Smonta auto, recupera benzina e pezzi.',
     fx: ['Base', 'Più benzina dai serbatoi', 'Più pezzi dalle auto', 'Smonti in metà tempo', 'Batterie sempre recuperabili', 'Ogni rottame vale'] },
   elettricita: { n: 'Collegamenti elettrici', b: 'tecnica', tier: 2, req: [['meccanica', 1], ['bricolage', 2]], d: 'Cavi, batterie, inverter: riportare la corrente.', train: 'Costruisci e usa impianti elettrici, ricarica batterie.',
-    fx: ['Impianto solare', 'Generatore', 'Ricarica batterie e power bank', 'Il generatore consuma il 30% in meno', 'Ricariche più veloci', 'Rete elettrica del rifugio'] },
+    fx: ['Impianto solare', 'Generatore', 'Colleghi il quadro di una casa con metà dei cavi', 'I generatori consumano il 30% in meno', 'Ricariche più veloci', 'Prolunghe da 30 metri invece di 15'] },
   chimica: { n: 'Chimica improvvisata', b: 'tecnica', tier: 2, req: [['bricolage', 2]], d: 'Trasformare quello che trovi: carburanti, prodotti agricoli e chimici. Rischioso.', train: 'Prepara molotov, composti e cariche.',
     fx: ['Molotov', 'Le molotov bruciano più a lungo', 'Composto instabile', 'Carica esplosiva', 'Meno incidenti', 'Cariche più potenti'] },
   resistenza: { n: 'Resistenza', b: 'corpo', tier: 0, d: 'Camminare a lungo e portare carichi pesanti.', train: 'Cammina e corri, soprattutto carico.',

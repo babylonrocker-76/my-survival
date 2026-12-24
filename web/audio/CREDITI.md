@@ -48,13 +48,11 @@ Tuoni: mono, normalizzati, dissolvenza di 2 s in chiusura. Pioggia: loop di 28 s
 
 ## L'urlo del sasquatch
 
-Registrazioni vere sovrapposte, rallentate da una volta e mezza a tre (più gravi, come da una gola enorme), con l'eco dei versanti.
+Registrazioni vere sovrapposte, rallentate da una volta e mezza a due (più gravi, come da una gola enorme), con l'eco dei versanti.
 
 | File | Suono originale | Autore | Tratto |
 |---|---|---|---|
 | `sasquatch-1.mp3` | [human male scream multi](https://freesound.org/s/173944/) + [R19-13-Bear Roaring.wav](https://freesound.org/s/479825/) + [Bovines - Cattle; Loud Bellow from Hereford Bull](https://freesound.org/s/827111/) | JohnsonBrandEditing + craigsmith + TheKingOfGeeks360 | 0.2–4.0 s + 3.2–5.9 s + 0.6–2.8 s |
-| `sasquatch-2.mp3` | [250910_22h43 Gergueil D104 - Brame](https://freesound.org/s/826421/) + [R19-13-Bear Roaring.wav](https://freesound.org/s/479825/) | Sadiquecat + craigsmith | 28.5–33.6 s + 6.9–9.1 s |
-| `sasquatch-3.mp3` | [S27-29 Chimpanzee whimper and scream.wav](https://freesound.org/s/675431/) + [Bovines - Cattle; Loud Bellow from Hereford Bull](https://freesound.org/s/827111/) + [R19-13-Bear Roaring.wav](https://freesound.org/s/479825/) | craigsmith + TheKingOfGeeks360 + craigsmith | 6.4–8.6 s + 0.2–2.8 s + 3.2–5.9 s |
 
 ## Armi
 

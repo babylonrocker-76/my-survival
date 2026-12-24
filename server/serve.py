@@ -1,5 +1,6 @@
 """Server statico del gioco: /  -> web/,  /cache/ -> cache della mappa,
-/osm/<tx>_<ty>.json -> un pezzo da 2 km della mappa di dettaglio reale (scaricato la prima volta, poi in cache)."""
+/osm/<tx>_<ty>.json -> un pezzo da 2 km della mappa di dettaglio reale (scaricato la prima volta, poi in cache),
+/osm/carta_<qx>_<qy>.json -> un quadro da 8 km della carta a grandi linee, per le zone lontane."""
 import functools, http.server, os, re, socketserver, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,13 +16,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         f = re.fullmatch(r"/focus/(-?\d+\.\d+)_(-?\d+\.\d+)\.json", path)
         if f:
             return self.focus(float(f.group(1)), float(f.group(2)))
-        m = re.fullmatch(r"/osm/(-?\d+)_(-?\d+)\.json", path)
+        m = re.fullmatch(r"/osm/(carta_)?(-?\d+)_(-?\d+)\.json", path)
         if not m:
             return super().do_GET()
         o = re.search(r"(?:^|&)o=(-?\d+\.\d+),(-?\d+\.\d+)", qs)
         try:
             import osm_tiles
-            p = osm_tiles.get_tile(OSM, int(m.group(1)), int(m.group(2)), (float(o.group(1)), float(o.group(2))) if o else None)
+            p = (osm_tiles.get_carta if m.group(1) else osm_tiles.get_tile)(OSM, int(m.group(2)), int(m.group(3)), (float(o.group(1)), float(o.group(2))) if o else None)
         except Exception as e:  # senza pyarrow/shapely o senza rete: il gioco resta sulla mappa satellitare
             print("osm:", e, flush=True); p = None
         if not p:

@@ -148,6 +148,13 @@ const SND = {
   fischio(pan) { const v = voice(pan, 0, .4), t = A.currentTime + .02;
     osc('sine', t, .2, v, 1700, 2500, [.02, .45]); osc('sine', t + .27, .24, v, 1900, 3100, [.02, .55]); osc('sine', t + .5, .3, v, 3100, 2000, [.01, .5]);
     burst(t, .2, v, 'bandpass', 2400, 5, .22, .02); burst(t + .27, .5, v, 'bandpass', 2700, 5, .25, .02); },
+  // la pesca: la canna che frusta l'aria, il galleggiante, il pesce che sbatte, il mulinello che cede filo e quello che recupera, la lenza che si spezza
+  lancio(pan) { const v = voice(pan, 0, .4), t = A.currentTime + .01; burst(t, .3, v, 'bandpass', 1500, 1.2, .35, .12); burst(t + .68, .1, v, 'bandpass', 900, 1.5, .25, .004); },
+  plin(pan) { const v = voice(pan, .1, .35), t = A.currentTime + .005; osc('sine', t, .09, v, 520, 1150, [.004, .35]); },
+  tonfo(pan) { const v = voice(pan, .1, .6), t = A.currentTime + .005; burst(t, .3, v, 'bandpass', 800, .8, .5, .01); burst(t + .12, .4, v, 'bandpass', 1500, .7, .25, .04); },
+  mulinello(pan) { const v = voice(pan, 0, .3), t = A.currentTime + .005; for (let i = 0; i < 16; i++) burst(t + i * .035, .015, v, 'bandpass', 3200, 5, .35, .001); },
+  cric(pan) { const v = voice(pan, 0, .16), t = A.currentTime + .005; burst(t, .015, v, 'bandpass', 2300, 5, .5, .001); },
+  strappo(pan) { const v = voice(pan, 0, .5), t = A.currentTime + .005; osc('triangle', t, .12, v, 900, 180, [.002, .5]); burst(t, .05, v, 'highpass', 2500, 1, .5, .001); },
   // una carta posata sul tavolo: uno strofinio e un colpetto
   carta(pan) { const v = voice(pan, 0, .3), t = A.currentTime + .005; burst(t, .07, v, 'bandpass', R(2800, 3600), 1, .3, .01); burst(t + .06, .04, v, 'lowpass', 900, .8, .5, .002); },
   // il drone che si alza: un ronzio che sale di tono e si allontana

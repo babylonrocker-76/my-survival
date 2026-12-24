@@ -95,6 +95,7 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   if (look.torch && !two) lh = [u * .3, -u * .2];
   if (anim.play === 'chitarra') { rh = [u * (.3 + .035 * Math.sin(anim.beat * 6.283)), u * .1]; lh = [u * .27, -u * (.34 + .07 * Math.sin(anim.beat * .8))]; } // una mano sulle corde, l'altra sul manico
   if (anim.play === 'armonica') { const k = Math.sin(anim.beat * 3.1) * .05; rh = [u * .27, u * (.12 + k)]; lh = [u * .27, u * (-.12 + k)]; } // mani attorno alla bocca
+  if (anim.play === 'canna') { rh = [u * .3, u * .07]; lh = [u * .36, -u * .05]; } // tutte e due sulla canna
   cap(c, 0, u * .24, rh[0], rh[1], armW + 2, 'rgba(0,0,0,.45)'); cap(c, 0, -u * .24, lh[0], lh[1], armW + 2, 'rgba(0,0,0,.45)');
   cap(c, 0, u * .24, rh[0], rh[1], armW, shade(armCol, .85));
   cap(c, 0, -u * .24, lh[0], lh[1], armW, shade(armCol, .85));

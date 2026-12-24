@@ -36,6 +36,8 @@ const FATTI = [
   ['nausea', s => s.flagNausea, 'Ho la nausea e un sapore di metallo in bocca. Sono le radiazioni. Devo stare più attento.'],
   ['malato', s => s.flagSick, 'Mi cadono i capelli a ciuffi. So cosa vuol dire.'],
   ['barconi', s => s.bargeTold, 'Al largo del lungolago ci sono tre barconi enormi, incatenati alle boe. Lì sopra non ti raggiunge nessuno.'],
+  ['pesca', s => s.pesca?.tot, 'Ho pescato qualcosa. Il galleggiante è andato giù e per un minuto non ho pensato ad altro. Stasera si mangia pesce.'],
+  ['pescaGrossa', s => s.pesca?.max >= 6, 'Ho tirato su un pesce enorme, di quelli che poi si raccontano. Le braccia mi tremano ancora. Mi manca qualcuno a cui dirlo.'],
   ['isola', s => s.isola?.vista, 'Davanti a Pescarenico c\'è un\'isola, in mezzo all\'Adda. Una casa vuota, alberi giganteschi, nessun ponte. Da ragazzo mi chiedevo chi ci vivesse. Adesso nessuno.'],
   ['isolaCamino', s => s.isola?.up.camino, 'Ho rifatto il camino della casa sull\'isola, mattone su mattone. Stasera dal fiume si vedrà un filo di fumo, ma chi lo vede non può arrivare.'],
   ['isolaFinita', s => s.isola?.finita, 'La casa sull\'isola è finita: luce, acqua, letti, un orto, i cavalli al coperto. Quando li troverò, è qui che li porterò.'],

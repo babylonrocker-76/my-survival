@@ -91,6 +91,13 @@ export const SKILLS = {
     fx: ['Sai fare lacci, pietre a caduta, punte e fili d\'allarme', 'Catturi il 15% in più; impari fosse, reti e tagliole', 'Catturi il 30% in più; impari le trappole con armi da fuoco', 'A volte prendi due conigli insieme; impari la carica a filo', 'Catturi il 60% in più', 'Catturi il 75% in più, e quasi nessuno vede le tue trappole in tempo'],
     st: [['Catture', ['base', '+15%', '+30%', '+45%', '+60%', '+75%']], ['Quanto si notano', ['100%', '88%', '76%', '64%', '52%', '40%']], ['Danni', ['base', '+5%', '+10%', '+15%', '+20%', '+25%']], ['Quanto trattengono', ['base', '+10%', '+20%', '+30%', '+40%', '+50%']]],
     ic: '<path d="M4 17a8 8 0 0 1 16 0zM7 11.5 8.5 14M12 9v3M17 11.5 15.5 14M2 17h20M12 17v3"/>' },
+  pesca: { n: 'Pesca', b: 'cibo', at: [2, 3],
+    d: 'Capisci dove stanno i pesci, ferri al momento giusto e porti a riva anche quelli grossi.',
+    tip: 'Bastano un ramo, una lenza, un amo e qualche verme. I momenti migliori sono l\'alba e il tramonto. Se in un posto smettono di abboccare, spostati.',
+    how: [['Tiri su un pesce', '4'], ['Prendi una specie nuova', '6 in più'], ['Prendi un pesce lasciando passare le ore', '2'], ['Il pesce ti scappa', '1']],
+    fx: ['Sai lanciare la lenza', 'A ogni livello abboccano di più, hai più tempo per ferrare e la lenza regge pesci più pesanti', 'Trovi il doppio dei vermi scavando', 'Se non abbocca, a volte recuperi l\'esca', 'I pesci grossi non si slamano più all\'ultimo, nemmeno senza guadino', 'Sai cercare i pesci grossi: ne abboccano molti di più'],
+    st: [['Abboccate', ['base', '+10%', '+20%', '+30%', '+40%', '+50%']], ['Tempo per ferrare', ['1 s', '1,1 s', '1,2 s', '1,3 s', '1,4 s', '1,5 s']], ['Peso che la lenza regge, canna col mulinello', ['5 kg', '5,4 kg', '5,8 kg', '6,2 kg', '6,6 kg', '7 kg']]],
+    ic: '<path d="M3 12c3-5 9-6 14-1l4-3v8l-4-3c-5 5-11 4-14-1zM7.500 11h.01M12 8c1.500 2.500 1.500 5.500 0 8"/>' },
   macellazione: { n: 'Macellazione', b: 'cibo', at: [1, 0], req: [['cucina', 1]],
     d: 'Ricavi più carne, e anche la pelle, da ogni animale che abbatti.',
     tip: 'La pelle diventa cuoio. Vale anche per gli animali grossi presi in trappola, non per conigli e pesci.',
@@ -99,9 +106,9 @@ export const SKILLS = {
     st: [['Carne in più per animale', ['0', '+1', '+1', '+2', '+3', '+4']], ['Pelle in più', ['no', 'no', 'sì', 'sì', 'sì', 'sì']]],
     ic: '<path d="M4 5h15v7a4 4 0 0 1-4 4H4zM4 16v5M16.5 8h.01"/>' },
   conservazione: { n: 'Conservazione', b: 'cibo', at: [2, 0], req: [['cucina', 2], ['macellazione', 1]],
-    d: 'Trasformi la carne in scorte: salata, oppure essiccata al fumo.',
+    d: 'Trasformi la carne e il pesce in scorte: salati, essiccati o affumicati.',
     tip: 'Le porzioni in più arrivano a ogni preparazione: salare, che usa una sola carne per volta, conviene più che essiccare.',
-    how: [['Prepari carne salata o essiccata', '5']],
+    how: [['Prepari carne salata o essiccata, o pesce affumicato', '5']],
     fx: ['Sai salare la carne', 'Sai essiccarla al fumo, senza sale', 'Una volta su due ottieni una porzione in più', 'La carne che hai conservato sazia il 30% in più', 'Ottieni sempre una porzione in più', 'Scorte per l\'inverno: ottieni sempre due porzioni in più'],
     st: [['Porzioni in più', ['0', '0', '0-1', '0-1', '1', '2']], ['Quanto sazia la carne conservata', ['base', 'base', 'base', '+30%', '+30%', '+30%']]],
     ic: '<path d="M8 3h8v3H8zM7 6h10l1 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9zM6 12h12M6 17h12"/>' },
@@ -184,7 +191,7 @@ export const SKILLS = {
     ic: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>' },
 };
 export const MANUALS = {
-  manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione'],
+  manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione', 'pesca'],
   manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'],
 };
 

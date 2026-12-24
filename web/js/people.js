@@ -91,7 +91,7 @@ const WANTS = {
   delinquente: ['sigarette', 'grappa', 'vino', 'oro', 'mun9', 'cartucce', 'pistola', 'antidolorifici', 'morfina', 'benzina'],
 };
 // valore di scambio (a occhio, in un mondo dove il denaro non vale più niente)
-const V = { acqua: 3, acqua_filtrata: 3, acqua_bollita: 3, acqua_sporca: 1, pane: 2, fagioli: 3, tonno: 3, cracker: 2, biscotti: 2, cioccolato: 3, farina: 2, uova: 2, latte: 3, mela: 1, barretta: 2, razione: 5, carne_cotta: 3, carne_essiccata: 3,
+const V = { acqua: 3, acqua_filtrata: 3, acqua_bollita: 3, acqua_sporca: 1, pane: 2, fagioli: 3, tonno: 3, cracker: 2, biscotti: 2, cioccolato: 3, farina: 2, uova: 2, latte: 3, mela: 1, barretta: 2, razione: 5, carne_cotta: 3, pesce_cotto: 3, zuppa_pesce: 4, pesce_affumicato: 3, carne_essiccata: 3, canna_pesca: 4, canna_impro: 1, lenza: 1, ami: 1, cucchiaino: 1, vermi: 0,
   bende: 3, disinfettante: 3, antibiotici: 8, antidolorifici: 4, morfina: 8, ioduro: 6, pastiglie: 3, filtro: 6, batteria: 3, cartucce: 2, mun9: 2, sigarette: 2, grappa: 3, vino: 2, oro: 2, denaro: 0,
   coperta: 4, corda: 3, chiave_inglese: 3, bussola: 4, mappa_carta: 4, carte_gioco: 2, benzina: 3, coltello: 4, accendino: 2, pistola: 12, foto: 0, chitarra: 5, armonica: 4, stereo: 9, mc_radio80: 3, mc_radio90: 3, mc_neon: 3, mc_fabbrica: 3, mc_onda: 3, mc_garage: 3, generatore_p: 12, pannello_p: 20, accumulo: 14, stufetta: 3, piastra: 3, cb: 5, lampadina: 1 };
 export const val = k => V[k] ?? 2;

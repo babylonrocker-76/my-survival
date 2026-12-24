@@ -35,7 +35,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 |---|---|
 | Clic sinistro | Vai in quel punto: il percorso aggira muri e ostacoli e apre le porte (doppio clic o Maiusc: corri) |
 | Z / X / V | Furtivo (a cavallo: passo o trotto) / nasconditi / monta o smonta da cavallo |
-| L | Obiettivi: scegli dove andare (casa, maneggio, montagne a nord, piazza della chiesa, provinciale, una cascina fuori mano, negozi) e una freccia ti indica la direzione |
+| L | Obiettivi: scegli dove andare (le missioni in corso, casa, maneggio, montagne a nord, piazza della chiesa, provinciale, una cascina fuori mano, negozi) e una freccia ti indica la direzione |
 | Tab | Mostra o nascondi il pannello laterale |
 | Rotellina del mouse | Zoom nella vista di gioco, nella mappa dell'esagono e nella mappa del Nord Italia |
 | P / Esc | Pausa: riprendi, salva in uno dei 3 slot, carica, regola il volume di musica ed effetti, esci al menu salvando o senza salvare (torni all'ultimo salvataggio fatto da te o, se non ce n'è, a come era la partita quando l'hai ripresa) |
@@ -59,7 +59,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | I (o O) · C · M · R · H | Inventario: addosso, nello zaino, sul cavallo principale e su quello secondario. Trascina la roba da una colonna all'altra, o clicca una cosa per usarla, spostarla o posarla a terra · Crea e costruisci · Mappa · Radio · Aiuto |
 | Maiusc+R | Radio militare, se ne hai una |
 | U · B | Equipaggiamento indossato · Armi |
-| J | Diario: il racconto della tua partita giorno per giorno (si scrive da solo: fatti importanti, posti e cose scoperte), a che punto è la storia, la pista della tua famiglia, voci e notizie, persone e bande |
+| J | Diario: il racconto della tua partita giorno per giorno (si scrive da solo: fatti importanti, posti e cose scoperte), a che punto è la storia, le missioni, la pista della tua famiglia, voci e notizie, persone e bande |
 | N · Y | Musica on/off · Effetti sonori on/off (il volume di ciascuno si regola da «Volume», nella schermata del titolo, nella pausa e nel pannello dei comandi) |
 | + / − | Zoom |
 
@@ -283,6 +283,9 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 - **Il collasso (giorno 7)**: all'alba del settimo giorno carabinieri e polizia sono allo sbando e abbandonano le loro funzioni. Finisce il coprifuoco, i lampeggianti si spengono, le auto di servizio restano dove sono e si possono perquisire; se sei lì, vedi gli agenti andarsene. Per strada c'è più gente, compresi ex carabinieri ed ex poliziotti, e radio, voci e diario raccontano la giornata.
 - **I militari superstiti**: pochi, tengono qualche presidio di soccorso agli incroci (camion, sacchi di sabbia, gente in fila) e non bastano per tutti. Non ti fermano: puoi chiedere una razione al giorno finché ce n'è, farti medicare, dare una mano, donare medicinali, chiedere notizie. Fra il giorno 10 e il 14 se ne vanno anche loro.
 - **Le bande (giorni 7-15)**: gruppi organizzati si prendono dei territori, che crescono fino al giorno 15 (da mezzo chilometro a un paio di chilometri di raggio, solo sotto i 700 m; ogni partita ha i suoi). Segni di vernice sulle strade, fascia colorata al braccio, gruppi più numerosi e armati. Alcune chiedono un pedaggio (un terzo di cibo e acqua per tre giorni di tregua), altre razziano. Se attacchi i loro non trattano più; se perdono abbastanza uomini la banda si sfalda. I territori che conosci, visti o sentiti raccontare, sono sulle mappe e nel diario. Numeri, testi e disegni in `web/js/societa.js`.
+- **Le missioni secondarie**: di giorno, all'aperto vicino alle case, qualcuno ti ferma e ti chiede aiuto. Un segno dorato indica le persone e i posti; le missioni stanno nel diario (J), fra gli obiettivi (L) e sulle carte. Al massimo tre aperte insieme; chi non vai a sentire dopo tre giorni non ti aspetta più.
+  - *La catena della banda* (dal giorno 8), contro quella più vicina: Dieci minuti, Contarli, Il magazzino, La lista, La notte del pedaggio, Quello che comanda. La banda ha una forza da 1 a 5: sale ogni tre giorni, a ogni missione della catena e quando lasci cadere una richiesta. Più è forte, più uomini e armi trovi ai campi; dalla forza 4 anche i gruppi in giro sono più grossi. Le scelte contano: chi scrive la lista cambia l'assalto della notte, e quello che hai tolto alla banda decide se il capo ti ascolta. Finita la catena, la banda si scioglie. *Un altro segno sul muro* torna ogni quattro giorni con un campo nuovo.
+  - *La gente*: Il quaderno della maestra, La stanza calda (poi l'infermiera ti cura una volta al giorno), L'ultima corsa, Il camion di Airone 4 (giorni 8-14), Uno di loro, Il fieno di Bruna, Sotto il noce.
 - **Gli incendi (dal giorno 7)**: sempre più frequenti fino al giorno 20, nei centri abitati e più del doppio dove comandano le bande. Bruciano da una a quattro case vicine per 5-9 ore, con fiamme, fumo nero che segue il vento, bagliore notturno; poi restano braci e un tetto annerito. Si vedono da lontano (segnale a bordo schermo, drone, mappe). Non si entra in una casa che brucia o bruciata; da vicino scaldano, a contatto ustionano. Non toccano mai casa tua né gli edifici dove hai lasciato o costruito qualcosa. Probabilità e disegni in `web/js/incendi.js`.
 - Furtività: di giorno ti vedono da lontano, di notte molto meno se tieni la luce spenta; correre ti rende più visibile, stare fermo meno.
 - La famiglia del protagonista è stata portata via in un centro di raccolta: a casa trovi il loro biglietto, e radio e agenti lasciano indizi sui centri di raccolta.
@@ -311,6 +314,7 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
   js/maps.js          mappa principale e secondaria
   js/trappole.js      trappole: numeri, prede e disegno
   js/energia.js       la corrente: generatori, pannelli, batterie, consumi, cavi
+  js/missioni.js      le missioni secondarie: storie, scelte, forza delle bande, disegno dei campi
   js/societa.js       il collasso del settimo giorno: bande e territori, presidi dei militari, cronaca
   js/radiomil.js      la radio militare: reti, conversazioni, segnale e suono in cuffia
   js/captati.js       le voci captate per caso alla radio a manovella: testi, scelta, rarità

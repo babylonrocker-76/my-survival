@@ -58,12 +58,30 @@ function entro(p) {
 const idbGet = k => entro(async () => { const db = await idb(); return new Promise(r => { const t = db.transaction('files').objectStore('files').get(k); t.onsuccess = () => r(t.result); t.onerror = () => r(null); }); });
 const idbPut = (k, v) => entro(async () => { const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').put(v, k); });
 
+// Fra il browser e il server può esserci un tunnel o un proxy che limita le richieste (errore 429). Allora si aspetta
+// quanto chiede lui (Retry-After) o, se non lo dice, sempre di più; da lì in poi i pezzi di mappa si chiedono uno al secondo.
+export const freno = {
+  fino: 0, prossima: 0, passo: 0, colpi: 0, ultimo: -1e9,
+  libero() { const n = performance.now(); if (n < this.fino || n < this.prossima) return false; this.prossima = n + this.passo; return true; },
+  colpito(res) { // ritorna i millisecondi da aspettare
+    const n = performance.now(); if (n >= this.fino) this.colpi = n - this.ultimo > 300000 ? 1 : this.colpi + 1; // più 429 insieme contano per uno
+    const h = res.headers.get('Retry-After'), s = h ? (+h || (Date.parse(h) - Date.now()) / 1000) : 0;
+    const ms = Math.max(1000, s > 0 ? s * 1000 : Math.min(15000 * 2 ** (this.colpi - 1), 60000));
+    this.ultimo = n; this.passo = 1000; this.fino = Math.max(this.fino, n + ms); return ms;
+  },
+};
 // fetch che non aspetta per sempre: se per un po' non arriva niente interrompe e riprova; l'errore dice quale file (e.file)
 export async function insisti(url, leggi, fermo = 20000, volte = 3) {
-  for (let i = 1; ; i++) {
+  for (let i = 1, piano = 0; ; i++) {
     const ac = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => ac.abort(), fermo); };
     try {
-      vivo(); const res = await fetch(url, { signal: ac.signal }); if (!res.ok) throw new Error(url + ' ' + res.status);
+      vivo(); const res = await fetch(url, { signal: ac.signal }); 
+      if (res.status === 429 && piano++ < 8) { // non è un guasto: si aspetta e non conta come tentativo
+        clearTimeout(t); i--; const ms = freno.colpito(res);
+        globalThis.avvio?.passo(`troppe richieste insieme (errore 429), aspetto ${Math.ceil(ms / 1000)} secondi`);
+        await new Promise(r => setTimeout(r, ms)); continue;
+      }
+      if (!res.ok) throw new Error(url + ' ' + res.status);
       return await leggi(res, vivo);
     } catch (e) {
       if (i >= volte) throw Object.assign(ac.signal.aborted ? new Error(`il server non risponde (${url})`) : e, { file: url });

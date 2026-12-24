@@ -5,7 +5,7 @@ import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
 import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld, BOTT_L } from './data.js';
-import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, hexComposition, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
+import { freno, landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, hexComposition, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, setConStalla, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage, sfxShot, sfxImpact, sfxMelee, sfxBomb, sfxTool } from './sfx.js';
@@ -7623,27 +7623,28 @@ function setZoom(z) { z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z))); if (z =
 // Finché il pezzo sotto i tuoi piedi non è arrivato il gioco aspetta (si vede un avviso): così cammini sempre sul
 // territorio vero. Senza rete, dopo un po' si rinuncia e resta la mappa satellitare.
 let stablePicked = false, homePicked = false;
+const pezzoJson = r => { if (r.ok) return r.json(); if (r.status === 429) freno.colpito(r); return Promise.reject(r.status); }; // il 429 non è un pezzo che manca: si richiede più tardi
 const osmPend = new Map(), osmFail = new Map(); let osmAcc = 9, osmWaitT = 0, osmWaiting = false;
 function osmFetch(tx, ty) {
-  const k = tx + ',' + ty; if (tileLoaded(tx, ty) || osmPend.has(k) || (osmFail.get(k) || 0) > performance.now() || osmPend.size >= 3) return;
+  const k = tx + ',' + ty; if (tileLoaded(tx, ty) || osmPend.has(k) || (osmFail.get(k) || 0) > performance.now() || osmPend.size >= 3 || !freno.libero()) return;
   osmPend.set(k, performance.now());
-  fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(t => {
+  fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(pezzoJson).then(t => {
     if (!addTile(t)) return;
     armiPezzo(k);
     const T = OSM_TILE; dropLots(tx * T - L, ty * T - L, (tx + 1) * T + L, (ty + 1) * T + L); env = null; waterC.k = ''; unstickPlayer(); zone?.arrivo?.();
-  }).catch(() => osmFail.set(k, performance.now() + 300000)).finally(() => osmPend.delete(k));
+  }).catch(e => e !== 429 && osmFail.set(k, performance.now() + 300000)).finally(() => osmPend.delete(k));
 }
 // La carta a grandi linee (strade, acque, campi, senza edifici) per disegnare le zone lontane: quadri da 8 km, due alla volta
 const CARTA_Q = 8000, cartaQ = new Map(), cartaPend = new Set(), cartaFail = new Map();
 const cartaGiu = k => (cartaFail.get(k) || 0) > performance.now();
 function cartaFetch(k) {
-  if (cartaQ.has(k) || cartaPend.has(k) || cartaGiu(k) || cartaPend.size >= 2) return;
+  if (cartaQ.has(k) || cartaPend.has(k) || cartaGiu(k) || cartaPend.size >= 2 || !freno.libero()) return;
   cartaPend.add(k); const [qx, qy] = k.split(',');
-  fetch(`osm/carta_${qx}_${qy}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(q => {
+  fetch(`osm/carta_${qx}_${qy}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(pezzoJson).then(q => {
     const box = o => { const p = o[0] === 'area' ? o[1] : o[2]; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
     for (const r of [...q.roads, ...q.water]) r.box = box(r); for (const a of q.areas) a.box = box(['area', a[1]]);
     cartaQ.set(k, q); cartaFail.delete(k);
-  }).catch(() => cartaFail.set(k, performance.now() + 60000)).finally(() => { cartaPend.delete(k); zone?.arrivo?.(); });
+  }).catch(e => e !== 429 && cartaFail.set(k, performance.now() + 60000)).finally(() => { cartaPend.delete(k); zone?.arrivo?.(); });
 }
 const cartaQuadri = (x0, y0, x1, y1) => { const Q = CARTA_Q, out = [], mx = (x0 + x1) / 2, my = (y0 + y1) / 2; for (let qy = Math.floor(y0 / Q); qy * Q < y1; qy++) for (let qx = Math.floor(x0 / Q); qx * Q < x1; qx++) out.push([qx + ',' + qy, Math.hypot((qx + .5) * Q - mx, (qy + .5) * Q - my)]); return out.sort((a, b) => a[1] - b[1]).map(q => q[0]); };
 function osmTiles(x, y, R) { const T = OSM_TILE, out = [];

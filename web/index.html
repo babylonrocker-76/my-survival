@@ -98,20 +98,28 @@ window.avvio = (() => {
     try { if (n === undefined) return +sessionStorage.getItem(CONTO) || 0; sessionStorage.setItem(CONTO, n); return +sessionStorage.getItem(CONTO); } catch { return Infinity; }
   }
   const aspetta = ms => new Promise(r => setTimeout(r, ms));
-  // chiede un file saltando la copia del browser: { file, testo } oppure { file, stato } (0: nessuna risposta)
+  const secondi = h => Math.max(0, h ? +h || (Date.parse(h) - Date.now()) / 1000 || 0 : 0);
+  // chiede un file saltando la copia del browser: { file, testo } oppure { file, stato } (0: nessuna risposta; con 429 anche attesa, in ms, se il server la dice)
   async function chiedi(file) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
     try {
       const r = await fetch(file, { cache: 'reload', signal: ac.signal });
-      return r.ok ? { file, testo: await r.text() } : { file, stato: r.status };
+      return r.ok ? { file, testo: await r.text() } : { file, stato: r.status, attesa: secondi(r.headers.get('Retry-After')) * 1000 };
     } catch { return { file, stato: 0 }; } finally { clearTimeout(t); }
   }
-  // segue gli import a partire da game.js e restituisce i file che non arrivano
-  async function mancanti(altro) {
+  // segue gli import a partire da game.js e restituisce i file che non arrivano. Quelli già arrivati (buoni) non si
+  // richiedono; al primo 429 ci si ferma, perché insistere allunga il blocco
+  async function mancanti(altro, buoni) {
     const visti = new Set(['js/game.js']); if (altro) visti.add(altro);
     const ko = []; let giro = [...visti];
     while (giro.length) {
-      const esiti = await Promise.all(giro.map(chiedi)); giro = [];
+      const esiti = [];
+      for (let i = 0; i < giro.length; i += 4) {
+        const q = await Promise.all(giro.slice(i, i + 4).map(f => buoni.get(f) || chiedi(f))); esiti.push(...q);
+        const stop = q.filter(e => e.stato === 429); for (const e of q) if (e.testo !== undefined) buoni.set(e.file, e);
+        if (stop.length) return stop;
+      }
+      giro = [];
       for (const e of esiti) {
         if (e.testo === undefined) { ko.push(e); continue; }
         if (!e.file.endsWith('.js')) continue;
@@ -140,18 +148,26 @@ window.avvio = (() => {
     // lento: non è fallito niente, è solo fermo; se nel frattempo il gioco parte si lascia perdere
     async riprova({ file, perche, lento } = {}) {
       if (finito || fallito || cerco) return; cerco = true; if (!lento) fallito = true;
+      const buoni = new Map(); let pausa = 0, piano = 0; // pausa: dopo un 429, quanto aspettare; piano: quanti 429 di fila
       for (let i = 0; ; i++) {
         if (!lento) { sotto('Riprovo da solo...'); if (!i) mostra(`Un file del gioco non è arrivato: riprovo da solo. ${SALVI}`); }
-        await aspetta(Math.min(1000 * 2 ** i, 5000));
-        const ko = await mancanti(file);
+        await aspetta(pausa || Math.min(1000 * 2 ** i, 5000));
+        const limitato = pausa > 0, ko = await mancanti(file, buoni); pausa = 0;
         if (lento && partito) { cerco = false; return; }
         if (!ko.length) {
+          if (limitato) return location.reload(); // si è già aspettato: non conta fra le ricariche a vuoto
           const n = conto();
           if (n < RICARICHE && conto(n + 1) === n + 1) return location.reload();
           if (lento) return;
           fallito = false; return api.errore(perche || 'i file ci sono tutti, ma il browser non riesce ad avviarlo');
         }
-        const testo = await spiega(ko);
+        const stop = ko.filter(e => e.stato === 429);
+        if (stop.length) {
+          pausa = Math.max(1000, ...stop.map(e => e.attesa)); if (pausa === 1000) pausa = Math.min(15000 * 2 ** piano, 60000); piano++;
+          fallito = true; lento = false;
+          mostra(`Troppe richieste insieme (errore 429): fra il browser e il gioco qualcosa le limita, di solito un tunnel o un proxy. Il container va bene così com'è. Aspetto ${Math.ceil(pausa / 1000)} secondi e riprovo da solo. ${SALVI}`); continue;
+        }
+        piano = 0; const testo = await spiega(ko);
         if (lento && partito) { cerco = false; return; }
         fallito = true; mostra(`${testo} Continuo a riprovare da solo. ${SALVI}`); lento = false;
       }

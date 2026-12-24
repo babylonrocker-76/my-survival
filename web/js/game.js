@@ -7027,7 +7027,7 @@ function trySpawnAnimal(e, R) {
   if (groups('lupo') < (night ? 2 : 1) && R() < wolfP) return ['lupo', R() < 0.35 ? 1 : 2 + (R() * (wild ? 5 : 3) | 0), {}];
   // orsi: rari, in cerca di cibo vicino ai boschi; non cacciano l'uomo
   const bearP = d < 3 ? 0 : 0.006 * Math.min(1.5, d / 10) * (cls === 10 ? 2.5 : urban ? 0.4 : 1);
-  if (groups('orso') < 1 && R() < bearP) return ['orso', 1, {}];
+  if (!npcs.some(n => n.type === 'orso' && n.state !== 'friend') && R() < bearP) return ['orso', 1, {}]; // il tuo, addomesticato, non conta
   return null;
 }
 function trySpawn() {

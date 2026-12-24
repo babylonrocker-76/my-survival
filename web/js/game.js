@@ -2586,7 +2586,7 @@ function loseCargoHorse() { // muore: il carico resta a terra, in un sacco, e te
 // Si sente più lontano se sai trattare gli animali, meno con vento e pioggia o da dentro un edificio. E lo sentono tutti.
 const WHISTLE_NOISE = 30;
 let whistleT = -1e9;
-const PET_VOICE = { cavallo: 'nitrito', cane: 'cane', lupo: 'lupo' };
+const PET_VOICE = { cavallo: 'nitrito', cane: 'cane', lupo: 'lupo-solo' };
 function whistleR() { const w = wx(); return (90 + 10 * skl('allevamento')) * Math.max(.5, 1 - .35 * w.wind - .25 * w.precip) * (isPocket(st.x) ? .5 : 1); }
 // il compagno impara il richiamo con l'addestramento: prima lo segue solo da vicino
 const dogEar = () => [.5, .75][petLvl()] ?? 1;
@@ -5440,7 +5440,7 @@ function npcStep(dt) {
       if (n.tier && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
     },
     onWary: n => { if (n.type === 'civile') { if (n.person && !n.person.child && saidOnce('wary' + n.group)) log(`${whoIs(n.person)} ti osserva a distanza. ${n.person.clues[0]} Clic destro per parlarci.`, '#e8d27a'); return; } if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
-    onBark: n => { if (performance.now() - (barkT || 0) < 9000) return; { const dx = n.x - st.x, dist = Math.hypot(dx, n.y - st.y); sfxPlay(n.type === 'lupo' ? 'lupo' : 'cane', dx / (dist || 1), Math.min(.8, dist / 40)); } barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
+    onBark: n => { if (performance.now() - (barkT || 0) < (n.type === 'lupo' ? 14000 : 9000)) return; { const dx = n.x - st.x, dist = Math.hypot(dx, n.y - st.y); sfxPlay(n.type !== 'lupo' ? 'cane' : wolfAlone(n) ? 'lupo-solo' : 'lupo', dx / (dist || 1), Math.min(.8, dist / 40)); } barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
     onFlee: n => { if (NPC_DEF[n.type].animal && saidOnce('flee' + n.id)) log(`${NPC_DEF[n.type].n} guaisce e scappa.`); },
     onLeave: n => log('L\'orso si allontana, senza fretta. Non era te che cercava.', '#e8d27a'),
     cpCar: id => { const c = cpById.get(id); return c && !cpDrive.has(id) ? [c.x, c.y] : null; },
@@ -6007,7 +6007,7 @@ function trySpawn() {
     if ((type === 'agente' || type === 'civile') && g !== G.ROAD && g !== G.WALK) continue;
     if (street) { spawnStreet(street, x, y); return; }
     spawnGroup(type, x + 0.5, y + 0.5, count || (type === 'agente' ? 2 + (R() < 0.4 ? 1 : 0) : 2 + (R() * 3 | 0)), R, extra);
-    if (type === 'lupo' && night && saidOnce('howl' + st.t)) { log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a'); sfxPlay('lupo', Math.cos(a), .75); setTimeout(() => sfxPlay('lupo', -Math.cos(a) * .5, .5), 4200); }
+    if (type === 'lupo' && night && saidOnce('howl' + st.t)) { log('Lontano, un ululato. Poi un altro, più vicino.', '#e8d27a'); sfxPlay('lupo-solo', Math.cos(a), .75); setTimeout(() => sfxPlay(count === 1 ? 'lupo-solo' : 'lupo', -Math.cos(a) * .5, .5), 5500); }
     return;
   }
 }

@@ -39,11 +39,11 @@ onAudio((ctx, comp) => {
 
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
-const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
-// gli ululati vivono delle armoniche alte: in casa si attutiscono meno degli altri versi, se no resta un ronzio
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, nitrito: 4, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
+const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, nitrito: .7, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
+// ululati e nitriti vivono delle armoniche alte: in casa si attutiscono meno degli altri versi, se no resta un ronzio
 // indistinto, e con meno eco aggiunta, perché la registrazione ha già quella vera della valle
-const CLIP_VOICE = { lupo: { dentro: 2600, eco: .35 }, 'lupo-solo': { dentro: 2600, eco: .35 } };
+const CLIP_VOICE = { lupo: { dentro: 2600, eco: .35 }, 'lupo-solo': { dentro: 2600, eco: .35 }, nitrito: { dentro: 2600, eco: .5 } };
 const BUF = {}, lastClip = {};
 function loadClips() {
   for (const [k, n] of [...Object.entries(CLIPS), ...Object.entries(ARMI).map(([k, a]) => ['armi/' + k, a[0]])]) for (let i = 1; i <= n; i++)
@@ -116,8 +116,8 @@ const SND = {
   cane(pan, dist) { const v = voice(pan, dist, .6), t = A.currentTime + .05;
     for (let i = 0; i < 2 + (Math.random() * 4 | 0); i++) { const t0 = t + i * R(.35, .7), f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 1.2; f.connect(v);
       osc('sawtooth', t0, .16, f, R(380, 460), 260, [0.01, 0.5]); burst(t0, .14, f, 'bandpass', 900, 1, .4); } },
-  // il branco, il lupo da solo e l'urlo del sasquatch hanno solo la registrazione vera: se non è caricata non si sente niente
-  lupo() { }, 'lupo-solo'() { },
+  // il branco, il lupo da solo, il cavallo e l'urlo del sasquatch hanno solo la registrazione vera: se non è caricata non si sente niente
+  lupo() { }, 'lupo-solo'() { }, nitrito() { },
   sasquatch() { },
   // un ramo che si spezza: due, tre schiocchi secchi
   ramo(pan, dist) { const v = voice(pan, dist, .9), t = A.currentTime + .05; for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) burst(t + i * R(.04, .12), .05, v, 'highpass', 1800, .7, .8); },
@@ -143,10 +143,6 @@ const SND = {
   fischio(pan) { const v = voice(pan, 0, .4), t = A.currentTime + .02;
     osc('sine', t, .2, v, 1700, 2500, [.02, .45]); osc('sine', t + .27, .24, v, 1900, 3100, [.02, .55]); osc('sine', t + .5, .3, v, 3100, 2000, [.01, .5]);
     burst(t, .2, v, 'bandpass', 2400, 5, .22, .02); burst(t + .27, .5, v, 'bandpass', 2700, 5, .25, .02); },
-  // il nitrito: parte acuto, trema e scende
-  nitrito(pan, dist) { const v = voice(pan, dist, .5), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.1; f.connect(v);
-    const o = osc('sawtooth', t, 1.3, f, 1150, 420, [.06, .5]), vib = A.createOscillator(), vg = A.createGain(); vib.frequency.setValueAtTime(15, t); vib.frequency.linearRampToValueAtTime(9, t + 1.3); vg.gain.value = 130; vib.connect(vg).connect(o.frequency); vib.start(t); vib.stop(t + 1.3);
-    burst(t + 1.25, .35, v, 'bandpass', 650, 1.2, .35, .03); },
   // una carta posata sul tavolo: uno strofinio e un colpetto
   carta(pan) { const v = voice(pan, 0, .3), t = A.currentTime + .005; burst(t, .07, v, 'bandpass', R(2800, 3600), 1, .3, .01); burst(t + .06, .04, v, 'lowpass', 900, .8, .5, .002); },
   // il drone che si alza: un ronzio che sale di tono e si allontana

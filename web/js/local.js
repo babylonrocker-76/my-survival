@@ -30,11 +30,13 @@ export const OBJ_NAME = {
 };
 export const STRUCT_IDS = ['fuoco', 'giaciglio', 'letto', 'banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'raccoglitore', 'stufa', 'trappola', 'orto', 'rifugio', 'generatore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio',
   'laccio', 'pietra', 'nassa', 'gabbia', 'cappio', 'frusta', 'frusta_lama', 'fossa', 'tagliola', 'chiodi', 'rete_strappo', 'filo_barattoli', 'allarme_filo', 'filo_arco', 'filo_balestra', 'filo_pistola', 'filo_fucile', 'filo_pompa', 'filo_carabina', 'filo_molotov', 'filo_granata', 'filo_carica',
-  'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'luci', 'stufetta', 'piastra', 'pompa', 'cb', 'allarme'];
+  'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'luci', 'stufetta', 'piastra', 'pompa', 'cb', 'allarme',
+  'camino'];
+const CASELLE = { O, G, CAMINO: O.STRUCT + STRUCT_IDS.indexOf('camino'), STUFA: O.STRUCT + STRUCT_IDS.indexOf('stufa') };
 
 const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 36, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
 export function blocks(o) {
-  if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio', 'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'stufetta', 'piastra', 'pompa', 'cb'].includes(STRUCT_IDS[o - O.STRUCT]);
+  if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio', 'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'stufetta', 'piastra', 'pompa', 'cb', 'camino'].includes(STRUCT_IDS[o - O.STRUCT]);
   return BLOCK.has(o);
 }
 export const isDoor = o => o === 3 || o === 17 || o === 18 || o === 19;
@@ -178,7 +180,7 @@ export function innerOf(b, mods) {
   if (b.pocket) return b;
   const same = getLot(Math.floor(b.x0 / L), Math.floor(b.y0 / L), mods).blds.filter(q => q.x0 === b.x0 && q.y0 === b.y0), dup = Math.max(0, same.indexOf(b));
   const k = b.x0 + ',' + b.y0 + ',' + dup + ',' + b.kind; let n = inners.get(k);
-  if (n) n.out = b; else inners.set(k, n = makeInterior(b, { O, G }, dup));
+  if (n) n.out = b; else inners.set(k, n = makeInterior(b, CASELLE, dup, lotElev(Math.floor(b.x0 / L), Math.floor(b.y0 / L)).z));
   return n;
 }
 // una casella interna, un salvataggio: basta la posizione per ritrovare l'edificio

@@ -39,7 +39,7 @@ onAudio((ctx, comp) => {
 
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 3, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
 const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
 const BUF = {};
 function loadClips() {
@@ -117,7 +117,7 @@ const SND = {
     for (const [det, lv] of [[0, .4], [7, .2]]) { const o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(520, t + .8); o.frequency.setValueAtTime(520, t + 2.2); o.frequency.linearRampToValueAtTime(360, t + 3.4);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + .5); g.gain.setValueAtTime(lv, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 3.5); o.connect(g).connect(f); o.start(t); o.stop(t + 3.6);
       const vib = A.createOscillator(), vg = A.createGain(); vib.frequency.value = 5; vg.gain.value = 8; vib.connect(vg).connect(o.frequency); vib.start(t); vib.stop(t + 3.6); } },
-  // l'urlo del sasquatch ha solo le registrazioni vere: se non sono caricate non si sente niente
+  // l'urlo del sasquatch ha solo la registrazione vera: se non è caricata non si sente niente
   sasquatch() { },
   // un ramo che si spezza: due, tre schiocchi secchi
   ramo(pan, dist) { const v = voice(pan, dist, .9), t = A.currentTime + .05; for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) burst(t + i * R(.04, .12), .05, v, 'highpass', 1800, .7, .8); },

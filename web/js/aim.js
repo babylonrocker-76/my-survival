@@ -35,6 +35,31 @@ export function drawStuck(c, x, y, s, a, n) {
   }
   c.restore();
 }
+// quelli caduti a terra: distesi, un po' sparsi
+export function drawFallen(c, x, y, s, a, n) {
+  c.save(); c.translate(x, y); c.lineCap = 'round';
+  for (let i = 0, m = Math.min(n, 5); i < m; i++) {
+    c.save(); c.translate((i - (m - 1) / 2) * s * .16, ((i * 2) % 3 - 1) * s * .12 * (m > 1)); c.rotate(a + i * .55); const l = s * .55;
+    for (const [w, col, x0, x1] of [[.17, 'rgba(0,0,0,.6)', -l, l], [.075, '#f3e2b0', -l, l], [.12, '#cfd6da', -l, -l * .8], [.15, '#ff5a3c', l * .62, l]]) { c.strokeStyle = col; c.lineWidth = Math.max(w * 14, s * w); c.beginPath(); c.moveTo(x0, 0); c.lineTo(x1, 0); c.stroke(); }
+    c.restore();
+  }
+  c.restore();
+}
+const GIALLO = '#ffd84a';
+// il segno su quello che hai tirato e devi riprendere. o: { n: quanti, a, giu: a terra, now, mira: stai mirando (più discreto) }
+export function drawTiroMark(c, x, y, s, o) {
+  const q = Math.max(s, 20) * (o.mira ? .7 : 1), k = .5 + .5 * Math.sin(o.now / 330), r = q * (.85 + .1 * k); // mentre miri è più piccolo: non deve coprire il bersaglio
+  c.save(); if (o.giu) drawFallen(c, x, y, q, o.a, o.n);
+  c.globalAlpha = o.mira ? .6 : .75 + .25 * k;
+  for (const [w, col] of o.mira ? [[1.6, GIALLO]] : [[4.5, 'rgba(0,0,0,.55)'], [2.2, GIALLO]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.stroke(); }
+  c.globalAlpha = 1; if (o.n > 1 && !o.mira) label(c, `×${o.n}`, x + r + 9, y - r * .55, GIALLO, 13);
+  c.restore();
+}
+export function drawTiroEdge(c, x, y, W, H, txt) {
+  const a = Math.atan2(y - H / 2, x - W / 2), ex = Math.max(70, Math.min(W - 70, x)), ey = Math.max(60, Math.min(H - 140, y));
+  c.save(); c.translate(ex, ey); c.rotate(a); c.fillStyle = GIALLO; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(13, 0); c.lineTo(-7, -9); c.lineTo(-3, 0); c.lineTo(-7, 9); c.closePath(); c.stroke(); c.fill(); c.restore();
+  label(c, txt, ex, ey + 26, GIALLO);
+}
 // probabilità di centrare. o: { d, reach, acc, skill, dodge, speed (m/s del bersaglio), steady 0..1, wind, bow, moving, horse, tired }
 export function aimChance(id, o) {
   const A = AIM[id];

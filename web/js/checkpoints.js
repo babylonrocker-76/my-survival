@@ -14,9 +14,9 @@ const proc = new Map();
 export function resetCheckpoints() { sites = real = realP = null; proc.clear(); }
 // i posti di blocco attivi in un turno: fino a 8 tra tutti gli incroci adatti, ben distanziati, scelti a caso per turno
 function pickReal(avoid, period) {
-  if (!sites) sites = realCheckpoints(avoid, 250, 30).map((p, i) => ({ ...p, id: 'r' + i, corps: i % 3 === 1 ? 'ps' : 'cc', days: 7 + Math.floor(hash(i, 3, 515) * 9) }));
+  if (!sites) sites = realCheckpoints(avoid, 250, 30).map((p, i) => ({ ...p, id: 'r' + i, corps: i % 3 === 1 ? 'ps' : 'cc', days: 4 + Math.floor(hash(i, 3, 515) * 6) }));
   const order = sites.map((c, i) => [hash(i, period, 521), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]), out = [];
-  for (const c of order) { if (out.some(o => Math.hypot(o.nx - c.nx, o.ny - c.ny) < 450)) continue; out.push(c); if (out.length >= 8) break; }
+  for (const c of order) { if (out.some(o => Math.hypot(o.nx - c.nx, o.ny - c.ny) < 450)) continue; c.mil = out.length % 4 === 0; c.fine = 10 + Math.floor(hash(period, out.length, 531) * 5); out.push(c); if (out.length >= 8) break; } // mil: dopo il collasso (societa.js) qui c'è un presidio dell'esercito, fino al giorno «fine»
   return out;
 }
 
@@ -38,7 +38,7 @@ export function checkpointsNear(x, y, r, avoid, mods, period = 0) {
           const lot = getLot(lx, ly, mods), rd = lot.roads;
           if (!rd || rd.dirt || lot.cls !== 50 || !(rd.rt || rd.rl)) continue;
           const h = !!rd.rt, bx = lx * L, by = ly * L;
-          cp = { id: 'p' + lx + ',' + ly, x: h ? bx + 18 : bx + 2.5, y: h ? by + 2.5 : by + 18, ang: h ? 0 : Math.PI / 2, wd: 5, corps: hash(lx, ly, 514) < 0.35 ? 'ps' : 'cc', days: 5 + Math.floor(hash(lx, ly, 516) * 8) };
+          cp = { id: 'p' + lx + ',' + ly, x: h ? bx + 18 : bx + 2.5, y: h ? by + 2.5 : by + 18, ang: h ? 0 : Math.PI / 2, wd: 5, corps: hash(lx, ly, 514) < 0.35 ? 'ps' : 'cc', days: 4 + Math.floor(hash(lx, ly, 516) * 6), mil: hash(lx, ly, 532) < .22, fine: 10 + Math.floor(hash(lx, ly, 533) * 5) };
         }
       }
       proc.set(k, cp);

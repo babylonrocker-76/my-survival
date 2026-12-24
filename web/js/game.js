@@ -21,7 +21,8 @@ import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, 
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup, setShutLookup } from './render.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup, setShutLookup, setStallaLookup, doorPose } from './render.js';
+import { drawNitrito } from './stalla.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount } from './npc.js';
 import { SKILLS, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -606,6 +607,7 @@ function footsteps() {
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setBarrLookup((tx, ty) => barrAt(tx, ty));
 setShutLookup(n => isShut(n));
+setStallaLookup(b => stallaInfo(b));
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
 setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && FUOCHI[s.id] && s.until > st.t; });
 // i fuochi: quanti minuti dura un ramo (r) e un ciocco (l). Il camino tira forte e consuma di più; la stufa, chiusa, fa rendere la legna
@@ -5408,7 +5410,7 @@ function npcStep(dt) {
   env = computeEnv();
   ensureDog(); ensureHorse(); ensureCargo(); petsTick();
   for (const n of npcs) n.born ??= st.t;
-  if (env && env.b) { lockedAnimals(env.b); personsIn(env.b); }
+  if (env && env.b) { if (CON_CAVALLI.has(env.b.kind)) (st.stalleViste ||= {})[penKey(env.b)] = 1; lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - gx(), (b.y0 + b.y1) / 2 - gy()) < 40) { const n = innerOf(b, st.mods); if (n) lockedAnimals(n); } // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
     tameFollow: skl('allevamento') >= 5,
@@ -5493,7 +5495,7 @@ function ensureDog(R = 90) {
 const PENS = { // [tipo, probabilità, min, max]
   cascina: [['gallina', .8, 3, 7], ['mucca', .55, 1, 3], ['maiale', .4, 1, 2], ['capra', .35, 1, 3], ['cavallo', .25, 1, 2], ['cane', .45, 1, 1], ['gatto', .5, 1, 2]],
   fienile: [['mucca', .45, 1, 3], ['cavallo', .3, 1, 2], ['capra', .3, 1, 2], ['gallina', .3, 2, 5], ['gatto', .3, 1, 1]],
-  casa: [['cane', .14, 1, 1], ['gatto', .2, 1, 1], ['gallina', .06, 2, 4]], villa: [['cane', .25, 1, 2], ['gatto', .2, 1, 1], ['cavallo', .05, 1, 1]],
+  casa: [['cane', .14, 1, 1], ['gatto', .2, 1, 1], ['gallina', .06, 2, 4]], villa: [['cane', .25, 1, 2], ['gatto', .2, 1, 1]],
   condominio: [['cane', .1, 1, 1], ['gatto', .18, 1, 2]], veterinario: [['cane', .5, 1, 2], ['gatto', .5, 1, 2]], vivaio: [['gallina', .2, 2, 4], ['gatto', .15, 1, 1]],
   agrario: [['gallina', .25, 2, 5], ['gatto', .25, 1, 1]], maneggio: [['cavallo', 1, 3, 6], ['gatto', .4, 1, 2], ['cane', .2, 1, 1]], box: [['gatto', .05, 1, 1]], capannone: [['cane', .1, 1, 1], ['gatto', .1, 1, 1]],
 };
@@ -5509,9 +5511,16 @@ function penRoster(b) {
   return roster;
 }
 // da fuori si sentono nitrire i cavalli chiusi in una stalla: il verso viene dalla parte giusta, e la prima volta te lo dice anche il testo
-const STALLA_R = 90, CON_CAVALLI = new Set(Object.keys(PENS).filter(k => PENS[k].some(([t]) => t === 'cavallo')));
+const STALLA_R = 90, CON_CAVALLI = new Set([...Object.keys(PENS).filter(k => PENS[k].some(([t]) => t === 'cavallo')), 'villa']); // le ville: solo nelle partite iniziate quando i cavalli stavano anche lì
 const COSA_STALLA = { cascina: 'da una cascina', fienile: 'da un fienile', villa: 'da una villa', maneggio: 'dalle scuderie di un maneggio' };
-let nitritoT = 0;
+let nitritoT = 0, nitritoDa = null; // nitritoDa: { x, y, t } la porta da cui è arrivato l'ultimo nitrito, per mostrarlo sullo schermo
+const NITRITO_MS = 5000;
+// com'è una stalla vista da fuori (null: non è una stalla): l'insegna, e il manto dei cavalli vivi che si affacciano ai box
+function stallaInfo(b) {
+  if (!CON_CAVALLI.has(b.kind) || st.bruciati?.[penKey(b)]) return null;
+  const C = penRoster(b).filter(r => r.t === 'cavallo'); if (!C.length && b.kind !== 'maneggio') return null;
+  return { nome: b.kind === 'maneggio' ? 'SCUDERIA' : 'STALLA', teste: C.filter(penLives).map(r => r.coat) };
+}
 function stalleVicine(R) { // [distanza, edificio] dal più vicino, nella mappa vera o in quella generata
   const x = gx(), y = gy(), S = new Set(realBldsIn(x - R, y - R, x + R, y + R));
   for (let ly = Math.floor((y - R) / L); ly <= Math.floor((y + R) / L); ly++) for (let lx = Math.floor((x - R) / L); lx <= Math.floor((x + R) / L); lx++) if (!realCovers(lx, ly) && CON_CAVALLI.has(lotKind(lx, ly))) for (const b of getLot(lx, ly, st.mods).blds) S.add(b);
@@ -5521,12 +5530,13 @@ function nitritiStep() {
   if (isPocket(st.x) || stormOff() || driving()?.on) return; // al chiuso, sotto il temporale o col motore acceso non si sentono
   const w = wx(), R = STALLA_R * Math.max(.5, 1 - .35 * w.wind - .25 * w.precip);
   const s = stalleVicine(R).find(([, b]) => penRoster(b).some(r => r.t === 'cavallo' && penLives(r))); if (!s) return;
-  const [d, b] = s, nuova = penRoster(b).some(r => r.t === 'cavallo' && r.v != null) && saidOnce('nitrito' + penKey(b));
+  const [, b] = s, nuova = !st.stalleViste?.[penKey(b)] && saidOnce('nitrito' + penKey(b)); // finché non ci sei entrato
   if (!nuova && performance.now() < nitritoT) return;
   nitritoT = performance.now() + 12000 + Math.random() * 16000;
-  const [cx, cy] = bCenter(b), dx = cx - gx(), dy = cy - gy();
-  sfxPlay('nitrito', dx / Math.max(8, Math.hypot(dx, dy)) * .8, .15 + .6 * d / STALLA_R);
-  if (nuova) log(`Un nitrito, verso ${dirOf(dx, dy)}. Viene ${COSA_STALLA[b.kind]}, ${d < 15 ? 'qui accanto' : 'a ' + fmtDist(Math.ceil(d / 10) * 10)}: là dentro c'è almeno un cavallo ancora vivo.`, '#e8d27a');
+  const p = b.door ? doorPose(b) : { x: bCenter(b)[0], y: bCenter(b)[1] }, dx = p.x - gx(), dy = p.y - gy(), d = Math.hypot(dx, dy); // dalla porta: è lì che devi arrivare
+  nitritoDa = { x: p.x, y: p.y, t: performance.now() };
+  sfxPlay('nitrito', dx / Math.max(8, Math.hypot(dx, dy)) * .8, .15 + .6 * Math.min(1, d / STALLA_R));
+  if (nuova) log(`Un nitrito, verso ${dirOf(dx, dy)}. Viene ${COSA_STALLA[b.kind]}, ${d < 15 ? 'qui accanto' : 'a ' + fmtDist(Math.ceil(d / 10) * 10)}: là dentro c'è almeno un cavallo ancora vivo. Cerca l'assito rosso con le croci bianche e l'insegna «${stallaInfo(b).nome}».`, '#e8d27a');
 }
 function lockedAnimals(b) {
   const key = penKey(b); if (b.kind === 'casa_tua') return;
@@ -5534,6 +5544,7 @@ function lockedAnimals(b) {
   if (roster.some(r => r.v != null)) { // la prima volta che li vedi: chi non ha resistito non c'è più, gli altri ormai sono salvi
     for (const r of roster) { if (!penLives(r)) r.gone = true; delete r.v; }
     const vivi = roster.filter(r => !r.gone);
+    if (roster.some(r => r.t === 'cavallo') && !vivi.some(r => r.t === 'cavallo')) log('Nei box non si muove niente: i cavalli rimasti chiusi qui non hanno resistito.', '#e8d27a');
     if (vivi.length) {
       const big = vivi.some(r => r.t === 'mucca' || r.t === 'cavallo'), dog = vivi.some(r => r.t === 'cane');
       log(big ? 'Muggiti e nitriti disperati: gli animali sono rimasti chiusi nella stalla, senza acqua da giorni.' : dog ? 'Da dentro arriva un guaito, poi un ringhio. Un cane è rimasto chiuso qui.' : vivi[0].t === 'gallina' ? 'Un chiocciare nervoso: un pollaio dimenticato.' : 'Qualcosa si muove al buio: un gatto ti fissa e scappa sotto un mobile.', '#e8d27a');
@@ -7606,6 +7617,17 @@ function stepLocal(dt) {
   } }
 }
 let hudTick = 0;
+// da dove arriva il nitrito: cerchi sulla porta della stalla, o una freccia sul bordo dello schermo se è fuori vista. Sopra il buio, così serve anche di notte
+function nitritoSegno(s, rox, roy, now) {
+  const k = (now - nitritoDa.t) / NITRITO_MS; if (k >= 1) { nitritoDa = null; return; }
+  const x = nitritoDa.x * s - rox, y = nitritoDa.y * s - roy;
+  if (x > 30 && y > 30 && x < W - 30 && y < H - 30) return drawNitrito(ctx, x, y, s, k);
+  const a = Math.atan2(y - H / 2, x - W / 2), R2 = Math.min(W, H) * .4, ex = Math.max(70, Math.min(W - 70, W / 2 + Math.cos(a) * R2 * 1.3)), ey = Math.max(50, Math.min(H - 50, H / 2 + Math.sin(a) * R2)), t = `Nitrito · ${fmtDist(Math.ceil(Math.hypot(nitritoDa.x - gx(), nitritoDa.y - gy()) / 10) * 10)}`;
+  ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 3); ctx.translate(ex, ey);
+  ctx.save(); ctx.rotate(a); ctx.fillStyle = '#f0d68a'; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+  ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(t, 0, 30); ctx.fillStyle = '#f0d68a'; ctx.fillText(t, 0, 30);
+  ctx.restore();
+}
 function render(dt) {
   ctx.clearRect(0, 0, W, H);
   if (view === 'local' || (view !== 'sub' && view !== 'main' && st)) {
@@ -7699,6 +7721,7 @@ function render(dt) {
       const d = Math.hypot(cx - st.x, cy - st.y), k = Math.max(0, Math.min(1, (9 - d) / 3)) * (.55 + .25 * Math.sin(nowT / 420)), lk = st.knownLocked?.[dx + ',' + dy] && tileAt(dx, dy, st.mods).o === O.DOOR_LOCKED;
       ctx.save(); ctx.translate(cx * s - rox, cy * s - roy); ctx.rotate(Math.atan2(-oy2, -ox2)); ctx.globalAlpha = k; ctx.strokeStyle = lk ? '#e07a5a' : '#f0d68a'; ctx.lineWidth = Math.max(2, s * .11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); for (const q of [0, .28]) { ctx.moveTo((q - .3) * s, -s * .22); ctx.lineTo((q - .1) * s, 0); ctx.lineTo((q - .3) * s, s * .22); } ctx.stroke(); ctx.restore(); }
+    if (nitritoDa && !isPocket(st.x) && !bino) nitritoSegno(s, rox, roy, nowT);
     for (const cp of isPocket(st.x) ? [] : cpList(260)) { const off = cpCarOff(cp); if (!off) continue; const m = { ...cp, x: cp.x + Math.cos(cp.ang) * off, y: cp.y + Math.sin(cp.ang) * off }; drawFlashGlow(ctx, m, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark))); } // l'auto che se ne va a sirene spiegate
     if (!e.b) drawIncendi(ctx, s, rox, roy, nowT, Math.max(0, Math.min(darkMax, dark)));
     for (const cp of cps) { // lampeggianti: sopra il buio, e un segnale al bordo dello schermo quando sono lontani
@@ -8102,7 +8125,7 @@ function die() {
 window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), allInv: () => openAllInventory(), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
-Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
+Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });

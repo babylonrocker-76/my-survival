@@ -195,7 +195,7 @@ function holes(c, x, y, w, h, s, destr, seed) {
 }
 
 // testo su una targa, adattato alla lunghezza disponibile
-function plate(c, cx, cy, len, s, sign, vertical) {
+export function plate(c, cx, cy, len, s, sign, vertical) {
   const [txt, bg, fg, bd] = sign;
   let fs = s * .52; c.font = `800 ${fs}px "Barlow Condensed", sans-serif`;
   let tw = c.measureText(txt).width; const maxw = len - s * .6;
@@ -269,7 +269,7 @@ export function drawBuildingTop(c, b, ox, oy, s, destr, snowy) {
   c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x + s * .25 * hgt, y + s * .35 * hgt, w, h);
   const f = b.facing || 'top';
   if (st.r === 'hip' || st.r === 'gable') {
-    const col = st.metal ? '#8a6248' : st.old ? TERRACOTTA[(seed * 3 | 0) + 3] : TERRACOTTA[seed * TERRACOTTA.length | 0];
+    const col = b.kind === 'maneggio' ? '#9c3426' : st.metal ? '#8a6248' : st.old ? TERRACOTTA[(seed * 3 | 0) + 3] : TERRACOTTA[seed * TERRACOTTA.length | 0];
     pitched(c, x, y, w, h, st.stone ? ['#6f6c66', '#66635e', '#77736b'][seed * 3 | 0] : b.kind === 'fienile' ? '#7a6a5a' : col, s, seed, st.r === 'gable', st.metal, st.stone);
     const horiz = w >= h;
     if (st.chim) chimney(c, horiz ? x + w * (.25 + seed * .4) : x + w * .22, horiz ? y + h * .2 : y + h * (.3 + seed * .3), s);

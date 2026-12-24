@@ -83,6 +83,7 @@ h1{font:400 clamp(56px,11vw,112px)/.95 var(--ft);margin:0 0 14px;letter-spacing:
 
 #perf{position:fixed;left:calc((100vw - var(--pwn)) / 2);bottom:100px;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;width:min(560px,calc(100vw - var(--pwn) - 24px));background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 12px}
 body:has(#perf:not([hidden])) #log{bottom:184px}
+body.bino #log{top:122px;bottom:auto;max-width:210px;font-size:12px}body.bino #log p:nth-last-child(n+3){display:none}
 #perf div{flex:1}#perf b,#perf small{display:block}#perf small{color:var(--dim);font-size:12px;margin-bottom:6px}
 #perf i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#perf u{display:block;height:100%;width:0;background:var(--acc)}
 #perf button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap}
@@ -342,3 +343,4 @@ div.cmd{cursor:default}
 .rfi{display:grid;grid-template-columns:26px 1fr;gap:6px;text-align:left;width:100%;padding:6px 8px;font-size:14px;flex:none}
 .rfi b{color:#8fb36a}.rfi small{display:block;color:var(--dim);font-size:12px}.rfi.on{outline:2px solid var(--acc)}
 @media(max-width:820px){.rifg{grid-template-columns:1fr}}
+.bar.pw{grid-template-columns:74px 1fr 118px}

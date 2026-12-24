@@ -41,11 +41,13 @@ export const GUIDE = [
     <li><b>Per accendere</b> servono <b>5 rami</b> e un <b>accendino</b>, dei <b>fiammiferi</b> o un <b>acciarino</b>.</li>
     <li>Apri Crea (<b>C</b>), scheda <b>Strutture</b>, scegli Fuoco e clicca dove metterlo. Meglio all'aperto o in un posto riparato: il fumo e la luce si vedono di notte.</li>
     <li>Il fuoco si spegne: clic destro per aggiungere un ramo (+1 h) o un ciocco (+3 h).</li>
+    <li><b>Camini e stufe a legna:</b> ci sono in qualche casa di collina, in molte cascine e in tutte le case di montagna. Bastano <b>2 rami</b> per accenderli, poi si alimentano allo stesso modo.</li>
     <li>Senza fuoco, il <b>fornello a biomassa</b> o il <b>fornello da campo</b> cucinano e bollono lo stesso.</li></ul>` },
   { id: 'cucina', steps: [['Procurati qualcosa da cuocere: carne, pesce, pasta, riso', g => g.inv.carne || g.inv.pesce || g.inv.pasta || g.inv.riso || g.ev.cooked], ['Accendi un fuoco', g => g.ev.b_fuoco], ['Cucina vicino al fuoco: Crea (C), Cibo e acqua', g => g.ev.cooked]],
     t: 'Cucinare', when: g => g.inv.carne || g.inv.pasta || g.inv.riso || g.inv.farina || g.nearFire,
     b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Cibo e acqua</b>: compaiono le ricette che puoi fare lì.</p>
-    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco.</li>
+    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco, anche quello di un camino.</li>
+    <li><b>Stufa a legna:</b> ci cucini di tutto. <b>Camino:</b> arrostisci sulla brace e bolli l'acqua, ma per i piatti in pentola serve una stufa o un fuoco.</li>
     <li><b>Pasta, risotto, polenta, pane:</b> servono acqua e (quasi sempre) una pentola. Va bene una <b>bottiglia d'acqua</b> sigillata oppure acqua bollita; la bottiglia vuota ti resta.</li>
     <li>Cucinare migliora con la pratica (abilità Cucina, <b>K</b>).</li>
     <li>Il cibo cotto sazia di più e fa meno male del crudo.</li></ul>` },
@@ -54,7 +56,7 @@ export const GUIDE = [
     b: `<p>È dicembre, e ogni giorno fa un po' più freddo. La barra <b>Calore</b> scende all'aperto, di notte, col vento, in quota e se sei bagnato.</p>
     <ul><li><b>Vestiti:</b> cercali negli armadi delle case e nei negozi di abbigliamento e sport. Si indossano da soli se sono meglio di quelli che hai; con <b>U</b> vedi e cambi cosa indossi.</li>
     <li>I più caldi: giaccone invernale, maglia termica, berretto, guanti, scarponi. Il <b>poncho</b> e le tute impermeabili ti tengono asciutto.</li>
-    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta.</li>
+    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta. Un camino o una stufa accesi scaldano anche le stanze accanto.</li>
     <li><b>Bagnato</b> senti molto più freddo: asciugati al chiuso o, meglio, al fuoco.</li>
     <li>Per dormire fuori servono un sacco a pelo o coperte.</li></ul>` },
   { id: 'sonno', steps: [['Dormi qualche ora (in un letto, o Dormi qui)', g => g.ev.slept]],
@@ -113,6 +115,15 @@ export const GUIDE = [
     b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
     <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
     <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li></ul>` },
+  { id: 'corrente', steps: [['Piazza un generatore, un pannello solare o una batteria', g => g.ev.b_generatore_p || g.ev.b_generatore || g.ev.b_pannello_p || g.ev.b_solare || g.ev.b_accumulo || g.ev.b_accu_auto], ['Alimenta qualcosa: le luci di casa, una stufetta, una piastra', g => g.ev.power]],
+    t: 'Corrente elettrica', when: g => g.power,
+    b: `<ul><li>Il <b>generatore</b> beve benzina e dà tanta corrente: regge stufetta e piastra. Tienilo <b>sempre all'aperto</b>, i gas di scarico al chiuso uccidono. Si sente da lontano e attira gente.</li>
+    <li>I <b>pannelli solari portatili</b> sono rarissimi: silenziosi, non consumano niente, ma d'inverno rendono poche ore e con le nuvole quasi nulla. Puliscili da cenere e neve.</li>
+    <li>La <b>batteria da accumulo</b> si carica di giorno e ti dà corrente di notte. In mancanza, va bene anche una batteria d'auto.</li>
+    <li>Metti generatore e pannelli fuori, entro 15 metri dalla porta: il cavo passa sotto e tutto quello che c'è dentro è collegato. Clic destro su un apparecchio per vedere l'impianto.</li>
+    <li>Cosa alimentare: il quadro della luce di un edificio, lampade, stufetta, piastra per cucinare, pompa dell'acqua, baracchino CB, allarme alla porta; e puoi ricaricare drone, battery bank, pile e batterie delle auto.</li>
+    <li>Vicino a un <b>distributore</b>, con la corrente la pompa di benzina torna a funzionare.</li>
+    <li>Le finestre illuminate di notte si vedono: più luce, più visite.</li></ul>` },
   { id: 'barche', t: 'Barche', when: g => g.nearBoat,
     b: `<ul><li>Sulle rive di <b>fiumi e laghi</b> puoi trovare kayak, canoe, barche a remi, pedalò, gommoni e lance a motore. Vicino alle case ce ne sono di più.</li>
     <li><b>Clic destro</b> sulla barca (o <b>E</b> da vicino): vedi com'è lo scafo e cosa manca. Alcune sono incatenate: serve un piede di porco, un'ascia o una sega.</li>

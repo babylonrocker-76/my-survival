@@ -7,8 +7,8 @@ import { startTitleFx } from './titlefx.js';
 import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld } from './data.js';
 import { landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
-import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicDebug, introScene, duckMusic } from './music.js';
-import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxDebug, stage as sfxStage } from './sfx.js';
+import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
+import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
 import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
@@ -1346,7 +1346,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -7235,10 +7235,11 @@ function openPause() {
   if (view !== 'local' && view !== 'sub' && view !== 'main') return;
   if (combat) return;
   const menu = () => openModal('In pausa', `<p class="need">Il tempo è fermo. ${esc(heroName())} · difficoltà ${DF().n.toLowerCase()} · giorno ${day()}, ore ${fmtTime()}. La partita si salva anche da sola ogni ora di gioco.</p>
-    <div class="pmenu"><button class="pri" id="pRes">Riprendi <kbd>P</kbd></button><button id="pSave">Salva partita</button><button id="pLoad">Carica partita</button><button id="pHelp">Aiuto</button><button id="pQuit">Salva ed esci al menu</button><button id="pDrop">Esci senza salvare</button></div>`, b => {
+    <div class="pmenu"><button class="pri" id="pRes">Riprendi <kbd>P</kbd></button><button id="pSave">Salva partita</button><button id="pLoad">Carica partita</button><button id="pAudio">Volume</button><button id="pHelp">Aiuto</button><button id="pQuit">Salva ed esci al menu</button><button id="pDrop">Esci senza salvare</button></div>`, b => {
       b.querySelector('#pRes').onclick = closeModal;
       b.querySelector('#pSave').onclick = saveMenu;
       b.querySelector('#pLoad').onclick = () => openLoadMenu(menu);
+      b.querySelector('#pAudio').onclick = () => openAudio(menu);
       b.querySelector('#pHelp').onclick = () => { closeModal(); pressKey('h'); };
       b.querySelector('#pQuit').onclick = () => quitToTitle();
       b.querySelector('#pDrop').onclick = dropMenu;
@@ -7255,6 +7256,25 @@ function openPause() {
   };
   const saveMenu = () => openModal('Salva partita', slotsHtml('save') + '<div class="row"><button id="pBack">Indietro</button></div>', b => { bindSlots(b, 'save', saveMenu); b.querySelector('#pBack').onclick = menu; });
   menu();
+}
+// volume della musica e degli effetti: vale per tutte le partite, il browser se lo ricorda
+function openAudio(back) {
+  if (perf) endPerf();
+  const rows = [
+    { id: 'vMus', n: 'Musica', d: 'La colonna sonora', off: 'spenta', on: musicOn, vol: musicVol, set: setMusicVol },
+    { id: 'vSfx', n: 'Effetti sonori', d: 'Passi, porte, animali, pioggia, motori e gli strumenti che suoni', off: 'spenti', on: sfxOn, vol: sfxVol, set: setSfxVol, test: () => sfxDoor(false) },
+  ];
+  openModal('Volume', `<div class="vols">${rows.map(r => `<div class="vol"><label for="${r.id}"><b>${r.n}</b><small>${r.d}</small></label><output for="${r.id}"></output><input type="range" id="${r.id}" min="0" max="100" step="5"></div>`).join('')}</div>
+    <div class="row"><button id="pBack">${back ? 'Indietro' : 'Chiudi'}</button></div>`, b => {
+    for (const r of rows) {
+      const i = b.querySelector('#' + r.id), o = i.previousElementSibling; let keep = r.vol();
+      const paint = () => { const t = +i.value ? `${i.value}%` : r.off; o.textContent = t; i.setAttribute('aria-valuetext', t); i.style.setProperty('--v', i.value + '%'); };
+      i.value = r.on() ? Math.round(r.vol() * 100) : 0; paint();
+      i.oninput = () => { r.set(i.value / 100, keep); paint(); };
+      i.onchange = () => { if (+i.value) keep = r.vol(); r.test?.(); }; // quando lasci il cursore, un colpo di porta per sentire quanto è forte
+    }
+    b.querySelector('#pBack').onclick = back || closeModal;
+  });
 }
 function quitToTitle(drop = false) {
   endBino();
@@ -7308,7 +7328,7 @@ Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), 
     $('load').hidden = true; show('tbtn', true);
     const saved = load();
     $('bCont').hidden = !saved; $('bLoad').hidden = !anySaves();
-    $('bLoad').onclick = () => openLoadMenu();
+    $('bLoad').onclick = () => openLoadMenu(); $('bVol').onclick = () => openAudio();
     $('bNew').onclick = askName;
     $('bCont').onclick = () => { const s = load(); if (s) loadGame(s); };
     let pend = null; try { pend = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); sessionStorage.removeItem(PENDING); } catch { }

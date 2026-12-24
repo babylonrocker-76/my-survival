@@ -10,6 +10,7 @@ import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, building
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
+import { CASSETTE, MC, MC_RADIO, TROVA, PILE, PILE_ORE, VOLUMI, embedUrl, mangianastri, drawStereo } from './stereo.js';
 import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
 import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA, inquadra, segno, disegnaGuida, rifugioSotto } from './rifugi.js';
@@ -216,7 +217,7 @@ const capacity = () => equippedIn('schiena') ? 60 : 36;
 const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
 // una cosa ingombrante (una sella, una cassa, una balla di fieno) la porti in braccio, fuori dallo zaino
-const ARMS = new Set(['chitarra', 'sella', 'borse_sella', 'cassa_legno', 'fieno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'tanica', 'biada', 'batt_auto', 'pannello', 'lamiera', 'sabbia', 'cemento', 'legno', 'generatore_p', 'pannello_p', 'accumulo', 'stufetta', 'cb']);
+const ARMS = new Set(['chitarra', 'stereo', 'sella', 'borse_sella', 'cassa_legno', 'fieno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'tanica', 'biada', 'batt_auto', 'pannello', 'lamiera', 'sabbia', 'cemento', 'legno', 'generatore_p', 'pannello_p', 'accumulo', 'stufetta', 'cb']);
 const volume = () => { let big = 0; const v = Object.entries(st.inv).reduce((a, [k, n]) => { const q = isWorn(k) ? n - 1 : n; if (q > 0 && ARMS.has(k)) big = Math.max(big, volOf(k)); return a + volOf(k) * q; }, 0); return v - big; };
 const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
 const loadSlow = () => { const w = weight(), c = comfortKg(), hv = heavyKg(), m = capacity(); return w <= c ? 1 : w <= hv ? 1 - 0.38 * (w - c) / (hv - c) : Math.max(0.3, 0.62 - 0.32 * (w - hv) / (m - hv)) * (st.winded ? 0.6 : 1); };
@@ -865,7 +866,7 @@ function barrActions(A) { // per «Qui e ora»
 function raidRate(e) { // probabilità all'ora
   const tier = banditTier(day()); if (!tier || !e?.b?.pocket || stormOff() || st.t < (st.raidT || 0)) return 0;
   const rec = homeRec(outer(e.b), false); if (rec && alive(rec).length) return 0;
-  return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere() || e.camino) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
+  return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere() || e.camino) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * (ster && st.stereo.vol === 'alto' ? 1.4 : 1) * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
 }
 function raidMinute(e, sleeping) {
   if (inViaggio || combat || inAssalto() || !e?.b?.pocket || st.below) return false; // in mezzo al lago non ti raggiungono
@@ -1203,6 +1204,7 @@ function simMinute(sleeping = 0) {
   const e = env || (env = computeEnv());
   if (raidMinute(e, sleeping)) wakeUp = 'raid';
   powerMinute(e, sleeping);
+  if (ster) sterMinute();
   if (st.boat && !inViaggio) boatMinute();
   bargeMinute();
   const h = hourOf(), night = h < 7.8 || h > 16.8;
@@ -1345,7 +1347,7 @@ const CMDS = [
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
-  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
+  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette anni 80 e 90', '⇧R', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
@@ -1418,6 +1420,7 @@ function contextActions() {
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
   if (e.b && !foe && !moving && st.energy >= 45) A.push(['sleep', 'Aspetta qui, o dormi', 'Lascia passare qualche ora al riparo', '', openWait]);
   if ((e.b || e.nearFire) && !foe && !moving && !perf && has('carte_gioco') && !soliNo()) A.push(['cards', st.soli ? 'Riprendi il solitario' : 'Fai un solitario', 'Con le carte: il tempo passa e ti rilassi', '', openSoli]);
+  if (has('stereo') && !foe && !perf && !ster) A.push(['music', 'Accendi lo stereo', MC.some(k => has(k)) ? 'Una cassetta anni 80 o 90, per sentirti meno solo' : 'Ti serve una musicassetta', '⇧R', () => openStereo()]);
   if (st.energy < 45 && !st.horse && !moving && !foe) { const k = sleepKit(); A.push(['sleep', 'Dormi qui', `${k.how[0].toUpperCase() + k.how.slice(1)}: ${k.q >= .8 ? 'riposi quasi come a letto' : k.q >= .6 ? 'riposi abbastanza' : 'riposi male'}`, '', sleepHere, st.energy < 15]); }
   if (st.diff === 'semplice') { const c = guideFocus(), nx = c && nextStep(c); if (nx) A.push(['book', `Guida · ${c.t}`, nx, 'H', () => openGuide(c.id)]); }
   if (st.packAt) { const [px, py] = st.packAt.split(',').map(Number), [dx, dy] = relTo(px + .5, py + .5), d = Math.hypot(dx, dy); A.push(['pack', d < 2.5 ? 'Rimettiti lo zaino in spalla' : 'Il tuo zaino è a terra', d < 2.5 ? 'Riprendi tutta la tua roba' : `A ${Math.round(d)} m da qui, verso ${dirOf(dx, dy)}`, '', d < 2.5 ? packUp : null, d > 60]); }
@@ -1494,8 +1497,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco', 'guida_rifugi'].includes(k) || !!PLAY[k] || !!MOUNT[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}${k === 'armonica' && q < 2 ? '' : `<button data-drop="${k}">Posa a terra</button>`}${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco', 'guida_rifugi', 'stereo'].includes(k) || !!PLAY[k] || !!CASSETTE[k] || !!MOUNT[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'stereo' || CASSETTE[k] ? 'Ascolta' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}${k === 'armonica' && q < 2 ? '' : `<button data-drop="${k}">Posa a terra</button>`}${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1508,7 +1511,7 @@ function openInventory() {
     const pd = b.querySelector('#packDown'); if (pd) pd.onclick = () => { closeModal(); packDown(); };
     b.querySelector('#sleepHere').onclick = () => { closeModal(); sleepHere(); };
     b.querySelector('#waitHere').onclick = () => openWait();
-    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && x.dataset.use !== 'guida_rifugi' && !soli && !MOUNT[x.dataset.use]) openInventory(); });
+    b.querySelectorAll('[data-use]').forEach(x => x.onclick = () => { useItem(x.dataset.use); if (!PLAY[x.dataset.use] && !CASSETTE[x.dataset.use] && !['guida_rifugi', 'stereo'].includes(x.dataset.use) && !soli && !MOUNT[x.dataset.use]) openInventory(); });
     b.querySelector('#moveInv').onclick = () => openAllInventory();
     b.querySelectorAll('[data-drop]').forEach(x => x.onclick = () => {
       const k = x.dataset.drop, P = movePlaces(), to = P.find(p => p.id === 'gnd'), [n, why] = moveStuff(P.find(p => p.id === (spareOf(k) > 0 ? 'inv' : 'worn')), to, k, x.dataset.all ? Infinity : 1);
@@ -1698,6 +1701,8 @@ function useItem(k) {
   if (k === 'binocolo') { closeModal(); return startBino(); }
   if (PLAY[k]) return openPlay(k);
   if (k === 'carte_gioco') return openSoli();
+  if (k === 'stereo') return openStereo();
+  if (CASSETTE[k]) { if (!has('stereo')) { closeModal(); return log('Una musicassetta. Per ascoltarla ti serve uno stereo, uno di quelli di una volta, a pile.'); } return openStereo(k); }
   if (k === 'guida_rifugi') return openRifugi();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
@@ -2903,6 +2908,9 @@ function lootFor(k, type, kind, opt = {}) {
   if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
   if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
   if (kind === 'bar' && R() < .2) out.carte_gioco = 1; // il mazzo dei pomeriggi, sotto il bancone
+  { const [ps, pm] = TROVA[type] || [0, 0]; // il vecchio stereo (con dentro una cassetta registrata dalla radio) e le musicassette
+    if (R() < ps * mult) { out.stereo = 1; out[MC_RADIO[R() * MC_RADIO.length | 0]] = 1; }
+    if (R() < pm * mult) out[MC[R() * MC.length | 0]] = 1; }
   if (kind === 'maneggio') { // la selleria: finimenti, selle, borse, biada
     if (type === 'armadio') { out.sella = Math.max(out.sella || 0, 1); out.borse_sella = Math.max(out.borse_sella || 0, 1); if (R() < .6) out.coperta = (out.coperta || 0) + 1; if (R() < .5) out.corda = (out.corda || 0) + 1; }
     if (type === 'dispensa' || type === 'attrezzi') out.biada = (out.biada || 0) + 1 + Math.floor(R() * 3);
@@ -3290,12 +3298,12 @@ function openWait() {
   const opts = [['15 minuti', 15], ['30 minuti', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['8 ore', 480], ['Fino all\'alba', dawn], ['Fino al tramonto', dusk]];
   const rain = !e.b && st.t < RAIN0 && st.t >= RAIN0 - 600;
   const html = `<p>Sono le ${fmtTime()}. Resti sveglio e all'erta${e.b ? ', al riparo' : ''}: se arriva qualcuno te ne accorgi.</p><div class="list">${opts.map(([l, m]) => `<div class="it"><div>${l}<small>fino ${clockAt(st.t + m).replace(/^domani /, 'a domani ')}${!e.b && st.t < RAIN0 && st.t + m > RAIN0 - 25 ? ' · <strong style="color:#e07a5a">prima arriva la pioggia</strong>' : ''}</small></div><div class="row"><button data-w="${m}">Aspetta</button></div></div>`).join('')}</div>
-    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}${has('carte_gioco') ? '<button id="wCa">Fai un solitario con le carte</button>' : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
-  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); const c = b.querySelector('#wCa'); if (c) c.onclick = () => openSoli(); });
+    ${rain ? '<p class="need" style="color:#e07a5a">Stanotte arriva la pioggia radioattiva: aspettala al chiuso.</p>' : ''}<div class="row">${myInstr().length ? `<button id="wPl" class="pri">Suona ${PLAY[playSel().ins].art} mentre aspetti</button>` : ''}${has('stereo') && !ster ? '<button id="wSt">Accendi lo stereo</button>' : ''}${has('carte_gioco') ? '<button id="wCa">Fai un solitario con le carte</button>' : ''}<button id="wSl">Dormi invece (${esc(sleepKit().how)})</button><button id="wNo">Annulla</button></div>`;
+  openModal('Aspettare', html, b => { b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => doWait(+x.dataset.w)); b.querySelector('#wNo').onclick = () => closeModal(); b.querySelector('#wSl').onclick = () => { closeModal(); sleepHere(); }; const p = b.querySelector('#wPl'); if (p) p.onclick = () => openPlay(); const c = b.querySelector('#wCa'); if (c) c.onclick = () => openSoli(); const r = b.querySelector('#wSt'); if (r) r.onclick = () => openStereo(); });
 }
 function doWait(mins) {
   closeModal();
-  const t0 = st.t, before = st.dose, risk = sleepRisk() * 0.8; let why = null;
+  sterWhy = null; const t0 = st.t, before = st.dose, risk = sleepRisk() * 0.8; let why = null;
   for (let left = mins; left > 0 && st.hp > 0 && !why;) { const step = Math.min(30, left); passTime(step, 0); left -= step; why = waitBreak(risk * step / 60, left > 0); }
   log(`${why ? why + ' ' : ''}Hai aspettato ${fmtH((st.t - t0) / 60)}${doseTxt(before)}. Sono le ${fmtTime()}.`, why ? '#d0643a' : undefined);
 }
@@ -3304,6 +3312,7 @@ const doseTxt = before => st.dose - before > 5 ? `, assorbendo ${Math.round(st.d
 function waitBreak(p, more) {
   const e = env || computeEnv();
   if (st.siege) return 'Smetti di aspettare e ti alzi di scatto.';
+  if (sterWhy) { sterWhy = null; return 'Smetti di aspettare.'; } // qualcuno ha sentito lo stereo
   if (st.co > 11) return 'Hai mal di testa e nausea: sono i gas di scarico. Esci!';
   if (!e.b && rainK() > 0) return 'Comincia a piovere: la pioggia radioattiva. Mettiti al chiuso, subito!';
   if (st.water < 8 || st.food < 5) return st.water < 8 ? 'La sete non ti dà pace: devi bere.' : 'La fame ti torce lo stomaco: devi mangiare.';
@@ -3363,7 +3372,7 @@ function openPlay(ins) {
 }
 function startPerf(ins, mel, mins) {
   const no = playNo(ins); if (no) return log(no, '#d0643a');
-  closeModal(); if (aim) endAim(); endBino();
+  closeModal(); if (aim) endAim(); endBino(); sterStop();
   const list = mel === 'tutte' ? melodiesOf(ins).filter(knows).map(m => m.id) : [mel], s = sfxStage(isPocket(st.x));
   path = null; action = null; moving = false; st.hidden = false; if (!st.horse && !st.boat && !st.drive) st.dir = Math.PI / 2; // si gira verso di te
   // almeno una melodia intera; per le attese lunghe l'orologio corre di più
@@ -3387,17 +3396,17 @@ function perfGo(n) {
   if (!P.said && P.done >= P.mins / 2) { P.said = 1; log(playThought(P)); }
 }
 // chi ti sente: gli ostili arrivano, la gente onesta si scioglie un po' (una volta al giorno)
-function heardBy(R0) {
+function heardBy(R0, stereo) {
   const w = wx(), r = R0 * Math.max(.5, 1 - .35 * w.wind - .25 * w.precip); let why = null;
   for (const n of npcs) {
     const same = isPocket(n.x) === isPocket(st.x); if (n.hp <= 0 || n.state === 'friend' || PIANI.has(n.state) || distTo(n.x, n.y) >= r * (same ? 1 : .5)) continue; // chi si è arreso o se ne sta andando non torna indietro per questo
     const p = n.person;
     if (n.type === 'agente' || n.type === 'bandito' || p && p.kind === 'delinquente' && n.hostile) {
       if (n.state !== 'chase') { n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; }
-      why = 'La musica ha attirato qualcuno: smetti di colpo.';
+      why = stereo ? 'La musica ha attirato qualcuno: spegni lo stereo di colpo.' : 'La musica ha attirato qualcuno: smetti di colpo.';
     } else if (p && p.kind !== 'delinquente' && p.tune !== day()) {
-      p.tune = day(); p.trust = (p.trust || 0) + (skl('musica') >= 5 ? 2 : 1); n.scared = false;
-      log(`${whoIs(p)} ${p.child ? 'si avvicina piano e resta ad ascoltarti a bocca aperta.' : 'si ferma ad ascoltare. Per un momento non ha paura.'}`, '#8fb36a');
+      p.tune = day(); p.trust = (p.trust || 0) + (!stereo && skl('musica') >= 5 ? 2 : 1); n.scared = false;
+      log(`${whoIs(p)} ${stereo ? p.child ? 'guarda lo stereo come se fosse una magia.' : 'sente la musica e si ferma. Muove le labbra, sorride appena.' : p.child ? 'si avvicina piano e resta ad ascoltarti a bocca aperta.' : 'si ferma ad ascoltare. Per un momento non ha paura.'}`, '#8fb36a');
     }
   }
   return why;
@@ -3427,18 +3436,102 @@ function perfTick(dt) { // a ogni fotogramma, finché suoni
   const b = el.querySelector('b'), sm = el.querySelector('small'); if (b.textContent !== t) b.textContent = t; if (sm.textContent !== s) sm.textContent = s;
   el.querySelector('u').style.width = P.el / P.real * 100 + '%';
 }
-function drawPerf(c, x, y, s) { // le note che salgono dallo strumento
-  const T = perf.el; c.save(); c.lineWidth = Math.max(1.5, s * .05); c.lineCap = 'round';
+function drawPerf(c, x, y, s, T) { // le note che salgono dallo strumento, o dallo stereo
+  c.save(); c.lineWidth = Math.max(1.5, s * .05); c.lineCap = 'round';
   for (let i = 0; i < 4; i++) { const q = (T / 2.6 + i / 4) % 1, id = Math.floor(T / 2.6 + i / 4) * 4 + i, nx = x + s * ((id * 37 % 10) / 10 - .5) * 1.6 + Math.sin(q * 6 + id) * s * .15, ny = y - s * (.7 + q * 1.7), r = s * .11;
     c.globalAlpha = Math.sin(q * Math.PI) * .85; c.fillStyle = c.strokeStyle = '#e8d27a'; c.beginPath(); c.ellipse(nx, ny, r * 1.25, r * .9, -.4, 0, 7); c.fill();
     c.beginPath(); c.moveTo(nx + r * 1.1, ny - r * .2); c.lineTo(nx + r * 1.1, ny - r * 4); if (id % 2) c.quadraticCurveTo(nx + r * 2.6, ny - r * 3.2, nx + r * 2.2, ny - r * 1.8); c.stroke(); }
   c.restore();
 }
+// ---------- lo stereo a pile ----------
+// Un vecchio stereo portatile e le musicassette (stereo.js): la musica va avanti mentre fai altro. Consuma le pile col tempo del
+// gioco, riposa, dopo un po' rilassa come le carte, e la sente chi è vicino. st.stereo: { ch: carica 0..1, mc: cassetta dentro,
+// lato: { cassetta: 0|1 }, pos: { «cassetta/lato»: secondi }, vol }. ster: { mc, lato, M: il meccanismo, pronto, el, mins } mentre suona
+let ster = null, sterWhy = null; const nastri = new Map();
+const STER_CALM = 20;
+function sterS() { const S = st.stereo ||= {}; S.ch ??= 0; S.lato ||= {}; S.pos ||= {}; S.vol ||= 'basso'; if (!S.mc || !has(S.mc)) S.mc = MC.find(k => has(k)) || null; return S; }
+const sterGiu = () => !moving && !st.horse && !st.boat && !st.drive && !st.su; // da fermo lo posi accanto a te
+const pileH = ch => ch <= 0 ? 'scariche' : `ancora ${fmtH(Math.max(.25, Math.round(ch * PILE_ORE * 4) / 4))}`;
+function sterNo() { // perché adesso non puoi ascoltarlo. null: puoi
+  const e = env || computeEnv();
+  if (inAssalto() || npcs.some(n => n.hp > 0 && (n.state === 'chase' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return 'Non è il momento della musica: c\'è qualcuno da tenere d\'occhio.';
+  if (!st.horse && !myBoat() && waterHere()) return 'Non con i piedi nell\'acqua.';
+  if (!e.b && !e.veh && (rainK() > 0 || wx().precip > .05)) return 'L\'acqua rovinerebbe lo stereo: cerca un tetto.';
+  return null;
+}
+function sterKey() { if (ster) return sterStop('Premi stop. Il silenzio, dopo, sembra più grande.'); if (!has('stereo')) return log('Non hai uno stereo. Ogni tanto, negli armadi, nei garage o in una baita, ne salta fuori ancora uno a pile.'); openStereo(); }
+function openStereo(mc) {
+  const S = sterS(); if (mc && has(mc)) S.mc = mc;
+  const no = sterNo(), own = MC.filter(k => has(k)), np = st.inv.batteria || 0;
+  const lato = (k, i) => { const l = CASSETTE[k].lati[i], on = ster?.mc === k && ster.lato === i; return `<div class="it"><div>Lato ${'AB'[i]} · ${esc(l.n)}<small>${esc(l.d)}${l.radio ? ' · radio web dal vivo' : ''}</small></div><div class="row"><button data-mc="${k}" data-l="${i}"${on ? ' class="pri"' : ''}${no || S.ch <= 0 ? ' disabled' : ''}>${on ? 'In ascolto' : 'Ascolta'}</button></div></div>`; };
+  openModal('Stereo', `<p>${no ? `<strong style="color:#e07a5a">${esc(no)}</strong>` : 'La musica va avanti mentre cammini, lavori o aspetti.'}</p>
+    <div class="it"><div>Pile: ${pileH(S.ch)}<small>Ci vogliono ${PILE} batterie, durano ${PILE_ORE} ore. Ne hai ${np}.</small></div><div class="row"><button id="stPile"${np < PILE || S.ch > .95 ? ' disabled' : ''}${S.ch <= 0 && np >= PILE ? ' class="pri"' : ''}>Cambia le pile</button></div></div>
+    ${own.length ? own.map(k => `<h4><i class="mc" style="--mc:${CASSETTE[k].col}"></i>${esc(ITEMS[k].n)}</h4><div class="list">${lato(k, 0)}${lato(k, 1)}</div>`).join('') : '<p class="need">Non hai nessuna musicassetta. Cerca nei cassetti, nelle auto, dove qualcuno ha tenuto le cose di una volta.</p>'}
+    <h4>Volume</h4><div class="row">${Object.entries(VOLUMI).map(([k, v]) => `<button data-vol="${k}" aria-pressed="${S.vol === k}"${S.vol === k ? ' class="pri"' : ''}>${v.n}: ti sentono a ${v.r} m</button>`).join('')}</div>
+    ${own.some(k => MC_RADIO.includes(k)) ? '<p class="need">Le cassette «Dalla radio» aprono il lettore di TuneIn: serve internet, e la stazione può mandare pubblicità. Il suo volume si regola dal computer, non dal gioco.</p>' : ''}
+    <div class="row">${ster ? '<button id="stOff">Spegni</button>' : ''}<button id="stNo">Chiudi</button></div>`, b => {
+    b.querySelectorAll('[data-mc]').forEach(x => x.onclick = () => { closeModal(); sterPlay(x.dataset.mc, +x.dataset.l); });
+    b.querySelectorAll('[data-vol]').forEach(x => x.onclick = () => { sterVol(x.dataset.vol); openStereo(); });
+    b.querySelector('#stPile').onclick = () => { add('batteria', -PILE); S.ch = 1; save(); log('Cambi le pile, più e meno, chiudi lo sportellino. La lucina rossa si accende.', '#8fb36a'); openStereo(); };
+    const o = b.querySelector('#stOff'); if (o) o.onclick = () => { sterStop(); openStereo(); };
+    b.querySelector('#stNo').onclick = () => closeModal();
+  });
+}
+function sterVol(v) { const S = sterS(); S.vol = v; ster?.M?.volume(VOLUMI[v].g); const b = $('stVol'); if (b) b.textContent = `Volume ${VOLUMI[v].n.toLowerCase()}`; }
+function sterPlay(mc, l = sterS().lato[mc] || 0, auto = false) {
+  const S = sterS(), no = sterNo(); if (!has('stereo') || !has(mc)) return; if (no) return log(no, '#d0643a');
+  if (S.ch <= 0) return log(`Premi play: niente, le pile sono morte. Servono ${PILE} batterie.`, '#d0643a');
+  if (perf) endPerf();
+  const mins = ster?.mins || 0; sterStop(); S.mc = mc; S.lato[mc] = l;
+  const C = CASSETTE[mc], L = C.lati[l], T = ster = { mc, lato: l, el: 0, mins, pronto: false };
+  $('ster').innerHTML = `<div class="stm"><i class="mc" style="--mc:${C.col}"><u></u><u></u></i><div><b>${esc(L.n)}</b><small></small></div><button id="stVol"></button><button id="stGira" title="Gira la cassetta sull'altro lato">Gira</button><button id="stStop">Stop</button></div>${L.radio ? `<iframe title="Lettore TuneIn: ${esc(L.n)}" allow="autoplay" src="${embedUrl(L.radio)}"></iframe>` : ''}`;
+  show('ster', true); sterVol(S.vol); $('ster').classList.remove('gira');
+  $('stVol').onclick = () => sterVol(S.vol === 'alto' ? 'basso' : 'alto'); $('stGira').onclick = () => sterPlay(mc, 1 - l); $('stStop').onclick = () => sterStop();
+  duckMusic(0); if (!auto) log(`Clac. Il nastro gira, un po' di fruscio, poi ${L.radio ? 'la radio di una volta, registrata da chissà chi' : `${C.chi}, «${L.n}»`}.`, '#e8d27a');
+  if (L.radio) { // la rete c'è? Il lettore da solo non lo dice
+    T.pronto = true; $('ster').classList.add('gira');
+    const via = () => { if (ster === T) sterStop(`Dalla cassetta esce solo fruscio: per ascoltare le radio web serve internet.${MC.some(k => has(k) && !MC_RADIO.includes(k)) ? ' Le altre cassette funzionano lo stesso.' : ''}`); };
+    if (navigator.onLine === false) return via();
+    return void fetch(embedUrl(L.radio), { mode: 'no-cors', signal: AbortSignal.timeout?.(10000) }).catch(via);
+  }
+  const s = sfxStage(isPocket(st.x)); if (!s) return; // senza audio lo stereo gira muto
+  T.M = mangianastri(s.A, s.dest); T.M.clac(); T.M.volume(VOLUMI[S.vol].g);
+  nastro(s.A, L.brano).then(b => {
+    if (ster !== T) return; const k = mc + '/' + l, da = S.pos[k] || 0;
+    T.pronto = true; $('ster').classList.add('gira'); T.M.metti(b, da < b.duration - 2 ? da : 0, () => { S.pos[k] = 0; if (ster === T) { T.fine = true; sterPlay(mc, 1 - l, true); } }); // a fine lato gira da sola: è un autoreverse
+  }).catch(() => { if (ster === T) sterStop('Il nastro si è inceppato: non riesco a leggere questa cassetta.'); });
+}
+function nastro(A, id) { // il brano si carica solo quando serve; ne restano in memoria due, i lati della cassetta
+  if (!nastri.has(id)) { const p = fetch(`audio/nastri/${id}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => A.decodeAudioData(b)); p.catch(() => nastri.delete(id)); nastri.set(id, p); while (nastri.size > 2) nastri.delete(nastri.keys().next().value); }
+  return nastri.get(id);
+}
+function sterStop(why) {
+  const T = ster; if (!T) return; ster = null;
+  if (T.M) { if (T.pronto && !T.fine && st?.stereo) st.stereo.pos[T.mc + '/' + T.lato] = Math.round(T.M.pos); T.M.clac(); T.M.chiudi(); }
+  $('ster').innerHTML = ''; show('ster', false); duckMusic(1); if (why && st?.hp > 0) log(why);
+}
+function sterMinute() { // ogni minuto di gioco in cui suona
+  const S = sterS(); S.ch = Math.max(0, S.ch - 1 / (PILE_ORE * 60)); ster.mins++;
+  st.energy = Math.min(100, st.energy + 2.6 / 60 * .4);
+  if (ster.mins >= STER_CALM) { if (!calm()) log('Conosci ogni nota, anche quelle che non hai mai sentito. Per un po\' le spalle si sciolgono.', '#8fb36a'); st.calmUntil = Math.max(st.calmUntil || 0, st.t + CALM_H * 60); }
+  if (S.ch <= 0) return sterStop(`La musica rallenta, si fa bassa, si ferma: le pile sono finite. Ne servono ${PILE} nuove.`);
+  if (inViaggio) return;
+  const why = heardBy(VOLUMI[S.vol].r, true); if (why) { sterStop(why); sterWhy = why; wakeUp = 'music'; }
+}
+function sterTick(dt) { // a ogni fotogramma, finché suona
+  if (!['local', 'sub', 'main'].includes(view) || !has('stereo') || !has(ster.mc)) return sterStop();
+  if (combat) return sterStop('Spegni lo stereo al volo.');
+  const S = st.stereo, T = ster; T.el += dt;
+  if (T.M) T.M.velocita(S.ch < .06 ? .72 + .28 * S.ch / .06 : 1);
+  if ((T.w = (T.w || 0) - dt) > 0) return; T.w = 1;
+  const no = !modalOpen && !inViaggio && sterNo(); if (no) return sterStop(no + ' Spegni lo stereo.');
+  const sm = $('ster').querySelector('small'), L = CASSETTE[T.mc].lati[T.lato], t = `${CASSETTE[T.mc].chi || L.d} · lato ${'AB'[T.lato]} · pile ${pileH(S.ch)}`; if (sm.textContent !== t) sm.textContent = t;
+}
 const WAKE = { wild: ['Un ramo si spezza, vicino. Ti svegli di colpo, il cuore in gola.', 'Un fruscio tra i cespugli, a pochi metri. Apri gli occhi e resti immobile.', 'Un ululato lontano ti strappa dal sonno.'],
   town: ['Voci in strada, passi che si fermano e ripartono. Ti svegli di soprassalto.', 'Un vetro che va in frantumi, da qualche parte. Non riesci più a dormire.', 'Una lamiera sbatte nel vento. Ti svegli e non riprendi sonno.'],
   inside: ['Lo scricchiolio di una trave. Poi silenzio. Ti svegli e tendi l\'orecchio.', 'Qualcosa raschia contro la porta. Apri gli occhi di scatto.'] };
 function doSleep(q, mins) {
-  closeModal();
+  closeModal(); sterStop('Spegni lo stereo: le pile servono.');
   const before = st.dose, t0 = st.t, risk = sleepRisk(); let why = null;
   for (let left = mins; left > 0 && st.hp > 0;) {
     const step = Math.min(60, left); passTime(step, q); left -= step;
@@ -3610,6 +3703,7 @@ function openHelp() {
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
   <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Ti stanchi meno, impari nuove melodie e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
+  <tr><td>Maiusc+R</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
   <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
   <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane o lupo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. A cane e lupo puoi dire «Resta qui» dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
   <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
@@ -6812,6 +6906,7 @@ function frame(now) {
   if (view === 'local' && st) { empTick(dt); guideTick(); }
   if (view === 'local' && !osmWaiting) stepLocal(dt);
   if (perf && !(osmWaiting && view === 'local')) perfTick(dt);
+  if (ster) sterTick(dt);
   render(dt);
   requestAnimationFrame(frame);
 }
@@ -7009,7 +7104,8 @@ function render(dt) {
     if (smoke && !isPocket(st.x)) { const a = (performance.now() - smoke.t) / 1000; if (a > SMOKE_S) smoke = null; else {
       const f = Math.min(1, a / 2, (SMOKE_S - a) / 5); for (let i = 0; i < 16; i++) { const an = i * 2.4 + a * .05, d = Math.sqrt(i / 16) * SMOKE_R * .8 * Math.min(1, a / 2), x = (smoke.x + Math.cos(an) * d) * s - rox, y = (smoke.y + Math.sin(an) * d) * s - roy, r = s * 2.6;
         const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(176,178,174,${.42 * f})`); gr.addColorStop(1, 'rgba(176,178,174,0)'); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2); } } }
-    if (perf) drawPerf(ctx, meX, meY, s);
+    if (perf) drawPerf(ctx, meX, meY, s, perf.el);
+    if (ster) { const giu = sterGiu(), sx = meX + (giu ? s * .75 : 0), sy = meY + (giu ? s * .1 : 0); if (giu) drawStereo(ctx, sx, sy, s, CASSETTE[ster.mc].col, ster.el * 2); if (ster.pronto) drawPerf(ctx, sx, sy + (giu ? s * .5 : 0), s, ster.el); }
     if (bombFx && performance.now() - bombFx.t < 1400) { // vampata della molotov o dell'esplosione
       const k = (performance.now() - bombFx.t) / 1400, bx = bombFx.x * s - rox, by = bombFx.y * s - roy, r = bombFx.area * s * (0.4 + k * 0.9);
       const gr = ctx.createRadialGradient(bx, by, 0, bx, by, r); gr.addColorStop(0, `rgba(255,240,200,${(1 - k) * .95})`); gr.addColorStop(.4, `rgba(255,${bombFx.k === 'molotov' ? 120 : 170},40,${(1 - k) * .8})`); gr.addColorStop(1, 'rgba(80,30,10,0)');
@@ -7105,6 +7201,7 @@ addEventListener('keydown', e => {
   if (k === 'tab') { e.preventDefault(); togglePanel(); }
   if (k === 'x') tryHide();
   if (k === 't' && e.shiftKey) return toggleNvg();
+  if (k === 'r' && e.shiftKey) return sterKey();
   if (k === 't') { if (!hasLight()) return log('Non hai niente per fare luce: una torcia, una lampada o una torcia improvvisata (ramo, stoffa e benzina).'); gev('light'); st.lightOff = !st.lightOff; if (!st.lightOff) st.nvg = false; log(st.lightOff ? 'Luce spenta: più difficile vederti, e vedere.' : 'Luce accesa.'); }
   if (k === 'i') openInventory();
   if (k === 'o') openAllInventory();
@@ -7305,7 +7402,7 @@ function loadGame(data) {
   if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
-  clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9;
+  sterStop(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9;
   st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot);
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
@@ -7347,7 +7444,7 @@ function openAudio(back) {
   if (perf) endPerf();
   const rows = [
     { id: 'vMus', n: 'Musica', d: 'La colonna sonora', off: 'spenta', on: musicOn, vol: musicVol, set: setMusicVol },
-    { id: 'vSfx', n: 'Effetti sonori', d: 'Passi, porte, animali, pioggia, motori e gli strumenti che suoni', off: 'spenti', on: sfxOn, vol: sfxVol, set: setSfxVol, test: () => sfxDoor(false) },
+    { id: 'vSfx', n: 'Effetti sonori', d: 'Passi, porte, animali, pioggia, motori, gli strumenti che suoni e lo stereo', off: 'spenti', on: sfxOn, vol: sfxVol, set: setSfxVol, test: () => sfxDoor(false) },
   ];
   openModal('Volume', `<div class="vols">${rows.map(r => `<div class="vol"><label for="${r.id}"><b>${r.n}</b><small>${r.d}</small></label><output for="${r.id}"></output><input type="range" id="${r.id}" min="0" max="100" step="5"></div>`).join('')}</div>
     <div class="row"><button id="pBack">${back ? 'Indietro' : 'Chiudi'}</button></div>`, b => {
@@ -7388,6 +7485,7 @@ Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaA
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
+Object.assign(window.dbg, { openStereo: k => openStereo(k), sterPlay: (k, l) => sterPlay(k, l), sterStop: w => sterStop(w), ster: () => ster });
 Object.assign(window.dbg, { openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, playNo: k => playNo(k), openWait: () => openWait(), doWait: n => doWait(n) });
 Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });

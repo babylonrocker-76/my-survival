@@ -8,6 +8,7 @@ Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabili
 - Nelle zone devastate dall'esplosione il bottino cala ancora.
 - Ogni contenitore varia del ±25% e ha il 20% di probabilità di contenere un oggetto "fuori posto" preso da un'altra tabella.
 - Il 2,5% dei contenitori nasconde una rarità (contatore Geiger, radio, pistola, sacco a pelo, ioduro...).
+- Lo stereo a pile e le musicassette si aggiungono a parte (stereo, cassetta): armadio 2%, 3% · cassetto 0%, 3% · scrivania 0%, 2.5% · scaffale 0.4%, 1% · attrezzi 2%, 2% · elettronica 3%, 5% · sacrestia 3%, 5% · cassa_auto 0%, 6% · baita 3%, 5% · rifugio_armadio 4%, 6% · posta 1%, 2%.
 
 ## Edifici speciali
 
@@ -459,6 +460,13 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Coppia di remi | attrezzo | 4 kg | Per le barche a remi, le Lucie e le lance col motore spento. |
 | Chitarra classica | varie | 1.6 kg | Corde di nylon, qualche graffio, ancora intonata. Suonala quando devi aspettare: il tempo passa e ti stanchi meno. A tracolla, se non hai altro di ingombrante. |
 | Armonica a bocca | varie | 0.1 kg | Sta in tasca e si suona ovunque, anche in sella. Si sente più lontano della chitarra. |
+| Stereo portatile anni 90 | varie | 2.6 kg | Due casse, il manico, lo sportello della cassetta. Niente chip: l'impulso non gli ha fatto nulla. Va con 4 batterie, per 10 ore. |
+| Cassetta «Dalla radio, anni 80» | varie | 0.05 kg | Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web). |
+| Cassetta «Dalla radio, anni 90» | varie | 0.05 kg | Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web). |
+| Cassetta dei Vetrosabbia, «Notti al neon» | varie | 0.05 kg | Lato A: «Lungolago '84». Lato B: «Cabina telefonica». Serve uno stereo. |
+| Cassetta dei Pendolari del Nord, «Turno di notte» | varie | 0.05 kg | Lato A: «Turno di notte». Lato B: «Cuore di latta». Serve uno stereo. |
+| Cassetta di DJ Brinata, «Onda 94» | varie | 0.05 kg | Lato A: «Tangenziale Est». Lato B: «Ore piccole». Serve uno stereo. |
+| Cassetta dei Cantina Quattordici, «Garage» | varie | 0.05 kg | Lato A: «Motorino». Lato B: «Cemento e brina». Serve uno stereo. |
 | Mazzo di carte | varie | 0.1 kg | Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore. |
 | Drone (bruciato) | risorsa | 0.5 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |
 | Contatore Geiger (bruciato) | risorsa | 0.4 kg | Fulminato dall'impulso elettromagnetico: non si accende più. Smontato, ne ricavi un po' di cavi. |

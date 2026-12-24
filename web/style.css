@@ -87,6 +87,13 @@ body.bino #log{top:122px;bottom:auto;max-width:210px;font-size:12px}body.bino #l
 #perf div{flex:1}#perf b,#perf small{display:block}#perf small{color:var(--dim);font-size:12px;margin-bottom:6px}
 #perf i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#perf u{display:block;height:100%;width:0;background:var(--acc)}
 #perf button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap}
+#ster{position:fixed;left:calc((100vw - var(--pwn)) / 2);bottom:96px;transform:translateX(-50%);z-index:6;width:min(500px,calc(100vw - var(--pwn) - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#ster .stm{display:flex;gap:8px;align-items:center}#ster .stm>div{flex:1;min-width:0}#ster b,#ster small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ster small{color:var(--dim);font-size:12px}
+#ster button{min-height:34px;padding:4px 9px;font-size:13px;white-space:nowrap}#ster iframe{display:block;width:100%;height:100px;border:0;border-radius:6px;margin-top:8px;background:#fff}
+body:has(#ster:not([hidden])) #log,body:has(#ster:not([hidden])) #hint{bottom:158px}body:has(#ster:not([hidden]) iframe) #log,body:has(#ster:not([hidden]) iframe) #hint{bottom:268px}
+.mc{display:inline-flex;align-items:center;justify-content:space-around;width:38px;height:25px;border-radius:3px;background:linear-gradient(var(--mc) 0 0) 50% 4px/80% 6px no-repeat,#e9e2d2;border:1px solid #14161a;flex:none;vertical-align:-7px;margin-right:6px}
+.mc u{width:10px;height:10px;margin-top:6px;border-radius:50%;border:2px dashed #14161a;box-sizing:border-box}#ster.gira .mc u{animation:nastro 2.4s linear infinite}@keyframes nastro{to{transform:rotate(-360deg)}}
+@media(prefers-reduced-motion:reduce){#ster.gira .mc u{animation:none}}
 #modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.45)}
 .mbox{width:min(760px,94vw);max-height:86vh;display:flex;flex-direction:column;background:#1b1e20;border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .mbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}

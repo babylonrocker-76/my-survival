@@ -61,7 +61,7 @@ export function lungo(pts, f) { // il punto a una frazione f della rotta
 
 // ---------- disegno dall'alto (la prua verso +x, già centrato e girato). l, w in pixel, s = pixel per metro ----------
 // posti dei cavalli sul ponte, nel ricovero di prua: [x, y] in metri dal centro
-export const DECK = { horses: [[4.1, -1.05], [4.1, 1.05]], dog: [-.2, 1.3] };
+export const DECK = { horses: [[4.1, -1.05], [4.1, 1.05]], dog: [-.2, 1.3], boat: [-5, 2.55] }; // boat: il kayak issato, fuori dalla tuga lungo il fianco
 export function drawBarge(c, b, l, w, s, shade, o) {
   const R = (col, x, y, W, H) => { c.fillStyle = col; c.fillRect(x * s, y * s, W * s, H * s); }, rr = (col, x, y, W, H, r) => { c.fillStyle = col; c.beginPath(); c.roundRect(x * s, y * s, W * s, H * s, r * s); c.fill(); };
   const line = (col, k, ...p) => { c.strokeStyle = col; c.lineWidth = Math.max(1, s * k); c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s)); c.stroke(); };

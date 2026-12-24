@@ -144,6 +144,8 @@ export const GUIDE = [
     <li>In acqua clicca dove vuoi andare. <b>Clicca sulla riva</b> per arrivarci e scendere, oppure premi <b>E</b> quando sei vicino a terra.</li>
     <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
+    <li>Al lago ci sono i <b>moli</b>, segnati sulla mappa: ci cammini anche coi cavalli e ci attracchi da ogni lato. Un <b>kayak con la pagaia</b> è tirato in secco sul lungolago di Lecco e un altro a Malgrate.</li>
+    <li>In kayak gli animali non salgono: dal pannello della barca scegli <b>Lascia qui… e sali</b>. Restano legati con la corda lunga, segnati sulla mappa e fra gli obiettivi (<b>L</b>). Lasciali vicino all'acqua, così bevono, e metti a terra <b>fieno o carne</b> per i giorni che stai via.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
   { id: 'albero', steps: [['Trova un martello, 6 assi e 12 chiodi', g => g.ev.b_casetta || g.inv.martello && g.inv.asse >= 6 && g.inv.chiodi >= 12], ['Costruisci la piattaforma su un grande albero', g => g.ev.b_casetta]],
     t: 'Rifugio sull\'albero', when: g => g.inv.martello && g.inv.asse,
@@ -156,8 +158,9 @@ export const GUIDE = [
   { id: 'barconi', t: 'I barconi di Lecco', when: g => g.nearBarge,
     b: `<ul><li>Al largo del <b>lungolago di Lecco</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
     <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
+    <li><b>Kayak e canoa</b> si issano a bordo: scegli <b>Issa a bordo</b> dal pannello del barcone. Viaggiano con te, anche in rotta lunga, e li ricali in acqua quando vuoi.</li>
     <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
-    <li><b>Ormeggialo</b> dove vuoi: a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>
+    <li><b>Ormeggialo</b> dove vuoi: a un molo o a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>
     <li>Le <b>batterie</b> si caricano coi pannelli sul tetto e col motore: puoi montare altri pannelli e altre batterie. Pulisci i vetri da cenere e neve.</li>
     <li><b>Acqua</b> dal lago: col potabilizzatore, o a mano. <b>Gasolio</b> con un tubo, da ormeggiato: dalla cisterna dei porti, da un mezzo diesel vicino o da un altro barcone.</li>
     <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },

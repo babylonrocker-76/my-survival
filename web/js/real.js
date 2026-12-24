@@ -5,9 +5,10 @@
 import { landAt, hash, rng, TILE, insisti } from './world.js';
 import { WORLD } from './data.js';
 import { rifInBox } from './rifugi.js';
+import { moliInPiu, allunga, MOLO_W } from './moli.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
-const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [] }
+const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [], p: [] }
 const bufs = new Map();           // edificio -> caselle (muri, finestre, porta) viste da fuori
 let blds = [];                    // record degli edifici
 
@@ -33,9 +34,30 @@ export function addTile(t) {
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3]; if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
+  const T = OSM_TILE, [tx, ty] = t.tile; for (const p of [...(t.piers || []), ...moliInPiu(tx * T, ty * T, (tx + 1) * T, (ty + 1) * T)]) mettiMolo(p[0] === 'linea' ? [p[0], p[1], allunga(p[2]), p[3]] : p);
   const rif = tileRifugi(t), i0 = blds.length;
   t.buildings.forEach(([kind, ring, area], i) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; const b = mkBld(blds.length, kind, ring, area), rf = rif.get(i); if (rf) { b.n = rf.n; b.rif = rf.id; b.lock = rf.lock; } blds.push(b); });
   tiles.add(key); pezzi.set(key, [i0, blds.length]); return true;
+}
+// ---------- moli ----------
+const moli = [];                  // [tipo, pietra, punti, larghezza], con box; null: tolto
+const moliId = new Map();         // id -> indice, per quelli aggiunti a partita in corso
+function mettiMolo(p) { p.box = bb(p[2]); const i = moli.push(p) - 1; put('p', i, p.box, (p[3] || 0) / 2 + 1); return i; }
+// Un molo costruito a partita in corso, uguale agli altri: da `a` a `b` ([x, y] in caselle), largo w metri. Con lo stesso id
+// prende il posto di quello di prima. Restituisce il riquadro da rifare: poi serve dropLots(...box), e richiamarla al caricamento
+export function addMolo(id, a, b, w = MOLO_W, pietra = 0) {
+  const via = delMolo(id), i = mettiMolo(['linea', pietra, [a, b], w]), q = moli[i].box, m = w / 2 + 1; moliId.set(id, i);
+  const n = [q[0] - m, q[1] - m, q[2] + m, q[3] + m]; return via ? [Math.min(n[0], via[0]), Math.min(n[1], via[1]), Math.max(n[2], via[2]), Math.max(n[3], via[3])] : n;
+}
+export function delMolo(id) { // il riquadro da rifare, o null se non c'era
+  const i = moliId.get(id); if (i === undefined) return null; const p = moli[i], m = p[3] / 2 + 1; moli[i] = null; moliId.delete(id); return [p.box[0] - m, p.box[1] - m, p.box[2] + m, p.box[3] + m];
+}
+export const tuttiMoli = () => moli.filter(Boolean);
+export function realMoliIn(x0, y0, x1, y1) {
+  if (!realReady()) return [];
+  const L = K.L, out = new Set();
+  for (let ly = Math.floor(y0 / L); ly <= Math.floor(y1 / L); ly++) for (let lx = Math.floor(x0 / L); lx <= Math.floor(x1 / L); lx++) for (const i of realCovers(lx, ly) && bucket.get(lx + ',' + ly)?.p || []) if (moli[i]) out.add(moli[i]);
+  return [...out];
 }
 // Nei dati aperti armerie e caserme non ci sono: nei pezzi con un paese, ogni tanto, un edificio adatto lo diventa.
 // Dipende solo dal pezzo; `usato(b, tipo)` scarta gli edifici dove hai già messo mano, `scelti` ([[tipo, x0, y0]]) è la scelta
@@ -79,7 +101,7 @@ const bb = pts => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x,
 function put(kind, i, box, pad = 0) {
   const L = K.L;
   for (let ly = Math.floor((box[1] - pad) / L); ly <= Math.floor((box[3] + pad) / L); ly++) for (let lx = Math.floor((box[0] - pad) / L); lx <= Math.floor((box[2] + pad) / L); lx++) {
-    const k = lx + ',' + ly; let b = bucket.get(k); if (!b) bucket.set(k, b = { r: [], a: [], w: [], b: [] }); b[kind].push(i);
+    const k = lx + ',' + ly; let b = bucket.get(k); if (!b) bucket.set(k, b = { r: [], a: [], w: [], b: [], p: [] }); b[kind].push(i);
   }
 }
 function index() {
@@ -228,7 +250,7 @@ const AREA_G = { farmland: 'FIELD', meadow: 'GRASS', grass: 'GRASS', garden: 'GR
 const SIDEWALK = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
 export function realFill(lot) {
   const { O, G, L } = K, x0 = lot.lx * L, y0 = lot.ly * L, g = lot.g, o = lot.o;
-  const B = bucket.get(lot.lx + ',' + lot.ly) || { r: [], a: [], w: [], b: [] };
+  const B = bucket.get(lot.lx + ',' + lot.ly) || { r: [], a: [], w: [], b: [], p: [] };
   const H = (x, y, s) => hash(x, y, s);
   // 1. copertura del suolo satellitare (10 m) come base
   const cover = new Uint8Array(L * L);
@@ -281,6 +303,12 @@ export function realFill(lot) {
       else { if (real[i]) (lot.over ||= new Uint8Array(L * L))[i] = 1; g[i] = gv; o[i] = 0; }
     }
   }
+  // 4b. moli: assi (o pietre) sull'acqua. Sotto non passa nessuna barca, e ci si sbarca
+  for (const pi of B.p) { const m = moli[pi]; if (!m) continue; const [t, pietra, p, w] = m, h = (w || 0) / 2, box = m.box;
+    for (let y = Math.max(0, Math.floor(box[1] - h) - y0); y < Math.min(L, Math.ceil(box[3] + h) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0] - h) - x0); x < Math.min(L, Math.ceil(box[2] + h) - x0 + 1); x++) {
+      const i = y * L + x; if (g[i] !== G.WATER && !lot.over?.[i]) continue; const px = x0 + x + .5, py = y0 + y + .5;
+      if (t === 'area' ? !pip(p, px, py) : !p.some((q, k) => k && segDist(px, py, p[k - 1][0], p[k - 1][1], q[0], q[1])[0] <= h)) continue;
+      g[i] = pietra ? G.CONC : G.WOOD; o[i] = 0; if (lot.over) lot.over[i] = 0; } }
   // 5. edifici
   lot.blds = []; lot.solid = new Uint8Array(L * L);
   for (const bi of B.b) {

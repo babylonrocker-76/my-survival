@@ -17,7 +17,7 @@ import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
-import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
+import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
@@ -25,7 +25,7 @@ import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, g
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup, setShutLookup, setStallaLookup, doorPose } from './render.js';
 import { drawNitrito } from './stalla.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
-import { besideSpot, petFree, drawMount } from './npc.js';
+import { besideSpot, petFree, drawMount, drawDomestic } from './npc.js';
 import { SKILLS, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { skillsHtml, skillDetail, skillLinks, skillStart } from './abilita.js';
 import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, gridoPorta } from './cervello.js';
@@ -1450,6 +1450,7 @@ function contextActions() {
   if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
   if (nearWater() && !bargeOn()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
   if (isolaB() && isolaQui()) A.push(['hammer', 'Isola: lavori', `${Object.keys(st.isola?.up || {}).length} fatti su ${Object.keys(OPERE).length}${isolaUp('acqua') ? ` · acqua ${Math.round(st.isola.h2o)} l` : ''}`, '', isolaPanel]);
+  if (st.isola?.racc && isolaQui() && !isPocket(st.x)) for (const [k, R] of Object.entries(RACCOLTI)) if (inZona(R.r, st.x, st.y, 3) && isolaPronti(k)) A.push(['leaf', R.n, isolaConta(R, isolaPronti(k)), '', () => isolaRaccogli(k)]);
   { const g = bargeOn(); if (g) {
     A.push(['boat', st.below ? 'Quadro di bordo' : `Al timone del «${g.name}»`, `${g.on ? 'Motore acceso' : 'Motore spento'} · gasolio ${Math.round(g.fuel)} l · batterie ${fmtN(g.batt * .05)} kWh`, st.below ? '' : 'Clic dx', () => bargePanel(g)]);
     if (!st.below) { A.push(['door', 'Scendi sotto coperta', 'Cabine, salone, cucina, bagno', 'E', 'e']); if (bargeShore(g)) A.push(['walk', 'Scendi a riva', 'Con la passerella', '', () => leaveBarge('riva')]);
@@ -2882,7 +2883,7 @@ const GRAZE = { 30: [16, 85, 'erba dei prati'], 100: [16, 85, 'erba del pascolo'
 function grazeAt(x, y) {
   const tx = Math.floor(x), ty = Math.floor(y); if (buildingAt(tx, ty, st.mods)) return null;
   if (elevAt(x * TILE, y * TILE) > snowLine) return null;
-  const t = tileAt(tx, ty, st.mods); let g = GRAZE[landAt(x * TILE, y * TILE)];
+  const t = tileAt(tx, ty, st.mods); let g = GRAZE[landAt(x * TILE, y * TILE)]; if (isolaUp('pascolo') && inZona(PASCOLO, x, y)) g = [22, 100, 'erba seminata del pascolo'];
   if (!g && (t.g === G.GRASS || t.g === G.FIELD)) g = [8, 60, 'erba dei giardini'];
   if (!g || t.g === G.SNOW || t.g === G.ROAD || t.g === G.WALK) return null;
   const sd = snowDepth(elevAt(x * TILE, y * TILE)); if (sd > 40) return null; // sotto mezzo metro di neve non trova niente
@@ -5433,6 +5434,8 @@ function isolaCostruisci(id) {
   if (id === 'acqua') { I.h2o = 60; train('acqua', 5); }
   if (id === 'orto') { for (let j = 0; j < ORTO.h; j++) for (let i = 0; i < ORTO.w; i++) isolaMetti(cx + ORTO.x + i, cy + ORTO.y + j, 's:orto', fuori); train('coltivazione', 6); }
   if (id === 'stalla') { const R = STALLA, X = cx + R.x, Y = cy + R.y; I.hay = 6; for (const [i, c] of [[1, 'TROUGH'], [2, 'TROUGH']]) isolaMetti(X + i, Y, c, fuori); for (let i = 0; i < R.h; i++) for (const x of [0, R.w - 1]) if (i < 3) isolaMetti(X + x, Y + i, 'FENCE', fuori); }
+  for (const [k, R] of [['pascolo', PASCOLO], ['pollaio', POLLAIO]]) if (id === k) for (const [x, y] of recinto(R)) { const X = cx + x, Y = cy + y, o = tileAt(X, Y, st.mods).o; if ((!o || o === O.BUSH) && fuori(X, Y)) setTile(X, Y, null, O.FENCE); } // un albero o una cosa tua sul tracciato restano: fanno da palo
+  for (const [k, R] of Object.entries(RACCOLTI)) if (R.da === id) { (I.racc ||= {})[k] = st.t; train(R.ab, 6); }
   if (id === 'pontile') isolaMolo();
   for (const q of [st, horseNpc(), cargoNpc(), dogNpc()]) if (q && !walkable(Math.floor(q.x), Math.floor(q.y))) { const s = isPocket(q.x) ? inSpot(n) : findSpot(Math.floor(q.x), Math.floor(q.y), false).map(v => v + .5); [q.x, q.y] = s; }
   env = null; st.stats.built++; gev('b_isola'); train('ripari', 6); passTime(casaMins(U.mins)); save();
@@ -5440,7 +5443,7 @@ function isolaCostruisci(id) {
   if (Object.keys(OPERE).every(k => I.up[k]) && !I.finita) { I.finita = 1; sting('home'); log('Ti fermi sulla porta e guardi: il fuoco, le lampade, il fiume che gira intorno. Non manca più niente. È la prima casa vera da quando il mondo è finito.', '#e8d27a'); save(); }
   if (st.hp > 0) isolaPanel();
 }
-const ISOLA_FATTO = { sgombero: 'Accanto all\'ingresso hai ammucchiato quello che si può riusare.', tetto: 'Dentro torna il silenzio: non senti più il vento.', infissi: 'Chiudi le imposte: la fiamma dell\'accendino non trema.', camino: 'La prima fiamma tira bene. Accendilo da vicino, con la E.', acqua: 'Dal lavello esce un filo d\'acqua, poi un getto limpido.', corrente: 'Manca solo qualcosa che dia corrente.', pannelli: 'Il cavo passa sotto la porta. Le lampade si accendono.', pontile: 'Da oggi le barche si legano qui.', musica: 'Giri la manovella: un fruscio, poi una chitarra.', stalla: 'Nella mangiatoia ci sono già sei razioni di fieno.', orto: 'Fra tre giorni il primo raccolto.' };
+const ISOLA_FATTO = { pascolo: 'Due capre guardano da lontano, poi entrano dal cancello come se fosse sempre stato lì.', pollaio: 'Quattro galline arrivano di corsa al rumore del becchime.', frutteto: 'Fra qualche ora ci sono mele da cogliere.', erbe: 'L\'aria sa di salvia.', sgombero: 'Accanto all\'ingresso hai ammucchiato quello che si può riusare.', tetto: 'Dentro torna il silenzio: non senti più il vento.', infissi: 'Chiudi le imposte: la fiamma dell\'accendino non trema.', camino: 'La prima fiamma tira bene. Accendilo da vicino, con la E.', acqua: 'Dal lavello esce un filo d\'acqua, poi un getto limpido.', corrente: 'Manca solo qualcosa che dia corrente.', pannelli: 'Il cavo passa sotto la porta. Le lampade si accendono.', pontile: 'Da oggi le barche si legano qui.', musica: 'Giri la manovella: un fruscio, poi una chitarra.', stalla: 'Nella mangiatoia ci sono già sei razioni di fieno.', orto: 'Fra tre giorni il primo raccolto.' };
 const isolaAtt = k => has(k) || isolaScorte().some(([o]) => o[k] > 0);
 const isolaBuio = net => !canGive(net, 5);
 function isolaPanel() {
@@ -5455,6 +5458,7 @@ function isolaPanel() {
   if (up.pompa) A.push(row('pompa', `Pompa elettrica: ${I.pompa ? 'accesa' : 'spenta'}`, I.h2o >= ACQUA_MAX ? 'La cisterna è piena: è ferma' : isolaBuio(net) ? 'Adesso non c\'è corrente' : 'Lavora quando le batterie hanno più di un terzo di carica', true, I.pompa ? 'Spegni' : 'Accendi'));
   const sporchi = isolaVetri(); if (sporchi.some(s => s.dirt > .12)) A.push(row('vetri', 'Pulisci i pannelli solari', `Neve e cenere ne coprono il ${Math.round(Math.max(...sporchi.map(s => s.dirt || 0)) * 100)}%: così rendono poco`, true, 'Pulisci'));
   if (up.stalla) A.push(row('fieno', 'Metti fieno nella mangiatoia', I.hay >= FIENO_MAX ? 'È piena' : `Sull'isola ne hai ${quanti(S, 'fieno')}. I cavalli lo mangiano da soli`, I.hay < FIENO_MAX && quanti(S, 'fieno') > 0, 'Riempi'));
+  for (const [k, R] of Object.entries(RACCOLTI)) if (up[R.da]) { const q = isolaPronti(k); A.push(row('rac:' + k, R.n, q ? `Da prendere: ${isolaConta(R, q)}${R.vuoti && !has(R.vuoti) ? ' · ti serve una bottiglia vuota' : ''}` : `Niente per ora: torna fra ${Math.max(1, Math.ceil((R.ogni - (st.t - (I.racc?.[k] ?? st.t))) / 60))} ore`, q > 0 && !foe && (!R.vuoti || has(R.vuoti)), 'Prendi')); }
   if (up.corrente) A.push(row('quadro', 'Impianto elettrico', 'Pannelli, batterie, luci', isolaIn(), 'Apri'));
   if (A.length) html += `<div class="list">${A.join('')}</div>`;
   const F = Object.keys(OPERE).filter(k => !up[k]).map(opera).sort((p, q) => p[0] - q[0]);
@@ -5463,11 +5467,23 @@ function isolaPanel() {
   html += `<p class="need">${on ? 'Valgono i materiali e gli attrezzi che hai addosso, quelli a terra, nei mobili e nelle casse dell\'isola, e quelli sulle barche accostate alla riva.' : 'Per lavorare devi essere sull\'isola.'}</p>`;
   openModal('La casa sull\'isola', html, x => x.querySelectorAll('[data-is]').forEach(e => e.onclick = () => isolaAct(e.dataset.is)));
 }
+// ---------- quello che l'isola dà da sola: uova, latte, mele, erbe ----------
+const isolaPronti = k => { const R = RACCOLTI[k], t = st.isola?.racc?.[k]; return t == null || !isolaUp(R.da) ? 0 : Math.max(0, Math.min(R.max, Math.floor((st.t - t) / R.ogni))); };
+const isolaConta = (R, q) => `${q} ${R.p[q === 1 ? 0 : 1]}`;
+function isolaRaccogli(k) {
+  const R = RACCOLTI[k], I = isolaS(), n = isolaPronti(k); if (!n || !isolaQui()) return;
+  if (foesOnYou()) return log('Non adesso, con qualcuno addosso.', '#d0643a');
+  if (R.vuoti && !has(R.vuoti)) return log('Ti serve una bottiglia vuota dove mettere il latte.', '#d0643a');
+  const q = R.vuoti ? Math.min(n, st.inv[R.vuoti]) : n; if (R.vuoti) add(R.vuoti, -q);
+  I.racc[k] = n >= R.max ? st.t - (R.max - q) * R.ogni : I.racc[k] + q * R.ogni; // quello che lasci resta lì
+  add(k, q); train(R.ab, 2); passTime(8); save(); log(`${R.n}: ${isolaConta(R, q)}.`, '#8fb36a');
+}
 const isolaVetri = () => (isolaNet()?.src || []).filter(s => SRC[s.id].sun);
 function isolaAct(a) {
   const I = isolaS(); if (a.startsWith('up:')) return isolaCostruisci(a.slice(3));
   if (a === 'secchio') { I.h2o = Math.min(ACQUA_MAX, I.h2o + 60); st.energy = Math.max(0, st.energy - 3); train('acqua', 1); passTime(20); log(`Pompi a braccia finché le spalle bruciano. In cisterna ci sono ${Math.round(I.h2o)} litri.`, '#8fb36a'); }
   if (a === 'vetri') { for (const s of isolaVetri()) s.dirt = 0; passTime(10); netsTouch(); log('Passi un panno sui vetri dei pannelli: tornano a luccicare.', '#8fb36a'); }
+  if (a.startsWith('rac:')) isolaRaccogli(a.slice(4));
   if (a === 'pompa') I.pompa = I.pompa ? 0 : 1;
   if (a === 'fieno') { const S = isolaScorte(), q = Math.min(FIENO_MAX - I.hay, quanti(S, 'fieno')); spendi(S, { fieno: q }); I.hay += q; passTime(5); log(`Riempi la mangiatoia: ${I.hay} razioni.`, '#8fb36a'); }
   if (a === 'quadro') { closeModal(); const net = isolaNet(); return net ? openPower() : log('Il quadro è pronto, ma non c\'è niente che dia corrente: servono i pannelli, un generatore o una batteria.'); }
@@ -8186,7 +8202,7 @@ function render(dt) {
     drawBodies(ctx, r.ox, r.oy, r.s, e.b); drawTiri(ctx, r.ox, r.oy, r.s, e.b);
     if (!isPocket(st.x)) drawLead(ctx, r);
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, bino?.draw); drawPresi(ctx, r.ox, r.oy, r.s, e.b, bino?.draw); drawSwimmers(ctx, r);
-    if (!isPocket(st.x) && distIsola(st.x + camOff[0], st.y + camOff[1]) < 170) drawIsola(ctx, r, st.isola, isolaB(), (x, y, d) => Math.hypot(st.x - x, st.y - y) < d, snowA);
+    if (!isPocket(st.x) && distIsola(st.x + camOff[0], st.y + camOff[1]) < 170) drawIsola(ctx, r, st.isola, isolaB(), (x, y, d) => Math.hypot(st.x - x, st.y - y) < d, snowA, (x, y, n) => drawDomestic(ctx, x, y, r.s, n, 0));
     drawAlberi(ctx, r, W / zoomK, H / zoomK, snowA);
     if (st.su) drawCharacter(ctx, st.x * r.s - r.ox, st.y * r.s - r.oy, r.s, st.dir, look, anim);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

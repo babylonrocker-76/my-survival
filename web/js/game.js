@@ -5385,6 +5385,8 @@ function isolaMolo() { // il pontile c'è solo nelle partite in cui l'hai costru
 function isolaStep(dt) {
   if (gram) isolaGira();
   if ((isolaT -= dt) > 0) return; isolaT = 1;
+  const dentro = !st.isola?.rov && isolaIn(); // una partita salvata qui dentro quando era ancora una villetta qualunque
+  if (dentro) { isolaEntra(isolaB() || outer(dentro), dentro); if (!walkable(Math.floor(st.x), Math.floor(st.y))) { [st.x, st.y] = inSpot(dentro); path = null; } }
   if (st.isola?.vista || isPocket(st.x) || distIsola(st.x, st.y) > 95 || !isolaB()) return;
   isolaS().vista = 1; sting('discover'); save();
   log('Nell\'Adda, davanti a Pescarenico, c\'è un\'isola: alberi enormi, una casa lunga e bassa, una torretta sulla punta come la prua di una nave. Nessun ponte. Ci si arriva solo dall\'acqua.', '#e8d27a');

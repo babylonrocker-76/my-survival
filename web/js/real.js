@@ -33,9 +33,30 @@ export function addTile(t) {
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3]; if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
-  const rif = tileRifugi(t);
+  const rif = tileRifugi(t), i0 = blds.length;
   t.buildings.forEach(([kind, ring, area], i) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; const b = mkBld(blds.length, kind, ring, area), rf = rif.get(i); if (rf) { b.n = rf.n; b.rif = rf.id; b.lock = rf.lock; } blds.push(b); });
-  tiles.add(key); return true;
+  tiles.add(key); pezzi.set(key, [i0, blds.length]); return true;
+}
+// Nei dati aperti armerie e caserme non ci sono: nei pezzi con un paese, ogni tanto, un edificio adatto lo diventa.
+// Dipende solo dal pezzo; `usato(b, tipo)` scarta gli edifici dove hai già messo mano, `scelti` ([[tipo, x0, y0]]) è la scelta
+// già fatta in questa partita, che resta quella. Restituisce la scelta.
+const pezzi = new Map();          // "tx,ty" -> primo e ultimo edificio del pezzo
+export const pezziCaricati = () => [...pezzi.keys()];
+const RARI = [['carabinieri', .3, 160, 800], ['armeria', .16, 90, 420]]; // tipo, probabilità per pezzo, area minima e massima
+export function armaPezzo(key, usato, scelti) {
+  const [i0, i1] = pezzi.get(key), [tx, ty] = key.split(',').map(Number), B = blds.slice(i0, i1);
+  const cambia = (b, kind) => { for (const k of Object.keys(K.BTYPES[b.kind] || {})) delete b[k]; Object.assign(b, K.BTYPES[kind] || K.BTYPES.casa); b.kind = kind; bufs.delete(b.i); };
+  for (const b of B) if (b.scelta) { cambia(b, b.scelta); delete b.scelta; } // un'altra partita, forse un'altra scelta
+  const arma = (b, kind) => { const k0 = b.kind; cambia(b, kind); b.scelta = k0; };
+  if (scelti) { for (const [kind, x, y] of scelti) { const b = B.find(b => b.x0 === x && b.y0 === y && !b.scelta); if (b) arma(b, kind); } return scelti; }
+  const out = [];
+  RARI.forEach(([kind, p, a0, a1], n) => {
+    if (hash(tx, ty, 701 + n) >= p) return;
+    const cand = B.filter(b => ['casa', 'villa', 'condominio'].includes(b.kind) && !b.rif && b.area >= a0 && b.area <= a1).sort((a, b) => hash(a.x0, a.y0, 711 + n) - hash(b.x0, b.y0, 711 + n));
+    const b = cand.find(b => !usato(b, kind) && !out.some(([, x, y]) => Math.hypot(x - b.x0, y - b.y0) < 300) && B.filter(q => Math.abs(q.x0 - b.x0) < 130 && Math.abs(q.y0 - b.y0) < 130).length >= 15 && buf(b)); // in mezzo al paese
+    if (b) { arma(b, kind); out.push([kind, b.x0, b.y0]); }
+  });
+  return out;
 }
 // i rifugi e i bivacchi veri che cadono in questo pezzo: l'edificio reale più vicino al punto (entro 45 m) diventa il rifugio;
 // se lì non ce n'è uno, o è troppo piccolo per entrarci, ha una sagoma sua. Dipende solo dal pezzo, quindi è sempre lo stesso
@@ -153,7 +174,7 @@ function nearestRoad(x, y, maxD = 80) {
 
 // ---------- le caselle di un edificio reale (generate una volta, coerenti tra i lotti) ----------
 // Da fuori è pieno: muri, finestre e una porta sola verso la strada. Dentro c'è un ambiente a parte (interiors.js).
-const LOCK_P = { armeria: 1, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0 };
+const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0 };
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // un edificio diverso da b sopra questa casella?
 function otherAt(b, x, y) {

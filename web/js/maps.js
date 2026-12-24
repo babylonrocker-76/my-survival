@@ -2,6 +2,7 @@
 import { map, TILE, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt, elevAt } from './world.js';
 import { LAND, EMP_KM } from './data.js';
 import { poiInArea, BTYPES } from './local.js';
+import { realCovers, realBldsIn } from './real.js';
 import { segno } from './rifugi.js';
 import { drawTerritori } from './societa.js';
 import { fiammella } from './incendi.js';
@@ -235,12 +236,18 @@ export function subPick(W, H, big, mx, my) {
   return big.list.find(h => h.q === q && h.r === r) || null;
 }
 
-export function subHexDetails(h) {
+// I luoghi notevoli sono quelli che trovi davvero: gli edifici della mappa reale dove il pezzo è arrivato, quelli generati solo
+// dove la mappa reale non si può avere (senzaRete). Gli altri lotti restano in `mancano`, finché non arriva il loro pezzo.
+const NON_NOTEVOLI = new Set(['casa', 'villa', 'condominio', 'box', 'casa_tua']), DA_SCOPRIRE = ['armeria', 'carabinieri', 'centro'];
+export function subHexDetails(h, senzaRete = () => true) {
   const inside = (x, y) => { const [q, r] = pixToHex(x, y, SUB); return q === h.q && r === h.r; };
-  const poi = poiInArea(h.cx, h.cy, SUB, inside);
+  const mancano = [], poi = poiInArea(h.cx, h.cy, SUB, inside, (lx, ly) => { if (realCovers(lx, ly)) return true; if (senzaRete(lx, ly)) return false; mancano.push([lx, ly]); return true; });
+  const R = SUB / TILE, X = h.cx / TILE, Y = h.cy / TILE;
+  for (const b of realBldsIn(X - R, Y - R, X + R, Y + R)) if (!NON_NOTEVOLI.has(b.kind) && inside((b.x0 + b.x1) / 2 * TILE, (b.y0 + b.y1) / 2 * TILE)) poi[b.kind] = (poi[b.kind] || 0) + 1;
+  for (const k of DA_SCOPRIRE) delete poi[k]; // si segnano fra le mete, quando li scopri
   let zmin = 1e9, zmax = 0; // quote minima e massima su una griglia di punti
   for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const x = h.cx + i * SUB * .22, y = h.cy + j * SUB * .22; if (!inside(x, y)) continue; const z = elevAt(x, y); zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
-  return { poiK: poi, poi: Object.entries(poi).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`), destr: destructionAt(h.cx, h.cy), rad: radBaseAt(h.cx, h.cy), zmin: zmin > 1e8 ? 0 : zmin, zmax };
+  return { mancano, poiK: poi, poi: Object.entries(poi).map(([k, n]) => `${BTYPES[k].n}${n > 1 ? ' ×' + n : ''}`), destr: destructionAt(h.cx, h.cy), rad: radBaseAt(h.cx, h.cy), zmin: zmin > 1e8 ? 0 : zmin, zmax };
 }
 export const compText = comp => comp.list.filter(([, f]) => f >= 0.05).slice(0, 4).map(([c, f]) => `${landName(c)} ${Math.round(f * 100)}%`).join(' · ');
 export { landAt };

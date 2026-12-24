@@ -3,7 +3,7 @@
 // steps: i passi del percorso, ognuno si spunta per sempre appena è fatto.
 // when(g) riceve lo stato del gioco già riassunto e dice se è il momento di quel capitolo.
 export const GUIDE = [
-  { id: 'inizio', steps: [['Fruga in casa tua: mobili, armadi, dispensa', g => g.ev.loot >= 5], ['Apri lo zaino e guarda cosa hai (I)', g => g.ev.inv], ['Scegli un obiettivo (L)', g => g.ev.goal]],
+  { id: 'inizio', steps: [['Fruga in casa tua: mobili, armadi, dispensa', g => g.ev.loot >= 5], ['Apri l\'inventario e guarda cosa hai (I)', g => g.ev.inv], ['Scegli un obiettivo (L)', g => g.ev.goal]],
     t: 'Le prime ore', when: g => g.home,
     b: `<p>L'obiettivo dei primi giorni è semplice: <b>restare vivo</b>. Fame, sete, calore ed energia sono le barre nel pannello a destra: se una arriva a zero perdi salute.</p>
     <ul><li>Nei primi giorni la ricaduta radioattiva è al massimo: <b>stai al chiuso</b> il più possibile, soprattutto durante la pioggia del giorno 1.</li>
@@ -104,7 +104,7 @@ export const GUIDE = [
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
     <li>Per <b>trovare altri cavalli</b> ascolta: se vicino a una cascina, un fienile o un maneggio senti <b>nitrire</b>, là dentro ce n'è uno vivo. Una freccia sul bordo dello schermo ti dice per un momento da che parte e a che distanza. La stalla si riconosce dall'<b>assito rosso con le croci bianche</b>, dall'insegna e dalla piccola <b>testa di cavallo sul tetto</b>; i cavalli vivi si affacciano ai box. Non aspettare troppi giorni: chiusi senz'acqua muoiono. Dal secondo giorno qualcuno gira libero nei campi.</li>
-    <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li>
+    <li>Nell'<b>inventario</b> (<b>I</b>) vedi cosa hai addosso, nello zaino e sui due cavalli: trascini la roba da una colonna all'altra, o la posi a terra. I cavalli entro una trentina di metri li raggiungi anche da dentro casa. Con casse, bagagliai e roba a terra scambi aprendoli (<b>E</b>).</li>
     <li>L'<b>arma in mano</b> non occupa posto nello zaino. A zaino pieno puoi tenere in mano anche <b>un'altra cosa piccola</b>, fino a 6 litri.</li>
     <li>Drone, cibo, acqua e medicine si <b>usano da dove sono</b>: sul cavallo accanto a te, in una cassa, nel bagagliaio o a terra. Se una cosa non ci sta, il gioco ti propone cosa lasciare al suo posto.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],

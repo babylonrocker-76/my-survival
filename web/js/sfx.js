@@ -148,7 +148,7 @@ const SND = {
   // una carta posata sul tavolo: uno strofinio e un colpetto
   carta(pan) { const v = voice(pan, 0, .3), t = A.currentTime + .005; burst(t, .07, v, 'bandpass', R(2800, 3600), 1, .3, .01); burst(t + .06, .04, v, 'lowpass', 900, .8, .5, .002); },
   // il drone che si alza: un ronzio che sale di tono e si allontana
-  drone(pan) { const v = voice(pan, 0, .22), t = A.currentTime + .02, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 5); f.connect(v);
+  drone(pan) { const v = voice(pan, 0, .1), t = A.currentTime + .02, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 5); f.connect(v);
     for (const k of [1, 1.03, 1.52]) osc('sawtooth', t, 5, f, 150 * k, 215 * k, [.4, .22]); },
   // un grido lontano, di notte in paese
   grido(pan, dist) { const v = voice(pan, Math.max(.7, dist), .35), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1000; f.Q.value = 3; f.connect(v); osc('sawtooth', t, 1.1, f, 700, 520, [0.15, 0.5]); },

@@ -3,7 +3,7 @@
 import { landAt, TILE } from './world.js';
 
 const TAU = Math.PI * 2;
-export const DRONE = { alt: 100, R: 1000, ring: 9, up: 4, lap: 16, batt: 30 }; // quota (m), raggio visto (m), raggio del cerchio (m), secondi per salire e per un giro, minuti di gioco in volo
+export const DRONE = { alt: 100, R: 1000, ring: 9, up: 4, lap: 16, batt: 30, hear: 12, hearP: .1 }; // quota (m), raggio visto (m), raggio del cerchio (m), secondi per salire e per un giro, minuti di gioco in volo; entro quanti metri lo si può notare al decollo, e con che probabilità
 export const MARK = { danger: ['Pericoli', '#ff5a45'], people: ['Persone', '#ffb347'], animal: ['Animali', '#c79bf2'], place: ['Luoghi di interesse', '#8fe0c8'] };
 export const START_A = -Math.PI / 2; // il giro comincia da nord e va in senso orario
 export const DRONE_LAP = TAU;

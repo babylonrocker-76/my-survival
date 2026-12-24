@@ -1694,8 +1694,9 @@ function flyDrone() {
   st.scout = { x: st.drone.x, y: st.drone.y, t: st.t, live: [], places: old.filter(m => Math.hypot(m.x - gx(), m.y - gy()) < 4000) };
   scoutStill = null; sfxPlay('drone');
   log(`Il drone si alza in verticale verso i ${DRONE.alt} metri, poi comincerà a girare in cerchio. (batteria: ${st.droneCh === 1 ? 'resta 1 volo' : `restano ${st.droneCh} voli`})`, '#e8d27a');
-  // il ronzio può farsi notare
-  for (const n of npcs) if (n.hp > 0 && n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < 60 && Math.random() < 0.25) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Gli agenti hanno sentito il ronzio del drone.', '#d04a3a'); break; }
+  // è piccolo e silenzioso: in quota non lo nota nessuno, al decollo solo un agente vicinissimo, e di rado (un solo tentativo, quanti che siano)
+  const n = npcs.find(n => n.hp > 0 && n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < DRONE.hear);
+  if (n && Math.random() < DRONE.hearP) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Un agente, a pochi passi, ha sentito il ronzio del drone.', '#d04a3a'); }
 }
 // ---------- la perlustrazione del drone ----------
 const DULL = new Set(['casa', 'villa', 'condominio', 'box', 'casa_tua', 'giardino', 'parcheggio']); // niente da segnalare

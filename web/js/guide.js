@@ -16,7 +16,7 @@ export const GUIDE = [
     <ul><li><b>Dove trovarlo:</b> dispense, frigoriferi e scaffali di case, bar, alimentari e supermercati (clic destro sul mobile). Scatolette, pasta, biscotti, cracker.</li>
     <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
     <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
-    <li><b>Carne:</b> dagli animali (cacciandoli, o con una trappola: Crea, Strutture). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
+    <li><b>Carne:</b> dagli animali (cacciandoli, o con lacci e trappole: Crea, scheda Trappole). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
     <li>Pasta, riso e farina vanno cucinati: servono acqua in bottiglia o bollita, una pentola e il fuoco.</li></ul>` },
   { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
     t: 'Acqua', when: g => g.water < 55,
@@ -41,11 +41,13 @@ export const GUIDE = [
     <li><b>Per accendere</b> servono <b>5 rami</b> e un <b>accendino</b>, dei <b>fiammiferi</b> o un <b>acciarino</b>.</li>
     <li>Apri Crea (<b>C</b>), scheda <b>Strutture</b>, scegli Fuoco e clicca dove metterlo. Meglio all'aperto o in un posto riparato: il fumo e la luce si vedono di notte.</li>
     <li>Il fuoco si spegne: clic destro per aggiungere un ramo (+1 h) o un ciocco (+3 h).</li>
+    <li><b>Camini e stufe a legna:</b> ci sono in qualche casa di collina, in molte cascine e in tutte le case di montagna. Bastano <b>2 rami</b> per accenderli, poi si alimentano allo stesso modo.</li>
     <li>Senza fuoco, il <b>fornello a biomassa</b> o il <b>fornello da campo</b> cucinano e bollono lo stesso.</li></ul>` },
   { id: 'cucina', steps: [['Procurati qualcosa da cuocere: carne, pesce, pasta, riso', g => g.inv.carne || g.inv.pesce || g.inv.pasta || g.inv.riso || g.ev.cooked], ['Accendi un fuoco', g => g.ev.b_fuoco], ['Cucina vicino al fuoco: Crea (C), Cibo e acqua', g => g.ev.cooked]],
     t: 'Cucinare', when: g => g.inv.carne || g.inv.pasta || g.inv.riso || g.inv.farina || g.nearFire,
     b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Cibo e acqua</b>: compaiono le ricette che puoi fare lì.</p>
-    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco.</li>
+    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco, anche quello di un camino.</li>
+    <li><b>Stufa a legna:</b> ci cucini di tutto. <b>Camino:</b> arrostisci sulla brace e bolli l'acqua, ma per i piatti in pentola serve una stufa o un fuoco.</li>
     <li><b>Pasta, risotto, polenta, pane:</b> servono acqua e (quasi sempre) una pentola. Va bene una <b>bottiglia d'acqua</b> sigillata oppure acqua bollita; la bottiglia vuota ti resta.</li>
     <li>Cucinare migliora con la pratica (abilità Cucina, <b>K</b>).</li>
     <li>Il cibo cotto sazia di più e fa meno male del crudo.</li></ul>` },
@@ -54,7 +56,7 @@ export const GUIDE = [
     b: `<p>È dicembre, e ogni giorno fa un po' più freddo. La barra <b>Calore</b> scende all'aperto, di notte, col vento, in quota e se sei bagnato.</p>
     <ul><li><b>Vestiti:</b> cercali negli armadi delle case e nei negozi di abbigliamento e sport. Si indossano da soli se sono meglio di quelli che hai; con <b>U</b> vedi e cambi cosa indossi.</li>
     <li>I più caldi: giaccone invernale, maglia termica, berretto, guanti, scarponi. Il <b>poncho</b> e le tute impermeabili ti tengono asciutto.</li>
-    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta.</li>
+    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta. Un camino o una stufa accesi scaldano anche le stanze accanto.</li>
     <li><b>Bagnato</b> senti molto più freddo: asciugati al chiuso o, meglio, al fuoco.</li>
     <li>Per dormire fuori servono un sacco a pelo o coperte.</li></ul>` },
   { id: 'sonno', steps: [['Dormi qualche ora (in un letto, o Dormi qui)', g => g.ev.slept]],
@@ -92,11 +94,19 @@ export const GUIDE = [
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
     <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li></ul>` },
-  { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (4 rami, 2 corde, coltello)', g => g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
+  { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
-    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, trappola, raccoglitore d'acqua...), materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
+    b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, raccoglitore d'acqua...), trappole, materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
     <li>Le ricette mostrano cosa ti manca. Alcune vanno fatte vicino al fuoco o al banco da lavoro.</li>
     <li>Fare le cose allena le <b>abilità</b> (<b>K</b>): con la pratica lavori più in fretta e meglio.</li></ul>` },
+  { id: 'trappole', steps: [['Piazza un laccio o una pietra a caduta in un prato o in un bosco', g => g.ev.trap || g.ev.b_trappola], ['Ritira la prima preda', g => g.ev.catch], ['Metti un filo con i barattoli davanti alla porta del tuo rifugio', g => g.ev.b_filo_barattoli]],
+    t: 'Trappole', when: g => g.day >= 2 && g.inv.corda && g.food < 60,
+    b: `<ul><li>Sono in Crea (<b>C</b>), scheda <b>Trappole</b>. La corda si fa anche con 4 rami (Materiali, Corda di corteccia).</li>
+    <li><b>Selvaggina:</b> lacci, pietre, cassette e gabbie vanno all'aperto, meglio in boschi e prati, lontano dalle case. Lavorano da sole mentre fai altro. Con un'<b>esca</b> rendono di più; troppe trappole vicine si rubano le prede. Ritira la preda entro mezza giornata.</li>
+    <li><b>Animali grossi e uomini:</b> cappi, rami a frusta, fosse, tagliole, reti e chiodi scattano quando qualcuno ci passa sopra. Chi ti insegue corre dritto verso di te: metti la trappola in mezzo, ad almeno sei o sette passi da te. Di notte e di corsa le vedono molto meno.</li>
+    <li><b>Chi è in trappola</b> non può inseguirti né schivare. Clic destro: puoi intimargli la resa, liberarlo o attaccarlo.</li>
+    <li><b>Davanti alla porta</b> (entro 4 metri) fermano chi prova a entrare mentre dormi; dentro casa, chi ha già sfondato.</li>
+    <li>Le armi e gli esplosivi <b>a filo</b> sono i più letali, ma scattano per chiunque, anche per chi non ti ha fatto niente. E se ci <b>corri</b> sopra, anche per te.</li></ul>` },
   { id: 'meteo', t: 'Il tempo', when: g => g.precip,
     b: `<ul><li>In alto vedi temperatura e tempo. Qualche ora prima di un cambio il gioco te lo dice; la <b>radio</b> (R) dà il bollettino.</li>
     <li>Pioggia e neve ti bagnano: cerca un riparo o indossa un poncho. Nella neve alta si cammina piano (meglio con le ciaspole).</li>
@@ -105,6 +115,15 @@ export const GUIDE = [
     b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
     <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
     <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li></ul>` },
+  { id: 'corrente', steps: [['Piazza un generatore, un pannello solare o una batteria', g => g.ev.b_generatore_p || g.ev.b_generatore || g.ev.b_pannello_p || g.ev.b_solare || g.ev.b_accumulo || g.ev.b_accu_auto], ['Alimenta qualcosa: le luci di casa, una stufetta, una piastra', g => g.ev.power]],
+    t: 'Corrente elettrica', when: g => g.power,
+    b: `<ul><li>Il <b>generatore</b> beve benzina e dà tanta corrente: regge stufetta e piastra. Tienilo <b>sempre all'aperto</b>, i gas di scarico al chiuso uccidono. Si sente da lontano e attira gente.</li>
+    <li>I <b>pannelli solari portatili</b> sono rarissimi: silenziosi, non consumano niente, ma d'inverno rendono poche ore e con le nuvole quasi nulla. Puliscili da cenere e neve.</li>
+    <li>La <b>batteria da accumulo</b> si carica di giorno e ti dà corrente di notte. In mancanza, va bene anche una batteria d'auto.</li>
+    <li>Metti generatore e pannelli fuori, entro 15 metri dalla porta: il cavo passa sotto e tutto quello che c'è dentro è collegato. Clic destro su un apparecchio per vedere l'impianto.</li>
+    <li>Cosa alimentare: il quadro della luce di un edificio, lampade, stufetta, piastra per cucinare, pompa dell'acqua, baracchino CB, allarme alla porta; e puoi ricaricare drone, battery bank, pile e batterie delle auto.</li>
+    <li>Vicino a un <b>distributore</b>, con la corrente la pompa di benzina torna a funzionare.</li>
+    <li>Le finestre illuminate di notte si vedono: più luce, più visite.</li></ul>` },
   { id: 'barche', t: 'Barche', when: g => g.nearBoat,
     b: `<ul><li>Sulle rive di <b>fiumi e laghi</b> puoi trovare kayak, canoe, barche a remi, pedalò, gommoni e lance a motore. Vicino alle case ce ne sono di più.</li>
     <li><b>Clic destro</b> sulla barca (o <b>E</b> da vicino): vedi com'è lo scafo e cosa manca. Alcune sono incatenate: serve un piede di porco, un'ascia o una sega.</li>
@@ -117,7 +136,9 @@ export const GUIDE = [
     b: `<ul><li>Al largo del <b>lungolago di Lecco</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
     <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
     <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
-    <li>Le <b>batterie</b> si caricano col sole e col motore. Motore, stufa e cucina vanno a <b>gasolio</b>: si travasa con un tubo, anche da un barcone all'altro.</li>
+    <li><b>Ormeggialo</b> dove vuoi: a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>
+    <li>Le <b>batterie</b> si caricano coi pannelli sul tetto e col motore: puoi montare altri pannelli e altre batterie. Pulisci i vetri da cenere e neve.</li>
+    <li><b>Acqua</b> dal lago: col potabilizzatore, o a mano. <b>Gasolio</b> con un tubo, da ormeggiato: dalla cisterna dei porti, da un mezzo diesel vicino o da un altro barcone.</li>
     <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

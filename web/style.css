@@ -83,6 +83,7 @@ h1{font:400 clamp(56px,11vw,112px)/.95 var(--ft);margin:0 0 14px;letter-spacing:
 
 #perf{position:fixed;left:calc((100vw - var(--pwn)) / 2);bottom:100px;transform:translateX(-50%);z-index:6;display:flex;gap:8px;align-items:center;width:min(560px,calc(100vw - var(--pwn) - 24px));background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:10px 12px}
 body:has(#perf:not([hidden])) #log{bottom:184px}
+body.bino #log{top:122px;bottom:auto;max-width:210px;font-size:12px}body.bino #log p:nth-last-child(n+3){display:none}
 #perf div{flex:1}#perf b,#perf small{display:block}#perf small{color:var(--dim);font-size:12px;margin-bottom:6px}
 #perf i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}#perf u{display:block;height:100%;width:0;background:var(--acc)}
 #perf button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap}
@@ -101,6 +102,8 @@ body:has(#perf:not([hidden])) #log{bottom:184px}
 h4{margin:14px 0 6px;font:400 15px var(--fh);color:var(--acc);letter-spacing:.3px}
 h4:first-child{margin-top:0}
 .need{font-size:12px;color:var(--dim)}.need .ok{color:var(--ok)}.need .no{color:var(--bad)}
+.it:has(.trapic)>div:first-child{position:relative;padding-left:54px;min-height:46px}
+.trapic{position:absolute;left:0;top:1px;width:44px;height:44px;border-radius:6px;background:#59623f}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button.on{border-color:var(--acc);color:var(--acc)}
 .help td{padding:3px 10px 3px 0;font-size:14px;vertical-align:top}.help td:first-child{white-space:nowrap;color:var(--acc)}
 .radio p{font-style:italic;border-left:3px solid var(--rust);padding-left:10px}
@@ -327,3 +330,4 @@ div.cmd{cursor:default}
 .swin b{display:block;font:400 28px/1.1 var(--fh);color:var(--acc);margin-bottom:4px}
 .sfoot{margin:10px 0}
 @media(max-width:620px){.sboard{padding:7px}}
+.bar.pw{grid-template-columns:74px 1fr 118px}

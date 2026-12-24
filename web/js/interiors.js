@@ -38,9 +38,24 @@ export function pickPlan(kind, area, x, y) {
   return { p: L[Math.floor(hash(x, y, 881) * L.length)], flip: hash(x, y, 882) < .5 };
 }
 
-// costruisce l'interno di un edificio. b: il record dell'edificio visto da fuori. K: costanti di local.js (O, G)
-export function makeInterior(b, K, dup = 0) {
-  const { O, G } = K, kind = b.kind, { p, flip } = pickPlan(kind, areaOf(b), b.x0, b.y0), R = righe(p), w = R[0].length, h = R.length;
+// chi ha un camino o una stufa a legna: dipende dalla quota (z, in metri). In pianura quasi nessuno, in collina una casa
+// su tre o quattro (di più salendo, e nelle cascine), dai 600 m in su tutte. Casa tua solo se è in montagna.
+export const MONTAGNA = 600, COLLINA = 250;
+const IN_QUOTA = new Set(['baita', 'rifugio_alpino', 'bivacco']);
+export function focolare(b, z) {
+  const kind = b.kind, monte = z >= MONTAGNA || IN_QUOTA.has(kind);
+  if (!['casa', 'villa', 'casa_tua', 'cascina'].includes(kind) && !IN_QUOTA.has(kind)) return {};
+  const p = monte ? 1 : kind === 'casa_tua' ? 0 : (z < COLLINA ? .06 : .22 + .4 * (z - COLLINA) / (MONTAGNA - COLLINA)) + (kind === 'cascina' ? .25 : 0);
+  if (hash(b.x0, b.y0, 891) >= p) return {};
+  const h = hash(b.x0, b.y0, 892);
+  if (kind === 'bivacco') return { stufa: true };
+  if (kind === 'rifugio_alpino') return { stufa: true, camino: h < .5 };
+  return { camino: h < .45 || h >= .82, stufa: h >= .45 };
+}
+
+// costruisce l'interno di un edificio. z: la quota. b: il record dell'edificio visto da fuori. K: costanti di local.js (O, G, e le caselle CAMINO e STUFA)
+export function makeInterior(b, K, dup = 0, z = 0) {
+  const { O, G } = K, foc = focolare(b, z), kind = b.kind, { p, flip } = pickPlan(kind, areaOf(b), b.x0, b.y0), R = righe(p), w = R[0].length, h = R.length;
   const X0 = pocketX(b.x0, dup), Y0 = pocketY(b.y0);
   const ch = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? '#' : R[y][flip ? w - 1 - x : x];
   const g = new Uint8Array(w * h), o = new Uint8Array(w * h), cars = [], lots = { armadio: [], scaffale: [], cassetto: [], bancale: [] };
@@ -63,6 +78,8 @@ export function makeInterior(b, K, dup = 0) {
     g[i] = r >= 0 ? rooms[r].g : base;
     if (LETTERE[c]) o[i] = O[LETTERE[c]];
     else if (c === '+') o[i] = kind === 'casa_tua' || hash(b.x0 + x, b.y0 + y, 884) < .55 ? O.DOOR_OPEN : O.DOOR;
+    else if (c === 'J' && foc.camino) o[i] = K.CAMINO;
+    else if (c === 'H' && foc.stufa) o[i] = K.STUFA;
     else if (c === '*') { o[i] = O.DOOR_LOCKED; locked = true; }
     if (c === 'E' && !start) start = [x, y - 1];
     if (c === 'X') cars.push([flip ? x - 1 : x, y]);

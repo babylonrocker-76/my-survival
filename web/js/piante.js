@@ -7,7 +7,8 @@
 //                   T banco attrezzi  K bancale  R scrivania  Z armadio della sacrestia  Y armadietto del rifugio
 // Arredi:           L letto  t tavolo  s sedia  g sgabello  d divano  p panca  b bancone  r cassa  a altare  c cucina a gas
 //                   l lavello  w water  v doccia  u lavatrice  q televisore  j libreria  y pianta  m macchina del caffè
-//                   N forno  n lavagna  k carrello  H stufa  o abbeveratoio  h balla di fieno  f staccionata
+//                   N forno  n lavagna  k carrello  o abbeveratoio  h balla di fieno  f staccionata
+//                   H posto per la stufa a legna  J posto per il camino: pavimento, se la casa non li ha (vedi focolare in interiors.js)
 //                   Q quadro di bordo  G motore (barconi)
 //                   X angolo in alto a sinistra di un'auto (2 x 4 caselle, le altre sono x)
 //
@@ -22,10 +23,10 @@ export const PIANTE = {
 ###+###+##+####
 #..4..........#
 ####_####_#####
-#Dlc.F#j...q.y#
+#Dlc.F#jJ..q.y#
 W.....#.......W
 Wstts5#.6.dd..W
-#stts.#C.....A#
+#sttsH#C.....A#
 ###W######E#WW#` },
     { a: [0, 170], r: { 1: 'camera', 2: 'bagno', 3: 'camera', 4: 'corridoio', 5: 'soggiorno' }, m: `
 ###WW####W###WW#
@@ -35,7 +36,7 @@ Wstts5#.6.dd..W
 ###+#####+##+###
 #..4..........C#
 ####__##########
-#q......y.DFlcD#
+#qJ.....yHDFlcD#
 W.........5....W
 W.dd....stts...W
 #.......stts..C#
@@ -52,7 +53,7 @@ W.dd....stts...W
 W......#lcF.#
 W.dd...#....W
 #......_.4..W
-#C...y.#stt.#
+#CJ..y.#sttH#
 ####E###WW###` },
     { a: [90, 1e9], r: { 1: 'camera', 2: 'bagno', 3: 'camera', 4: 'corridoio', 5: 'cucina', 6: 'soggiorno', 7: 'ripostiglio', 8: 'studio' }, m: `
 ###WW####W####WW###
@@ -64,8 +65,8 @@ W.dd...#....W
 ####+#####___##+###
 #Dlc.F#.......#...#
 W.....#y..6..q#..jW
-W.5.D.#.......#.8jW
-#stts.#..dd..y#.s.#
+#H5.D.#.......#.8jW
+#stts.#J.dd..y#.s.#
 #stts.#.......#.R.#
 #####_#C.....A#####
 #S...7#.......#WWW#
@@ -81,7 +82,7 @@ W.5.D.#.......#.8jW
 ####+####+####+####+###
 #..........5..........#
 ##+#######____###_#####
-#..D#jj.......y#..DF.c#
+#..D#jj.J.....y#H.DF.c#
 #T8.#......7...#.....lW
 #S..#..dd......#..6...W
 #####..dd...q..#.stts.W
@@ -96,9 +97,9 @@ WA............y#.....C#
 ###+#####+######+####
 #.....4.............#
 ###+##+###____#######
-#jj.#w8#.......#lcFD#
+#jj.#w8#......J#lcFD#
 #...#lB#y......#....W
-W.5.####...7...#.6..W
+W.5.####...7...#H6..W
 WsR.#..........#D...W
 #...#.dd..dd...#....#
 #A.C#.........._stts#
@@ -115,7 +116,7 @@ WsR.#..........#D...W
 ###+####+####+#######
 #........4.......#SS#
 ##_####_____####.#..#
-#lcDF.#.......y#.*7T#
+#lcDFH#......Jy#.*7T#
 W.....#.jj.q...#_#..#
 W.5..C#.....6..#.#SS#
 #sttsy#..dd....#.####
@@ -168,8 +169,8 @@ W...dd.#vw4B#.....#B4wv#.dd...W
 W......#K..S#....7.....W
 W.sttts#..6S#.ddd......W
 W.sttts#T..S#.....stts.W
-#.sttts#T..K#...H.stts.#
-#D...1.#####......stts.#
+#.sttts#T..K#H....stts.#
+#D...1J#####......stts.#
 #D....______C.........A#
 ###WW####EE##WW###WW####` },
     { a: [0, 260], r: { 1: 'cucina', 2: 'camera', 3: 'camera', 4: 'bagno', 5: 'cantina', 6: 'corridoio' }, m: `
@@ -181,9 +182,9 @@ W.stts.###+#####+####
 W.stts.#....6......j#
 #.....__...........y#
 #Dy1...###+####+#####
-#....H.#vw.#KT..S..S#
+#.....H#vw.#KT..S..S#
 W.dd..q#..4#....5..S#
-W.dd...#uB.#K.KK...S#
+WJdd...#uB.#K.KK...S#
 ####E####W#####WW####` },
   ],
   box: [
@@ -864,7 +865,7 @@ W..2....+..s...........#
 #H.stttts.stttts..bbbr.#
 W..stttts.stttts....s..W
 W...........1..........W
-#..stttts.stttts...jj.C#
+#J.stttts.stttts...jj.C#
 #y.stttts.stttts......A#
 ###WW#####E####WW###WW##` },
   ],
@@ -873,7 +874,7 @@ W...........1..........W
 ###W###
 #L.A.L#
 #L...L#
-#..1..#
+#H.1..#
 #L.t.L#
 #LC..L#
 ###E###` },
@@ -886,14 +887,14 @@ W...........1..........W
 #.2.C#stts.#
 ###+##stts.W
 #..........W
-#H....1....#
+#H....1...J#
 #..dd...j.C#
 ###WW#E#####` },
     { r: { 1: 'baita' }, m: `
 ####WW####
 #LL.A.lcD#
 #LL......#
-#....stts#
+#J...stts#
 W..1.stts#
 W........#
 #H..d...C#

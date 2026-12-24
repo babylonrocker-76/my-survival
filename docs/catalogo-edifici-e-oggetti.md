@@ -22,7 +22,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Frigorifero di bordo**: Carne salata (60%, 1-2) · Tavoletta di cioccolato (50%) · Mela (60%, 1-3) · Bottiglia d'acqua (60%, 1-2)
 - **Mobiletto del bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
 - **Scaffale della cambusa**: Scatoletta di fagioli (70%, 1-3) · Tonno in scatola (70%, 1-3) · Pasta secca (70%, 1-3) · Biscotti (50%, 1-2) · Tavoletta di cioccolato (40%, 1-2) · Bottiglia di vino (40%, 1-2) · Bottiglia vuota (60%, 1-3)
-- **Casse in stiva**: Gasolio (1 l) (60%, 4-10) · Corda (60%, 1-2) · Fieno (70%, 2-4) · Telo di plastica (50%) · Canna da pesca (35%)
+- **Casse in stiva**: Gasolio (1 l) (60%, 4-10) · Corda (60%, 1-2) · Fieno (70%, 2-4) · Telo di plastica (50%) · Canna da pesca (35%) · Pannello solare (20%)
 - **Banco di sala macchine**: Chiave inglese (80%) · Rottame metallico (80%, 1-2) · Nastro adesivo (60%, 1-2) · Tubo di gomma (70%) · Viti e bulloni (50%, 3-8)
 
 ### Armeria
@@ -39,18 +39,18 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2) · Catene da neve (15%) · Pagaia (4%)
-- **Bancale di materiali**: Asse di legno (70%, 3-10) · Mattoni (30%, 4-12) · Sacco di cemento (20%) · Lamiera ondulata (25%, 1-2) · Tondino di ferro (25%, 2-5) · Sacco di sabbia sfusa (30%, 1-3) · Pannello solare (5%)
-- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2) · Catene da neve (15%) · Pagaia (4%)
+- **Scaffale**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2) · Catene da neve (15%) · Pagaia (4%) · Lampadine e portalampada (30%, 1-4) · Stufetta elettrica (6%) · Piastra elettrica (4%)
+- **Bancale di materiali**: Asse di legno (70%, 3-10) · Mattoni (30%, 4-12) · Sacco di cemento (20%) · Lamiera ondulata (25%, 1-2) · Tondino di ferro (25%, 2-5) · Sacco di sabbia sfusa (30%, 1-3) · Pannello solare (5%) · Generatore portatile (6%)
+- **Espositore attrezzi**: Martello (30%) · Sega (30%) · Pala (30%) · Ascia (20%) · Chiodi (60%, 5-30) · Viti e bulloni (60%, 5-30) · Corda (45%, 1-3) · Nastro adesivo (50%, 1-3) · Telo di plastica (45%, 1-3) · Tanica vuota (30%) · Cavi elettrici (35%, 1-4) · Tubo di gomma (35%, 1-2) · Lampada LED (20%) · Batterie (30%, 2-8) · Rete metallica (20%, 1-2) · Sacco di sabbia sfusa (15%, 1-2) · Semi (25%, 1-3) · Estintore (10%) · Chiave inglese (20%) · Piede di porco (15%) · Cacciavite (40%, 1-2) · Set di grimaldelli (5%) · Manuale dell'elettricista (15%) · Manuale di meccanica (12%) · Prodotti chimici (35%, 1-2) · Catene da neve (15%) · Pagaia (4%) · Lampadine e portalampada (30%, 1-4) · Stufetta elettrica (6%) · Piastra elettrica (4%)
 
 ### Articoli sportivi e outdoor
 
 Campeggio, montagna, pesca: il paradiso del sopravvissuto.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Pagaia (18%)
-- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Pagaia (18%)
-- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Pagaia (18%)
+- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Pagaia (18%) · Pannello solare portatile (1%)
+- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Pagaia (18%) · Pannello solare portatile (1%)
+- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Pagaia (18%) · Pannello solare portatile (1%)
 
 ### Ospedale
 
@@ -95,26 +95,26 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Rimessa dei mezzi e magazzino attrezzature.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Armadietto di squadra**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%)
-- **Rastrelliera attrezzi**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%)
-- **Scaffale**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%)
+- **Armadietto di squadra**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%)
+- **Rastrelliera attrezzi**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%)
+- **Scaffale**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%)
 
 ### Officina meccanica
 
 Ponti sollevatori, auto a metà riparazione, attrezzi ovunque.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8)
-- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8)
-- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8)
+- **Banco del meccanico**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8) · Generatore portatile (5%) · Batteria da accumulo (2%) · Baracchino CB a valvole (3%)
+- **Scaffale ricambi**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8) · Generatore portatile (5%) · Batteria da accumulo (2%) · Baracchino CB a valvole (3%)
+- **Armadietto**: Chiave inglese (45%) · Olio motore (50%, 1-3) · Batteria d'auto (30%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (45%, 1-2) · Tanica vuota (40%) · Benzina (1 l) (30%, 1-4) · Viti e bulloni (50%, 3-12) · Rottame metallico (50%, 2-5) · Motorino elettrico (20%) · Nastro adesivo (30%) · Piede di porco (20%) · Guanti imbottiti (30%) · Cacciavite (50%, 1-2) · Manuale di meccanica (35%) · Prodotti chimici (25%, 1-2) · Centralina d'auto (35%) · Ruota di scorta (30%) · Catene da neve (25%) · Gasolio (1 l) (30%, 2-8) · Generatore portatile (5%) · Batteria da accumulo (2%) · Baracchino CB a valvole (3%)
 
 ### Negozio di elettronica
 
 Elettrodomestici, pile, lampade. Qualcosa funziona ancora.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Scaffale**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Battery bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%) · Manuale dell'elettricista (35%)
-- **Magazzino**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Battery bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%) · Manuale dell'elettricista (35%)
+- **Scaffale**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Battery bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%) · Manuale dell'elettricista (35%) · Pannello solare portatile (1%) · Batteria da accumulo (3%) · Lampadine e portalampada (40%, 1-4) · Stufetta elettrica (15%) · Piastra elettrica (14%) · Baracchino CB a valvole (3%)
+- **Magazzino**: Batterie (60%, 4-16) · Lampada LED (35%, 1-2) · Coppia di walkie-talkie (20%) · Battery bank (40%, 1-3) · Cavi elettrici (50%, 1-4) · Radio a manovella (15%) · Torcia elettrica (30%) · Motorino elettrico (20%) · Inverter (10%) · Pannello solare (6%) · Manuale dell'elettricista (35%) · Pannello solare portatile (1%) · Batteria da accumulo (3%) · Lampadine e portalampada (40%, 1-4) · Stufetta elettrica (15%) · Piastra elettrica (14%) · Baracchino CB a valvole (3%)
 
 ### Negozio di abbigliamento
 
@@ -154,17 +154,17 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Magazzino per agricoltori: sementi, recinzioni, carburante agricolo.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Bancale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10)
-- **Scaffale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10)
-- **Armadio**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10)
+- **Bancale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10) · Generatore portatile (6%)
+- **Scaffale**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10) · Generatore portatile (6%)
+- **Armadio**: Semi (50%, 2-6) · Concime (50%, 1-3) · Rete metallica (35%, 1-2) · Filo spinato (35%, 1-2) · Tanica vuota (30%) · Benzina (1 l) (25%, 2-6) · Zappa (30%) · Telo di plastica (40%, 1-3) · Sale (20%, 1-2) · Antibiotici veterinari (15%, 1-2) · Corda (40%, 1-2) · Guida a piante e funghi (30%) · Prodotti chimici (35%, 1-2) · Carta topografica 1:25.000 (15%) · Gasolio (1 l) (35%, 3-10) · Generatore portatile (6%)
 
 ### Cantiere edile
 
 Un palazzo a metà: materiali da costruzione all'aperto.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Bancale di materiali**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%)
-- **Container attrezzi**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%)
+- **Bancale di materiali**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%) · Generatore portatile (7%)
+- **Container attrezzi**: Mattoni (50%, 4-12) · Sacco di cemento (30%, 1-2) · Tondino di ferro (45%, 2-6) · Lamiera ondulata (35%, 1-3) · Asse di legno (50%, 2-8) · Sacco di sabbia sfusa (45%, 1-3) · Chiodi (40%, 4-15) · Rete metallica (30%, 1-2) · Tanica vuota (20%) · Benzina (1 l) (15%, 1-3) · Pala (25%) · Elmetto (20%) · Generatore portatile (7%)
 
 ### Ufficio postale
 
@@ -190,7 +190,7 @@ Muri di pietra spessi, una stufa, cuccette e una dispensa pensata per l'inverno.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Dispensa del rifugio**: Farina di mais (60%, 1-3) · Pasta secca (50%, 1-3) · Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (35%, 1-3) · Tavoletta di cioccolato (30%, 1-3) · Barretta energetica (30%, 1-4) · Grappa (35%, 1-2) · Bottiglia d'acqua (30%, 1-3) · Fiammiferi (50%, 1-2) · Pentola (40%) · Sale (50%, 1-2)
-- **Armadio del rifugio**: Coperta (70%, 1-3) · Sacco a pelo invernale (30%) · Intimo termico (30%, 1-2) · Berretto di lana (30%, 1-2) · Guanti imbottiti (30%, 1-2) · Scarponi da montagna (15%) · Ramponi (25%) · Piccozza (20%) · Ciaspole (20%) · Corda (30%, 1-2) · Chitarra classica (30%)
+- **Armadio del rifugio**: Coperta (70%, 1-3) · Sacco a pelo invernale (30%) · Intimo termico (30%, 1-2) · Berretto di lana (30%, 1-2) · Guanti imbottiti (30%, 1-2) · Scarponi da montagna (15%) · Ramponi (25%) · Piccozza (20%) · Ciaspole (20%) · Corda (30%, 1-2) · Chitarra classica (30%) · Binocolo (25%) · Pannello solare portatile (5%) · Batteria da accumulo (6%)
 - **Cassetto**: Carta dei sentieri (50%) · Bussola (25%) · Kit di pronto soccorso (25%) · Bende (50%, 1-3) · Torcia elettrica (25%) · Batterie (40%, 1-4) · Radio a manovella (12%) · Carta (50%, 1-3) · Carta topografica 1:25.000 (40%) · Armonica a bocca (25%) · Mazzo di carte (40%)
 - **Ghiacciaia**: Farina di mais (60%, 1-3) · Pasta secca (50%, 1-3) · Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (35%, 1-3) · Tavoletta di cioccolato (30%, 1-3) · Barretta energetica (30%, 1-4) · Grappa (35%, 1-2) · Bottiglia d'acqua (30%, 1-3) · Fiammiferi (50%, 1-2) · Pentola (40%) · Sale (50%, 1-2)
 
@@ -199,17 +199,17 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Una botte di lamiera rossa ancorata alla roccia: qualche branda, coperte, un registro. Pochi metri quadri che possono salvarti la vita.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Cassone del bivacco**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%) · Mazzo di carte (25%)
-- **Cassetta**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%) · Mazzo di carte (25%)
+- **Cassone del bivacco**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%) · Mazzo di carte (25%) · Binocolo (12%) · Pannello solare portatile (4%)
+- **Cassetta**: Coperta (70%, 1-2) · Fiammiferi (50%) · Barretta energetica (50%, 1-3) · Tavoletta di cioccolato (30%, 1-2) · Bende (35%, 1-2) · Carta dei sentieri (35%) · Bottiglia d'acqua (25%) · Armonica a bocca (12%) · Mazzo di carte (25%) · Binocolo (12%) · Pannello solare portatile (4%)
 
 ### Baita
 
 Pietra e legno, tetto in piode. Chiusa per l'inverno.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Cassapanca**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%)
-- **Credenza**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%)
-- **Cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%)
+- **Cassapanca**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%) · Binocolo (20%) · Batteria da accumulo (2%)
+- **Credenza**: Ciocco di legno (60%, 1-3) · Ramo (50%, 2-5) · Coperta (40%) · Farina di mais (30%) · Pentola (30%) · Ascia (12%) · Corda (25%) · Fiammiferi (30%) · Grappa (20%) · Chitarra classica (6%) · Armonica a bocca (12%) · Mazzo di carte (20%) · Binocolo (20%) · Batteria da accumulo (2%)
+- **Cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%) · Lampadine e portalampada (7%, 1-2)
 
 ### Centro di accoglienza
 
@@ -220,26 +220,26 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Cassa militare**: Razione militare (60%, 1-4) · Munizioni 5,56 mm (25%, 10-25) · Maschera NBC militare (15%) · Tuta NBC militare (10%) · Granata fumogena (15%) · Tuta mimetica (20%) · Coperta (40%, 1-3) · Corda (30%, 1-2) · Sacco di sabbia (30%, 1-3) · Filo spinato (30%, 1-2) · Tanica vuota (20%) · Bottiglia d'acqua (40%, 2-5)
 - **Scaffale dell'infermeria**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
 - **Armadietto dei medicinali**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
-- **Scaffale delle scorte**: Coperta (60%, 1-3) · Stoffa (50%, 1-4) · Giaccone invernale (15%) · Berretto di lana (25%, 1-2) · Guanti imbottiti (25%) · Bottiglia d'acqua (50%, 1-4) · Cracker (40%, 1-3) · Scatoletta di fagioli (40%, 1-3) · Fotografia (20%)
-- **Banco radio**: Batterie (60%, 2-8) · Coppia di walkie-talkie (30%) · Torcia elettrica (30%) · Cavi elettrici (50%, 1-4) · Nastro adesivo (40%, 1-2) · Chiave inglese (25%) · Battery bank (20%)
+- **Scaffale delle scorte**: Coperta (60%, 1-3) · Stoffa (50%, 1-4) · Giaccone invernale (15%) · Berretto di lana (25%, 1-2) · Guanti imbottiti (25%) · Bottiglia d'acqua (50%, 1-4) · Cracker (40%, 1-3) · Scatoletta di fagioli (40%, 1-3) · Fotografia (20%) · Stufetta elettrica (8%)
+- **Banco radio**: Batterie (60%, 2-8) · Coppia di walkie-talkie (30%) · Torcia elettrica (30%) · Cavi elettrici (50%, 1-4) · Nastro adesivo (40%, 1-2) · Chiave inglese (25%) · Battery bank (20%) · Pannello solare portatile (6%) · Batteria da accumulo (12%)
 - **Scrivania**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 - **Schedario**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 
 ## Edifici comuni
 
-- **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza 60 L (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%) · Chitarra classica (5%)
+- **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza 60 L (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%) · Chitarra classica (5%) · Stufetta elettrica (4%)
 - **frigo**: Bottiglia d'acqua (45%, 1-2) · Bottiglia di vino (20%) · Mela (20%, 1-2) · Carne cruda (15%)
-- **dispensa**: Scatoletta di fagioli (50%, 1-3) · Tonno in scatola (40%, 1-2) · Pasta secca (50%, 1-2) · Cracker (35%, 1-2) · Biscotti (30%) · Bottiglia d'acqua (30%, 1-2) · Fiammiferi (25%) · Pentola (20%) · Tavoletta di cioccolato (15%) · Farina di mais (12%)
-- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%)
+- **dispensa**: Scatoletta di fagioli (50%, 1-3) · Tonno in scatola (40%, 1-2) · Pasta secca (50%, 1-2) · Cracker (35%, 1-2) · Biscotti (30%) · Bottiglia d'acqua (30%, 1-2) · Fiammiferi (25%) · Pentola (20%) · Tavoletta di cioccolato (15%) · Farina di mais (12%) · Piastra elettrica (3%)
+- **cassetto**: Batterie (35%, 1-4) · Accendino (20%) · Fiammiferi (20%) · Nastro adesivo (20%) · Carta (50%, 1-3) · Coltello (15%) · Antidolorifici (20%) · Torcia elettrica (12%) · Banconote (20%) · Cartina stradale (8%) · Viti e bulloni (20%, 2-6) · Cacciavite (15%) · Guida a piante e funghi (4%) · Manuale di primo soccorso (3%) · Carta topografica 1:25.000 (2%) · Armonica a bocca (3%) · Mazzo di carte (8%) · Lampadine e portalampada (7%, 1-2)
 - **bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
 - **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
 - **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%) · Manuale di primo soccorso (25%)
-- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%) · Coppia di remi (3%) · Pagaia (4%)
+- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%) · Coppia di remi (3%) · Pagaia (4%) · Generatore portatile (2%) · Lampadine e portalampada (10%, 1-2) · Baracchino CB a valvole (2%)
 - **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%) · Lamiera ondulata (25%, 1-2)
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%) · Armonica a bocca (3%) · Mazzo di carte (4%)
-- **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2) · Chitarra classica (25%) · Mazzo di carte (12%)
+- **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2) · Chitarra classica (25%) · Mazzo di carte (12%) · Stufetta elettrica (10%)
 - **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6) · Mazzo di carte (30%)
-- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Catene da neve (8%) · Chitarra classica (2%) · Mazzo di carte (4%)
+- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Catene da neve (8%) · Chitarra classica (2%) · Mazzo di carte (4%) · Binocolo (3%) · Baracchino CB a valvole (1%)
 
 ## Oggetti
 
@@ -350,7 +350,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Fornello da campo | attrezzo | 0.4 kg | Con una bombola cucina e bolle l'acqua anche senza fuoco. |
 | Bombola di gas | risorsa | 0.4 kg | Per il fornello da campo. |
 | Pastiglie potabilizzanti | medicina | 0.01 kg | Rendono bevibile l'acqua (non tolgono le radiazioni). |
-| Binocolo | attrezzo | 0.5 kg | Per osservare da lontano. |
+| Binocolo | attrezzo | 0.5 kg | Vedi fino a 400 m senza farti vedere: chi c'è, quanti sono, se sono armati, se una porta è chiusa a chiave. Si usa da qui o con Maiusc+B. |
 | Bussola | attrezzo | 0.04 kg | Indica il nord. Sulle mappe mostra la tua direzione. |
 | Razione militare | cibo | 0.6 kg | Pasto completo autoriscaldante. |
 | Barretta energetica | cibo | 0.05 kg |  |
@@ -477,6 +477,13 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Tuta mimetica | vestito | 1.6 kg | Giacca e pantaloni militari imbottiti: all'aperto ti notano da più vicino. |
 | Maschera NBC militare | vestito | 0.8 kg | A pieno facciale con filtro militare: contro la ricaduta è meglio di una maschera antigas. |
 | Tuta NBC militare | vestito | 2.2 kg | Strato di carbone attivo contro la contaminazione. Impermeabile: protegge anche sotto la pioggia radioattiva. |
+| Generatore portatile | attrezzo | 21 kg | A benzina, 2000 watt, avviamento a strappo: niente elettronica, l'impulso non gli ha fatto nulla. Va tenuto all'aperto: i gas di scarico uccidono. Si sente da lontano. |
+| Pannello solare portatile | attrezzo | 4.5 kg | Pieghevole, da campeggio, 100 watt col sole pieno. Silenzioso e non consuma niente: rarissimo. Si apre all'aperto e si collega a una batteria da accumulo. |
+| Batteria da accumulo | attrezzo | 13 kg | Un chilowattora in una cassetta di metallo con le prese. Si carica con i pannelli o col generatore e dà corrente quando serve. |
+| Lampadine e portalampada | risorsa | 0.15 kg | Vecchie lampadine a filamento, con attacco e portalampada. Con un po' di cavo diventano un impianto luci. |
+| Stufetta elettrica | attrezzo | 2.5 kg | Una resistenza e una griglia. Scalda senza fumo, ma beve 700 watt: con il generatore va, una batteria la svuota in poco più di un'ora. |
+| Piastra elettrica | attrezzo | 2.2 kg | Due piastre in ghisa. Collegata alla corrente, cucina e bolle come il fuoco, senza fumo e senza legna. |
+| Baracchino CB a valvole | attrezzo | 6 kg | Una radio ricetrasmittente da camionisti, così vecchia da non avere un chip. Con la corrente senti chi parla nella zona. |
 
 ## Ricette
 
@@ -489,13 +496,12 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Muro di legno** (Strutture): 4 Asse di legno, 6 Chiodi; attrezzi: Martello; vicino a: banco
 - **Muro di sacchi di sabbia** (Strutture): 2 Sacco di sabbia
 - **Raccoglitore di pioggia** (Strutture): 2 Telo di plastica, 4 Ramo, 1 Corda
-- **Trappola per animali** (Strutture): 4 Ramo, 2 Corda; attrezzi: Coltello
 - **Bersaglio di paglia** (Strutture): 2 Fieno, 4 Ramo, 1 Corda
 - **Letto rinforzato** (Strutture): 6 Asse di legno, 6 Chiodi, 1 Coperta, 4 Stoffa; attrezzi: Martello; vicino a: banco
 - **Stufa a legna** (Strutture): 10 Rottame metallico, 4 Viti e bulloni, 1 Tubo di gomma; attrezzi: Martello, Chiave inglese; vicino a: banco
 - **Orto** (Strutture): 1 Semi, 3 Sacco di terra, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pala
 - **Rifugio schermato** (Strutture): 8 Sacco di sabbia, 6 Asse di legno, 2 Telo di plastica, 1 Nastro adesivo; attrezzi: Martello; vicino a: banco
-- **Generatore** (Strutture): 1 Motorino elettrico, 3 Cavi elettrici, 6 Rottame metallico, 1 Batteria d'auto, 3 Benzina (1 l); attrezzi: Chiave inglese; vicino a: banco
+- **Generatore fatto in casa** (Elettricità): 1 Motorino elettrico, 3 Cavi elettrici, 6 Rottame metallico, 1 Batteria d'auto, 3 Benzina (1 l); attrezzi: Chiave inglese; vicino a: banco
 - **Corda** (Materiali): 3 Stoffa; attrezzi: Coltello
 - **2× Asse di legno** (Materiali): 1 Ciocco di legno; attrezzi: Sega
 - **Sacco di sabbia** (Materiali): 2 Stoffa, 1 Sacco di terra
@@ -519,7 +525,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Monta la tenda** (Strutture): 1 Tenda da campeggio
 - **Muro di mattoni** (Strutture): 6 Mattoni, 1 Sacco di cemento, 1 Acqua filtrata
 - **Barriera di filo spinato** (Strutture): 1 Filo spinato, 3 Ramo; attrezzi: Coltello
-- **Impianto solare** (Strutture): 1 Pannello solare, 1 Inverter, 1 Batteria d'auto, 2 Cavi elettrici; attrezzi: Chiave inglese; vicino a: banco
+- **Impianto solare** (Elettricità): 1 Pannello solare, 1 Inverter, 1 Batteria d'auto, 2 Cavi elettrici; attrezzi: Chiave inglese; vicino a: banco
 - **Sacchi di sabbia (da sabbia sfusa)** (Materiali): 2 Stoffa, 1 Sacco di sabbia sfusa
 - **5× Frecce** (Attrezzi): 3 Ramo, 1 Nastro adesivo; attrezzi: Coltello
 - **Acqua con pastiglia (resta un po' radioattiva)** (Cibo e acqua): 1 Acqua contaminata, 1 Pastiglie potabilizzanti
@@ -550,6 +556,30 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Zattera** (Strutture): 6 Ciocco di legno, 4 Corda; attrezzi: Ascia
 - **Pagaia di fortuna** (Attrezzi): 1 Asse di legno, 1 Ramo, 3 Chiodi; attrezzi: Coltello
 - **Coppia di remi** (Attrezzi): 3 Asse di legno, 6 Chiodi; attrezzi: Sega, Coltello
+- **Laccio** (Trappole): 1 Ramo, 1 Corda
+- **Pietra a caduta** (Trappole): 3 Ramo, 3 Sasso
+- **Trappola a cassetta** (Trappole): 4 Ramo, 2 Corda; attrezzi: Coltello
+- **Nassa da pesca** (Trappole): 6 Ramo, 1 Corda; attrezzi: Coltello
+- **Gabbia di rete** (Trappole): 1 Rete metallica, 3 Ramo, 1 Corda; attrezzi: Coltello
+- **Cappio a strappo** (Trappole): 3 Ramo, 2 Corda; attrezzi: Coltello
+- **Ramo a frusta con le punte** (Trappole): 3 Ramo, 1 Corda; attrezzi: Coltello
+- **Ramo a frusta col pugnale** (Trappole): 2 Ramo, 2 Corda, 1 Coltello
+- **Fossa con i pali** (Trappole): 10 Ramo; attrezzi: Pala, Coltello
+- **Tavola chiodata** (Trappole): 2 Asse di legno, 12 Chiodi; attrezzi: Martello
+- **Rete a strappo** (Trappole): 1 Rete metallica, 3 Corda, 2 Ramo, 2 Sasso; attrezzi: Coltello
+- **Tagliola di ferro** (Trappole): 4 Rottame metallico, 4 Viti e bulloni; attrezzi: Martello, Chiave inglese
+- **Filo con i barattoli** (Trappole): 1 Corda, 1 Rottame metallico, 2 Ramo
+- **Allarme a filo** (Trappole): 1 Innesco elettrico, 1 Corda, 2 Batterie, 1 Lampada LED; attrezzi: Cacciavite
+- **Arco a filo** (Trappole): 1 Arco ricurvo, 1 Frecce, 1 Corda, 3 Ramo
+- **Balestra a filo** (Trappole): 1 Balestra, 1 Dardi per balestra, 1 Corda, 3 Ramo
+- **Pistola a filo** (Trappole): 1 Pistola semiautomatica, 3 Munizioni 9 mm, 1 Corda, 3 Ramo
+- **Fucile da caccia a filo** (Trappole): 1 Fucile da caccia, 2 Cartucce cal. 12, 1 Corda, 3 Ramo
+- **Carabina a filo** (Trappole): 1 Carabina, 3 Munizioni da carabina, 1 Corda, 3 Ramo
+- **Fucile a pompa a filo** (Trappole): 1 Fucile a pompa, 4 Cartucce cal. 12, 2 Corda, 3 Ramo
+- **Molotov a filo** (Trappole): 1 Molotov, 1 Corda, 1 Ramo
+- **Bomba a mano a filo** (Trappole): 1 Bomba a mano, 1 Corda, 1 Ramo
+- **Carica esplosiva a filo** (Trappole): 1 Carica esplosiva, 1 Corda, 1 Ramo
+- **Corda di corteccia intrecciata** (Materiali): 4 Ramo; attrezzi: Coltello
 - **Smonta: drone bruciato (cavi)** (Materiali): 1 Drone (bruciato)
 - **Smonta: contatore geiger bruciato (cavi)** (Materiali): 1 Contatore Geiger (bruciato)
 - **Smonta: battery bank bruciato (cavi)** (Materiali): 1 Battery bank (bruciato)
@@ -558,3 +588,13 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Smonta: lampada led bruciato (cavi)** (Materiali): 1 Lampada LED (bruciato)
 - **Smonta: inverter bruciato (cavi)** (Materiali): 1 Inverter (bruciato)
 - **Smonta: centralina d'auto bruciato (cavi)** (Materiali): 1 Centralina d'auto (bruciato)
+- **Piazza il generatore portatile** (Elettricità): 1 Generatore portatile, 1 Cavi elettrici
+- **Apri il pannello solare portatile** (Elettricità): 1 Pannello solare portatile, 1 Cavi elettrici
+- **Piazza la batteria da accumulo** (Elettricità): 1 Batteria da accumulo
+- **Usa una batteria d'auto come accumulo** (Elettricità): 1 Batteria d'auto, 1 Cavi elettrici
+- **Lampade elettriche** (Elettricità): 2 Lampadine e portalampada, 1 Cavi elettrici
+- **Piazza la stufetta elettrica** (Elettricità): 1 Stufetta elettrica
+- **Piazza la piastra elettrica** (Elettricità): 1 Piastra elettrica
+- **Pompa dell'acqua** (Elettricità): 1 Motorino elettrico, 2 Tubo di gomma, 1 Filtro per acqua, 1 Cavi elettrici; attrezzi: Chiave inglese
+- **Piazza il baracchino CB** (Elettricità): 1 Baracchino CB a valvole
+- **Allarme alla porta** (Elettricità): 1 Motorino elettrico, 1 Rottame metallico, 2 Cavi elettrici; attrezzi: Cacciavite

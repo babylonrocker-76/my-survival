@@ -14,7 +14,7 @@ export const LECCO = [45.8552, 9.3876];
 export const PORTI = [['Lecco', 45.8545, 9.3870], ['Garlate', 45.8135, 9.3960], ['Mandello del Lario', 45.9150, 9.3110], ['Varenna', 46.0095, 9.2790], ['Bellagio', 45.9890, 9.2550],
   ['Menaggio', 46.0180, 9.2480], ['Bellano', 46.0440, 9.2960], ['Gravedona', 46.1420, 9.3120], ['Colico', 46.1400, 9.3600], ['Argegno', 45.9420, 9.1330], ['Como', 45.8180, 9.0740]];
 export const H2O_MAX = 300, HAY_MAX = 20;
-export const USE = { sun: 6, eng: 20, luci: 1.2, stufa: .6, stufaL: .25, idleL: .8, pota: 4, potaL: 25 }; // batteria: % all'ora; gasolio e acqua: litri all'ora
+export const USE = { eng: 20, luci: 1.2, stufa: .6, stufaL: .25, idleL: .8, pota: 4, potaL: 25 }; // batteria: % all'ora; gasolio e acqua: litri all'ora
 
 export const newBarge = (i, x, y) => { const d = BARGES[i]; return { id: 'barcone' + i, slot: i, type: 'barcone', name: d.n, x, y, ang: d.ang, c: d.c, cond: d.cond, fill: 0, cargo: {}, oar: false, lock: true, eng: d.eng, fuel: d.fuel, batt: d.batt, h2o: 60, hay: 8, caffe: 14, luci: false, stufa: false }; };
 // il "fuori" dell'interno: un edificio finto, sempre allo stesso posto; dove si trova davvero lo dice la barca
@@ -23,8 +23,9 @@ export function bargeOut(x, y) {
   const i = x / 256; if (y !== 0 || !BARGES[i]) return null;
   return outs[i] ||= { x0: x, y0: 0, x1: x + 19, y1: 4, kind: 'barcone', slot: i, dup: BARGE_DUP, n: `Barcone «${BARGES[i].n}»`, sh: .4, roof: '#7a5a3c', noRoof: false, facing: 'bottom', door: [x, 0, 1], fronts: [], locked: false, seed: i / 7 + .1 };
 }
-// quanto rendono i pannelli sul tetto: luce del giorno e nuvole, 0-1
-export const sunK = (luce, w) => Math.max(0, (luce - .2) / .8) * (1 - .7 * (w.cloud || 0)) * (1 - .5 * (w.fog || 0));
+// le batterie si contano in centesimi dei 5 kWh di serie: un pannello da 100 W col sole pieno ne dà 2 all'ora, una batteria da accumulo ne aggiunge 20
+export const PAN0 = 6, PAN_MAX = 6, ACC = { accumulo: 20, batt_auto: 8 }, ACC_MAX = 100;
+export const battMax = b => 100 + (b.acc || 0), panK = b => (PAN0 + (b.pan || 0)) * 2 * (1 - .92 * (b.dirt || 0));
 
 // ---------- rotte: una griglia da 50 m sul lago, dalla copertura del suolo ----------
 const Q = .05, BOX = [9.03, 45.785, 9.46, 46.22];
@@ -84,13 +85,18 @@ export function drawBarge(c, b, l, w, s, shade, o) {
   // tuga: tetto delle cabine, lucernari, pannelli solari, fumaiolo
   R('rgba(0,0,0,.35)', -8.3, -1.95, 6.7, 4.2); const g = c.createLinearGradient(0, -2 * s, 0, 2 * s); g.addColorStop(0, '#efe8d8'); g.addColorStop(.5, '#dcd3bf'); g.addColorStop(1, '#b8ae98'); c.fillStyle = g; c.beginPath(); c.roundRect(-8.5 * s, -2.1 * s, 6.8 * s, 4.2 * s, s * .2); c.fill(); c.strokeStyle = 'rgba(60,45,25,.6)'; c.lineWidth = Math.max(1, s * .05); c.stroke();
   for (let i = 0; i < 3; i++) for (const q of [-1.75, -.55]) { R('#c3c7ca', -8.1 + i * 1.45, q, 1.3, 1.08); R('#1d355a', -8.04 + i * 1.45, q + .06, 1.18, .96); for (let k = 1; k < 4; k++) R('rgba(190,210,235,.35)', -8.04 + i * 1.45 + k * .295, q + .06, .025, .96); R('rgba(190,210,235,.35)', -8.04 + i * 1.45, q + .54, 1.18, .025); }
-  for (const x of [-7.8, -6, -4.2]) { rr('#7a5a3c', x, .95, 1.1, .8, .06); rr(b.luci ? '#f6d98a' : '#6f94a6', x + .1, 1.05, .9, .6, .04); }
+  for (const x of [-7.8, -6, -4.2]) if (!(b.pan > 0)) { rr('#7a5a3c', x, .95, 1.1, .8, .06); rr(b.luci ? '#f6d98a' : '#6f94a6', x + .1, 1.05, .9, .6, .04); }
+  for (let i = 0; i < (b.pan || 0); i++) { const x = -8.2 + i * 1.02; R('#c3c7ca', x, .8, .96, 1.2); R('#1d355a', x + .06, .86, .84, 1.08); for (let k = 1; k < 4; k++) R('rgba(190,210,235,.35)', x + .06, .86 + k * .27, .84, .025); } // quelli che hai montato tu
+  if (b.dirt > .12) R(`rgba(150,146,138,${Math.min(.75, b.dirt)})`, -8.2, -1.8, 6.2, b.pan ? 3.8 : 2.4); // cenere o neve sui vetri
   rr('#7a5a3c', -3.4, -1.7, 1.2, .5, .05); for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#4f7a3f' : '#6a9450'; c.beginPath(); c.arc((-3.25 + i * .23) * s, -1.45 * s, s * .16, 0, 7); c.fill(); } // cassetta delle erbe
   c.fillStyle = '#26282b'; c.beginPath(); c.arc(-2.6 * s, .1 * s, s * .26, 0, 7); c.fill(); c.fillStyle = '#55595c'; c.beginPath(); c.arc(-2.6 * s, .1 * s, s * .16, 0, 7); c.fill();
   // poppa: la piattaforma a pelo d'acqua da cui salgono gli animali
   R('#5b6166', -9.75, -1.6, 1, 3.2); for (let y = -1.5; y < 1.5; y += .25) R('rgba(20,22,24,.5)', -9.7, y, .9, .06); R('#c8a24a', -9.75, -1.6, .08, 3.2);
   for (const q of [-1, 1]) line('#d9d5c8', .05, [-8.7, q * 2.3], [-1.6, q * 2.3], [6.6, q * 2.25]);
   if (b.stufa || b.on) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = (t * .3 + i / 6) % 1; c.fillStyle = `rgba(${b.on ? '90,90,92' : '180,180,180'},${.3 * (1 - a)})`; c.beginPath(); c.arc((-2.6 - a * 2.4 - (o.wake || 0) * a * 3) * s, (.1 + Math.sin(i * 2 + t) * .15 * a) * s, s * (.18 + a * .55), 0, 7); c.fill(); } }
+  if (b.moor && !b.lock) { const [mx, my] = b.moor, C = Math.cos(-b.ang), S = Math.sin(-b.ang), T = (x, y) => [(x - b.x) * C - (y - b.y) * S, (x - b.x) * S + (y - b.y) * C]; // le cime a riva, o la catena dell'ancora
+    if (b.moor[2]) { const [x, y] = T(mx, my), q = Math.sign(y) || 1; for (const k of [-8.4, 7.3]) line('#d8cba6', .07, [k, q * 2.1 * (k > 0 ? .7 : 1)], [x + (k > 0 ? 1.2 : -1.2), y]); line('#8a6a44', .7, [Math.max(-8, Math.min(6.5, x)), q * 2.2], [x, y]); }
+    else line('#8b9094', .07, [9.8, 0], [12.6, .3]); }
   if (b.lock) { line('#8b9094', .07, [9.8, 0], [12.4, .5]); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(12.7 * s, .65 * s, s * .5, 0, 7); c.fill(); c.fillStyle = '#d8572a'; c.beginPath(); c.arc(12.6 * s, .5 * s, s * .5, 0, 7); c.fill(); c.fillStyle = '#f2ede0'; c.beginPath(); c.arc(12.6 * s, .5 * s, s * .22, 0, 7); c.fill(); } // incatenato alla boa
 }
 // dentro: il quadro di bordo e il motore, una casella ciascuno (le vicine si uniscono da sole)

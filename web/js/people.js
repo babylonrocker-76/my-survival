@@ -6,6 +6,7 @@ export const PKIND = {
   onesto: { n: 'Sopravvissuto', hp: 48, speed: 2.6, run: 5.2, sight: 11, flee: 1, keep: 4 },
   diffidente: { n: 'Sopravvissuto', hp: 60, speed: 2.8, run: 5.4, sight: 13, flee: .45, keep: 5 },
   disperato: { n: 'Sopravvissuto', hp: 38, speed: 2.4, run: 4.8, sight: 10, flee: .6, keep: 2.5 },
+  militare: { n: 'Militare', hp: 85, speed: 2.8, run: 5.2, sight: 14, flee: 0, keep: 2.2, dmg: [8, 15], cb: { hit: .66, dodge: .08, armor: .35 } }, // ai presidi, dopo il collasso (societa.js)
   delinquente: { n: 'Sopravvissuto', hp: 66, speed: 3, run: 5.7, sight: 13, flee: .25, keep: 3, dmg: [7, 14], cb: { hit: .62, dodge: .12, armor: .05 } },
 };
 
@@ -43,11 +44,29 @@ const ROLES = {
   ],
 };
 
+// chi si incontra solo dopo il collasso, dal settimo giorno. ex: la divisa che portava
+const DOPO = {
+  onesto: [['sfollato', 'Una banda si è presa il suo paese. «Hanno dipinto un segno sulla porta e ci hanno dato dieci minuti.»']],
+  diffidente: [
+    ['ex carabiniere', 'Era nell\'Arma da undici anni. «Il settimo giorno non è arrivato nessuno a darci il cambio. Eravamo in due. Ho appeso la giubba e sono andato via.»', 'cc'],
+    ['ex poliziotto', 'Stava a un posto di blocco sulla provinciale. «Abbiamo smesso di fermare la gente quando abbiamo capito che avevano più da mangiare di noi.»', 'ps'],
+  ],
+  disperato: [['sfollato', 'Ha fatto due giorni di coda a un presidio dei militari. Le razioni sono finite tre persone prima del suo turno.']],
+  delinquente: [['ex agente', 'La giacca è quella di una divisa, senza più gradi né nome. La pistola invece c\'è ancora.', 'cc']],
+  militare: [
+    ['caporale', 'Del suo reparto sono rimasti in nove. «Siamo venuti a piedi da Solbiate, o da quello che ne resta.»'],
+    ['alpino', 'Era in licenza a casa, il giorno dell\'attacco: è l\'unico motivo per cui è vivo. Si è ripresentato da solo.'],
+    ['sergente', 'Tiene il conto delle razioni su un quaderno. «Ieri quattrocento persone, sessanta pasti. Fai tu.»'],
+    ['soldato semplice', 'Ha vent\'anni e non dorme da due giorni. «Ci hanno detto: aiutate tutti. Non ci hanno detto con cosa.»'],
+  ],
+};
+
 // indizi sull'indole: si vedono prima di parlarci. Non sempre dicono la verità.
 const CLUES = {
   onesto: ['Ha le mani bene in vista, aperte.', 'Ti guarda negli occhi, spaventato più di te.', 'Indossa ancora le pantofole sotto il giaccone.', 'Stringe al petto una borsa come se fosse tutto quello che ha.'],
   diffidente: ['Tiene la distanza e non ti volta mai le spalle.', 'Ha un coltello alla cintura, ma non lo tocca.', 'Ti osserva le mani prima ancora della faccia.', 'Parla poco, e solo dopo averti squadrato.'],
   disperato: ['È magrissimo, le labbra spaccate dal freddo.', 'Zoppica: ha la gamba fasciata con uno straccio sporco.', 'Gli occhi scivolano sul tuo zaino, poi su di te, poi di nuovo sullo zaino.', 'Trema, e non solo per il freddo.'],
+  militare: ['La divisa è lurida, gli occhi rossi di sonno.', 'Tiene il fucile basso e guarda la fila, non te.', 'Ha una fascia bianca al braccio, scritta a pennarello: SOCCORSO.'],
   delinquente: ['Ha una mano sempre in tasca.', 'Ti guarda le scarpe e lo zaino, come se li stesse pesando.', 'Un altro, nell\'ombra, non dice niente e non si muove.', 'Sorride troppo, e ti chiama «amico» già alla prima frase.', 'Tiene una spranga appoggiata vicino, a portata di mano.'],
 };
 // indizi che ingannano: un delinquente può sembrare a posto, un onesto può fare paura
@@ -61,12 +80,14 @@ const INV = {
   onesto: [['pane', 1, 3], ['fagioli', 1, 2], ['farina', 1, 2], ['acqua', 1, 2], ['biscotti', 1, 2], ['coperta', 1, 1], ['bende', 1, 2], ['vino', 1, 1], ['uova', 2, 4], ['mappa_carta', 1, 1], ['carte_gioco', 1, 1]],
   diffidente: [['cartucce', 2, 6], ['carne_essiccata', 1, 3], ['bende', 1, 3], ['antibiotici', 1, 1], ['disinfettante', 1, 1], ['batteria', 2, 4], ['corda', 1, 1], ['filtro', 1, 1], ['pastiglie', 1, 2], ['chiave_inglese', 1, 1], ['bussola', 1, 1]],
   disperato: [['sigarette', 1, 3], ['denaro', 1, 1], ['foto', 1, 1], ['acqua_sporca', 1, 1], ['accendino', 1, 1], ['oro', 1, 1]],
+  militare: [['razione', 1, 1], ['mun556', 5, 12], ['bende', 1, 2], ['sigarette', 1, 3]],
   delinquente: [['sigarette', 2, 5], ['oro', 1, 3], ['denaro', 1, 2], ['antidolorifici', 1, 2], ['morfina', 1, 1], ['mun9', 4, 10], ['benzina', 1, 2], ['tonno', 1, 3], ['grappa', 1, 1], ['coltello', 1, 1]],
 };
 const WANTS = {
   onesto: ['acqua', 'acqua_filtrata', 'acqua_bollita', 'bende', 'antibiotici', 'ioduro', 'latte', 'tonno', 'fagioli', 'cioccolato', 'batteria', 'pastiglie'],
   diffidente: ['batteria', 'cartucce', 'mun9', 'antibiotici', 'sigarette', 'benzina', 'ioduro', 'razione', 'carne_cotta', 'filtro'],
   disperato: ['pane', 'cracker', 'biscotti', 'fagioli', 'tonno', 'cioccolato', 'barretta', 'acqua', 'carne_cotta', 'bende', 'antidolorifici', 'mela'],
+  militare: ['bende', 'disinfettante', 'antibiotici', 'antidolorifici'],
   delinquente: ['sigarette', 'grappa', 'vino', 'oro', 'mun9', 'cartucce', 'pistola', 'antidolorifici', 'morfina', 'benzina'],
 };
 // valore di scambio (a occhio, in un mondo dove il denaro non vale più niente)
@@ -77,14 +98,14 @@ export const val = k => V[k] ?? 2;
 
 // ruoli e storie al femminile
 const FEM = { madre: true, nonna: true, infermiera: true, padre: false };
-const RF = { pensionato: 'pensionata', panettiere: 'panettiera', cacciatore: 'cacciatrice', meccanico: 'meccanica', 'guardia giurata': 'guardia giurata', ferito: 'ferita', ragazzo: 'ragazza', evaso: 'evasa', sciacallo: 'sciacalla', spacciatore: 'spacciatrice', impiegato: 'impiegata' };
-const GF = [['Faceva il ferroviere', 'Faceva la capotreno'], ['si è nascosto', 'si è nascosta'], ['si è barricato', 'si è barricata'], ['Si è ferito', 'Si è ferita'], ['è solo', 'è sola'], ['Era in viaggio', 'Era in viaggio'], ['Ha vent\'anni', 'Ha vent\'anni'], ['I genitori sono stati portati via', 'I genitori sono stati portati via'], ['Lavorava in comune', 'Lavorava in comune']];
+const RF = { pensionato: 'pensionata', panettiere: 'panettiera', cacciatore: 'cacciatrice', meccanico: 'meccanica', 'guardia giurata': 'guardia giurata', ferito: 'ferita', ragazzo: 'ragazza', evaso: 'evasa', sciacallo: 'sciacalla', spacciatore: 'spacciatrice', impiegato: 'impiegata', sfollato: 'sfollata', 'ex poliziotto': 'ex poliziotta', alpino: 'alpina', 'soldato semplice': 'soldata semplice' };
+const GF = [['Faceva il ferroviere', 'Faceva la capotreno'], ['si è nascosto', 'si è nascosta'], ['si è barricato', 'si è barricata'], ['Si è ferito', 'Si è ferita'], ['è solo', 'è sola'], ['Era in viaggio', 'Era in viaggio'], ['Ha vent\'anni', 'Ha vent\'anni'], ['I genitori sono stati portati via', 'I genitori sono stati portati via'], ['Lavorava in comune', 'Lavorava in comune'], ['sono andato via', 'sono andata via'], ['Si è ripresentato da solo', 'Si è ripresentata da sola'], ['è vivo', 'è viva']];
 export function makePerson(R, kind, day, extra = {}) {
   const child = extra.child || false;
-  const [role0, story0] = child ? ['bambino', ''] : pick(R, ROLES[kind]);
+  const [role0, story0, ex] = child ? ['bambino', ''] : pick(R, [...(ROLES[kind] || []), ...(day >= 7 && DOPO[kind] || [])]);
   const fem = FEM[role0] ?? R() < 0.45;
   const role = fem ? (RF[role0] || role0) : role0, story = fem ? GF.reduce((t, [m, f]) => t.split(m).join(f), story0) : story0;
-  const p = { pid: (R() * 1e9) | 0, kind, fem, child, name: child ? pick(R, NK) : pick(R, fem ? NF : NM), role, story, trust: 0, met: 0, inv: {}, wants: [], said: {}, ...extra };
+  const p = { pid: (R() * 1e9) | 0, kind, fem, child, name: child ? pick(R, NK) : pick(R, fem ? NF : NM), role, story, trust: 0, met: 0, inv: {}, wants: [], said: {}, ...(ex ? { ex } : {}), ...extra };
   if (!child) {
     const pool = INV[kind].filter(([, , b]) => b > 0);
     for (let i = 0, n = 2 + (R() * 3 | 0); i < n; i++) { const [k, a, b] = pick(R, pool); p.inv[k] = (p.inv[k] || 0) + a + (R() * (b - a + 1) | 0); }
@@ -93,6 +114,7 @@ export function makePerson(R, kind, day, extra = {}) {
     if (MISLEAD[kind] && R() < 0.35) p.clues.push(pick(R, MISLEAD[kind])); else { const o = CLUES[kind].filter(c => c !== p.clues[0]); p.clues.push(pick(R, o)); }
     p.armed = kind === 'delinquente' ? R() < 0.7 : kind === 'diffidente' ? R() < 0.5 : false;
     p.gun = kind === 'delinquente' ? R() < Math.min(0.5, 0.15 + day * 0.04) : kind === 'diffidente' && role === 'cacciatore' ? true : role === 'guardia giurata';
+    if (ex || kind === 'militare') p.armed = p.gun = true; // la pistola d'ordinanza se la sono tenuta
     p.hostile = kind === 'delinquente' && R() < 0.55; // gli altri fingono: aspettano il momento giusto
     if (kind === 'disperato' && role === 'ferito') p.hurt = true;
   }
@@ -146,15 +168,27 @@ export const NEWS = [
   'Le auto vecchie, quelle senza elettronica, qualche volta partono ancora. Le altre sono morte tutte insieme col lampo.',
   'Nelle cascine fuori paese ci sono ancora animali chiusi nelle stalle. Qualcuno li ha liberati, qualcuno li ha mangiati.',
   'Nei capannoni della zona industriale si è nascosta brutta gente. Meglio starci lontani.',
+  'I carabinieri non ci sono più. Hanno lasciato le macchine agli incroci, con le portiere aperte. Qualcuno ci ha trovato ancora delle munizioni.',
+  'I soldati rimasti sono quattro gatti. Danno una razione al giorno a chi fa la coda, finché ce n\'è. E se porti bende o medicine se lo ricordano.',
+  'Prima della banda arriva la vernice: se vedi un segno fresco sull\'asfalto, da lì in poi la strada è di qualcuno.',
+  'Certe bande vogliono solo il pedaggio: paghi, e per qualche giorno ti lasciano passare. Altre non chiedono niente, prendono.',
+  'Gente dell\'Arma, gente perbene, adesso gira con le bande. Hanno le armi e hanno fame anche loro.',
+  'Le bande stanno in basso, dove ci sono case da svuotare. Sopra i settecento metri non sale nessuno: troppo freddo e niente da rubare.',
+  'Una banda non è un esercito: se perde abbastanza uomini, gli altri si sparpagliano.',
   'I militari si parlano ancora, con radio che l\'impulso non ha toccato. Sulla provinciale, a nord del paese, c\'è un soldato morto con la sua ancora in spalla: di notte si sente parlare da sola. Chi le ascolta sa dove hanno portato la gente.',
 ];
 export const NEWS_RADIO = NEWS[NEWS.length - 1]; // chi l'ha sentita sa dove cercare la radio militare
+// alcune notizie valgono solo prima o solo dopo il collasso: indice -> [dal giorno, al giorno]
+const NEWS_DAYS = { 3: [0, 6], 8: [0, 6], 9: [3, 99], 15: [7, 99], 16: [7, 12], 17: [8, 99], 18: [8, 99], 19: [8, 99], 20: [9, 99], 21: [9, 99] };
+export const newsOk = (i, day) => !NEWS_DAYS[i] || day >= NEWS_DAYS[i][0] && day <= NEWS_DAYS[i][1];
 // le bugie dei delinquenti: servono ad attirarti da qualche parte, o a liberarsi di te
 export const LIES = [
   'C\'è un magazzino pieno di roba, dietro la chiesa. Nessuno ci ha ancora messo le mani. Vacci stanotte, da solo, che è più sicuro.',
   'Tua moglie? Sì, forse l\'ho vista. Era diretta verso la zona industriale. Ti accompagno io, se mi dai qualcosa.',
   'I carabinieri danno cibo a chi si presenta al posto di blocco. Basta andarci con le mani alzate.',
 ];
+// le stesse bugie, quando di carabinieri non ce ne sono più
+export const LIES_DOPO = [LIES[0], LIES[1], 'Quelli della vernice sull\'asfalto? Brava gente, proteggono le famiglie. Vai da loro disarmato e ti danno da mangiare.'];
 // la pista della tua famiglia: i pezzi arrivano dai sopravvissuti di cui ti guadagni la fiducia
 export const FAMILY = [
   'La sera dell\'attacco i carabinieri sono passati casa per casa. Caricavano la gente sui pullman di linea, in piazza, con l\'elenco in mano.',

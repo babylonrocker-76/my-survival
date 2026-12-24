@@ -55,17 +55,17 @@ export const PISTA = [
     diario: 'Il bunker è sopra Sondrio, verso il confine, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
   // dopo il bunker: la famiglia è stata trasferita di nuovo
   { id: 'dopo1', rete: 'trasporti', giorno: 5, min: .5, quando: s => s.bunker1, righe: [
-    ['Posto 9', 'Comando, ho tre mezzi senza insegne che scendono dal bunker. A bordo ci sono dei civili. Li fermo?'],
-    ['Comando', 'No. Fateli passare e non scrivetelo.'],
+    ['Posto 9', 'Fondovalle, ho tre mezzi senza insegne che scendono dal bunker. A bordo ci sono dei civili. Li fermo?'],
+    ['Fondovalle', 'No. Fateli passare e non scrivetelo.'],
     ['Posto 9', 'Hanno girato a ovest, verso il lago e poi Chiavenna.'],
-    ['Comando', 'Posto 9, ho detto che non li avete visti.']],
-    diario: 'I mezzi senza insegne che hanno portato via le famiglie dal bunker sono scesi a valle e hanno girato a ovest, verso Chiavenna. Il comando ha ordinato di non scriverlo da nessuna parte.' },
+    ['Fondovalle', 'Posto 9, ho detto che non li avete visti.']],
+    diario: 'I mezzi senza insegne che hanno portato via le famiglie dal bunker sono scesi a valle e hanno girato a ovest, verso Chiavenna. L\'ordine è di non scriverlo da nessuna parte.' },
   { id: 'dopo2', rete: 'presidi', giorno: 6, min: .5, quando: s => s.radioMil?.ok.dopo1, righe: [
-    ['Comando', 'Per chi me lo chiede: la struttura si chiama «Quarzo». È privata. Una vecchia galleria in Valchiavenna, comprata e sistemata anni fa.'],
+    ['Fondovalle', 'Per chi me lo chiede: la struttura si chiama «Quarzo». È privata. Una vecchia galleria in Valchiavenna, comprata e sistemata anni fa.'],
     ['Vetta', 'E perché i nostri civili stanno da un privato?'],
-    ['Comando', 'Perché lui ha viveri per anni e noi per tre settimane. Posti letto in cambio di uomini alla porta.'],
+    ['Fondovalle', 'Perché lui ha viveri per anni e noi per tre settimane. Posti letto in cambio di uomini alla porta.'],
     ['Vetta', 'E chi lo dice ai parenti?'],
-    ['Comando', 'Nessuno.']],
+    ['Fondovalle', 'Nessuno.']],
     diario: 'Il posto si chiama «Quarzo»: un bunker privato in una vecchia galleria della Valchiavenna. Il proprietario ospita una parte delle famiglie in cambio di soldati alla porta.' },
   { id: 'dopo3', rete: 'montagna', giorno: 7, min: .6, quando: s => s.radioMil?.ok.dopo2, righe: [
     ['Quarzo', 'Vetta, qui Quarzo, controllo della sera. Tutti presenti.'],
@@ -90,7 +90,7 @@ export const CONTORNO = [
     ['Vetta', 'Misura delle otto, sopra i mille metri: quasi pulito. La nube è passata più in basso.'],
     ['Comando', 'E l\'acqua?'],
     ['Vetta', 'Le sorgenti alte sono buone. Sotto i cinquecento non berrei niente.']], nota: 'Le misure dei militari in quota: sopra i mille metri l\'aria è quasi pulita, e l\'acqua delle sorgenti alte è buona.' },
-  { id: 'c4', rete: 'presidi', giorni: [4, 7], min: .3, righe: [
+  { id: 'c4', rete: 'presidi', giorni: [4, 6], min: .3, righe: [
     ['Quercia', 'I carabinieri giù in paese chiedono il cambio. Sono in strada da cinque giorni.'],
     ['Comando', 'Il cambio non c\'è.'],
     ['Quercia', 'Allora tra poco non ci saranno più nemmeno loro. Hanno famiglia anche loro, Comando.']], nota: 'Carabinieri e poliziotti sono allo stremo: niente cambi, niente viveri, e molti pensano solo a tornare a casa.' },
@@ -98,17 +98,17 @@ export const CONTORNO = [
     ['Airone 4', 'Mi restano sessanta litri. Poi il camion lo lascio dov\'è.'],
     ['Centrale', 'Se lo lasci, chiudilo a chiave.'],
     ['Airone 4', 'Centrale, chi vuole aprirlo lo apre. Meglio che ci trovi una coperta.']], nota: 'Ai militari manca il gasolio: i camion senza carburante vengono abbandonati dove si fermano, con il carico ancora dentro.' },
-  { id: 'c6', rete: 'presidi', giorni: [7, 11], min: .3, righe: [
+  { id: 'c6', rete: 'presidi', giorni: [8, 11], min: .3, righe: [
     ['Quercia', 'Sono passato al posto di blocco sulla provinciale. Non c\'è più nessuno.'],
     ['Comando', 'E la caserma?'],
     ['Quercia', 'Porta aperta, divise per terra. Se ne sono andati tutti.'],
     ['Comando', 'Allora l\'ordine pubblico siamo noi. In quanti siamo?'],
     ['Quercia', 'Oggi? Nove.']], nota: 'Dopo una settimana carabinieri e polizia hanno abbandonato il servizio. A tenere l\'ordine restano pochi soldati, troppo pochi.' },
-  { id: 'c7', rete: 'presidi', giorni: [8, 15], min: .3, righe: [
+  { id: 'c7', rete: 'presidi', giorni: [8, 13], min: .3, righe: [
     ['Quercia', 'Ho trecento persone al cancello e acqua per due giorni.'],
     ['Comando', 'Prima i bambini e i feriti.'],
     ['Quercia', 'Sono tutti bambini o feriti.']], nota: 'I pochi militari rimasti non riescono più a sfamare chi chiede aiuto: ai loro cancelli ci sono centinaia di persone.' },
-  { id: 'c8', rete: 'trasporti', giorni: [8, 16], min: .35, righe: [
+  { id: 'c8', rete: 'trasporti', giorni: [8, 14], min: .35, righe: [
     ['Airone 4', 'Ci hanno sparato! Un tronco di traverso sulla strada, e gente armata sui due lati.'],
     ['Centrale', 'Quanti?'],
     ['Airone 4', 'Una ventina, e organizzati. Uno dava gli ordini. Si sono presi il camion.'],
@@ -117,12 +117,17 @@ export const CONTORNO = [
     ['Vetta', 'Sale gente a piedi, a famiglie intere. Con le scarpe da città.'],
     ['Comando', 'Fermateli prima della neve.'],
     ['Vetta', 'E per dirgli di andare dove? Io apro il rifugio e accendo la stufa.']], nota: 'Tanta gente sale a piedi verso le montagne, senza l\'attrezzatura giusta. Gli alpini aprono i rifugi a chi arriva.' },
-  { id: 'c10', rete: 'presidi', giorni: [11, 60], min: .35, righe: [
+  { id: 'c10', rete: 'presidi', giorni: [11, 14], min: .35, righe: [
     ['Quercia', 'La banda giù in valle adesso fa pagare chi passa. Cibo, o quello che hai addosso.'],
     ['Comando', 'Non ingaggiate. Non abbiamo né gli uomini né le munizioni.'],
     ['Quercia', 'Quindi la valle è loro.'],
     ['Comando', 'Per ora la valle è loro.']], nota: 'Interi territori sono in mano alle bande, che fanno pagare chi passa. I militari hanno l\'ordine di non affrontarle.' },
-  { id: 'c11', rete: 'trasporti', giorni: [13, 60], min: .35, righe: [
+  { id: 'c12', rete: 'montagna', giorni: [15, 90], min: .45, righe: [
+    ['Vetta', 'Qui Vetta. Dalla pianura non risponde più nessuno da ieri sera.'],
+    ['Fondovalle', 'Neanche a me. Il comando non c\'è più.'],
+    ['Vetta', 'E noi?'],
+    ['Fondovalle', 'Noi abbiamo le famiglie dentro la roccia. Finché ci sono loro, restiamo.']], nota: 'Il comando dei militari non esiste più. Resistono solo i reparti in montagna, quelli che proteggono le famiglie nei bunker.' },
+  { id: 'c11', rete: 'trasporti', giorni: [12, 15], min: .35, righe: [
     ['Airone 4', 'Centrale, ultimo viaggio. Dopo questo consegno le chiavi.'],
     ['Centrale', 'Non c\'è più nessuno a cui consegnarle. Tienile.']], nota: 'I trasporti militari sono quasi fermi: chi guidava i convogli sta lasciando il servizio.' },
 ];
@@ -142,6 +147,8 @@ export function inOnda(s, rete, giorno, t) {
   if ((m.muta[rete] || 0) > t) return null;
   return CONTORNO.find(c => c.rete === rete && !m.ok[c.id] && giorno >= c.giorni[0] && giorno <= c.giorni[1]) || null;
 }
+// un pezzo della pista ascoltato giorni dopo i fatti: non parlano adesso, è una registrazione rimandata in onda
+export const registrata = (c, giorno) => c.fam !== undefined && giorno > c.giorno + 2;
 export const diPista = c => PISTA.includes(c);
 export const notaDi = (c, casa) => testo(c.diario || c.nota, casa);
 // le battute come le senti: sotto il segnale che serve, più è debole e più parole si perdono nel fruscio

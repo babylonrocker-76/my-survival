@@ -107,6 +107,7 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   if (look.pack === 'borsa') { c.strokeStyle = '#1e1a18'; c.lineWidth = u * .04; c.beginPath(); c.moveTo(-u * .16, -u * .26); c.lineTo(u * .14, u * .24); c.stroke(); }
   if (look.vest) { rr(c, -u * .12, -u * .22, u * .3, u * .44, u * .06, look.vestCol || '#2f3328'); c.fillStyle = look.vestCol ? shade(look.vestCol, 1.2) : '#3d4234'; c.fillRect(u * .04, -u * .16, u * .1, u * .12); c.fillRect(u * .04, u * .04, u * .1, u * .12); }
   if (look.hood && !look.hat) rr(c, -u * .26, -u * .17, u * .14, u * .34, u * .07, shade(armCol, .8)); // cappuccio abbassato
+  if (look.fascia) { c.save(); c.translate(u * .04, u * .24); c.fillStyle = look.fascia; c.fillRect(-u * .05, -u * .09, u * .1, u * .18); c.restore(); c.fillStyle = look.fascia; c.fillRect(-u * .01, -u * .33, u * .1, u * .18); }
   if (look.badge) { c.fillStyle = look.badge; c.fillRect(-u * .02, u * .2, u * .08, u * .06); }
   if (anim.play === 'chitarra') { c.save(); c.translate(u * .28, u * .1); c.rotate(.12); drawGuitar(c, u * .92); c.restore(); }
   if (anim.play === 'armonica') rr(c, u * .2, (rh[1] + lh[1]) / 2 - u * .17, u * .075, u * .34, u * .02, '#c9ced2');
@@ -168,7 +169,8 @@ export function playerLook(inv, weapon, torchOn) {
     torch: has('torcia') || has('lampada') || has('telefono'), torchOn,
   };
 }
-export function npcLook(type, id, corps, p) {
+export function npcLook(type, id, corps, p, fascia) { // fascia: il colore della banda, portato al braccio
+  if (type === 'civile' && p?.kind === 'militare') return { jacket: '#5a6340', skin: ['#d2ad8c', '#b98d6a', '#8a6248'][p.pid % 3], hair: '#2a2420', hat: 'elmetto', helm: '#4f5a3c', vest: true, vestCol: '#474e33', weapon: 'carabina', gloves: true, boots: '#1d1a17', badge: '#e6e2d6' };
   if (type === 'civile' && p) { // gente comune: piumini, giacconi, sciarpe; le armi si vedono solo se le tengono in mano
     const k = p.kind, j = { onesto: ['#2f4a6a', '#7a2f2f', '#b8a582', '#4a5a3a', '#5a5f66', '#8a5a7a'], diffidente: ['#4a4a32', '#3b3f2c', '#5a4632', '#2f3a3a'], disperato: ['#55504a', '#4a4540', '#6a5f52'], delinquente: ['#1e1e22', '#2a2a30', '#3a2a26', '#24303a'] }[k];
     return {
@@ -178,6 +180,7 @@ export function npcLook(type, id, corps, p) {
       pack: p.child ? null : k === 'diffidente' ? 'zaino' : p.pid % 3 === 0 ? 'borsa' : null, packCol: '#3a332c',
       weapon: p.armed && !p.hideArm ? (p.gun ? (k === 'diffidente' ? 'fucile' : 'pistola') : ['spranga', 'coltello', 'mazza'][p.pid % 3]) : null,
       boots: k === 'disperato' ? '#4a4038' : '#2a2420',
+      ...(p.ex ? { jacket: p.ex === 'ps' ? '#22304a' : '#171a22', hat: null, badge: p.ex === 'ps' ? '#e8eef6' : '#c8302c' } : {}), // chi portava la divisa ha ancora addosso la giacca
     };
   }
   if (type === 'agente') { // carabinieri: nero e banda rossa; polizia: blu con il giubbotto azzurro
@@ -189,6 +192,6 @@ export function npcLook(type, id, corps, p) {
   return {
     jacket: jackets[id % jackets.length], skin: ['#d2ad8c', '#c49a78', '#9a7254'][id % 3], hair: ['#1d1a19', '#5a3a22', '#7a6a5a'][id % 3],
     hat: ['bandana', 'cappuccio', 'cap', null][id % 4], hatCol: '#2d2f33', mask: id % 3 === 0 ? 'cloth' : null,
-    pack: id % 2 ? 'borsa' : null, weapon: weapons[id % weapons.length], boots: '#2a2420',
+    pack: id % 2 ? 'borsa' : null, weapon: weapons[id % weapons.length], boots: '#2a2420', fascia,
   };
 }

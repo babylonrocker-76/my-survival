@@ -1,6 +1,7 @@
 // Disegno della schermata di gioco dall'alto.
 import { drawTenda, drawCamion } from './centro.js';
 import { G, O, L, getLot, STRUCT_IDS, blocks } from './local.js';
+import { TRAPS, drawTrap } from './trappole.js';
 import { drawCharacter } from './character.js';
 import { drawBarricata } from './barricate.js';
 import { drawArredi, drawIngresso, isArredo } from './arredi.js';
@@ -159,6 +160,8 @@ function drawDoor(c, px, py, s, tx, ty, lot, st, locked) {
 }
 let structLookup = () => null;
 export const setStructLookup = f => { structLookup = f; };
+let trapLookup = () => null; // lo stato di una trappola: armata, scattata, con la preda
+export const setTrapLookup = f => { trapLookup = f; };
 function drawFurniture(c, o, px, py, s, tx, ty) {
   const h = hash(tx, ty, 8), q = s / 24;
   const sh = (x, y, w, hh) => { c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x + 2 * q, y + 2 * q, w, hh); };
@@ -195,12 +198,13 @@ function drawFurniture(c, o, px, py, s, tx, ty) {
     case O.STOVE: box(c, px, py, s, '#9a9c9e', 2); c.fillStyle = '#333'; for (const [a2, b2] of [[.3, .3], [.7, .3], [.3, .66], [.7, .66]]) { c.beginPath(); c.arc(px + s * a2, py + s * b2, s * .12, 0, 7); c.fill(); }
       c.fillStyle = '#ccc'; for (let k = 0; k < 4; k++) c.fillRect(px + (5 + k * 4) * q, py + s - 5 * q, 2 * q, 2 * q); break;
     default:
-      if (o >= O.STRUCT) { let id = STRUCT_IDS[o - O.STRUCT]; if (id === 'fuoco' && !structLookup(tx, ty)) id = 'fuoco_spento'; drawStruct(c, id, px, py, s); }
+      if (o >= O.STRUCT) { let id = STRUCT_IDS[o - O.STRUCT]; if (id === 'fuoco' && !structLookup(tx, ty)) id = 'fuoco_spento'; TRAPS[id] ? drawTrap(c, id, px, py, s, trapLookup(tx, ty)) : drawStruct(c, id, px, py, s); }
   }
 }
 
 let flick = 0;
 export function drawStruct(c, id, px, py, s) {
+  if (TRAPS[id]) return drawTrap(c, id, px, py, s);
   switch (id) {
     case 'fuoco': {
       c.fillStyle = '#3a2f29'; c.beginPath(); c.arc(px + s / 2, py + s / 2, s * .45, 0, 7); c.fill();
@@ -219,7 +223,6 @@ export function drawStruct(c, id, px, py, s) {
     case 'sacchi': for (let k = 0; k < 4; k++) { c.fillStyle = k & 1 ? '#a8946a' : '#b9a57a'; c.beginPath(); c.ellipse(px + (k % 2 ? .7 : .3) * s, py + (k < 2 ? .3 : .7) * s, s * .26, s * .2, 0, 0, 7); c.fill(); } break;
     case 'raccoglitore': c.fillStyle = '#5a4329'; c.fillRect(px + 2, py + 2, 3, 3); c.fillRect(px + s - 5, py + 2, 3, 3); c.fillRect(px + 2, py + s - 5, 3, 3); c.fillRect(px + s - 5, py + s - 5, 3, 3); c.fillStyle = 'rgba(120,160,190,.7)'; c.fillRect(px + 4, py + 4, s - 8, s - 8); break;
     case 'stufa': box(c, px, py, s, '#3b3b3d', 1); c.fillStyle = '#e0702a'; c.fillRect(px + 6, py + s - 9, s - 12, 4); c.fillStyle = '#555'; c.beginPath(); c.arc(px + s / 2, py + 7, 4, 0, 7); c.fill(); break;
-    case 'trappola': c.strokeStyle = '#7a6a4a'; c.lineWidth = 2; c.strokeRect(px + 4, py + 4, s - 8, s - 8); c.beginPath(); c.moveTo(px + 4, py + 4); c.lineTo(px + s - 4, py + s - 4); c.moveTo(px + s - 4, py + 4); c.lineTo(px + 4, py + s - 4); c.stroke(); c.lineWidth = 1; break;
     case 'orto': c.fillStyle = '#4a3a28'; c.fillRect(px + 1, py + 1, s - 2, s - 2); c.fillStyle = '#5f8a3a'; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(px + 6 + (k % 2) * (s - 12), py + 6 + (k >> 1) * (s - 12), 3, 0, 7); c.fill(); } break;
     case 'rifugio': c.fillStyle = '#5e5a4a'; c.fillRect(px, py, s, s); c.fillStyle = '#e1c43c'; c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 0, 1.05); c.fill(); c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 2.1, 3.15); c.fill(); c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 4.2, 5.25); c.fill(); break;
     case 'tenda': c.fillStyle = '#5d7a4a'; c.beginPath(); c.moveTo(px + 1, py + s - 2); c.lineTo(px + s / 2, py + 1); c.lineTo(px + s - 1, py + s - 2); c.closePath(); c.fill(); c.fillStyle = '#3e5532'; c.fillRect(px + s / 2 - 1, py + 3, 2, s - 5); break;

@@ -420,6 +420,8 @@ LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri =
 // dimensioni [wMin,wMax,hMin,hMax,margine], pavimento, disposizione e bottino per contenitore.
 // loot: { contenitore: [tabella, nome mostrato] }  — contenitori: scaffale, armadio, bancale, attrezzi, cassetto, scrivania, frigo, dispensa
 export const BUILDINGS = {
+  barcone: { n: 'Barcone', d: 'Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.', sh: 0.4, roof: '#7a5a3c', dims: [30, 31, 11, 12, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
+    loot: { armadio: ['barcone_armadio', 'Armadio di bordo'], cassetto: ['barcone_cassetto', 'Cassetto'], dispensa: ['barcone_cambusa', 'Cambusa'], frigo: ['barcone_frigo', 'Frigorifero di bordo'], bagno: ['bagno', 'Mobiletto del bagno'], scaffale: ['barcone_cambusa', 'Scaffale della cambusa'], bancale: ['barcone_stiva', 'Casse in stiva'], attrezzi: ['barcone_attrezzi', 'Banco di sala macchine'] } },
   armeria: { n: 'Armeria', d: 'Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.', sh: 0.4, roof: '#5f5a52', dims: [9, 12, 8, 10, 0], floor: 'TILES', layout: 'shop',
     loot: { scaffale: ['armeria_banco', 'Espositore'], armadio: ['armeria_rastrelliera', 'Rastrelliera delle armi'], cassetto: ['armeria_banco', 'Cassetto del bancone'] } },
   brico: { n: 'Centro bricolage', d: 'Grande negozio fai-da-te: corsie di attrezzi, legname e materiali in fondo.', sh: 0.65, roof: '#8f8b80', dims: [18, 24, 16, 22, 0], floor: 'CONC', layout: 'shop',
@@ -492,7 +494,7 @@ for (const k of ['termico', 'scarponi', 'guanti', 'berretto', 'poncho', 'tuta', 
 export const HOME_GEAR = [
   // [oggetto, quantità, dove può essere]
   ['zaino', 1, ['armadio']], ['vestiti_inv', 1, ['armadio']], ['giacca', 1, ['armadio']], ['cappello', 1, ['armadio', 'cassetto']], ['scarpe_trek', 1, ['armadio']],
-  ['torcia', 1, ['cassetto', 'dispensa']], ['carta_topografica', 1, ['cassetto', 'armadio']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
+  ['torcia', 1, ['cassetto', 'dispensa']], ['carta_topografica', 1, ['cassetto', 'armadio']], ['powerbank', 1, ['cassetto']], ['bussola', 1, ['cassetto', 'armadio']], ['guida_rifugi', 1, ['cassetto', 'armadio']], ['coltellino', 1, ['cassetto', 'bagno']],
   // la chiave del ripostiglio: nello svuotatasche dell'ingresso, nella prima stanza dove entri
   ['chiave_rip', 1, ['ingresso']],
   // nel ripostiglio al piano terra, l'unica stanza chiusa a chiave: tutta la roba da sopravvivenza
@@ -610,6 +612,10 @@ for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'c
   ['carabinieri', 'carta_topografica', .5], ['carabinieri', 'carta_stradale', .3], ['sport', 'carta_topografica', .3], ['scrivania', 'carta_topografica', .03], ['cassetto', 'carta_topografica', .015], ['rifugio_cassetto', 'carta_topografica', .4], ['pompieri', 'carta_topografica', .35], ['agrario', 'carta_topografica', .15]])
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
 
+// ---------- la guida ai rifugi: la mappa con tutti i rifugi e i bivacchi veri della regione (rifugi.js) ----------
+ITEMS.guida_rifugi = { n: 'Guida ai rifugi della Lombardia', cat: 'attrezzo', w: 0.35, v: 0.5, d: 'Un libretto sgualcito con la mappa pieghevole di tutti i rifugi e i bivacchi della regione. Consultala per trovare quelli più comodi da raggiungere da dove sei.' };
+for (const [t, p] of [['cassetto', .012], ['scrivania', .04], ['posta', .2], ['sport', .45], ['cassa_auto', .04], ['rifugio_cassetto', .5], ['bivacco', .15], ['baita', .1]]) LOOT[t].push(['guida_rifugi', p, 1, 1]);
+
 // ---------- veicoli ----------
 Object.assign(ITEMS, {
   gasolio: { n: 'Gasolio (1 l)', cat: 'risorsa', w: 0.85, v: 1.2, d: 'Per i motori diesel: fuoristrada, furgoni, camper, trattori. Si travasa dai serbatoi con un tubo.' },
@@ -619,6 +625,15 @@ Object.assign(ITEMS, {
   chiavi_auto: { n: 'Chiavi d\'auto', cat: 'attrezzo', w: 0.05, v: 0.05, d: 'Un mazzo di chiavi con il telecomando. Aprono e avviano il mezzo parcheggiato vicino a dove le hai trovate.' },
 });
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
+// i barconi di Lecco: chi li teneva era ben fornito
+Object.assign(LOOT, {
+  barcone_armadio: [['coperta', .9, 1, 2], ['giacca', .5, 1, 1], ['stoffa', .5, 1, 3], ['corda', .35, 1, 1], ['poncho', .3, 1, 1]],
+  barcone_cassetto: [['batteria', .5, 1, 4], ['torcia', .3, 1, 1], ['fiammiferi', .4, 1, 2], ['carte_gioco', .3, 1, 1], ['mappa_carta', .2, 1, 1], ['antidolorifici', .3, 1, 1], ['coltello', .3, 1, 1]],
+  barcone_cambusa: [['fagioli', .7, 1, 3], ['tonno', .7, 1, 3], ['pasta', .7, 1, 3], ['biscotti', .5, 1, 2], ['cioccolato', .4, 1, 2], ['vino', .4, 1, 2], ['bottiglia', .6, 1, 3]],
+  barcone_frigo: [['carne_salata', .6, 1, 2], ['cioccolato', .5, 1, 1], ['mela', .6, 1, 3], ['acqua', .6, 1, 2]],
+  barcone_stiva: [['gasolio', .6, 4, 10], ['corda', .6, 1, 2], ['fieno', .7, 2, 4], ['plastica', .5, 1, 1], ['canna_pesca', .35, 1, 1], ['pannello', .2, 1, 1]],
+  barcone_attrezzi: [['chiave_inglese', .8, 1, 1], ['rottame', .8, 1, 2], ['nastro', .6, 1, 2], ['tubo', .7, 1, 1], ['viti', .5, 3, 8]],
+});
 LOOT.cassa_auto.push(['catene', .08, 1, 1]); LOOT.brico.push(['catene', .15, 1, 1]);
 if (LOOT.agrario) LOOT.agrario.push(['gasolio', .35, 3, 10]);
 // ---------- barche ----------
@@ -785,3 +800,6 @@ for (const [t, k, p, a = 1, b = 1] of [
   ['dispensa', 'piastra', .03], ['elettronica', 'piastra', .14], ['brico', 'piastra', .04],
   ['officina', 'cb', .03], ['elettronica', 'cb', .03], ['attrezzi', 'cb', .015], ['cassa_auto', 'cb', .01]]) LOOT[t].push([k, p, a, b]);
 CENTRO_STOCK.bancale.push({ generatore_p: 1, benzina: 4, cavi: 2 }); // il gruppo elettrogeno del centro, ancora nella cassa
+// ---------- il rifugio sull'albero (misure, migliorie e disegno in casetta.js) ----------
+STRUCTS.casetta = { n: 'Rifugio sull\'albero', d: 'Una piattaforma fra i rami, con la scala che si tira su: lassù non ti raggiunge nessuno. Serve un albero grande, quelli con la chioma il doppio delle altre. Poi si amplia e si migliora.' };
+RECIPES.push({ struct: 'casetta', in: { asse: 6, chiodi: 12 }, tools: ['martello'], cat: 'Strutture' });

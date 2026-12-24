@@ -132,5 +132,28 @@ export const GUIDE = [
     <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
+  { id: 'albero', steps: [['Trova un martello, 6 assi e 12 chiodi', g => g.ev.b_casetta || g.inv.martello && g.inv.asse >= 6 && g.inv.chiodi >= 12], ['Costruisci la piattaforma su un grande albero', g => g.ev.b_casetta]],
+    t: 'Rifugio sull\'albero', when: g => g.inv.martello && g.inv.asse,
+    b: `<ul><li>Serve un <b>grande albero</b>: ha la chioma larga il doppio delle altre. Non sono molti, cercali nei boschi e lungo i campi. <b>Clic destro</b> sull'albero per il pannello.</li>
+    <li>La base chiede <b>6 assi, 12 chiodi e un martello</b>. Le assi ingombrano: lasciale <b>a terra vicino al tronco</b> un po' per volta, valgono lo stesso.</li>
+    <li>Lassù non ti raggiunge <b>nessuno</b>. Chi ti insegue resta un po' sotto l'albero, poi se ne va. Tu invece puoi tirare dall'alto (<b>Spazio</b>).</li>
+    <li>Dallo stesso pannello la <b>amplii</b> due volte e aggiungi parapetto, tetto, pareti, letto, baule, stufetta e gronda per l'acqua.</li>
+    <li>Senza tetto piove, e la ricaduta passa quasi tutta: nei <b>primi giorni</b> resta al chiuso in un edificio.</li>
+    <li><b>E</b> per scendere.</li></ul>` },
+  { id: 'barconi', t: 'I barconi di Lecco', when: g => g.nearBarge,
+    b: `<ul><li>Al largo del <b>lungolago di Lecco</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
+    <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
+    <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
+    <li><b>Ormeggialo</b> dove vuoi: a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>
+    <li>Le <b>batterie</b> si caricano coi pannelli sul tetto e col motore: puoi montare altri pannelli e altre batterie. Pulisci i vetri da cenere e neve.</li>
+    <li><b>Acqua</b> dal lago: col potabilizzatore, o a mano. <b>Gasolio</b> con un tubo, da ormeggiato: dalla cisterna dei porti, da un mezzo diesel vicino o da un altro barcone.</li>
+    <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },
+  { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],
+    t: 'Rifugi di montagna', when: g => g.inv.guida_rifugi,
+    b: `<p>In Lombardia ci sono più di 500 rifugi e bivacchi veri, e nel gioco sono al loro posto. Lontani dai posti di blocco e dai predoni, e spesso anche dalla ricaduta: il posto giusto dove passare l'inverno.</p>
+    <ul><li>La <b>guida ai rifugi</b> è fra le tue cose, in un cassetto o in un armadio di casa. Se l'hai persa: cassetti e scrivanie, uffici postali, negozi di sport, cruscotti delle auto.</li>
+    <li>Aprila dallo zaino (<b>I</b>), dagli obiettivi (<b>L</b>) o dalla mappa (<b>M</b>). Li mette in ordine da dove sei <b>adesso</b>: ore di cammino, salita, neve, laghi in mezzo e ricaduta.</li>
+    <li><b>Bivacchi</b> (arancioni): piccoli, di solito sempre aperti. <b>Rifugi</b> (rossi): stufa, cuccette e dispensa, ma possono essere chiusi a chiave.</li>
+    <li>Sopra i 1100 m c'è neve: ciaspole, ramponi, vestiti pesanti e cibo per il viaggio.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

@@ -1,8 +1,8 @@
 // Il binocolo: fin dove arriva, cosa copre la vista e il disegno delle due lenti. Chi c'è da vedere lo decide game.js.
 
 const TAU = Math.PI * 2, N = 2400; // direzioni in cui si guarda: a 400 m una ogni metro circa
-// range: metri, di giorno col cielo limpido · dark: di notte, dove non c'è luce · px: pixel per metro · pan: metri al secondo · read: secondi per riconoscere, poi per i dettagli
-export const BINO = { range: 400, dark: 25, near: 12, px: 20, zmin: .6, zmax: 2.4, pan: 75, read: [.5, 2.4], eye: 1.65, horse: 1, life: 180 };
+// range: metri, di giorno col cielo limpido · dark: di notte, dove non c'è luce · px: pixel per metro · pan: metri al secondo · albero: quanto più in alto sei sul rifugio · read: secondi per riconoscere, poi per i dettagli
+export const BINO = { range: 400, dark: 25, near: 12, px: 20, zmin: .6, zmax: 2.4, pan: 75, read: [.5, 2.4], eye: 1.65, horse: 1, albero: 8, life: 180 };
 
 // L'orizzonte attorno a un punto: per ogni direzione, metro per metro, quanto in alto bisogna guardare per scavalcare quello che c'è prima.
 // Contano la quota vera del terreno, i muri, gli alberi e le siepi: da una collina (o da cavallo) si vede oltre.

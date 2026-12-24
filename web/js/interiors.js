@@ -24,8 +24,8 @@ export function pocketCorner(tx, ty) {
 
 const LETTERE = { A: 'ARMADIO', F: 'FRIGO', D: 'DISPENSA', C: 'CASSETTO', B: 'BAGNO', S: 'SCAFFALE', P: 'FARMACIA', T: 'ATTREZZI', K: 'BANCALE', R: 'SCRIVANIA', Z: 'SACRESTIA', Y: 'RIFUGIO',
   L: 'BED', t: 'TABLE', s: 'SEDIA', g: 'SGABELLO', d: 'SOFA', p: 'PEW', b: 'COUNTER', r: 'CASSA', a: 'ALTAR', c: 'STOVE', l: 'LAVELLO', w: 'WC', v: 'DOCCIA', u: 'LAVATRICE', q: 'TV', j: 'LIBRERIA',
-  y: 'PIANTA', m: 'CAFFE', N: 'FORNO', n: 'LAVAGNA', k: 'CARRELLO', o: 'TROUGH', h: 'HAY', f: 'FENCE', X: 'CAR', x: 'CAR', W: 'WINDOW', E: 'USCITA', '#': 'WALL' };
-const CASE = new Set(['casa', 'villa', 'casa_tua', 'cascina', 'baita', 'rifugio_alpino', 'bivacco']);
+  y: 'PIANTA', m: 'CAFFE', N: 'FORNO', n: 'LAVAGNA', k: 'CARRELLO', o: 'TROUGH', h: 'HAY', f: 'FENCE', X: 'CAR', x: 'CAR', W: 'WINDOW', E: 'USCITA', Q: 'QUADRO', G: 'MOTORE', '#': 'WALL' };
+const CASE = new Set(['casa', 'villa', 'casa_tua', 'cascina', 'baita', 'rifugio_alpino', 'bivacco', 'barcone']);
 const PAV_STANZA = { cucina: 'TILES', bagno: 'TILES', cantina: 'CONC', ripostiglio: 'CONC', magazzino: 'CONC', archivio: 'CONC', garage: 'CONC', rimessa: 'CONC', officina: 'CONC', fienile: 'DIRT', scuderia: 'DIRT',
   serra: 'DIRT', rifugio: 'CONC', caveau: 'CONC', blindata: 'CONC', armeria: 'CONC', camera: 'WOOD', ufficio: 'WOOD', studio: 'WOOD', selleria: 'WOOD', sacrestia: 'WOOD', cella: 'CONC', ricovero: 'CONC' };
 

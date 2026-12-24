@@ -45,12 +45,16 @@ function collideN(n, x, y, mods) {
   for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods, an, sw)) return true;
   return false;
 }
+// quando sei sul rifugio sull'albero guardi dall'alto: siepi, auto, fieno e chiome basse non coprono più, i muri sì
+let alto = null; export const setAlto = p => { alto = p; };
 // linea di vista libera da muri
 export function lineOfSight(x0, y0, x1, y1, mods) {
+  const su = alto && (Math.hypot(x0 - alto[0], y0 - alto[1]) < 4 || Math.hypot(x1 - alto[0], y1 - alto[1]) < 4);
   const d = Math.hypot(x1 - x0, y1 - y0), steps = Math.ceil(d * 2);
   for (let i = 1; i < steps; i++) {
     const x = x0 + (x1 - x0) * i / steps, y = y0 + (y1 - y0) * i / steps;
     const o = tileAt(Math.floor(x), Math.floor(y), mods).o;
+    if (su) { if (o === 1 || o === O.SBARRATA) return false; continue; }
     if (o === 1 || o === 4 || o === 10 || o === 8 || o === 13 || o === O.SBARRATA) return false; // muri, alberi, siepi, auto, fieno, porte barricate
   }
   return true;
@@ -119,6 +123,8 @@ export function updateNpcs(dt, api) {
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
     // un animale che hai liberato: esce dalla porta aperta e se ne va per la sua strada
     if (n.freed) { freedStep(n, dt, api, d); continue; }
+    // l'allevatore esperto: gli animali da cortile che ha nutrito gli vanno dietro, nei dintorni
+    if (api.tameFollow && n.tame && d.dom && !n.hname && n.state === 'wander' && n.type !== 'cavallo' && dist > 3.5 && dist < 25) { move(n, st.x, st.y, dist > 8 ? d.run * .6 : d.speed * 1.3, dt, mods); if (n.moving) continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
     // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
     const hid = api.hiddenFrom?.(n);
@@ -150,13 +156,14 @@ export function updateNpcs(dt, api) {
       n.lost = 0; n.lx = st.x; n.ly = st.y;
     } else if (n.state === 'chase' || n.state === 'wary') {
       n.lost += dt;
-      if (n.lost > (hid ? 2 : d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
+      if (n.lost > (api.su ? 18 : hid ? 2 : d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
     }
     if (n.home && n.cp && n.state === 'chase' && Math.hypot(n.x - n.home[0], n.y - n.home[1]) > 40) { n.state = 'wander'; n.t = 0; n.calm = 8; api.onLose(n); } // non lasciano il posto di blocco
     if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
     // movimento
     let tx, ty, sp = d.speed;
-    if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run * (n.esita ? .25 : 1);
+    if (n.state === 'chase' && api.su) { const a = n.id * 2.4 + n.lost * .35, r = 2.6 + n.id % 3 * .7; tx = st.x + Math.cos(a) * r; ty = st.y + Math.sin(a) * r; sp = dist > 6 ? d.run : d.speed; } // sei sull'albero: ti girano attorno, là sotto
+    else if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run * (n.esita ? .25 : 1);
       if (n.fianco && sees && dist > 3.2) { const k = Math.min(5, dist * .7) * n.fianco; tx -= dy / dist * k; ty += dx / dist * k; } } // si allargano per prenderti ai lati
     else if (n.state === 'flee' && n.type === 'civile' && n.home) { // chi è in casa scappa in un'altra stanza, non fuori
       tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;

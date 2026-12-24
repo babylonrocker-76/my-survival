@@ -2,6 +2,7 @@
 import { map, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt, elevAt } from './world.js';
 import { LAND, EMP_KM } from './data.js';
 import { poiInArea, BTYPES } from './local.js';
+import { segno } from './rifugi.js';
 
 const S3 = Math.sqrt(3);
 
@@ -27,6 +28,8 @@ export function buildMainBitmap() {
   const [x0, y0] = toKm(Lr.w, Lr.n), [x1, y1] = toKm(Lr.e, Lr.s);
   mainBox = { x0, y0, x1, y1 };
 }
+
+export const mainBitmap = () => ({ c: mainBmp, box: mainBox });
 
 // --------- info esagoni principali (calcolata una volta) ----------
 const bigInfo = new Map();
@@ -112,6 +115,7 @@ export function drawMain(c, W, H, st, opts) {
     if (st.names && !st.names(s.xy[0], s.xy[1])) continue;
     c.font = '500 12px "IBM Plex Sans", sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.8)'; c.strokeText(s.n, x, y - 12); c.fillStyle = '#ff8a4a'; c.fillText(s.n, x, y - 12);
   }
+  if (v.sc >= 3) for (const r of st.huts || []) { const x = X(r.kx), y = Y(r.ky); if (x > -8 && y > -8 && x < W + 8 && y < H + 8) segno(c, x, y, r.biv, v.sc < 6 ? .6 : .9); } // dalla guida ai rifugi
   // raggio dell'impulso elettromagnetico (40 km): dentro, ogni chip è bruciato
   c.save(); c.setLineDash([6, 6]); c.strokeStyle = 'rgba(140,190,255,.7)'; c.lineWidth = 1.5;
   for (const s of strikesKm) { c.beginPath(); c.arc(X(s.xy[0]), Y(s.xy[1]), EMP_KM * v.sc, 0, 7); c.stroke(); }
@@ -196,6 +200,11 @@ export function drawSub(c, W, H, st, big, opts) {
     if (st.names && !st.names(t.xy[0], t.xy[1])) continue;
     const x = X(t.xy[0]), y = Y(t.xy[1]);
     c.font = `600 ${t.rank > 1 ? 15 : 12}px "IBM Plex Sans", sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(t.n, x, y); c.fillStyle = '#f2ead8'; c.fillText(t.n, x, y);
+  }
+  for (const r of st.huts || []) { // dalla guida ai rifugi: il nome con lo zoom o scegliendo l'esagono
+    const [tq, tr] = pixToHex(r.kx, r.ky, BIG); if (tq !== big.q || tr !== big.r) continue;
+    const x = X(r.kx), y = Y(r.ky), [hq, hr] = pixToHex(r.kx, r.ky, SUB); segno(c, x, y, r.biv, 1.1);
+    if (subCam.z >= 2 || subView.sel?.q === hq && subView.sel.r === hr) { c.font = '600 12px "IBM Plex Sans", sans-serif'; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(r.n, x, y + 17); c.fillStyle = '#ffd9a8'; c.fillText(r.n, x, y + 17); }
   }
   for (const s of strikesKm) { const [tq, tr] = pixToHex(s.xy[0], s.xy[1], BIG); if (tq === big.q && tr === big.r) { const x = X(s.xy[0]), y = Y(s.xy[1]); c.fillStyle = 'rgba(255,120,40,.8)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#ffd08a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); } }
   // giocatore

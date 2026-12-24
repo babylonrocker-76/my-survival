@@ -17,6 +17,7 @@ export const GUIDE = [
     <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
     <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
     <li><b>Carne:</b> dagli animali (cacciandoli, o con lacci e trappole: Crea, scheda Trappole). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
+    <li><b>Uova:</b> nei pollai delle cascine, e dalle papere del lago di Lecco: lanciagli del cibo (clic destro) e diventano tue, ti seguono e fanno uova.</li>
     <li>Pasta, riso e farina vanno cucinati: servono acqua in bottiglia o bollita, una pentola e il fuoco.</li></ul>` },
   { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
     t: 'Acqua', when: g => g.water < 55,

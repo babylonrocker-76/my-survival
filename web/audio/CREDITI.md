@@ -23,6 +23,11 @@ Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di
 | `nitrito-4.mp3` | [Whinnying horse-far away.WAV](https://freesound.org/s/636554/) | L.Finck | 4.3–6.4 s |
 | `corvo-1.mp3` | [crow.wav](https://freesound.org/s/75162/) | nigelcoop | 0.0–4.1 s |
 | `corvo-2.mp3` | [Crows_02.wav](https://freesound.org/s/56234/) | Q.K. | 0.0–4.7 s |
+| `papera-1.mp3` | [Duck Quack](https://freesound.org/s/365133/) | gibarroule | 0.3–3.3 s |
+| `papera-2.mp3` | [Duck quacking.mp3](https://freesound.org/s/558858/) | DigPro120 | 0.2–1.3 s |
+| `papera-3.mp3` | [Duck_quack_1_Sweden.wav](https://freesound.org/s/188376/) | calodas | 1.6–5.2 s |
+| `cigno-1.mp3` | [Waterfowl - Mute Swan; Three Grunts, Medium to Distant Perspective](https://freesound.org/s/846652/) (cigno reale) | TheKingOfGeeks360 | 0.1–2.1 s |
+| `cigno-2.mp3` | [lo stesso](https://freesound.org/s/846652/) | TheKingOfGeeks360 | 1.7–2.1 s |
 | `ramo-1.mp3` | [Crack of branch 3.wav](https://freesound.org/s/164472/) | utente cancellato | 0.0–0.6 s |
 | `ramo-2.mp3` | [branch breaking forest twig snap crunch.wav](https://freesound.org/s/452570/) | kyles | 0.0–0.5 s |
 | `ramo-3.mp3` | [Twig snapping.wav](https://freesound.org/s/114300/) | fcsimba | 0.0–1.1 s |

@@ -35,6 +35,7 @@ import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande
 import { innevato } from './neve.js';
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
 import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
+import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
 import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, drawDrone, drawScan } from './drone.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
@@ -1449,6 +1450,7 @@ function contextActions() {
   shutActions(A); barrActions(A);
   if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
   if (nearWater() && !bargeOn()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
+  { const P = !foe && !st.drive ? papereMie().filter(n => distTo(n.x, n.y) < 12) : []; if (P.length) { const u = P.reduce((a, n) => a + riga(n).u, 0); A.push(['food', u ? `Raccogli le uova: ${u}` : `Le tue papere: ${P.length}`, u ? `${P.length} papere tue qui` : P[0].fila ? 'Ti seguono in fila' : 'Stanno qui', 'Clic dx', () => u ? uovaRaccogli(P) : paperaPanel(P[0])]); } }
   if (isolaB() && isolaQui()) A.push(['hammer', 'Isola: lavori', `${Object.keys(st.isola?.up || {}).length} fatti su ${Object.keys(OPERE).length}${isolaUp('acqua') ? ` · acqua ${Math.round(st.isola.h2o)} l` : ''}`, '', isolaPanel]);
   if (st.isola?.racc && isolaQui() && !isPocket(st.x)) for (const [k, R] of Object.entries(RACCOLTI)) if (inZona(R.r, st.x, st.y, 3) && isolaPronti(k)) A.push(['leaf', R.n, isolaConta(R, isolaPronti(k)), '', () => isolaRaccogli(k)]);
   { const g = bargeOn(); if (g) {
@@ -1943,7 +1945,7 @@ function scoutMoving(D) { // posti di blocco, persone e animali, dove sono adess
   const out = [], G2 = new Map();
   for (const cp of cpIntorno(D.x, D.y, scoutR(D), cpAvoid(), st.mods, cpPeriod())) if (cpActive(cp)) out.push({ id: 'c' + cp.id, c: 'danger', n: `Posto di blocco ${CORPS[cp.corps].post}`, x: cp.x, y: cp.y }); else if (milActive(cp)) out.push({ id: 'c' + cp.id, c: 'people', n: 'Presidio dei militari, gente in fila', x: cp.x, y: cp.y });
   for (const f of fuochiQui()) if (Math.hypot(f.px - D.x, f.py - D.y) < scoutR(D)) out.push({ id: 'i' + f.id, c: 'danger', n: 'Un incendio', x: f.px, y: f.py });
-  for (const n of npcs) { if (n.hp <= 0 || n.cp || n.state === 'friend' || n.follow || n.tied || n.tame || n.bldKey || n.chiuso || n.type === 'gatto' || n.type === 'gallina' || isPocket(n.x)) continue; (G2.get(n.group) || G2.set(n.group, []).get(n.group)).push(n); }
+  for (const n of npcs) { if (n.hp <= 0 || n.cp || n.state === 'friend' || n.follow || n.tied || n.tame || n.bldKey || n.chiuso || n.type === 'gatto' || n.type === 'gallina' || n.type === 'papera' || isPocket(n.x)) continue; (G2.get(n.group) || G2.set(n.group, []).get(n.group)).push(n); }
   for (const [g, m] of G2) out.push(scoutMark('n' + g, m[0].type, m.length, m[0], m[0].x, m[0].y));
   for (const g of st.far?.list || []) out.push(scoutMark('f' + g.id, g.type, g.n, g.ps ? { ov: { n: g.ps[0].fem ? 'Sconosciuta' : 'Sconosciuto' } } : g.extra, g.x, g.y));
   return out;
@@ -2586,7 +2588,7 @@ function tamePanel(n) {
     b.querySelector('#wGo').onclick = () => { closeModal(); if (n.trust) { n.state = 'wary'; n.calm = 600; } };
   });
 }
-const ANIMAL_FOOD = { gatto: ['carne', 'carne_cotta', 'tonno', 'carne_scatola', 'latte'], gallina: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta'],
+const ANIMAL_FOOD = { gatto: ['carne', 'carne_cotta', 'tonno', 'carne_scatola', 'latte'], gallina: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta'], papera: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta', 'mela'],
   capra: ['fieno', 'mela', 'pane', 'semi'], maiale: ['fieno', 'mela', 'pane', 'pasta', 'fagioli', 'cracker', 'biscotti', 'farina'], mucca: ['fieno', 'mela', 'pane'], cavallo: ['fieno', 'mela', 'pane'] };
 function animalPanel(n) {
   const D = NPC_DEF[n.type], t = n.type, food = (ANIMAL_FOOD[t] || []).filter(k => ITEMS[k] && has(k)), today = day();
@@ -4640,6 +4642,87 @@ const crollo = () => st.t >= T_CROLLO;
 const freeNews = () => NEWS.map((_, i) => i).filter(i => !st.newsHeard.includes(i) && newsOk(i, day()));
 const bseed = () => st.bseed ??= 1 + Math.floor(Math.random() * 1e6);
 const BS = id => (st.bande ||= {})[id] ||= {};
+// ---------- IL LAGO ----------
+// Papere e cigni attorno a Lecco e Pescarenico (lago.js). I gruppi del lago hanno un posto fisso: n.sito è il loro riquadro.
+// st.lago: { siti: { riquadro: quanti non ci sono più }, papere: [le tue: { id, coat, x, y, casa: [x, y], segue, cibo: ultimo pasto,
+// d: ultimo giorno contato, u: uova da raccogliere }], n: quante ne hai avute, viste }
+const PAPERA_M = 7; // il cibo si lancia: arriva anche in acqua
+let lagoT = 0, versoT = 0, sbuffoT = 0; const lagoC = new Map(); // i gruppi già trovati, riquadro per riquadro
+const lagoS = () => st.lago ||= { siti: {}, papere: [], n: 0 };
+const acquaA = (x, y) => tileAt(x, y, st.mods).g === G.WATER;
+const papereMie = () => npcs.filter(n => n.mia && n.hp > 0), riga = n => st.lago.papere.find(r => r.id === n.mia);
+const lagoMeta = n => meta(n, n.casa || [n.x, n.y], acquaA, (x, y) => petFree(x, y, st.mods) && !outerAt(x, y));
+function aRiva(n) { // chi muore in acqua: la corrente lo porta alla riva più vicina (o alla barca, se sei lì)
+  if (!acquaA(Math.floor(n.x), Math.floor(n.y))) return [n.x, n.y];
+  for (let r = 1; r < 45; r++) for (let i = 0; i < 24; i++) { const x = Math.floor(n.x + Math.cos(i * .2618) * r), y = Math.floor(n.y + Math.sin(i * .2618) * r), t = tileAt(x, y, st.mods); if (walkable(x, y) && !t.o && !outerAt(x, y)) { if (r > 3) log('La corrente lo spinge piano verso riva: lo trovi là.'); return [x + .5, y + .5]; } }
+  return [n.x, n.y];
+}
+function lagoPersa(n) {
+  const S = lagoS();
+  if (n.mia) { S.papere = S.papere.filter(r => r.id !== n.mia); n.mia = 0; n.fila = false; return; }
+  S.siti[n.sito] = (S.siti[n.sito] || 0) + 1; if (n.type === 'cigno' && npcs.some(m => m !== n && m.sito === n.sito && m.hp > 0)) log(TESTI.solo, '#a79f90'); n.sito = null;
+}
+function paperaNpc(r, x, y) { const [n] = spawnGroup('papera', x, y, 1, Math.random, { mia: r.id, tame: true, coat: r.coat, casa: r.casa, fila: !!r.segue }); return n; }
+function lagoStep(dt) {
+  if (view !== 'local') return;
+  if ((lagoT -= dt) > 0) return; lagoT = .5;
+  const S = st.lago, notte = dayLight() < .35, oggi = day();
+  for (const n of npcs) if (NPC_DEF[n.type].acqua) { n.dorme = notte; if (n.sito && stormOff()) n.sheltered = true; }
+  for (const r of S?.papere || []) {
+    while (r.d < oggi) { r.d++; if (Math.random() < uovaP(st.t - r.cibo < CIBO_DURA, skl('allevamento'))) r.u = Math.min(UOVA_MAX, r.u + 1); }
+    const n = npcs.find(m => m.mia === r.id);
+    if (n) { r.x = n.x; r.y = n.y; continue; }
+    if (isPocket(st.x)) continue;
+    if (r.segue) { const q = besideSpot({ type: 'papera', state: 'wander' }, { st, mods: st.mods, horseFits }); if (q) paperaNpc(r, ...q); }
+    else if (distTo(r.x, r.y) < 85) paperaNpc(r, r.x, r.y);
+  }
+  if (isPocket(st.x) || distIsola(st.x, st.y) > ZONA + 200) return;
+  const cx = Math.floor(st.x / CELLA), cy = Math.floor(st.y / CELLA); let nuovi = 0;
+  if (!stormOff()) for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+    const k = x + ',' + y; let g = lagoC.get(k);
+    if (g === undefined) { // uno per volta, e solo quando la mappa vera di quel riquadro è arrivata
+      if (nuovi++ || ![0, 1].every(a => [0, 1].every(b => realCovers(Math.floor((x + a) * CELLA / L), Math.floor((y + b) * CELLA / L))))) continue;
+      lagoC.set(k, g = gruppo(x, y, acquaA)); }
+    if (!g || distTo(g.x, g.y) > 90 || npcs.some(n => n.sito === k)) continue;
+    const q = g.n - (st.lago?.siti[k] || 0); if (q > 0) for (const [i, n] of spawnGroup(g.t, g.x, g.y, q, Math.random, { sito: k, casa: [g.x, g.y] }).entries()) if (g.t === 'papera') n.coat = hash(x, y, 1420 + i); else { n.dir = 0; n.y = g.y + (i ? .9 : -.9); }
+  }
+  const V = npcs.filter(n => n.hp > 0 && NPC_DEF[n.type].acqua && !isPocket(n.x) && distTo(n.x, n.y) < 45), v = V[Math.random() * V.length | 0];
+  const p = V.find(n => n.type === 'papera' && n.sito && distTo(n.x, n.y) < 30 && canSee(n)); if (p && !lagoS().viste) { st.lago.viste = 1; log(TESTI.vistePapere, '#8fb36a'); }
+  { const c = V.find(n => n.type === 'cigno' && n.state === 'flee' && distTo(n.x, n.y) < 9); if (c && performance.now() > sbuffoT) { sbuffoT = performance.now() + 12000; versoLago(c); if (saidOnce('cignoSbuffa')) log(TESTI.sbuffa, '#e8d27a'); } }
+  if (v && !notte && performance.now() > versoT && Math.random() < (v.type === 'papera' ? .04 : .02)) { versoT = performance.now() + 7000; versoLago(v); } // i cigni reali sono molto più silenziosi
+}
+function versoLago(n) { const [dx, dy] = relTo(n.x, n.y), d = Math.hypot(dx, dy); sfxPlay(n.type, dx / Math.max(6, d) * .7, Math.min(.85, d / 50)); }
+function uovaRaccogli(P) {
+  let q = 0; for (const n of P) { const r = riga(n); q += r.u; r.u = 0; } if (!q) return;
+  add('uova', q); passTime(3); train('allevamento', 2); log(`Raccogli ${q === 1 ? 'un uovo di papera, ancora tiepido' : `${q} uova di papera`}.`, '#8fb36a'); save();
+}
+function paperaPanel(n) {
+  const S = lagoS(), mie = papereMie().filter(m => Math.hypot(m.x - n.x, m.y - n.y) < 12), qui = mie.length, u = mie.reduce((a, m) => a + riga(m).u, 0), food = ANIMAL_FOOD.papera.filter(k => ITEMS[k] && has(k));
+  const altre = npcs.filter(m => m.type === 'papera' && m.sito && m.sito === (n.sito || m.sito) && m.hp > 0 && Math.hypot(m.x - n.x, m.y - n.y) < 12).sort((a, b) => (b === n) - (a === n)), segue = mie.some(m => m.fila), fame = mie.some(m => st.t - riga(m).cibo > CIBO_DURA);
+  const nuove = altre.slice(0, 2), row = (t, d, btn) => `<div class="it"><div>${t}<small>${d}</small></div><div class="row">${btn}</div></div>`;
+  let html = `<p>${n.mia ? 'Una papera che ti conosce: ha un nastro rosso al collo, e ti viene incontro starnazzando.' : 'Papere da cortile, rimaste senza padrone. Ti tengono d\'occhio, pronte a scivolare via, ma hanno fame.'}${qui ? ` <strong>${qui === 1 ? 'Qui ce n\'è una tua' : `Qui ce ne sono ${qui} tue`}.</strong>${fame ? ' Oggi si sono arrangiate con l\'erba: nutrite, farebbero più uova.' : ''}` : ''}</p><div class="list">`;
+  for (const k of food) html += row(`Lancia ${esc(ITEMS[k].n.toLowerCase())}`, `ne hai ${st.inv[k]}${nuove.length ? ` · ${nuove.length === 1 ? 'una papera impara' : 'due papere imparano'} a fidarsi` : ''}`, `<button data-feed="${k}">Dai</button>`);
+  if (!food.length) html += '<p class="need">Non hai niente che possano mangiare: semi, pane, farina, cracker, biscotti, pasta o una mela.</p>';
+  html += row('Raccogli le uova', !qui ? 'Prima devono fidarsi di te: dagli da mangiare.' : u ? `Ce ne sono ${u}.` : 'Per adesso niente. Ne fanno quasi una al giorno, se mangiano bene.', `<button data-act="uova" ${u ? '' : 'disabled'}>Raccogli</button>`);
+  if (qui) html += segue ? row('Lasciale qui', 'Restano in questo posto, vicino all\'acqua se c\'è, e si cercano da mangiare da sole.', '<button data-act="resta">Resta qui</button>') : row('Portale con te', 'Ti vengono dietro in fila, a terra e in acqua: puoi portarle dove vuoi, anche su un\'isola.', '<button data-act="segui">Venite</button>');
+  html += '</div><div class="row" style="margin-top:10px"><button id="aAtk">Abbattila (carne)</button><button id="aGo">Lasciale stare</button></div>';
+  openModal(n.mia ? 'Le tue papere' : 'Papere', html, b => {
+    b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
+      const k = x.dataset.feed; add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); passTime(2); train('allevamento', 2); versoLago(n);
+      for (const m of mie) if (riga(m)) riga(m).cibo = st.t;
+      for (const m of nuove) { if (m.hp <= 0 || !m.sito) continue; S.siti[m.sito] = (S.siti[m.sito] || 0) + 1; m.sito = null; m.mia = ++S.n; m.tame = true; m.state = 'wander'; m.fila = segue; m.casa = [m.x, m.y];
+        S.papere.push({ id: m.mia, coat: m.coat, x: m.x, y: m.y, casa: m.casa, segue: segue ? 1 : 0, cibo: st.t, d: day(), u: Math.random() < .6 ? 1 : 0 }); }
+      log(nuove.length ? `${nuove.length === 1 ? 'Una papera si avvicina' : 'Due papere si avvicinano'}, prendono il cibo e restano lì a guardarti. Si fidano.` : 'Le papere si azzuffano per il cibo, starnazzando.', '#8fb36a');
+      if (nuove.length) diaryAdd('cronaca', TESTI.diario, 'sul lago'); save(); if (st.hp > 0) paperaPanel(n);
+    });
+    b.querySelectorAll('[data-act]').forEach(x => x.onclick = () => {
+      const a = x.dataset.act; if (a === 'uova') uovaRaccogli(mie);
+      if (a === 'segui' || a === 'resta') { for (const m of mie) { const r = riga(m); m.fila = a === 'segui'; r.segue = m.fila ? 1 : 0; m.meta = null; m.casa = r.casa = [m.x, m.y]; } closeModal(); save(); return log(a === 'segui' ? 'Schiocchi la lingua: le papere si mettono in fila dietro di te.' : 'Le papere si sparpagliano a becchettare: restano qui.', '#8fb36a'); }
+      if (st.hp > 0) paperaPanel(n);
+    });
+    b.querySelector('#aAtk').onclick = () => { closeModal(); action = { type: 'npc', n }; }; b.querySelector('#aGo').onclick = () => closeModal();
+  });
+}
 // ---------- LA MONTAGNA ----------
 // salendo la gente si dirada (fauna.js): da VUOTO metri in su niente bande, predoni, posti di blocco né viavai, solo animali e, di rado, qualcuno da solo
 const genteA = (x, y) => gente(elevAt(x * TILE, y * TILE)), genteQui = () => genteA(gx(), gy());
@@ -5881,12 +5964,12 @@ function npcStep(dt) {
   spawnT -= dt;
   if (spawnT <= 0) { spawnT = 4; if (!stormOff()) { cpDrive.clear(); if (crollo()) crolloStep(); cpStep(); } peopleStep(); armiStep(); trySpawn(); montagnaStep(); bandaStep(); fuochiStep(); nitritiStep(); }
   env = computeEnv();
-  ensureDog(); ensureHorse(); ensureCargo(); petsTick();
+  ensureDog(); ensureHorse(); ensureCargo(); petsTick(); lagoStep(dt);
   for (const n of npcs) n.born ??= st.t;
   if (env && env.b) { if (CON_CAVALLI.has(env.b.kind)) (st.stalleViste ||= {})[penKey(env.b)] = 1; lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - gx(), (b.y0 + b.y1) / 2 - gy()) < 40) { const n = innerOf(b, st.mods); if (n) lockedAnimals(n); } // i cavalli sono già nei box quando arrivi
   updateNpcs(dt, {
-    tameFollow: skl('allevamento') >= 5,
+    tameFollow: skl('allevamento') >= 5, lagoMeta,
     px: gx(), py: gy(), viaRoute, viaOut, onAngolo, openDoor: (x, y) => { x = Math.floor(x); y = Math.floor(y); if (tileAt(x, y, st.mods).o === O.DOOR) setTile(x, y, null, O.DOOR_OPEN); },
     st, mods: st.mods, leadStep, callStep, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - gx(), n.y - gy()) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseFits: (x, y) => horseFits(x, y),
     onRejoin: n => { if (performance.now() - rejoinT < 60000) return; rejoinT = performance.now(); log(`${n.state === 'friend' ? st.dog?.name || 'Il cane' : n.hname || 'Il cavallo'} era rimasto indietro: ha trovato un'altra strada ed è di nuovo accanto a te.`, '#8fb36a'); },
@@ -6062,7 +6145,7 @@ function freeAnimal(n) {
 function waterOpts() { return PET_WATER.filter(k => ITEMS[k] && has(k)); }
 function giveWater(n, k) { add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); n.drank = 90; n.watered = true; passTime(2); const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.water = st.t;
   log({ cane: 'Versi l\'acqua in una ciotola: la beve tutta, senza respirare.', gatto: 'Il gatto beve a piccoli colpi di lingua, senza staccarti gli occhi di dosso.' }[n.type] || 'Beve avido dalla ciotola che gli riempi.', '#8fb36a'); }
-function animalGone(n) { const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
+function animalGone(n) { if (n.sito || n.mia) lagoPersa(n); const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
 // ================= I MORTI =================
 // Dopo la pioggia radioattiva della prima notte, per strada e nei campi si trova chi è rimasto fuori: persone e animali.
 // E restano a terra anche i corpi di chi muore negli scontri.
@@ -6645,8 +6728,8 @@ function cade(n) { // è a terra: il corpo, la roba, la carne
   if (n.person) personDown(n); bandaPersa(n);
   addBody(n); rendi(n);
   log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.`, '#e8d27a'); animalGone(n);
-  if (!n.vuoto) for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(n.x, n.y, id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
-  if (D.animal && DROPS[n.type].some(([id]) => id === 'carne')) { train('macellazione', 5); if (skl('macellazione') >= 2) dropAt(n.x, n.y, 'pelle', 1); }
+  if (!n.vuoto) for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(...(D.acqua ? aRiva(n) : [n.x, n.y]), id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
+  if (D.animal && DROPS[n.type].some(([id]) => id === 'carne')) { train('macellazione', 5); if (skl('macellazione') >= 2 && !D.acqua) dropAt(n.x, n.y, 'pelle', 1); }
 }
 // ================= TRAPPOLE =================
 // Numeri e disegno in trappole.js. In st.structs una trappola è { id, t, on: armata, prey: { n, out }, esca, shots, chk: ultima ora contata, cls }.
@@ -7797,6 +7880,7 @@ function onRightClick(mx, my, run) {
     if (n.state === 'tratta' && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) return trattaPanel(n);
     if (n.state === 'friend') return dogPanel(n);
     if (n.lead || n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) return horsePanel(n);
+    if (n.type === 'papera' && (st.boat || distTo(n.x, n.y) < PAPERA_M)) return distTo(n.x, n.y) < PAPERA_M + 2 ? paperaPanel(n) : boatTo(Math.floor(n.x), Math.floor(n.y), run);
     if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom && !NPC_DEF[n.type].wild || tameable(n)) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
     action = { type: 'npc', n }; path = null; repathT = 0; return;
   }
@@ -7834,7 +7918,7 @@ function followPath(dt) {
   if (action && action.type === 'feed') {
     const n = action.n;
     if (n.hp <= 0 || !npcs.includes(n) || n.state === 'chase') { action = n.state === 'chase' ? { type: 'npc', n } : null; return false; }
-    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'civile' ? 6 : TAME[n.type] ? 7 : n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6) && (n.type !== 'civile' || lineOfSight(st.x, st.y, n.x, n.y, st.mods))) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'civile' ? (n.person.child ? log(`${whoIs(n.person)} si nasconde dietro un adulto e non ti parla.`) : personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null)) : n.type === 'cane' ? dogPanel(n) : TAME[n.type] ? tamePanel(n) : animalPanel(n); return false; }
+    if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'civile' ? 6 : TAME[n.type] || n.type === 'papera' ? PAPERA_M : n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6) && (n.type !== 'civile' || lineOfSight(st.x, st.y, n.x, n.y, st.mods))) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'civile' ? (n.person.child ? log(`${whoIs(n.person)} si nasconde dietro un adulto e non ti parla.`) : personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null)) : n.type === 'cane' ? dogPanel(n) : TAME[n.type] ? tamePanel(n) : n.type === 'papera' ? paperaPanel(n) : animalPanel(n); return false; }
     repathT -= dt;
     if (repathT <= 0) { repathT = 0.5; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, false)) { action = null; return false; } }
   }
@@ -8557,7 +8641,7 @@ function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } introScene(null); show('intro', false); show('title', false);
   if (fresh) {
     const old = load(); backup = { kept: old && JSON.stringify(old), own: false }; // la partita di prima: torna se esci senza salvare questa
-    st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); sasq = null;
+    st = newState(); st.name = pendingName; st.diff = pendingDiff; setSite(null); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); sasq = null; lagoC.clear();
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -8610,7 +8694,7 @@ function loadGame(data) {
   if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
-  sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null;
+  sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null; lagoC.clear();
   st = JSON.parse(JSON.stringify(data)); delete st.depo; setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
@@ -8687,6 +8771,7 @@ function die() {
 
 // accesso per i test dalla console
 window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+Object.assign(window.dbg, { lago: { step: () => { lagoT = 0; lagoStep(1); }, S: () => lagoS(), panel: n => paperaPanel(n), gruppi: () => [...lagoC.values()].filter(Boolean), centro } });
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });

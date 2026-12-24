@@ -46,10 +46,12 @@ export const INCONTRO = {
   cinghiale: 'Cinghiali che grufolano nel terreno gelato. Ti sentono, sbuffano, e tengono le distanze.',
   volpe: 'Una volpe attraversa davanti a te, si ferma un istante a guardarti e tira dritto.',
   lepre: 'Una lepre schizza via da sotto un cespuglio.',
+  cigno: 'Due cigni, bianchissimi sull\'acqua scura. Vanno sempre in coppia, uno accanto all\'altro, come se non fosse successo niente.',
 };
 export const DA_LONTANO = {
   capriolo: 'Brucano, pronti a scappare.', cervo: 'Si muove piano, fiutando l\'aria.', camoscio: 'A loro agio sul ripido. Al primo rumore spariscono.', stambecco: 'Tranquillo: si lascia avvicinare più degli altri.',
   cinghiale: 'Scavano in cerca di ghiande e radici.', volpe: 'Caccia topi, da sola.', lepre: 'Accucciata, quasi invisibile.',
+  cigno: 'Nuotano piano, uno accanto all\'altro.', papera: 'Papere da cortile, senza più un cortile. Con del cibo si lasciano avvicinare.',
 };
 
 // ---------- il disegno, dall'alto, col muso verso destra ----------

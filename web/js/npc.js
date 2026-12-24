@@ -160,7 +160,8 @@ export function updateNpcs(dt, api) {
     if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
     // movimento
     let tx, ty, sp = d.speed;
-    if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run * (n.esita ? .25 : 1);
+    if (n.state === 'chase' && api.su) { const a = n.id * 2.4 + n.lost * .35, r = 2.6 + n.id % 3 * .7; tx = st.x + Math.cos(a) * r; ty = st.y + Math.sin(a) * r; sp = dist > 6 ? d.run : d.speed; } // sei sull'albero: ti girano attorno, là sotto
+    else if (n.state === 'chase') { tx = sees ? st.x : n.lx; ty = sees ? st.y : n.ly; sp = d.run * (n.esita ? .25 : 1);
       if (n.fianco && sees && dist > 3.2) { const k = Math.min(5, dist * .7) * n.fianco; tx -= dy / dist * k; ty += dx / dist * k; } } // si allargano per prenderti ai lati
     else if (n.state === 'flee' && n.type === 'civile' && n.home) { // chi è in casa scappa in un'altra stanza, non fuori
       tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;
@@ -305,8 +306,8 @@ function friendStep(n, dt, api, dist) {
   else { n.moving = false; n.stuckT = 0; }
 }
 
-export function drawNpcs(c, ox, oy, s, st, mods, inB) {
-  for (const n of npcs) {
+export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo questi (chi si vede nel binocolo)
+  for (const n of list || npcs) {
     const x = n.x * s - ox, y = n.y * s - oy;
     if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40) continue;
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);

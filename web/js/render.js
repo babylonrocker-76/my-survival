@@ -165,6 +165,8 @@ let structLookup = () => null;
 export const setStructLookup = f => { structLookup = f; };
 let trapLookup = () => null; // lo stato di una trappola: armata, scattata, con la preda
 export const setTrapLookup = f => { trapLookup = f; };
+let backLookup = () => 0; // da che parte sta il muro dietro a un camino o a una stufa: 0 in alto, 1 a destra, 2 in basso, 3 a sinistra
+export const setBackLookup = f => { backLookup = f; };
 function drawFurniture(c, o, px, py, s, tx, ty) {
   const h = hash(tx, ty, 8), q = s / 24;
   const sh = (x, y, w, hh) => { c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x + 2 * q, y + 2 * q, w, hh); };
@@ -201,11 +203,36 @@ function drawFurniture(c, o, px, py, s, tx, ty) {
     case O.STOVE: box(c, px, py, s, '#9a9c9e', 2); c.fillStyle = '#333'; for (const [a2, b2] of [[.3, .3], [.7, .3], [.3, .66], [.7, .66]]) { c.beginPath(); c.arc(px + s * a2, py + s * b2, s * .12, 0, 7); c.fill(); }
       c.fillStyle = '#ccc'; for (let k = 0; k < 4; k++) c.fillRect(px + (5 + k * 4) * q, py + s - 5 * q, 2 * q, 2 * q); break;
     default:
-      if (o >= O.STRUCT) { let id = STRUCT_IDS[o - O.STRUCT]; if (id === 'fuoco' && !structLookup(tx, ty)) id = 'fuoco_spento'; TRAPS[id] ? drawTrap(c, id, px, py, s, trapLookup(tx, ty)) : drawStruct(c, id, px, py, s); }
+      if (o >= O.STRUCT) { let id = STRUCT_IDS[o - O.STRUCT]; if (id === 'fuoco' && !structLookup(tx, ty)) id = 'fuoco_spento'; if (id === 'camino' || id === 'stufa') drawFocolare(c, id, px, py, s, !!structLookup(tx, ty), backLookup(tx, ty), tx); else if (TRAPS[id]) drawTrap(c, id, px, py, s, trapLookup(tx, ty)); else drawStruct(c, id, px, py, s); }
   }
 }
 
 let flick = 0;
+// camini e stufe a legna, con la schiena al muro. d: da che parte sta il muro
+function drawFocolare(c, id, px, py, s, lit, d = 0, seed = 0) {
+  const R = (x, y, w, h, col, r = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(x * s, y * s, w * s, h * s, r * s); c.fill(); }, T = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x * s, y * s, r * s, 0, 7); c.fill(); };
+  const t = flick + seed * 1.7, f = .85 + Math.sin(t * 11) * .08 + Math.sin(t * 6.7) * .07;
+  c.save(); c.translate(px + s / 2, py + s / 2); c.rotate([0, Math.PI / 2, Math.PI, -Math.PI / 2][d]); // y: dal muro (-.5) alla stanza (.5)
+  if (id === 'camino') {
+    R(-.44, -.4, 1, .94, 'rgba(0,0,0,.3)', .04); R(-.5, .16, 1, .32, '#6d675f', .04); R(-.46, .2, .92, .24, '#7f786e', .03); // la lastra davanti
+    R(-.5, -.5, 1, .74, '#8f877b', .03); // la cappa e le spalle in pietra
+    [[-.5, -.5, .3, .2], [-.18, -.5, .36, .2], [.2, -.5, .3, .2], [-.5, -.28, .19, .25], [.31, -.28, .19, .25], [-.5, -.01, .19, .25], [.31, -.01, .19, .25]].forEach(([x, y, w, h], i) => R(x + .012, y + .012, w - .024, h - .024, ['#a39a8c', '#989083', '#ada496', '#8b8376'][(i * 3 + 1) % 4], .03));
+    R(-.29, -.26, .58, .5, '#1a1412', .03); R(-.29, -.26, .58, .1, '#2c2320'); // la bocca
+    c.save(); c.translate(0, .02 * s); for (const [y, a, col] of [[-.02, .12, '#5b3d27'], [.08, -.16, '#6b4a30']]) { c.save(); c.translate(0, y * s); c.rotate(a); R(-.22, -.045, .44, .09, lit ? '#3a2016' : col, .04); c.restore(); } c.restore();
+    if (lit) { T(0, .05, .22 * f, 'rgba(214,72,24,.85)'); for (let i = 0; i < 4; i++) T(-.15 + i * .1, .02 + Math.sin(t * 8 + i * 2) * .035, (.09 + Math.sin(t * 9 + i * 1.7) * .02), '#f08a2c'); T(0, .05, .1 * f, '#fbd566'); T(-.08, .07, .05 * f, '#fff0b8'); for (let i = 0; i < 3; i++) { const k = (t * .6 + i / 3) % 1; T(Math.sin(i * 5 + t) * .16, .22 - k * .4, .014, `rgba(255,190,90,${1 - k})`); } }
+    else R(-.22, .12, .44, .07, '#4a4541', .03); // cenere
+    R(-.36, .22, .72, .035, '#2b2826', .01);
+  } else {
+    R(-.36, -.36, .84, .84, 'rgba(0,0,0,.32)', .08); R(-.46, -.5, .92, .96, '#6f6a64', .03); // il piano sotto la stufa
+    T(0, -.44, .1, '#4b4d50'); R(-.07, -.5, .14, .16, '#5a5c60'); // il tubo che entra nel muro
+    R(-.38, -.36, .76, .7, '#26272a', .07); R(-.34, -.32, .68, .58, '#37393d', .05);
+    for (const [x, r] of [[-.16, .13], [.16, .13]]) { T(x, -.06, r, '#1d1e20'); T(x, -.06, r * .8, lit ? `rgba(150,50,28,${.55 + f * .2})` : '#2e3033'); T(x, -.06, r * .3, '#1d1e20'); }
+    R(-.24, .27, .48, .12, '#17181a', .03); // lo sportello
+    if (lit) { R(-.19, .29, .38, .07, '#e0641f', .02); R(-.12 * f, .3, .24 * f, .045, '#fbc750', .02); } else R(-.19, .29, .38, .07, '#2d2a28', .02);
+    T(.29, .33, .025, '#b9bcc0');
+  }
+  c.restore();
+}
 export function drawStruct(c, id, px, py, s) {
   if (TRAPS[id]) return drawTrap(c, id, px, py, s);
   switch (id) {
@@ -225,7 +252,7 @@ export function drawStruct(c, id, px, py, s) {
     case 'muro_legno': c.fillStyle = '#7a5a38'; c.fillRect(px, py, s, s); c.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 0; k < s; k += s / 4) c.fillRect(px + k, py, 1, s); break;
     case 'sacchi': for (let k = 0; k < 4; k++) { c.fillStyle = k & 1 ? '#a8946a' : '#b9a57a'; c.beginPath(); c.ellipse(px + (k % 2 ? .7 : .3) * s, py + (k < 2 ? .3 : .7) * s, s * .26, s * .2, 0, 0, 7); c.fill(); } break;
     case 'raccoglitore': c.fillStyle = '#5a4329'; c.fillRect(px + 2, py + 2, 3, 3); c.fillRect(px + s - 5, py + 2, 3, 3); c.fillRect(px + 2, py + s - 5, 3, 3); c.fillRect(px + s - 5, py + s - 5, 3, 3); c.fillStyle = 'rgba(120,160,190,.7)'; c.fillRect(px + 4, py + 4, s - 8, s - 8); break;
-    case 'stufa': box(c, px, py, s, '#3b3b3d', 1); c.fillStyle = '#e0702a'; c.fillRect(px + 6, py + s - 9, s - 12, 4); c.fillStyle = '#555'; c.beginPath(); c.arc(px + s / 2, py + 7, 4, 0, 7); c.fill(); break;
+    case 'stufa': case 'camino': drawFocolare(c, id, px, py, s, false); break;
     case 'orto': c.fillStyle = '#4a3a28'; c.fillRect(px + 1, py + 1, s - 2, s - 2); c.fillStyle = '#5f8a3a'; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(px + 6 + (k % 2) * (s - 12), py + 6 + (k >> 1) * (s - 12), 3, 0, 7); c.fill(); } break;
     case 'rifugio': c.fillStyle = '#5e5a4a'; c.fillRect(px, py, s, s); c.fillStyle = '#e1c43c'; c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 0, 1.05); c.fill(); c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 2.1, 3.15); c.fill(); c.beginPath(); c.moveTo(px + s / 2, py + s / 2); c.arc(px + s / 2, py + s / 2, s * .35, 4.2, 5.25); c.fill(); break;
     case 'tenda': c.fillStyle = '#5d7a4a'; c.beginPath(); c.moveTo(px + 1, py + s - 2); c.lineTo(px + s / 2, py + 1); c.lineTo(px + s - 1, py + s - 2); c.closePath(); c.fill(); c.fillStyle = '#3e5532'; c.fillRect(px + s / 2 - 1, py + 3, 2, s - 5); break;
@@ -780,7 +807,12 @@ export function drawDarkness(c, W, H, dark, lights, view) {
   for (const l of lights) if (l.poly && l.tint) { c.save(); c.beginPath(); l.poly.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
     const g2 = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .8); g2.addColorStop(0, `rgba(255,236,190,${.1 * dark})`); g2.addColorStop(1, 'rgba(255,236,190,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g2; c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); c.restore(); }
   // bagliore caldo dei fuochi
-  for (const l of lights) if (l.warm) { const gr = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .7); gr.addColorStop(0, 'rgba(255,140,50,.18)'); gr.addColorStop(1, 'rgba(255,140,50,0)'); c.fillStyle = gr; c.beginPath(); c.arc(l.x, l.y, l.r, 0, 7); c.fill(); }
+  for (const l of lights) if (l.warm && l.poly) { // un camino: il bagliore riempie la stanza e sfuma sui muri (sulla tela piccola del buio, già usata)
+    d.save(); d.clearRect(0, 0, W, H); d.globalCompositeOperation = 'source-over'; if (l.soft) d.filter = `blur(${Math.max(1, l.soft / q).toFixed(1)}px)`;
+    const gr = d.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .8); gr.addColorStop(0, `rgba(255,140,50,${l.glow ?? .18})`); gr.addColorStop(1, 'rgba(255,140,50,0)'); d.fillStyle = gr;
+    d.beginPath(); l.poly.forEach(([x, y], i) => i ? d.lineTo(x, y) : d.moveTo(x, y)); d.closePath(); d.fill(); d.restore();
+    c.save(); c.imageSmoothingEnabled = true; c.drawImage(darkC, 0, 0, dw * q, dh * q); c.restore(); }
+  for (const l of lights) if (l.warm && !l.poly) { const gr = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * .7); gr.addColorStop(0, 'rgba(255,140,50,.18)'); gr.addColorStop(1, 'rgba(255,140,50,0)'); c.fillStyle = gr; c.beginPath(); c.arc(l.x, l.y, l.r, 0, 7); c.fill(); }
 }
 
 // cenere radioattiva che cade

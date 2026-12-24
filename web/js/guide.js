@@ -41,11 +41,13 @@ export const GUIDE = [
     <li><b>Per accendere</b> servono <b>5 rami</b> e un <b>accendino</b>, dei <b>fiammiferi</b> o un <b>acciarino</b>.</li>
     <li>Apri Crea (<b>C</b>), scheda <b>Strutture</b>, scegli Fuoco e clicca dove metterlo. Meglio all'aperto o in un posto riparato: il fumo e la luce si vedono di notte.</li>
     <li>Il fuoco si spegne: clic destro per aggiungere un ramo (+1 h) o un ciocco (+3 h).</li>
+    <li><b>Camini e stufe a legna:</b> ci sono in qualche casa di collina, in molte cascine e in tutte le case di montagna. Bastano <b>2 rami</b> per accenderli, poi si alimentano allo stesso modo.</li>
     <li>Senza fuoco, il <b>fornello a biomassa</b> o il <b>fornello da campo</b> cucinano e bollono lo stesso.</li></ul>` },
   { id: 'cucina', steps: [['Procurati qualcosa da cuocere: carne, pesce, pasta, riso', g => g.inv.carne || g.inv.pesce || g.inv.pasta || g.inv.riso || g.ev.cooked], ['Accendi un fuoco', g => g.ev.b_fuoco], ['Cucina vicino al fuoco: Crea (C), Cibo e acqua', g => g.ev.cooked]],
     t: 'Cucinare', when: g => g.inv.carne || g.inv.pasta || g.inv.riso || g.inv.farina || g.nearFire,
     b: `<p>Vicino a un fuoco acceso apri Crea (<b>C</b>), scheda <b>Cibo e acqua</b>: compaiono le ricette che puoi fare lì.</p>
-    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco.</li>
+    <ul><li><b>Carne cotta</b> o pesce alla brace: basta il fuoco, anche quello di un camino.</li>
+    <li><b>Stufa a legna:</b> ci cucini di tutto. <b>Camino:</b> arrostisci sulla brace e bolli l'acqua, ma per i piatti in pentola serve una stufa o un fuoco.</li>
     <li><b>Pasta, risotto, polenta, pane:</b> servono acqua e (quasi sempre) una pentola. Va bene una <b>bottiglia d'acqua</b> sigillata oppure acqua bollita; la bottiglia vuota ti resta.</li>
     <li>Cucinare migliora con la pratica (abilità Cucina, <b>K</b>).</li>
     <li>Il cibo cotto sazia di più e fa meno male del crudo.</li></ul>` },
@@ -54,7 +56,7 @@ export const GUIDE = [
     b: `<p>È dicembre, e ogni giorno fa un po' più freddo. La barra <b>Calore</b> scende all'aperto, di notte, col vento, in quota e se sei bagnato.</p>
     <ul><li><b>Vestiti:</b> cercali negli armadi delle case e nei negozi di abbigliamento e sport. Si indossano da soli se sono meglio di quelli che hai; con <b>U</b> vedi e cambi cosa indossi.</li>
     <li>I più caldi: giaccone invernale, maglia termica, berretto, guanti, scarponi. Il <b>poncho</b> e le tute impermeabili ti tengono asciutto.</li>
-    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta.</li>
+    <li><b>Al chiuso</b> perdi molto meno calore. <b>Vicino al fuoco</b> ti scaldi in fretta. Un camino o una stufa accesi scaldano anche le stanze accanto.</li>
     <li><b>Bagnato</b> senti molto più freddo: asciugati al chiuso o, meglio, al fuoco.</li>
     <li>Per dormire fuori servono un sacco a pelo o coperte.</li></ul>` },
   { id: 'sonno', steps: [['Dormi qualche ora (in un letto, o Dormi qui)', g => g.ev.slept]],
@@ -130,5 +132,13 @@ export const GUIDE = [
     <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
+  { id: 'albero', steps: [['Trova un martello, 6 assi e 12 chiodi', g => g.ev.b_casetta || g.inv.martello && g.inv.asse >= 6 && g.inv.chiodi >= 12], ['Costruisci la piattaforma su un grande albero', g => g.ev.b_casetta]],
+    t: 'Rifugio sull\'albero', when: g => g.inv.martello && g.inv.asse,
+    b: `<ul><li>Serve un <b>grande albero</b>: ha la chioma larga il doppio delle altre. Non sono molti, cercali nei boschi e lungo i campi. <b>Clic destro</b> sull'albero per il pannello.</li>
+    <li>La base chiede <b>6 assi, 12 chiodi e un martello</b>. Le assi ingombrano: lasciale <b>a terra vicino al tronco</b> un po' per volta, valgono lo stesso.</li>
+    <li>Lassù non ti raggiunge <b>nessuno</b>. Chi ti insegue resta un po' sotto l'albero, poi se ne va. Tu invece puoi tirare dall'alto (<b>Spazio</b>).</li>
+    <li>Dallo stesso pannello la <b>amplii</b> due volte e aggiungi parapetto, tetto, pareti, letto, baule, stufetta e gronda per l'acqua.</li>
+    <li>Senza tetto piove, e la ricaduta passa quasi tutta: nei <b>primi giorni</b> resta al chiuso in un edificio.</li>
+    <li><b>E</b> per scendere.</li></ul>` },
 ];
 export const guideById = id => GUIDE.find(c => c.id === id);

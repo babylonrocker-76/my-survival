@@ -18,7 +18,7 @@ import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, 
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setDoorKnown, setBarrLookup } from './render.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup } from './render.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount } from './npc.js';
 import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
@@ -26,6 +26,7 @@ import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, g
 import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, setAlto, NPC_DEF, DROPS, ZOPPO, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande, drawChioma, drawCasetta } from './casetta.js';
+import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
 import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, LIES, FAMILY, REQUESTS, val } from './people.js';
@@ -498,7 +499,7 @@ const vehLights = () => { const v = st.drive && vehOf(st.drive); return !!(v && 
 const hasLight = () => has('torcia') || has('torcia_impro') || has('lampada'); // le pile sono già dentro
 const lightOn = () => !st.lightOff && hasLight();
 // il visore notturno: si vede al buio senza farsi vedere. Il fumo: chi è lì dentro quasi non si vede
-const nvgOn = () => !!st.nvg && has('visore');
+const nvgOn = () => !bino && !!st.nvg && has('visore');
 function toggleNvg() {
   if (!has('visore')) return log('Non hai un visore notturno.');
   st.nvg = !nvgOn(); if (st.nvg) st.lightOff = true;
@@ -588,7 +589,18 @@ function footsteps() {
 const structAt = (tx, ty) => st.structs[tx + ',' + ty];
 setBarrLookup((tx, ty) => barrAt(tx, ty));
 setDoorKnown((tx, ty) => !!(st && st.knownLocked && st.knownLocked[tx + ',' + ty]));
-setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && s.id === 'fuoco' && s.until > st.t; });
+setStructLookup((tx, ty) => { const s = structAt(tx, ty); return s && FUOCHI[s.id] && s.until > st.t; });
+// i fuochi: quanti minuti dura un ramo (r) e un ciocco (l). Il camino tira forte e consuma di più; la stufa, chiusa, fa rendere la legna
+const FUOCHI = { fuoco: { r: 60, l: 180 }, stufa: { r: 60, l: 210 }, camino: { r: 45, l: 120 } };
+const isFocolare = id => id === 'camino' || id === 'stufa';
+// da che parte sta il muro dietro a un camino o a una stufa (0 in alto, 1 a destra, 2 in basso, 3 a sinistra): il fuoco guarda dall'altra
+const N4DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+function focolareDir(tx, ty) {
+  let best = 0, bs = -1;
+  N4DIR.forEach(([a, c], d) => { const q = tileAt(tx + a, ty + c, st.mods).o, v = (q === O.WALL ? 2 : q === O.WINDOW ? 1.5 : 0) + (blocks(tileAt(tx - a, ty - c, st.mods).o) ? 0 : 1); if (v > bs) { bs = v; best = d; } });
+  return best;
+}
+setBackLookup(focolareDir);
 setTrapLookup((tx, ty) => { const s = structAt(tx, ty); if (s) s.lit = s.until > st.t; return s; });
 
 const trainAcc = { walk: 0, ride: 0, sneak: 0 };
@@ -799,7 +811,7 @@ function barrActions(A) { // per «Qui e ora»
 function raidRate(e) { // probabilità all'ora
   const tier = banditTier(day()); if (!tier || !e?.b?.pocket || stormOff() || st.t < (st.raidT || 0)) return 0;
   const rec = homeRec(outer(e.b), false); if (rec && alive(rec).length) return 0;
-  return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere()) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
+  return RAID[tier].rate * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere() || e.camino) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
 }
 function raidMinute(e, sleeping) {
   if (inViaggio || combat || inAssalto() || !e?.b?.pocket) return false;
@@ -1086,7 +1098,7 @@ function genHeard() { // il generatore acceso più vicino, e quanto forte lo sen
 }
 // le prolunghe per terra, all'aperto: da ogni apparecchio alla porta, o al più vicino già collegato
 function drawPower(c, r) {
-  const X = v => v * r.s - r.ox, Y = v => v * r.s - r.oy, now = performance.now(), pk = isPocket(st.x), vis = q => (q.s.inn === 1) === pk && Math.abs(q.x - st.x) < 90 && Math.abs(q.y - st.y) < 60;
+  const X = v => v * r.s - r.ox, Y = v => v * r.s - r.oy, now = performance.now(), pk = isPocket(st.x), vis = q => (q.s.inn === 1) === pk && Math.abs(q.x - st.x - camOff[0]) < 90 && Math.abs(q.y - st.y - camOff[1]) < 60;
   for (const n of nets()) { const V = n.nodes.filter(vis); if (!V.length) continue;
     if (!pk) V.forEach((q, i) => { const door = q.s.bk && st.quadri?.[q.s.bk]?.door, prev = V.slice(0, i).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0], to = door && (!prev || Math.hypot(door[0] - q.x, door[1] - q.y) < Math.hypot(prev.x - q.x, prev.y - q.y) || prev.s.bk !== q.s.bk) ? door : prev && [prev.x, prev.y]; if (to) drawCable(c, X(q.x), Y(q.y), X(to[0]), Y(to[1]), r.s); });
     for (const q of V) { if (!pk) drawEnergy(c, q.s.id, X(q.x - .5), Y(q.y - .5), r.s); drawEnergyFx(c, q, X(q.x), Y(q.y), r.s, now, pk ? 0 : wx().wind); } }
@@ -1100,12 +1112,15 @@ function computeEnv() {
   const su = miaCasa();
   let shelter = su ? schermo(su) : 1, where = su ? 'rifugio sull\'albero' : 'all\'aperto';
   if (b) { shelter = lot.destr > .55 ? (lot.destr - .55) * .5 : 0; where = b.n; } // al coperto la ricaduta resta fuori; solo dove il tetto è crollato ne entra un po'
-  let heat = 0, light = quadroHere() ? 1 : 0, bonusShield = 0, nearBanco = false, nearFire = false, plate = null;
-  if (su?.until > st.t) { heat = su.up.pareti ? 24 : 14; nearFire = true; light = 1; }
-  if (!su) for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { // quello che è a terra, da lassù, non scalda e non ripara
+  let heat = 0, light = quadroHere() ? 1 : 0, bonusShield = 0, nearBanco = false, nearFire = false, cook = false, camino = false, plate = null; const RF = b ? 8 : 5;
+  if (su?.until > st.t) { heat = su.up.pareti ? 24 : 14; nearFire = cook = true; light = 1; }
+  if (!su) for (let dy = -RF; dy <= RF; dy++) for (let dx = -RF; dx <= RF; dx++) { // quello che è a terra, da lassù, non scalda e non ripara
     const s = structAt(tx + dx, ty + dy); if (!s) continue;
     const d = Math.hypot(dx, dy), def = STRUCTS[s.id];
-    if ((s.id === 'fuoco' || s.id === 'stufa') && s.until > st.t && d <= 4) { heat = Math.max(heat, def.heat * (s.id === 'stufa' && !b ? 0.4 : 1)); nearFire = true; }
+    if (FUOCHI[s.id] && s.until > st.t && (d <= 4 || b && isFocolare(s.id) && d <= 8)) { // camini e stufe scaldano anche le stanze accanto, ma meno
+      heat = Math.max(heat, def.heat * (d > 4 ? .55 : s.id === 'stufa' && !b ? 0.4 : 1)); if (s.id === 'camino') camino = true;
+      if (d <= 4) { nearFire = true; if (s.id !== 'camino') cook = true; } }
+    if (d > 5) continue;
     if (s.lit && def.light) light = 1;
     if (s.id === 'stufetta' && s.lit && d <= 4) heat = Math.max(heat, def.heat * (b ? 1 : .4));
     if (s.id === 'piastra' && d <= 4) plate = (tx + dx) + ',' + (ty + dy);
@@ -1119,7 +1134,7 @@ function computeEnv() {
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
   const veh = !b && st.drive ? vehOf(st.drive) : null; if (veh) { shelter *= .75; where = 'dentro: ' + vehName(veh).toLowerCase(); }
-  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, plate, light, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh, su };
+  const e = { b, lot, shelter, where, heat, nearBanco, nearFire, cook, camino, plate, light, outside, kx, ky, destr: lot.destr, z: slopeHere().z, veh, su };
   e.puddle = !su && puddleAt(tx, ty) ? 90 * puddleK() * iod : 0;
   e.rain = rainRate(e);
   e.rate = outside * shelter * (1 - protect) * iod + e.rain + e.puddle;
@@ -1247,6 +1262,7 @@ const ICO = {
   hammer: '<path d="M14 6l4 4M3 21l9-9M12 4l2-2 6 6-2 2M9 7l3-3 5 5-3 3z"/>',
   map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   radio: '<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M15 14.5a1.5 1.5 0 1 0 0 .01M6 13h4M6 16h4"/>',
+  bino: '<circle cx="6.5" cy="16" r="4.5"/><circle cx="17.5" cy="16" r="4.5"/><path d="M3 13 6 5h3l1 8M21 13l-3-8h-3l-1 8M11 15h2"/>',
   zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 10.5h5M10.5 8v5"/>',
   cards: '<rect x="8" y="3" width="12" height="16" rx="2"/><path d="M8 6 5 7a1.500 1.500 0 0 0-1 2l3.500 10.500a1.500 1.500 0 0 0 2 1l3-1M14 8l2.500 3-2.500 3-2.500-3z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
@@ -1273,13 +1289,13 @@ const CMDS = [
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
-  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
+  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu', 'P', 'p'], ['music', 'Suona uno strumento', 'Chitarra o armonica, se le hai trovate: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
-    `<${k ? 'button' : 'div'} class="cmd" data-c="${i}-${j}" ${k ? `data-key="${k}"` : ''}>${icon(ic)}<span class="lbl">${l}<small>${d}</small></span><span class="key">${key}</span></${k ? 'button' : 'div'}>`).join('')}</details>`).join('');
-  $('cmds').querySelectorAll('[data-key]').forEach(b => b.onclick = () => pressKey(b.dataset.key));
+    `<${k ? 'button' : 'div'} class="cmd" data-c="${i}-${j}" ${k ? `data-key="${typeof k === 'function' ? 'fn' : k}"` : ''}>${icon(ic)}<span class="lbl">${l}<small>${d}</small></span><span class="key">${key}</span></${k ? 'button' : 'div'}>`).join('')}</details>`).join('');
+  $('cmds').querySelectorAll('[data-key]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.c.split('-'), k = CMDS[i][1][j][4]; typeof k === 'function' ? k() : pressKey(k); });
   bindDetails();
 }
 // le sezioni del pannello si aprono e chiudono, e se lo ricordano
@@ -1329,10 +1345,11 @@ function contextActions() {
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
   if (st.drone || (st.scout?.end ?? -1e9) > st.t - 60) A.push(['drone', st.drone ? 'Drone in volo: guarda la ripresa' : 'Cosa ha visto il drone', scoutTxt(), '', openScout]);
+  if (has('binocolo') && !e.b && !waterHere()) A.push(['bino', bino ? 'Abbassa il binocolo' : 'Osserva con il binocolo', bino ? 'Intanto non vedi cosa hai vicino' : `Vedi fino a ${fmtDist(binoRange())}${dayLight() < .5 ? ': al buio, solo ciò che è illuminato' : ''}`, '⇧B', () => bino ? endBino() : startBino()]);
   if (has('drone') && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `Sale a ${DRONE.alt} m e perlustra 1 km · ${(st.droneCh ?? 2) === 1 ? '1 volo' : `${st.droneCh ?? 2} voli`}`, 'Usa', () => useItem('drone')]);
   if (st.co > 5) A.push(['warn', 'Gas di scarico: esci o spegni il generatore', 'Il monossido uccide senza che te ne accorga', '', () => openPower(), true]);
   { const n = !foe && netHere(); if (n) A.push(['bolt', 'Impianto elettrico', netTxt(n), '', () => openPower(e.b ? undefined : n.nodes.filter(q => nodeNear(q, 4)).sort((p, q) => Math.hypot(p.x - st.x, p.y - st.y) - Math.hypot(q.x - st.x, q.y - st.y))[0]?.k)]); }
-  if (e.nearFire || e.nearBanco) A.push(['hammer', e.nearFire ? 'Cucina e scaldati al fuoco' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
+  if (e.nearFire || e.nearBanco) A.push(['hammer', e.cook ? 'Cucina e scaldati al fuoco' : e.nearFire ? 'Arrostisci e scaldati al camino' : 'Lavora al banco', 'Ricette disponibili qui', 'C', 'c']);
   else if (plateOk(e)) A.push(['hammer', 'Cucina sulla piastra elettrica', 'Bolli l\'acqua, cuoci il cibo', 'C', 'c']);
   else if (stoveOk() && st.home) A.push(['hammer', 'Cucina col fornello a biomassa', 'Bolli l\'acqua, cuoci il cibo: consuma un ramo', 'C', 'c']);
   if (!e.b && st.food < 70 && (e.lot.cls === 10 || e.lot.cls === 20 || e.lot.cls === 30 || e.lot.cls === 40) && !(st.forage?.[Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12)] > st.t - 2880)) A.push(['leaf', 'Cerca cibo ed erbe qui', e.lot.cls === 10 ? 'Bosco: castagne, funghi, bacche' : 'Prati e campi: erbe, frutti', 'G', 'g']);
@@ -1414,8 +1431,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette', 'carte_gioco'].includes(k) || !!PLAY[k] || !!MOUNT[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco'].includes(k) || !!PLAY[k] || !!MOUNT[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}<button data-drop="${k}">Posa a terra</button>${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1615,6 +1632,7 @@ function useItem(k) {
   if (MOUNT[k]) { if (has('cavi') || !MOUNT[k].in.cavi) { closeModal(); return craft(MOUNT[k]); } return log(`Per collegare ${it.n.toLowerCase()} ti servono dei cavi elettrici: si trovano nei negozi e nelle officine, o smontando l'elettronica bruciata.`); }
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua (in bottiglia o bollita) e fuoco, o una piastra elettrica.');
   if (k === 'drone') return flyDrone();
+  if (k === 'binocolo') { closeModal(); return startBino(); }
   if (PLAY[k]) return openPlay(k);
   if (k === 'carte_gioco') return openSoli();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
@@ -1783,8 +1801,9 @@ function farStep(dt) {
   if (!st.far?.list.length || (farT += dt) < 1) return; farT = 0; farPrune();
   st.far.list = st.far.list.filter(g => {
     if (!isPocket(st.x) && Math.hypot(g.x - st.x, g.y - st.y) < FAR_SPAWN) { // ci sei arrivato: eccoli
-      const n0 = npcs.length; if (g.ps) spawnStreet(g.ps, Math.floor(g.x), Math.floor(g.y)); else spawnGroup(g.type, g.x, g.y, g.n, Math.random, g.extra);
+      const n0 = npcs.length; if (g.ps) spawnStreet(g.ps, Math.floor(g.x), Math.floor(g.y)); else spawnGroup(g.type, g.x, g.y, g.n, Math.random, g.extra).forEach((n, i) => { if (g.guns) n.gun = g.guns[i]; }); // le armi che gli hai già visto col binocolo
       const m = st.scout?.live.find(o => o.id === 'f' + g.id); if (m && npcs[n0]) m.id = 'n' + npcs[n0].group;
+      const v = st.visti?.find(o => o.id === 'f' + g.id); if (v && npcs[n0]) v.id = 'n' + npcs[n0].group;
       return false;
     }
     for (let k = 0; k < 4; k++) { const v = NPC_DEF[g.type].dom ? .3 : 1, x = g.x + Math.cos(g.dir) * v, y = g.y + Math.sin(g.dir) * v; if (farOk(Math.floor(x), Math.floor(y), g.type)) { g.x = x; g.y = y; g.dir += (Math.random() - .5) * .4; break; } g.dir = Math.random() * 6.283; }
@@ -1979,7 +1998,7 @@ function openZoneMap() {
   if (!orient) zoneRoute = false;
   const html = `<div style="position:relative"><canvas id="zmap" width="${S}" height="${S}" style="width:100%;max-width:${S}px;border-radius:6px;cursor:crosshair;display:block;margin:0 auto"></canvas></div>
     <p class="need" id="zinfo"></p><div id="zroute"></div><div class="row"><button data-z="500">1 km</button><button data-z="1000">2 km</button><button data-z="2000">4 km</button><button data-z="4000">8 km</button>${orient ? `<button id="zRte">${zoneRoute ? 'Fine rotta' : 'Traccia una rotta'}</button>` : ''}<button id="zGoals">Obiettivi (L)</button><button id="zHex">Mappa dell'esagono</button></div>
-    <p class="k">Strade: gialle le provinciali, bianche le comunali · tratteggio marrone: carrarecce · tratteggio rosso: sentieri · tratteggio viola: ciclabili · azzurro col bordo blu: fiumi e laghi · linea blu sottile: fossi e torrenti (si passano a nuoto o a cavallo) · linee marroni sottili: curve di livello.${st.scout ? ' Segni del drone: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.' : ''} ${orient ? 'Con la bussola da orienteering leggi la quota passando sulla carta e puoi tracciare una rotta a tappe: «Traccia una rotta», poi clic sui punti in ordine (clic destro toglie l\'ultima tappa). La freccia ti porta da una tappa all\'altra.' : 'Clic sulla carta per segnare un obiettivo.'}</p>`;
+    <p class="k">Strade: gialle le provinciali, bianche le comunali · tratteggio marrone: carrarecce · tratteggio rosso: sentieri · tratteggio viola: ciclabili · azzurro col bordo blu: fiumi e laghi · linea blu sottile: fossi e torrenti (si passano a nuoto o a cavallo) · linee marroni sottili: curve di livello.${st.scout || st.visti?.length ? ' Segni del drone e del binocolo: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.' : ''} ${orient ? 'Con la bussola da orienteering leggi la quota passando sulla carta e puoi tracciare una rotta a tappe: «Traccia una rotta», poi clic sui punti in ordine (clic destro toglie l\'ultima tappa). La freccia ti porta da una tappa all\'altra.' : 'Clic sulla carta per segnare un obiettivo.'}</p>`;
   openModal(has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
     const cv2 = b.querySelector('#zmap'), redraw = () => { drawZone(cv2, S, comp); routeTable(b); };
     redraw();
@@ -2039,9 +2058,9 @@ function drawZone(cv2, S, comp) {
     c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)';
     const placed = []; for (const b of md.blds) { const lb = b.kind === 'casa_tua' ? 'Casa' : ZONE_LABEL[b.kind]; if (!lb) continue; const [cx, cy] = bCenter(b); if (cx < ox || cx > ox + 2 * R || cy < oy || cy > oy + 2 * R) continue; if (b.kind !== 'casa_tua' && placed.some(([x, y]) => Math.hypot(x - X(cx), y - Y(cy)) < 60)) continue; placed.push([X(cx), Y(cy)]); c.strokeText(lb, X(cx), Y(cy) - 8); c.fillStyle = b.kind === 'casa_tua' ? '#a02a1a' : '#2a2018'; c.fillText(lb, X(cx), Y(cy) - 8); }
   }
-  if (st.scout) { // i segni del drone: i luoghi restano, persone e animali per tre ore
-    c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; const put = [];
-    for (const m of [...st.scout.live.filter(m => st.t - m.t < 180).sort((a, b) => (b.c === 'danger') - (a.c === 'danger')), ...st.scout.places]) { const x = X(m.x), y = Y(m.y); if (x < 0 || y < 0 || x > S || y > S) continue;
+  if (st.scout || st.visti?.length) { // i segni del drone e del binocolo: i luoghi restano, persone e animali per tre ore
+    c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; const put = [], sg = new Map(); for (const m of [...st.scout?.live || [], ...st.scout?.places || [], ...st.visti || []]) if (!(sg.get(m.id)?.t > m.t)) sg.set(m.id, m); // visto due volte: conta l'ultima
+    for (const m of [...[...sg.values()].filter(m => m.c !== 'place' && st.t - m.t < 180).sort((a, b) => (b.c === 'danger') - (a.c === 'danger')), ...[...sg.values()].filter(m => m.c === 'place')]) { const x = X(m.x), y = Y(m.y); if (x < 0 || y < 0 || x > S || y > S) continue;
       c.fillStyle = { danger: '#c0281a', people: '#c26a00', animal: '#7a3fb0', place: '#0f7a62' }[m.c]; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); if (m.c === 'danger') { c.moveTo(x, y - 8); c.lineTo(x + 8, y + 6); c.lineTo(x - 8, y + 6); c.closePath(); } else c.arc(x, y, m.c === 'place' ? 3.5 : 5, 0, 6.283); c.fill(); c.stroke();
       if (m.home || ZONE_LABEL[m.k]) continue; const t = m.c === 'place' ? m.n : `${m.n} (${hhmm(m.t)})`, w = c.measureText(t).width / 2; if (put.some(([a, b, q]) => Math.abs(a - x) < q + w + 4 && Math.abs(b - y) < 14)) continue; put.push([x, y, w]);
       c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(t, x, y + 18); c.fillText(t, x, y + 18); }
@@ -2703,7 +2722,10 @@ function drawSkillLinks() {
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
 // il fornello a biomassa sostituisce il fuoco per cucinare e bollire: brucia rametti, pigne, cortecce
 const stoveOk = () => has('fornello_bio') && (has('ramo') || has('legno')) && (has('accendino') || has('acciarino') || has('fiammiferi'));
-function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? e.nearFire || plateOk(e) || stoveOk() : e.nearBanco); }
+// nel camino si arrostisce sulla brace e si scalda una pentola d'acqua; per i piatti in pentola serve un fuoco a terra o la piastra di una stufa
+const inPentola = r => (r.tools || []).includes('pentola') && !r.out?.acqua_bollita;
+const fireFor = (r, e) => e.cook || e.nearFire && !inPentola(r);
+function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? fireFor(r, e) || plateOk(e) || stoveOk() : e.nearBanco); }
 // ingredienti: conta anche le alternative (IN_ALT); si consuma prima quello scritto nella ricetta, poi l'alternativa
 const inIds = k => [k, ...(IN_ALT[k] || [])];
 const inCount = k => inIds(k).reduce((s, i) => s + (st.inv[i] || 0), 0);
@@ -2735,7 +2757,7 @@ function openCraft() {
       .concat((r.tools || []).map(t => `<span class="${has(t) || (t === 'ascia' && has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
       .concat(r.any ? [`<span class="${r.any.some(has) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
       .concat(r.skill ? [`<span class="${sk(r.skill[0]) >= r.skill[1] ? 'ok' : 'no'}">abilità: ${SKILLS[r.skill[0]].n} ${r.skill[1]}</span>`] : [])
-      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? 'un fuoco acceso, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)' : 'un banco da lavoro'}</span>`] : []).join(' · ');
+      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? (inPentola(r) ? 'un fuoco o una stufa accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)' : 'un fuoco, una stufa o un camino accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)') : 'un banco da lavoro'}</span>`] : []).join(' · ');
     const desc = r.struct ? STRUCTS[r.struct].d : ITEMS[Object.keys(r.out)[0]].d;
     html += `<div class="it"><div>${TRAPS[r.struct] ? `<canvas class="trapic" width="72" height="72" data-trap="${r.struct}"></canvas>` : ''}${esc(recipeName(r))}<small>${esc(desc)}</small><div class="need">${need}</div></div><div class="row"><button data-craft="${i}" ${ok ? '' : 'disabled'} class="${ok ? 'pri' : ''}">${r.struct ? 'Costruisci' : 'Crea'}</button></div></div>`;
   });
@@ -2753,8 +2775,8 @@ function craft(r) {
   if (r.struct === 'casetta') { closeModal(); place = { r }; log('Scegli l\'albero: serve uno di quelli grandi, con la chioma il doppio delle altre. Clic sinistro sull\'albero, Esc per annullare.', '#e8d27a'); return; }
   if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. Clic sinistro sul punto (o E davanti a te), Esc per annullare.`, '#e8d27a'); return; }
   payIn(r);
-  if (r.near === 'fuoco' && !e.nearFire && plateOk(e)) { give(netOf(e.plate), LOAD.piastra.cook, eco()); netsTouch(); }
-  else if (r.near === 'fuoco' && !e.nearFire) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
+  if (r.near === 'fuoco' && !fireFor(r, e) && plateOk(e)) { give(netOf(e.plate), LOAD.piastra.cook, eco()); netsTouch(); }
+  else if (r.near === 'fuoco' && !fireFor(r, e)) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
   if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
   for (const [k, n] of Object.entries(r.out)) add(k, n);
   if (r.ret) for (const [k, n] of Object.entries(r.ret)) add(k, n);
@@ -2919,7 +2941,7 @@ function describeTarget() {
   if (t.o === O.DOOR || t.o === O.DOOR_LOCKED) return st.knownLocked?.[k] ? 'E: porta chiusa a chiave (scassina o sfonda)' : ext ? `E: entra (${ext.n.toLowerCase()})` : 'E: apri la porta';
   if (ext) return `E: entra (${ext.n.toLowerCase()})`;
   if (t.o === O.DOOR_OPEN) return 'E: chiudi la porta' + (isPocket(fx) && barrReady() ? ' · Maiusc+E: barricala' : '');
-  if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${TRAPS[id] ? ` (${trapTxt(s, id)})` : id === 'fuoco' ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : ' (spento)') : SRC[id]?.tank && s ? (genOn(s) ? ' (acceso)' : ' (spento)') : id === 'accumulo' && s ? ` (carica al ${Math.round((s.wh || 0) / 10)}%)` : ''}`; }
+  if (t.o >= O.STRUCT) { const s = structAt(fx, fy), id = STRUCT_IDS[t.o - O.STRUCT]; return `E: ${STRUCTS[id].n}${TRAPS[id] ? ` (${trapTxt(s, id)})` : FUOCHI[id] ? (s && s.until > st.t ? ` (brucia ancora ${Math.ceil((s.until - st.t) / 60)} h)` : id === 'stufa' ? ' (spenta)' : ' (spento)') : SRC[id]?.tank && s ? (genOn(s) ? ' (acceso)' : ' (spento)') : id === 'accumulo' && s ? ` (carica al ${Math.round((s.wh || 0) / 10)}%)` : ''}`; }
   if (CONTAINER_LOOT[t.o]) return `E: apri ${containerInfo(t.o, placeKind(fx, fy))[1].toLowerCase()}${st.cont[k] && !Object.keys(st.cont[k]).length ? ' (vuoto)' : ''}`;
   const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas', [O.TROUGH]: 'E: abbeveratoio' };
   if (t.o === O.TREE && grande(fx, fy)) return casettaA(fx, fy) ? 'E: rifugio sull\'albero' : 'E: grande albero (regge un rifugio)';
@@ -3102,6 +3124,10 @@ function carPanel(car) {
     carPanel(car);
   }));
 }
+// quello che si recupera da una stufa smontata: circa metà di quello che serve per costruirla, un po' di più se sei pratico
+const stufaPezzi = () => ({ rottame: skl('bricolage') >= 3 ? 7 : 5, viti: 2, tubo: 1 });
+const fireTxt = m => { const q = Math.round(m / 5) * 5, h = Math.floor(q / 60); return [h && h + ' h', q % 60 && q % 60 + ' min'].filter(Boolean).join(' '); };
+const durTxt = m => fireTxt(Math.max(5, m));
 function structPanel(tx, ty, id) {
   const k = tx + ',' + ty, s = structAt(tx, ty) || (st.structs[k] = { id, t: st.t });
   const def = STRUCTS[id];
@@ -3112,27 +3138,33 @@ function structPanel(tx, ty, id) {
   if (id === 'letto') return sleep(1, 'ti stendi sul letto');
   if (id === 'tenda') return sleep(STRUCTS.tenda.sleep, 'ti infili nella tenda');
   let html = `<p>${esc(def.d)}</p>`; const btn = [];
-  if (id === 'fuoco' || id === 'stufa') {
-    const burning = s.until > st.t;
-    html += `<p class="need">${burning ? `Acceso: ancora ${Math.ceil((s.until - st.t) / 60)} ore.` : 'Spento.'}</p>`;
+  const burning = s.until > st.t, foc = isFocolare(id);
+  if (FUOCHI[id]) {
+    html += `<p class="need">${burning ? `${id === 'stufa' ? 'Accesa' : 'Acceso'}: ancora ${foc ? durTxt(s.until - st.t) : Math.ceil((s.until - st.t) / 60) + ' ore'}.` : id === 'stufa' ? 'Spenta.' : 'Spento.'}${foc ? ` Hai ${st.inv.ramo || 0} rami e ${st.inv.legno || 0} ciocchi.` : ''}</p>`;
     if (!burning) btn.push(['light', 'Accendi (2 rami + acciarino, accendino o fiammiferi)', has('ramo', 2) && (has('acciarino') || has('accendino') || has('fiammiferi'))]);
-    btn.push(['ramo', 'Aggiungi un ramo (+1 h)', has('ramo')], ['legno', 'Aggiungi un ciocco (+3 h)', has('legno')]);
-    if (burning) html += '<p class="need">Puoi cucinare e bollire l\'acqua: apri Crea (C), scheda Cibo e acqua.</p>';
+    const F = FUOCHI[id], h = m => fireTxt(m * fireK()), pronto = !foc || burning; // in un camino o in una stufa la legna si aggiunge quando il fuoco ha preso
+    btn.push(['ramo', `Aggiungi un ramo (+${h(F.r)})`, has('ramo') && pronto], ['legno', `Aggiungi un ciocco (+${h(F.l)})`, has('legno') && pronto]);
+    if (burning) html += `<p class="need">${id === 'camino' ? 'Sulla brace puoi arrostire e scaldare una pentola d\'acqua' : 'Puoi cucinare e bollire l\'acqua'}: apri Crea (C), scheda Cibo e acqua.</p>`;
   }
   if (id === 'raccoglitore') { const ready = st.t - (s.last || s.t) >= 360; btn.push(['rain', ready ? 'Riempi una bottiglia' : 'Si sta riempiendo...', ready && has('bottiglia')]); }
   if (id === 'orto') { const grow = (3 - 0.3 * skl('coltivazione')) * 1440, ready = st.t - (s.last || s.t) >= grow; btn.push(['crop', ready ? 'Raccogli la verdura' : `Cresce... (pronto fra ${Math.ceil((grow - (st.t - (s.last || s.t))) / 60)} h)`, ready]); }
   if (id === 'bersaglio') html += `<p class="need">Allontanati di almeno 4 metri, prendi la mira (Spazio) e punta il bersaglio: da più lontano impari di più. La mano cresce per il tipo di arma che usi.</p>${manoHtml()}`;
-  btn.push(['remove', 'Smonta (recuperi metà dei materiali)', true]);
+  if (id === 'stufa') btn.push(['remove', burning ? 'Smonta: aspetta che si spenga, adesso scotta' : `Smonta con una chiave inglese o un martello (mezz'ora): recuperi ${Object.entries(stufaPezzi()).map(([i, n]) => `${n} × ${ITEMS[i].n.toLowerCase()}`).join(', ')}`, !burning && (has('chiave_inglese') || has('martello'))]);
+  else if (id !== 'camino') btn.push(['remove', 'Smonta (recuperi metà dei materiali)', true]);
   html += '<div class="list">' + btn.map(([a, d, ok]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${a}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(def.n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a;
-    if (a === 'light') { add('ramo', -2); if (!has('acciarino') && !has('accendino') && has('fiammiferi')) add('fiammiferi', -1); s.until = st.t + 120 * fireK(); train('fuoco', 3); log(has('acciarino') || has('accendino') || has('fiammiferi') ? 'Il fuoco riprende vita.' : 'Con l\'archetto e un po\' di pazienza, la brace prende.'); }
+    if (a === 'light') { add('ramo', -2); if (!has('acciarino') && !has('accendino') && has('fiammiferi')) add('fiammiferi', -1); s.until = st.t + 2 * FUOCHI[id].r * fireK(); train('fuoco', 3); if (foc) gev('b_fuoco'); log(foc && (has('acciarino') || has('accendino') || has('fiammiferi')) ? id === 'camino' ? 'La legna secca prende subito: la fiamma sale nella cappa e la stanza si riempie di luce.' : 'Chiudi lo sportello, il tubo comincia a tirare. Fra poco la ghisa scotta.' : has('acciarino') || has('accendino') || has('fiammiferi') ? 'Il fuoco riprende vita.' : 'Con l\'archetto e un po\' di pazienza, la brace prende.'); }
     if (a === 'ramo' || a === 'legno') gev('feed');
-    if (a === 'ramo') { add('ramo', -1); s.until = Math.max(s.until || st.t, st.t) + 60 * fireK(); train('fuoco', 1); }
-    if (a === 'legno') { add('legno', -1); s.until = Math.max(s.until || st.t, st.t) + 180 * fireK(); train('fuoco', 1); }
+    if (a === 'ramo') { add('ramo', -1); s.until = Math.max(s.until || st.t, st.t) + FUOCHI[id].r * fireK(); train('fuoco', 1); }
+    if (a === 'legno') { add('legno', -1); s.until = Math.max(s.until || st.t, st.t) + FUOCHI[id].l * fireK(); train('fuoco', 1); }
     if (a === 'rain' && (s.last || s.t) < RAIN1 && st.t > RAIN0) { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add('acqua_radioattiva', 1); log('Nel raccoglitore c\'è la pioggia di stanotte: radioattiva. Va filtrata due volte prima di pensare di berla.', '#e0a060'); }
     else if (a === 'rain') { s.last = st.t; train('acqua', 2); add('bottiglia', -1); add(day() > 4 ? 'acqua_filtrata' : 'acqua_sporca', 1); log(day() > 4 ? 'Acqua piovana, ormai abbastanza pulita.' : 'Acqua piovana: nei primi giorni porta giù la ricaduta. Va trattata.'); }
     if (a === 'crop') { s.last = st.t; train('coltivazione', 6); add('verdura', 3 + (skl('coltivazione') >= 4 ? 2 : skl('coltivazione') >= 2 ? 1 : 0)); add('semi', skl('coltivazione') >= 3 || Math.random() < 0.5 ? 1 : 0); log('Hai raccolto la verdura.'); }
+    if (a === 'remove' && id === 'stufa') {
+      for (const [i, n] of Object.entries(stufaPezzi())) add(i, n);
+      setTile(tx, ty, null, 0); delete st.structs[k]; closeModal(); train('bricolage', 4); passTime(30); return log('Sviti il tubo, stacchi la piastra, smonti la ghisa a pezzi. Una parte si rompe, il resto si riusa.', '#8fb36a');
+    }
     if (a === 'remove') {
       const r = RECIPES.find(r => r.struct === id); if (r) for (const [i, n] of Object.entries(r.in)) if (ITEMS[i].cat === 'risorsa') add(i, Math.floor(n / 2));
       setTile(tx, ty, null, 0); delete st.structs[k]; closeModal(); return log('Struttura smontata.');
@@ -3258,7 +3290,7 @@ function openPlay(ins) {
 }
 function startPerf(ins, mel, mins) {
   const no = playNo(ins); if (no) return log(no, '#d0643a');
-  closeModal(); if (aim) endAim();
+  closeModal(); if (aim) endAim(); endBino();
   const list = mel === 'tutte' ? melodiesOf(ins).filter(knows).map(m => m.id) : [mel], s = sfxStage(isPocket(st.x));
   path = null; action = null; moving = false; st.hidden = false; if (!st.horse && !st.boat && !st.drive) st.dir = Math.PI / 2; // si gira verso di te
   // almeno una melodia intera; per le attese lunghe l'orologio corre di più
@@ -3511,12 +3543,14 @@ function openHelp() {
   <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
   <tr><td>T</td><td>Accendi o spegni la luce. Di notte la luce ti rende visibile da lontano.</td></tr>
   <tr><td>Maiusc+T</td><td>Accendi o spegni il visore notturno, se ne hai uno: vedi al buio senza farti vedere.</td></tr>
+  <tr><td>Maiusc+B</td><td>Alza o abbassa il binocolo, se ne hai uno. Vedi fino a ${BINO.range} m, ma solo quello che da lì si vede davvero: case, alberi, siepi e colline coprono; da un'altura, o da cavallo, vedi oltre. Tieni qualcuno al centro per riconoscerlo e poi per i dettagli (quanti sono, se sono armati, se una porta è chiusa a chiave, se in casa c'è qualcuno). Quello che riconosci resta segnato sulla carta. Mentre guardi lontano non vedi chi ti arriva vicino.</td></tr>
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
+  <h4>Camini e stufe</h4><p>Qualche casa in collina, molte cascine e tutte le case di montagna hanno un camino o una stufa a legna. Clic destro (o E): accendili con 2 rami e un accendino, poi aggiungi rami e ciocchi. Scaldano molto, anche le stanze accanto. Il camino illumina tutta la stanza ma consuma di più, e di notte la luce si nota da fuori; sulla brace arrostisci e scaldi l'acqua. Sulla stufa cucini di tutto, e da spenta si smonta con una chiave inglese o un martello, recuperando una parte dei pezzi.</p>
   <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire.</p>
   <h4>Tiro a distanza</h4><p>Con un'arma da tiro in mano colpisci dalla mappa chi vedi, prima che ti arrivi addosso. Portata: ${Object.keys(REACH).map(k => `${ITEMS[k].n.toLowerCase()} ${REACH[k]} m`).join(', ')}. Con l'ottica di precisione la carabina arriva a ${REACH.carabina + SCOPE.carabina} m e la balestra a ${REACH.balestra + SCOPE.balestra} m. Tieni fermo il mirino finché il cerchio si stringe: la percentuale sale. Muri, alberi, siepi e auto coprono; nebbia e buio accorciano la vista: di notte vedi solo chi è illuminato (la tua torcia, un fuoco, i fari di un posto di blocco) o vicinissimo. Lo sparo si sente, arco e balestra no. Chi colpisci ti viene a cercare, e se è armato risponde al fuoco.</p>
   <h4>Allenarsi al tiro</h4><p>Quando non ci sono nemici a tiro, prendi la mira (Spazio) e punta un albero, un ceppo, una balla di fieno o un bersaglio di paglia (Crea: 2 fieno, 4 rami, 1 corda), ad almeno 4 metri. Ogni colpo migliora la mano con quel tipo di arma: archi, balestre, pistole, fucili, carabine e tomahawk hanno ognuno i loro 5 livelli, e per ogni livello centri il 3% in più, fermi la mira prima e ricarichi più in fretta. Da lontano impari di più; dopo 30 colpi in un giorno rende meno. Frecce, dardi e tomahawk restano piantati nel bersaglio o a terra poco oltre: clic destro sul bersaglio e li riprendi tutti insieme (qualcuno si spezza, meno nella paglia). Le munizioni delle armi da fuoco invece si consumano, e lo sparo si sente. I livelli si vedono in Armi (B).</p>
@@ -4558,6 +4592,10 @@ function whoIs(p, cap = true) {
   const t = p.met && p.said?.parla ? p.name : s; return cap ? t[0].toUpperCase() + t.slice(1) : t;
 }
 let nearHomes = [];
+function homeWin(rec, b) { // la finestra con la candela
+  if (rec.win !== undefined) return;
+  rec.win = null; const W = []; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (tileAt(x, y, st.mods).o === O.WINDOW) W.push([x, y]); if (W.length) rec.win = W[(hash(b.x0, b.y0, 9) * W.length) | 0];
+}
 function peopleStep() {
   st.people = st.people || {};
   const lx = Math.floor(gx() / L), ly = Math.floor(gy() / L), seen = new Set(), night = dayLight() < 0.5, inB = outer(env?.b || buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods));
@@ -4567,7 +4605,7 @@ function peopleStep() {
     const cx = (b.x0 + b.x1) / 2 + .5, cy = (b.y0 + b.y1) / 2 + .5, d = Math.hypot(cx - gx(), cy - gy()), R0 = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2;
     if (d > R0 + 45) continue;
     const rec = homeRec(b); if (!alive(rec).length) continue;
-    if (rec.win === undefined) { rec.win = null; const W = []; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (tileAt(x, y, st.mods).o === O.WINDOW) W.push([x, y]); if (W.length) rec.win = W[(hash(b.x0, b.y0, 9) * W.length) | 0]; }
+    homeWin(rec, b);
     nearHomes.push(rec);
     if (d < R0 + 9 && inB !== b && !rec.signed) { const t = signOf(alive(rec), night); if (t) { rec.signed = 1; log(t, '#e8d27a'); if (saidOnce('knockTip')) log('Puoi bussare: clic destro sulla porta. Oppure entrare senza chiedere il permesso, e vedere chi c\'è.', '#a79f90'); } }
   }
@@ -5067,8 +5105,8 @@ function trapRaid(b, n, tier) {
   }
   return r;
 }
-function drawPresi(c, ox, oy, s, inB) {
-  for (const n of npcs) { if (!(n.held > 0) || n.hp <= 0) continue; const b = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (b && b !== inB) continue;
+function drawPresi(c, ox, oy, s, inB, list) {
+  for (const n of list || npcs) { if (!(n.held > 0) || n.hp <= 0) continue; const b = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (b && b !== inB) continue;
     const x = n.x * s - ox, y = n.y * s - oy; if (x < -60 || y < -60 || x > c.canvas.width + 60 || y > c.canvas.height + 60) continue;
     drawHeld(c, n.heldId, x, y, s, performance.now());
     if (n.state !== 'resa') { c.font = '700 13px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText('in trappola', x, y + s * .95); c.fillStyle = '#e8d27a'; c.fillText('in trappola', x, y + s * .95); } }
@@ -5151,6 +5189,7 @@ const isFoe = n => n.state === 'chase' || n.hostile || n.type === 'agente' || n.
 function aimSeen() { return npcs.filter(n => targetable(n) && canSee(n)).map(n => ({ n, d: Math.hypot(n.x - st.x, n.y - st.y), foe: isFoe(n) })).sort((a, b) => a.d - b.d); }
 function startAim(n) {
   if (aim || combat || modalOpen || view !== 'local' || st.hp <= 0) return false;
+  if (bino) endBino();
   if (st.drive) { log('Da qui non puoi mirare: scendi dal mezzo (E).'); return false; }
   if (waterHere()) { log('In acqua non puoi mirare.'); return false; }
   const w = aimW();
@@ -5322,6 +5361,7 @@ function returnFire() {
 function aimZoom(inside) { const w = aimW(), px = (inside || !w ? zoom * 1.6 : Math.max(8, Math.min(zoom, Math.min(W, H) * .6 / w.reach))) * aim.z; return Math.round(px * DPR) / DPR / zoom; } // pixel interi per casella: niente righe fra una e l'altra
 const AIM_BOX = () => [130, W - 130, 130, H - 250]; // dove sta comodo il mirino: [sinistra, destra, alto, basso]
 function aimCam(dt) {
+  if (bino) { camOff = [bino.x - st.x, bino.y - st.y + (H / 2 - lenses(W, H).cy) / (zoom * zoomK)]; return; }
   let tx = 0, ty = 0; const px = zoom * zoomK, mx = W * .38 / px, my = H * .36 / px;
   if (aim?.lock) { // tu e il bersaglio tutti e due sullo schermo, lontano dai pannelli in basso
     const [l, r, t, b] = AIM_BOX(); tx = (aim.x - st.x) * .5; ty = (aim.y - st.y) * .5;
@@ -5355,6 +5395,174 @@ function renderAim(e, s, rox, roy, snow, dark) {
   const line1 = n ? d > w.reach ? `${ndef(n).n} · ${Math.round(d)} m · fuori portata` : `${ndef(n).n} · ${Math.round(d)} m · ${Math.round(hitChance(n, w) * 100)}%` : aim.hid ? `${ndef(aim.hid).n} · al riparo` : f ? `${fixedName(f.o)} · ${Math.round(d)} m · ${d > w.reach ? 'fuori portata' : Math.round(shotChance(w, d) * 100) + '%'}` : `${Math.round(Math.hypot(aim.x - st.x, aim.y - st.y))} m`;
   const y = f && aim.tally;
   drawAim(ctx, { W, H, me, at, s, reach: w.reach, marks, ok, steady: aim.steady, reload: aim.cd / aimCd(w.id), line1, line2: w.left && f ? `${y ? `${y.last} · ${y.hits} su ${y.shots}` : d < 4 ? 'allenamento: allontanati per imparare' : 'allenamento'} · ${w.left} ${w.left === 1 ? 'colpo' : 'colpi'}` : w.left ? `${w.n}${scopeM(w.id) ? ' con ottica' : ''} · ${w.left} ${w.left === 1 ? 'colpo' : 'colpi'}` : `${w.n} · scarica`, lens, R });
+}
+// ================= IL BINOCOLO =================
+// Lo alzi (Maiusc+B) e lo sguardo va lontano: vedi chi c'è davvero, se niente lo copre, e più lo tieni inquadrato più cose capisci.
+// Quello che riconosci resta segnato (st.visti) sulla carta; i pericoli anche ai bordi dello schermo, dove li hai visti l'ultima volta.
+let bino = null; // { a, d: dove guardi (angolo, metri), x, y, z: zoom, hz: orizzonte, T: chi si può vedere, foc, draw, homes, cps, read, go, from, t0 }
+const binoClear = () => { const w = wx(); return Math.max(.12, 1 - .85 * w.fog - .4 * w.precip); };
+const binoLit = (x, y) => dayLight() >= .5 || cpList(BINO.range + 60).some(c => cpActive(c) && Math.hypot(c.x - x, c.y - y) < 11) || litAt(x, y);
+const binoRange = (x, y) => x === undefined || binoLit(x, y) ? BINO.range * binoClear() : (BINO.dark + 240 * dayLight()) * binoClear(); // di notte raccoglie un po' più luce dei tuoi occhi, non di più
+const binoZoom = () => Math.max(1, Math.round(BINO.px * bino.z * DPR)) / DPR / zoom;
+const TALL = { condominio: 14, chiesa: 14, ospedale: 14, municipio: 10, scuola: 10, capannone: 8, box: 3 };
+const HIGH = { [O.TREE]: 9, [O.HEDGE]: 1.9, [O.CAR]: 1.5, [O.HAY]: 1.5, [O.BUSH]: 1.2, [O.TENDONE]: 3, [O.SACCHI]: 1.2, [O.WALL]: 2.5 };
+const binoEye = () => BINO.eye + (st.horse ? BINO.horse : 0) + (st.su ? BINO.albero : 0);
+function binoHorizon() {
+  const NO = [0, null], TREE = [HIGH[O.TREE], 'albero'];
+  return horizon(st.x, st.y, binoEye(), (x, y) => {
+    if (st.su && Math.hypot(x + .5 - st.x, y + .5 - st.y) < 4) return NO; // fra i rami del tuo albero ti sporgi
+    const { o, lot } = tileAt(x, y, st.mods), b = lot.blds.length ? buildingAt(x, y, st.mods) : null;
+    return b && !b.noRoof ? [TALL[b.kind] || 7, b] : o === O.TREE ? TREE : HIGH[o] ? [HIGH[o], null] : NO;
+  }, (x, y) => elevAt(x * TILE, y * TILE));
+}
+function startBino() {
+  if (bino || combat || modalOpen || perf || view !== 'local' || st.hp <= 0) return;
+  if (!has('binocolo')) return log('Non hai un binocolo. Lo tenevano cacciatori ed escursionisti: armerie, negozi sportivi, baite, rifugi.');
+  if (isPocket(st.x) || computeEnv().b) return log('Da qui dentro non vedi abbastanza: il binocolo serve all\'aperto.');
+  if (st.drive) return log('Mentre guidi non puoi: scendi dal mezzo (E).');
+  if (waterHere()) return log('In acqua non puoi usare il binocolo.');
+  if (!st.su && npcs.some(n => n.hp > 0 && n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 25)) return log('Non adesso: ti stanno addosso.', '#d04a3a');
+  if (aim) endAim(); path = null; action = null; place = null; st.running = false; keys = {};
+  farPopulate(gx(), gy());
+  bino = { a: st.dir, d: 50, z: 1, hz: null, T: [], foc: null, draw: [], homes: [], cps: [], read: {}, ps: new Map(), go: null, from: hoverMouse && [...hoverMouse], scan: 0, t0: performance.now() }; document.body.classList.add('bino');
+  binoLook(st.x + Math.cos(st.dir) * 50, st.y + Math.sin(st.dir) * 50);
+  if (saidOnce('binoTip')) log(dayLight() >= .5 ? 'Porti il binocolo agli occhi. Tieni al centro quello che vuoi riconoscere. Da un\'altura vedi oltre case e siepi.' : 'Al buio il binocolo serve a poco: vedi solo ciò che è illuminato, come i posti di blocco e le finestre con una candela.', '#a79f90');
+}
+function endBino() { document.body.classList.remove('bino'); if (!bino) return; bino = null; camOff = [0, 0]; keys = {}; zoomK = 1; }
+function binoLook(x, y) {
+  const B = bino, dx = x - st.x, dy = y - st.y; B.a = Math.hypot(dx, dy) > .1 ? Math.atan2(dy, dx) : B.a; B.d = Math.max(BINO.near, Math.min(BINO.range, Math.hypot(dx, dy)));
+  B.x = st.x + Math.cos(B.a) * B.d; B.y = st.y + Math.sin(B.a) * B.d; st.dir = B.a;
+}
+function binoMag(k) { bino.z = Math.max(BINO.zmin, Math.min(BINO.zmax, bino.z * (k > 0 ? 1.15 : 1 / 1.15))); }
+// chi è lontano non è ancora un personaggio vero: qui le figure da disegnare, che si muovono col loro gruppo
+function binoFigures(id, make) { const P = bino.ps; if (!P.has(id)) P.set(id, make()); return P.get(id); }
+function farFigures(g) {
+  const F = binoFigures('f' + g.id, () => Array.from({ length: g.n }, (_, i) => { const r = i ? 1.2 + hash(g.id, i, 5) * 1.6 : 0, a = hash(g.id, i, 6) * 6.283, d = { ...NPC_DEF[g.type], ...(g.ps ? PKIND[g.ps[0].kind] : g.extra.ov) };
+    return { id: 1e6 + g.id * 10 + i, type: g.type, dx: Math.cos(a) * r, dy: Math.sin(a) * r, x: g.x + Math.cos(a) * r, y: g.y + Math.sin(a) * r, hp: d.hp, max: d.hp, dir: g.dir, state: 'wander', moving: false, coat: hash(g.id, i, 7), tier: g.extra.tier, aggr: g.extra.aggr, lost: g.extra.lost, person: g.ps?.[i], ov: g.ps ? { n: g.ps[0].fem ? 'Sconosciuta' : 'Sconosciuto' } : g.extra.ov }; }));
+  return F;
+}
+function cpFigures(cp) { // gli agenti di un posto di blocco lontano, dove si metteranno quelli veri
+  return binoFigures('c' + cp.id, () => { const C = CORPS[cp.corps], k = 2 + (hash(Math.round(cp.x), Math.round(cp.y), 517) < .45 ? 1 : 0), ux = Math.cos(cp.ang), uy = Math.sin(cp.ang), side = cp.wd / 2 + .8;
+    return Array.from({ length: k }, (_, i) => { const a = (i - 1) * 2.4, b = i % 2 ? side : -side * .3; return { id: 2e6 + i, type: 'agente', corps: cp.corps, x: cp.x + ux * a - uy * b, y: cp.y + uy * a + ux * b, hp: 80, max: 80, dir: cp.ang + (i % 2 ? 1.57 : -1.57), state: 'wander', moving: false, coat: 0, ov: { n: C.n, p: C.p } }; }); });
+}
+const binoSees = (x, y, h) => Math.hypot(x - st.x, y - st.y) <= binoRange(x, y) && bino.hz.sees(x, y, h);
+const tallOf = n => NPC_DEF[n.type].animal ? Math.max(.5, .9 * (NPC_DEF[n.type].size || 1)) : 1.6;
+function binoScan() { // chi c'è là fuori, e chi si vede da qui
+  const B = bino, T = [], G2 = new Map(), add2 = (id, m, F, more) => { const see = F.filter(n => binoSees(n.x, n.y, tallOf(n))); T.push({ id, ...m, F, see, ...more }); };
+  for (const n of npcs) { if (n.hp <= 0 || n.cp || n.state === 'friend' || n.follow || n.tied || n.tame || n.hname || n.bldKey || n.chiuso || isPocket(n.x) || buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods)) continue; (G2.get(n.group) || G2.set(n.group, []).get(n.group)).push(n); }
+  for (const [g, F] of G2) add2('n' + g, scoutMark('n' + g, F[0].type, F.length, F[0], F[0].x, F[0].y), F);
+  for (const g of st.far?.list || []) if (Math.hypot(g.x - st.x, g.y - st.y) < BINO.range + 20) add2('f' + g.id, scoutMark('f' + g.id, g.type, g.n, g.ps ? { ov: { n: '' } } : g.extra, g.x, g.y), farFigures(g), { far: g });
+  B.cps = cpList(BINO.range + 60).filter(cpActive);
+  for (const cp of B.cps) { const real = npcs.filter(n => n.cp === cp.id && n.hp > 0); add2('c' + cp.id, { c: 'danger', n: `Posto di blocco ${CORPS[cp.corps].post}`, x: cp.x, y: cp.y }, real.length ? real : cpFigures(cp), { cp }); }
+  // gli edifici nell'inquadratura
+  const R = lenses(W, H).R / (BINO.px * B.z) * 1.6, seen = new Set(); B.homes = [];
+  for (let ly = Math.floor((B.y - R) / L); ly <= Math.floor((B.y + R) / L); ly++) for (let lx = Math.floor((B.x - R) / L); lx <= Math.floor((B.x + R) / L); lx++) for (const b of getLot(lx, ly, st.mods).blds) {
+    const k = b.x0 + ',' + b.y0; if (seen.has(k) || !b.door) continue; seen.add(k);
+    const [x, y] = [(b.x0 + b.x1 + 1) / 2, (b.y0 + b.y1 + 1) / 2], up = TALL[b.kind] || 7, vis = [[x, y], [b.x0 + .5, y], [b.x1 + .5, y], [x, b.y0 + .5], [x, b.y1 + .5]].some(([a, q]) => B.hz.at(a, q, true) === 1) || B.hz.sees(x, y, up);
+    if (!vis) continue;
+    const rec = homeRec(b), who = rec ? alive(rec) : [], lamp = who.some(p => p.kind !== 'delinquente');
+    if (lamp) { homeWin(rec, b); if (rec.win) B.homes.push(rec); }
+    if (Math.hypot(x - st.x, y - st.y) > (lamp ? BINO.range * binoClear() : binoRange(x, y))) continue;
+    T.push({ id: 'b' + k, c: 'place', k: b.kind, n: b.n || BTYPES[b.kind]?.n || 'Edificio', x, y, b, who, lamp, r: Math.min(b.x1 - b.x0, b.y1 - b.y0) / 2 + 1, see: [1] });
+  }
+  B.T = T; B.draw = T.flatMap(t => t.F ? t.see : []).concat(npcs.filter(n => n.hp > 0 && (n.state === 'friend' || n.follow || n.tied || n.tame || n.hname) && B.hz.sees(n.x, n.y, 1)));
+}
+function binoTick(dt, mx, my) {
+  const B = bino;
+  const foe = !st.su && npcs.find(n => n.hp > 0 && (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 45 || isFoe(n) && !n.cp && Math.hypot(n.x - st.x, n.y - st.y) < 14) && !hiddenFrom(n) && lineOfSight(st.x, st.y, n.x, n.y, st.mods));
+  if (foe) { const d = Math.hypot(foe.x - st.x, foe.y - st.y); endBino(); return log(`Abbassi il binocolo di colpo: ${ndef(foe).n.toLowerCase()} a ${Math.round(d)} m, verso ${dirOf(foe.x - st.x, foe.y - st.y)}!`, '#d04a3a'); }
+  if (!has('binocolo')) return endBino();
+  // dove guardi: più il mouse è lontano dal centro, più in fretta si sposta lo sguardo
+  const g = lenses(W, H); let vx = mx, vy = my;
+  if (mx || my) B.go = null;
+  else if (hoverMouse) {
+    if (B.from && Math.hypot(hoverMouse[0] - B.from[0], hoverMouse[1] - B.from[1]) > 8) { B.from = null; B.go = null; }
+    if (!B.from) { const dx = hoverMouse[0] - g.cx, dy = hoverMouse[1] - g.cy, r = Math.hypot(dx, dy) / g.R, q = Math.pow(Math.max(0, Math.min(1, (r - .22) / .78)), 1.6); if (q) { vx = dx / (r * g.R) * q; vy = dy / (r * g.R) * q; } }
+  }
+  if (B.go) { // Tab: lo sguardo scivola fino a lui e lo segue
+    const t = B.T.find(t => t.id === B.go); if (!t) B.go = null; else { const p = t.cp || t.see[0], a = Math.atan2(p.y - st.y, p.x - st.x), k = Math.min(1, dt * 4), da = Math.atan2(Math.sin(a - B.a), Math.cos(a - B.a)), d = B.d + (Math.hypot(p.x - st.x, p.y - st.y) - B.d) * k; binoLook(st.x + Math.cos(B.a + da * k) * d, st.y + Math.sin(B.a + da * k) * d); }
+  } else { const v = BINO.pan / B.z * dt; binoLook(B.x + vx * v, B.y + vy * v); }
+  const eye = binoEye(), md = tilesSeen({ x: gx(), y: gy() });
+  if (!B.hz || B.md !== md || B.hz.eye !== eye || Math.hypot(B.hz.x - st.x, B.hz.y - st.y) > .5) { B.hz = binoHorizon(); B.md = md; }
+  for (const [id, F] of B.ps) { const gr = id[0] === 'f' && st.far?.list.find(q => 'f' + q.id === id); if (!gr) continue; // le figure lontane camminano dietro al loro gruppo
+    for (const n of F) { const ex = gr.x + n.dx - n.x, ey = gr.y + n.dy - n.y, r = Math.hypot(ex, ey); n.moving = r > .15; if (n.moving) { const q = Math.min(r, dt * Math.max(1, r)); n.x += ex / r * q; n.y += ey / r * q; const da = Math.atan2(ey, ex) - n.dir; n.dir += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * 4); } } }
+  if ((B.scan -= dt) <= 0) { B.scan = .2; binoScan(); }
+  // riconoscere: chi è nelle lenti si mette a fuoco; il più vicino al centro prima e meglio
+  const s = BINO.px * B.z, near = t => { const p = t.b ? t : t.see[0]; return p ? Math.hypot(p.x - B.x, p.y - B.y) - (t.b ? t.r * .4 : 0) : 1e9; };
+  const inV = B.T.filter(t => t.see.length && (t.b ? near(t) < t.r + 2 : inLens(g, g.cx + (t.see[0].x - B.x) * s, g.cy + (t.see[0].y - B.y) * s, .94)));
+  B.foc = inV.filter(t => !t.b && near(t) < g.R * .6 / s).sort((a, b) => near(a) - near(b))[0] || inV.filter(t => t.b).sort((a, b) => near(a) - near(b))[0] || null;
+  for (const t of inV) { if (t.b && t !== B.foc) continue; const r0 = B.read[t.id] || 0, r1 = B.read[t.id] = r0 + dt * (t === B.foc ? 1 : .5); if (r1 >= BINO.read[0]) binoMark(t, r0 < BINO.read[0]); if (r0 < BINO.read[1] && r1 >= BINO.read[1]) binoStudy(t); }
+}
+// riconosciuto: un segno sulla carta e nel registro
+function binoMark(t, first) {
+  if (t.b && DULL.has(t.k)) return; // le case si segnano solo se hai capito che c'è qualcuno
+  const V = st.visti ||= [], p = t.b ? t : t.cp || t.see[0], old = V.find(o => o.id === t.id), fresh = !old || st.t - old.t > 30, m = { id: t.id, c: t.c, k: t.k, n: t.n, x: p.x, y: p.y, t: st.t };
+  if (old) Object.assign(old, m); else V.push(m);
+  if (first && fresh) { log(`Col binocolo: ${t.n[0].toLowerCase() + t.n.slice(1)}, ${scoutWhere(p)}.`, t.c === 'danger' ? '#e07a5a' : '#e8d27a'); visitiPrune(); }
+}
+function visitiPrune() { const V = st.visti; st.visti = [...V.filter(m => m.c !== 'place' && st.t - m.t < BINO.life), ...V.filter(m => m.c === 'place').slice(-60)]; }
+// i dettagli, dopo qualche secondo che lo tieni inquadrato
+function binoStudy(t) {
+  if (t.far?.type === 'bandito' && !t.far.guns) { t.F.forEach(armFoe); t.far.guns = t.F.map(n => n.gun); } else if (t.far?.guns) t.F.forEach((n, i) => { n.gun = t.far.guns[i]; }); else if (t.c === 'danger' && !t.far && t.F) t.F.forEach(armFoe);
+  if (!t.b) return;
+  const b = t.b, dk = b.door[0] + ',' + b.door[1];
+  if (doorSeen(b) && tileAt(b.door[0], b.door[1], st.mods).o === O.DOOR_LOCKED) (st.knownLocked ||= {})[dk] = 1;
+  if (t.who.length) { const V = st.visti ||= [], id = 'h' + homeKey(b), m = { id, home: 1, c: t.lamp ? 'people' : 'danger', n: t.lamp ? 'Casa abitata' : 'Qualcuno nascosto', x: t.x, y: t.y, t: st.t }, old = V.find(o => o.id === id); if (old) Object.assign(old, m); else V.push(m); }
+}
+const doorFront = b => { const f = b.front || b.door; return [f[0] + .5, f[1] + .5]; }, doorSeen = b => binoSees(...doorFront(b), 1.6);
+function binoInfo(t) {
+  const r = bino.read[t.id] || 0, where = scoutWhere(t.see[0]?.x ? t.see[0] : t), l = [where], col = t.c === 'place' ? '#e8e2d6' : MARK[t.c][1];
+  if (r < BINO.read[0]) return null;
+  if (r < BINO.read[1]) return { t: t.n, l: [where, 'Tienilo inquadrato per capire di più…'], col };
+  const n = t.F?.[0], many = t.F?.length > 1;
+  if (t.cp) l.push(`${t.F.length} agenti armati, l'auto di traverso sulla strada.`, `Di giorno ti notano a circa 20 m, di notte solo da vicino se tieni la luce spenta.`);
+  else if (n?.type === 'bandito') { const k = t.F.filter(q => q.gun).length; l.push(k ? `${k === 1 ? 'Uno ha' : `${k} hanno`} un'arma da fuoco${n.tier === 3 ? ', e portano giubbotti' : ''}.` : 'Niente armi da fuoco: coltelli e bastoni.', n.tier === 1 ? 'Magri, malmessi: davanti a uno armato scappano.' : 'Si muovono insieme, cercano roba. Meglio girare al largo.'); }
+  else if (n?.type === 'civile') l.push(n.person ? `${whoIs(n.person)}. ${n.person.clues?.[0] || ''}` : 'Cammina svelto, guardandosi intorno.');
+  else if (n?.type === 'cane') l.push(n.lost ? 'Ha il collare: smarrito, spaventato. Non attacca.' : (n.aggr ?? .2) > .5 ? 'Pelo dritto, fianchi scavati: ha fame ed è aggressivo.' : 'Annusa in giro, diffidente. Tieni le distanze.');
+  else if (n?.type === 'branco') l.push('Un branco inselvatichito: non hanno paura dell\'uomo.');
+  else if (n?.type === 'lupo') l.push(many ? 'Un branco: di notte cacciano, e corrono più di te.' : 'È solo. Di giorno di solito evita l\'uomo; col cibo giusto si può avvicinare.');
+  else if (n?.type === 'orso') l.push('Cerca da mangiare. Non ti caccia, ma se lo sorprendi da vicino carica.');
+  else if (n) l.push(n.type === 'cavallo' ? 'Senza padrone. Con fieno o mele puoi avvicinarlo.' : `${many ? 'Pascolano' : 'Pascola'} senza nessuno a badarci.`);
+  if (n && t.F.some(q => q.state === 'chase')) l.push('Ti hanno visto!');
+  if (t.b) {
+    const b = t.b, o = tileAt(b.door[0], b.door[1], st.mods).o;
+    l.push(!bino.hz.sees(...doorFront(b), 1.6) ? `L'ingresso è sull'altro lato (${{ top: 'nord', bottom: 'sud', left: 'ovest', right: 'est' }[b.facing] || 'da qui non si vede'}): da qui non lo vedi bene.` : !doorSeen(b) ? 'Troppo buio per distinguere la porta.' : o === O.DOOR_LOCKED ? 'Porta chiusa a chiave: c\'è il lucchetto.' : o === O.DOOR_BROKEN ? 'La porta è sfondata: ci è già passato qualcuno.' : o === O.DOOR_OPEN ? 'La porta è aperta.' : 'La porta non sembra chiusa a chiave.');
+    if (b.kind !== 'casa_tua') l.push(t.lamp ? dayLight() < .5 ? 'Una candela dietro la finestra: ci vive qualcuno.' : 'Un filo di fumo dal camino: ci vive qualcuno.' : t.who.length ? 'Una tapparella si è mossa: chi c\'è non vuole farsi vedere.' : 'Nessun movimento alle finestre.');
+  }
+  return { t: t.n, l, col };
+}
+function binoNext(k) { // il prossimo che si muove, fra quelli che da qui si vedono
+  const B = bino, V = B.T.filter(t => !t.b && t.see.length).sort((a, b) => Math.atan2(a.y - st.y, a.x - st.x) - Math.atan2(b.y - st.y, b.x - st.x));
+  if (!V.length) return log('Da qui non vedi muoversi nessuno.', '#a79f90');
+  const i = V.findIndex(t => t.id === (B.go || B.foc?.id)); B.go = V[(i < 0 ? 0 : i + k + V.length) % V.length].id; B.from = hoverMouse && [...hoverMouse];
+}
+function binoGoal() {
+  const t = bino.foc, ok = t && (bino.read[t.id] || 0) >= BINO.read[0], p = ok ? t.see[0]?.x ? t.see[0] : t : bino;
+  st.route = []; st.goal = { x: p.x, y: p.y, n: ok ? t.n : 'Punto visto col binocolo' }; save(); log(`Obiettivo: ${st.goal.n}, ${scoutWhere(p)}. Segui la freccia.`, '#e8d27a');
+}
+function renderBino(s, rox, roy, cps) {
+  if (!bino) { // i pericoli visti da poco: una punta sul bordo, dove li hai visti l'ultima volta
+    if (aim || isPocket(st.x) || !st.visti?.length) return;
+    const put = [];
+    for (const m of st.visti) { if (m.c !== 'danger' || m.home || st.t - m.t > 20 || cps.some(c => 'c' + c.id === m.id)) continue; const dx = m.x - st.x, dy = m.y - st.y, d = Math.hypot(dx, dy); if (d < 25 || d > 600) continue;
+      const a = Math.atan2(dy, dx), R = Math.min(W, H) * .4, x = W / 2 + Math.cos(a) * Math.min(R, d * s), y = H / 2 + Math.sin(a) * Math.min(R, d * s), ago = Math.round(st.t - m.t), t = `${m.n} · ${Math.round(d / 10) * 10} m${ago ? ` · ${ago} min fa` : ''}`;
+      ctx.save(); ctx.globalAlpha = 1 - .6 * (st.t - m.t) / 20; ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = MARK.danger[1]; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -8); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.restore();
+      if (put.some(q => Math.hypot(q[0] - x, q[1] - y) < 30)) continue; put.push([x, y]);
+      ctx.font = '600 12px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(t, x, y + 22); ctx.fillStyle = '#ffb3a3'; ctx.fillText(t, x, y + 22); }
+    return;
+  }
+  const B = bino; if (cv.style.cursor !== 'none' && !modalOpen) cv.style.cursor = 'none';
+  if (B.hz) drawHidden(ctx, B.hz, W, H, s, rox, roy, 7);
+  if (dayLight() >= .5) for (const rec of B.homes) { const b = rec.b, x = (b.x0 + b.x1 + 1) / 2 * s - rox, y = (b.y0 + b.y1 + 1) / 2 * s - roy; // il fumo dei camini
+    for (let i = 0; i < 6; i++) { const q = (performance.now() / 4200 + i / 6) % 1; ctx.fillStyle = `rgba(205,205,200,${.34 * (1 - q)})`; ctx.beginPath(); ctx.arc(x + q * s * 2.6 + Math.sin(q * 7 + i) * s * .2, y - q * s * 2, s * (.2 + q * .8), 0, 6.283); ctx.fill(); } }
+  const g = lenses(W, H), veil = 1 - binoClear(); if (veil > .05) { ctx.fillStyle = dayLight() > .5 ? `rgba(196,200,204,${Math.min(.92, veil * Math.min(1.2, B.d / (BINO.range * binoClear())))})` : `rgba(40,44,48,${veil * .8})`; ctx.fillRect(0, 0, W, H); } // nebbia e pioggia
+  const marks = [], hints = [], dots = [];
+  for (const t of B.T) { if (!t.see.length) continue; const p = t.b ? t : t.cp || t.see[0], x = p.x * s - rox, y = p.y * s - roy, r = B.read[t.id] || 0, known = r >= BINO.read[0], col = t.b ? '#d8d2c4' : known ? MARK[t.c][1] : '#efe7d6';
+    if (t.b) { if (t === B.foc) marks.push({ x, y, r: t.r * s, col, p: Math.min(1, r / BINO.read[1]), sel: true }); continue; }
+    dots.push({ a: Math.atan2(p.y - st.y, p.x - st.x), d: Math.hypot(p.x - st.x, p.y - st.y), col });
+    if (inLens(g, x, y)) marks.push({ x, y, r: Math.max(12, s * (t.cp ? 3.5 : t.see.length > 1 ? 1.8 : 1)), col, n: known ? t.n : '?', p: Math.min(1, r / BINO.read[1]), sel: t === B.foc });
+    else if (Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - st.y, p.x - st.x) - B.a), Math.cos(Math.atan2(p.y - st.y, p.x - st.x) - B.a))) < .7) hints.push({ a: Math.atan2(y - g.cy, x - g.cx), col }); }
+  drawBino(ctx, { W, H, k: Math.min(1, (performance.now() - B.t0) / 260), marks, hints, dots, info: B.foc && binoInfo(B.foc), dist: Math.round(B.d), dir: dirOf(B.x - st.x, B.y - st.y), mag: Math.round(8 * B.z), ang: B.a, range: BINO.range });
 }
 // ================= COMBATTIMENTO A TURNI =================
 // Quando un nemico ti arriva addosso (o lo attacchi tu) il tempo si ferma: si combatte a turni nel pannello dedicato.
@@ -5460,7 +5668,7 @@ function armFoe(n) {
 function startCombat(trigger, who) {
   if (combat || view !== 'local' || st.hp <= 0) return;
   if (st.su) return who === 'player' ? suMira(trigger) : undefined;
-  path = null; action = null; keys = {}; st.hidden = false; aim = null;
+  path = null; action = null; keys = {}; st.hidden = false; aim = null; endBino();
   const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group && !ceduto(n) && isPocket(n.x) === isPocket(st.x) || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
   if (trigger.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso. La voce girerà.', '#d04a3a'); }
   const lati = grp.filter(n => n.fianco && Math.hypot(n.x - st.x, n.y - st.y) < 7).length;
@@ -5717,7 +5925,7 @@ function combatKey(k) {
 
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
-  aim = null; clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
+  aim = null; endBino(); clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
   if (st.horse) { const c = st.cargoHorse && !st.cargoHorse.tied ? st.cargoHorse : null; log(`Ti hanno preso anche ${st.horse.name}${c ? ` e ${c.name}, con tutto il carico` : ''}.`, '#d04a3a'); st.horse = null; if (c) st.cargoHorse = null; }
   if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un pullman diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
   const lost = [];
@@ -5933,7 +6141,7 @@ function sali(h) {
   if (saidOnce('suHow')) log('Dall\'alto vedi oltre siepi, auto e chiome. Spazio per mirare, clic destro per il rifugio, E per scendere.', '#e8d27a');
 }
 function suCambio() { // dopo essere saliti o scesi: tutto quello che dipende da dove sei va rifatto
-  const h = miaCasa(); setAlto(h ? [h.x + .5, h.y + .5] : null); path = null; action = null; st.hidden = false; st.sneak = false; st.running = false; waterC.k = ''; waterWas = 0; odC.x = 1e9; stepX = null; env = null;
+  const h = miaCasa(); endBino(); setAlto(h ? [h.x + .5, h.y + .5] : null); path = null; action = null; st.hidden = false; st.sneak = false; st.running = false; waterC.k = ''; waterWas = 0; odC.x = 1e9; stepX = null; env = null;
 }
 function scendi(zitto) {
   const h = miaCasa(); st.su = null; if (aim) endAim(); closeModal();
@@ -5959,6 +6167,7 @@ function suActions(e) {
   if (m || aim) A.push(['target', aim ? 'Abbassa l\'arma' : `Prendi la mira: ${ndef(m.n).n.toLowerCase()} a ${Math.round(m.d)} m`, `${w.n}: arriva a ${fmtM(w.reach)}, ${w.left} colpi`, 'Spazio', ' ']);
   if (st.bleed && has('bende')) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => useItem('bende'), true]);
   A.push(['tree', 'Il rifugio: migliora e amplia', `${misura(h).w} × ${misura(h).h} m · ${Object.keys(h.up).length} migliorie su ${Object.keys(MIGLIORIE).length}`, 'Clic dx', () => casettaPanel(h.x, h.y)]);
+  if (has('binocolo')) A.push(['bino', bino ? 'Abbassa il binocolo' : 'Osserva con il binocolo', 'Da quassù vedi oltre alberi e siepi', '⇧B', () => bino ? endBino() : startBino()]);
   A.push(['door', 'Scendi', foe ? 'C\'è qualcuno ad aspettarti' : 'Cali la scala', 'E', 'e']);
   if (h.up.baule) A.push(['box', 'Apri il baule', `${fmtN(sumKg(h.box))} kg`, '', () => baule(h)]);
   if (e.nearFire) A.push(['hammer', 'Cucina e scaldati alla stufa', 'Ricette disponibili qui', 'C', 'c']);
@@ -6082,7 +6291,7 @@ function osmTick(dt) {
   }
   const lx = Math.floor(gx() / L), ly = Math.floor(gy() / L), here = realCovers(lx, ly);
   const mine = osmTiles(gx(), gy(), 40).filter(([tx, ty]) => !tileLoaded(tx, ty)), pending = mine.some(([tx, ty]) => osmPend.has(tx + ',' + ty) || !osmFail.has(tx + ',' + ty));
-  osmWaiting = !here && pending && osmWaitT < 150; osmWaitT = osmWaiting ? osmWaitT + dt : 0;
+  osmWaiting = !here && pending && osmWaitT < 150; osmWaitT = osmWaiting ? osmWaitT + dt : 0; if (osmWaiting) endBino();
   if (!osmWaiting && !here && mine.length && osmWaitT >= 150) mine.forEach(([tx, ty]) => osmFail.set(tx + ',' + ty, performance.now() + 300000));
   if ((osmAcc += dt) < (osmWaiting ? 0.3 : 1.5)) return; osmAcc = 0;
   for (const [tx, ty] of osmTiles(gx(), gy(), st.drive ? 4200 : st.horse ? 3200 : 2400)) osmFetch(tx, ty);
@@ -6127,6 +6336,7 @@ function stepLocal(dt) {
   const kd = k => keys[k] && !keyHold.has(k);
   if (kd('a') || kd('arrowleft')) mx--; if (kd('d') || kd('arrowright')) mx++;
   if (kd('w') || kd('arrowup')) my--; if (kd('s') || kd('arrowdown')) my++;
+  if (bino) { binoTick(dt, mx, my); if (bino) mx = my = 0; } // i tasti spostano lo sguardo, non te
   const kb = !st.drive && !!(mx || my);
   if (kb) { path = null; action = null; }
   if (!st.drive) moving = kb;
@@ -6165,7 +6375,7 @@ function stepLocal(dt) {
   returnFire();
   // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
   // cliccare su un oggetto) scorrono come il tempo reale del cammino; solo se resti fermo più a lungo il tempo accelera
-  idleT = moving || aim ? 0 : idleT + dt; // anche mentre prendi la mira
+  idleT = moving || aim || bino ? 0 : idleT + dt; // anche mentre prendi la mira
   const idleK = idleT < 4 ? MOVE_CLOCK / 60 : Math.min(1, MOVE_CLOCK / 60 + (idleT - 4) / 8);
   minuteAcc += perf ? 0 : moving ? dt * MOVE_CLOCK / 60 : dt * idleK; // mentre suoni il tempo lo fa passare perfTick
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
@@ -6207,14 +6417,14 @@ function render(dt) {
     const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving: moving && !st.boat, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90, play: perf?.ins, beat: perf ? perf.el * perf.bpm / 60 : 0 };
     // dentro gli edifici la visuale si avvicina
     if (doorFx) { zoomK = e.b && !e.b.noRoof ? 1.6 : 1; doorFx = false; }
-    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * Math.min(1, dt * (dv ? 1.5 : 4)); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto la vista si allarga con la velocità
+    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : bino ? binoZoom() : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * (bino ? 1 : Math.min(1, dt * (dv ? 1.5 : 4))); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto la vista si allarga con la velocità
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x) < 160 / zoomK && Math.abs(v.y - st.y) < 110 / zoomK), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
-    const cps = view === 'local' ? cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
-    for (const cp of isPocket(st.x) ? [] : cpList(aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
+    const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
+    for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
       const off = cpCarOff(cp);
       drawCheckpoint(ctx, cp, r.ox, r.oy, r.s, nowT, cpActive(cp) || (off != null && off > 0), off); }
     const pk = puddleK();
@@ -6224,7 +6434,7 @@ function render(dt) {
     }
     drawTiri(ctx, r.ox, r.oy, r.s, e.b); drawBodies(ctx, r.ox, r.oy, r.s, e.b);
     if (!isPocket(st.x)) drawLead(ctx, r);
-    drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b); drawPresi(ctx, r.ox, r.oy, r.s, e.b); drawSwimmers(ctx, r); drawAlberi(ctx, r, W / zoomK, H / zoomK, snowA);
+    drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, bino?.draw); drawPresi(ctx, r.ox, r.oy, r.s, e.b, bino?.draw); drawSwimmers(ctx, r); drawAlberi(ctx, r, W / zoomK, H / zoomK, snowA);
     if (st.su) drawCharacter(ctx, st.x * r.s - r.ox, st.y * r.s - r.oy, r.s, st.dir, look, anim);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     // luce, buio, cenere
@@ -6255,13 +6465,16 @@ function render(dt) {
       const n = e.b; for (let y = n.y0; y <= n.y1; y++) for (let x = n.x0; x <= n.x1; x++) { const o = tileAt(x, y, st.mods).o; if (o !== O.WINDOW && o !== O.USCITA) continue;
         const ix = x === n.x0 ? 1.6 : x === n.x1 ? -1.6 : 0, iy = y === n.y0 ? 1.6 : y === n.y1 ? -1.6 : 0; lights.push({ x: (x + .5 + ix) * s - rox, y: (y + .5 + iy) * s - roy, r: s * (3 + 3.5 * dayL), k: .38 * dayL }); } }
     // candele alle finestre delle case abitate (i delinquenti no: stanno al buio)
-    if (!isPocket(st.x)) for (const rec of nearHomes) { if (!rec.win || !alive(rec).some(p => p.kind !== 'delinquente')) continue; const fl = .92 + Math.sin(performance.now() / 130 + rec.win[0]) * .05 + Math.sin(performance.now() / 47 + rec.win[1]) * .03;
+    if (!isPocket(st.x)) for (const rec of bino ? bino.homes : nearHomes) { if (!rec.win || !alive(rec).some(p => p.kind !== 'delinquente')) continue; const fl = .92 + Math.sin(performance.now() / 130 + rec.win[0]) * .05 + Math.sin(performance.now() / 47 + rec.win[1]) * .03;
       lights.push({ x: (rec.win[0] + .5) * s - rox, y: (rec.win[1] + .5) * s - roy, r: s * 3.2 * fl, k: .6, warm: true }); }
-    const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2;
+    const tx = Math.floor(st.x), ty = Math.floor(st.y), rad = Math.ceil(Math.max(W, H) / s / 2) + 2 + Math.ceil(Math.hypot(...camOff));
     for (const [k2, sv] of Object.entries(st.structs)) {
       if (!(sv.until > st.t || sv.lit) || !STRUCTS[sv.id].light) continue;
       const [sx, sy] = k2.split(',').map(Number);
       if (Math.abs(sx - tx) > rad || Math.abs(sy - ty) > rad) continue;
+      if (sv.id === 'camino') { // la fiamma illumina la stanza dal davanti della bocca, e si ferma contro i muri
+        const [a, c] = N4DIR[focolareDir(sx, sy)], cx = sx + .5 - a * .55, cy = sy + .5 - c * .55, now = performance.now(), fl = .95 + Math.sin(now / 90) * .02 + Math.sin(now / 230 + sx) * .03, r = STRUCTS.camino.light;
+        lights.push({ x: cx * s - rox, y: cy * s - roy, r: s * r * fl, poly: lightRays(cx, cy, 0, Math.PI, r, 72, e.b?.poly ? e.b : null).map(([x, y]) => [x * s - rox, y * s - roy]), soft: s * .5, warm: true, glow: .34 }); continue; }
       lights.push({ x: (sx + .5) * s - rox, y: (sy + .5) * s - roy, r: s * STRUCTS[sv.id].light * (sv.lit ? 1 : 0.95 + Math.sin(performance.now() / 90) * 0.04), warm: true });
     }
     for (const h of Object.values(st.casette || {})) if (h.until > st.t && !isPocket(st.x) && Math.abs(h.x - tx) < rad && Math.abs(h.y - ty) < rad) lights.push({ x: (h.x + .5) * s - rox, y: (h.y + .5) * s - roy, r: s * (h.up.pareti && !st.su ? 3 : 4.5), k: .8, warm: true }); // la stufetta sull'albero
@@ -6272,7 +6485,7 @@ function render(dt) {
     drawDarkness(ctx, W, H, Math.max(0, Math.min(casaOn ? .16 : darkMax, dark)), lights);
     if (casaOn && dayL < .8) { ctx.fillStyle = `rgba(255,190,96,${.1 * (1 - dayL)})`; ctx.fillRect(0, 0, W, H); // la luce calda delle lampadine: solo dentro, fuori dai muri resta buio
       ctx.fillStyle = `rgba(6,7,11,${.92 * (1 - dayL)})`; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(e.b.x0 * s - rox, e.b.y0 * s - roy, e.b.w * s, e.b.h * s); ctx.fill('evenodd'); }
-    if (!e.b && !dv) for (const b of doorsNear(9)) { // le porte vicine: un segno che si vede anche al buio
+    if (!e.b && !dv && !bino) for (const b of doorsNear(9)) { // le porte vicine: un segno che si vede anche al buio
       const [dx, dy, dw = 1] = b.door, hz = b.facing === 'top' || b.facing === 'bottom', [ox2, oy2] = [b.front[0] - dx, b.front[1] - dy], cx = dx + (hz ? dw : 1) / 2 + ox2 * .95, cy = dy + (hz ? 1 : dw) / 2 + oy2 * .95;
       const d = Math.hypot(cx - st.x, cy - st.y), k = Math.max(0, Math.min(1, (9 - d) / 3)) * (.55 + .25 * Math.sin(nowT / 420)), lk = st.knownLocked?.[dx + ',' + dy] && tileAt(dx, dy, st.mods).o === O.DOOR_LOCKED;
       ctx.save(); ctx.translate(cx * s - rox, cy * s - roy); ctx.rotate(Math.atan2(-oy2, -ox2)); ctx.globalAlpha = k; ctx.strokeStyle = lk ? '#e07a5a' : '#f0d68a'; ctx.lineWidth = Math.max(2, s * .11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -6281,7 +6494,7 @@ function render(dt) {
     for (const cp of cps) { // lampeggianti: sopra il buio, e un segnale al bordo dello schermo quando sono lontani
       const x = cp.x * s - rox, y = cp.y * s - roy, d = Math.hypot(cp.x - st.x, cp.y - st.y);
       if (x > -200 && y > -200 && x < W + 200 && y < H + 200) drawFlashGlow(ctx, cp, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark)));
-      if (x < 20 || y < 20 || x > W - 20 || y > H - 20) {
+      if (!bino && (x < 20 || y < 20 || x > W - 20 || y > H - 20)) {
         const a = Math.atan2(y - H / 2, x - W / 2), R2 = Math.min(W, H) * 0.44, ex = Math.max(24, Math.min(W - 24, W / 2 + Math.cos(a) * R2 * 1.3)), ey = Math.max(24, Math.min(H - 24, H / 2 + Math.sin(a) * R2));
         const [fa, fb] = flashPhase(nowT, cp.id), dk = Math.max(0, Math.min(darkMax, dark)), near = Math.max(0, 1 - d / 460);
         if (fa || fb) { // il riflesso blu dei lampeggianti sul bordo dello schermo, più forte di notte e da vicino
@@ -6309,7 +6522,7 @@ function render(dt) {
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.283); ctx.fill();
       if (bombFx.k !== 'molotov') { ctx.strokeStyle = `rgba(255,230,200,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, r * 1.6, 0, 6.283); ctx.stroke(); }
     }
-    if (st.drone) { // il drone: lui, la sua ripresa in piccolo, e un cerchio attorno a chi ha già visto, anche al buio e dietro i muri
+    if (st.drone && !bino) { // il drone: lui, la sua ripresa in piccolo, e un cerchio attorno a chi ha già visto, anche al buio e dietro i muri
       if (!isPocket(st.x)) drawDrone(ctx, st.drone, rox, roy, s, nowT);
       const ids = new Set(st.scout.live.map(m => m.id)); ctx.lineWidth = 2; ctx.font = '600 11px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center';
       for (const n of npcs) { if (n.hp <= 0 || !ids.has(n.cp ? 'c' + n.cp : 'n' + n.group) || Math.hypot(n.x - st.x, n.y - st.y) > 200) continue;
@@ -6327,7 +6540,7 @@ function render(dt) {
     else if (w.precip > 0.02) { const k = w.precip * (e.b ? 0.35 : 1);
       if (w.phase !== 'neve') drawRain(ctx, W, H, dt, k * (w.phase === 'nevischio' ? .6 : 1), w.wind);
       if (w.phase !== 'pioggia') drawSnow(ctx, W, H, dt, k * (w.phase === 'nevischio' ? .6 : 1), w.wind); }
-    if (!e.b && w.fog > 0) drawFog(ctx, W, H, w.fog, s, 1 - dayL, meX, meY);
+    if (!e.b && w.fog > 0 && !bino) drawFog(ctx, W, H, w.fog, s, 1 - dayL, meX, meY);
     drawBolts(ctx, W, H, !!e.b);
     { const k = 1 - (performance.now() - doorT) / 320; if (k > 0) { ctx.fillStyle = `rgba(8,8,10,${k})`; ctx.fillRect(0, 0, W, H); } } // il passaggio dalla porta
     if (osmWaiting) { const t1 = 'Carico la mappa reale di questa zona…', t2 = osmWaitT > 20 ? 'La prima volta in una zona nuova ci vuole un po\': scarico case, strade, sentieri e fiumi veri.' : 'Case, strade, sentieri e fiumi veri.';
@@ -6335,21 +6548,22 @@ function render(dt) {
       ctx.fillStyle = 'rgba(15,16,18,.88)'; ctx.fillRect(W / 2 - w / 2, H / 2 - 110, w, 58); ctx.fillStyle = '#efe7d6'; ctx.font = '600 16px "IBM Plex Sans", sans-serif'; ctx.fillText(t1, W / 2, H / 2 - 84); ctx.fillStyle = '#a9a294'; ctx.font = '13px "IBM Plex Sans", sans-serif'; ctx.fillText(t2, W / 2, H / 2 - 64); }
     // la freccia: all'inizio verso casa, poi solo verso un obiettivo scelto sulla mappa (serve una carta)
     const goal = st.homeAt && !st.home ? [st.homeAt, 'Casa'] : st.goal ? [[st.goal.x, st.goal.y], st.goal.n] : null;
-    if (view === 'local' && goal && !aim) {
+    if (view === 'local' && goal && !aim && !bino) {
       const dx = goal[0][0] - gx(), dy = goal[0][1] - gy(), a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
       const R = Math.min(W, H) * 0.36, ax = meX + Math.cos(a) * Math.min(R, d * s), ay = meY + Math.sin(a) * Math.min(R, d * s);
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const gl = `${goal[1]} ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m'}`; ctx.strokeText(gl, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(gl, ax, ay + 24);
     }
-    if (view === 'local' && st.drone && !aim) drawRadar(ctx);
+    if (view === 'local' && st.drone && !aim && !bino) drawRadar(ctx);
+    if (view === 'local') renderBino(s, rox, roy, cps);
     if (view === 'local') renderAim(e, s, rox, roy, snowA, Math.max(0, Math.min(darkMax, dark)));
-    if (view === 'local' && hoverMouse && !modalOpen && !aim) {
+    if (view === 'local' && hoverMouse && !modalOpen && !aim && !bino) {
       const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
       if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
-      const hint = perf ? null : aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
+      const hint = perf ? null : bino ? 'Mouse o WASD: guarda · Rotellina: zoom · Tab: il prossimo · Clic: obiettivo · Clic destro: abbassa' : aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
@@ -6366,13 +6580,20 @@ addEventListener('keydown', e => {
   initMusic();
   const k = e.key.toLowerCase();
   if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
-  if (k === 'escape') { if (perf) return endPerf(); if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
+  if (k === 'escape') { if (perf) return endPerf(); if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (bino && view === 'local') return endBino(); if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
   if (k === 'p' && !combat && ['local', 'sub', 'main'].includes(view)) { if (modalOpen && $('mtitle').textContent === 'In pausa') return closeModal(); if (!modalOpen) return openPause(); }
   if (view === 'sub' && k === 'm') return backToLocal();
   if (view !== 'local') return;
   if (perf && !'ny+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) { endPerf(); if (k === ' ' || k === ',') return e.preventDefault(); } // qualunque altra azione: smetti di suonare
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }
+  if (k === 'b' && e.shiftKey) { if (!e.repeat) bino ? endBino() : startBino(); return; }
+  if (bino) { // mentre osservi: i tasti di movimento spostano lo sguardo, gli altri ti fanno abbassare il binocolo
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); keys[k] = true; return; }
+    if (k === 'tab') { e.preventDefault(); return binoNext(e.shiftKey ? -1 : 1); }
+    if (['+', '=', '-'].includes(k)) return binoMag(k === '-' ? -1 : 1);
+    if (['shift', 'control', 'alt', 'meta', 'n', 'y'].includes(k)) { if (k.length > 1) return; } else endBino();
+  }
   if (k === ' ') { e.preventDefault(); if (!e.repeat) aim ? endAim() : startAim(); return; }
   if (aim) { if (k === 'f') { if (!e.repeat) aimShoot(); return; } if (k === 'tab') { e.preventDefault(); return aimNext(e.shiftKey ? -1 : 1); } }
   keys[k] = true; keys.shift = e.shiftKey;
@@ -6427,7 +6648,7 @@ cv.addEventListener('wheel', e => {
   const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
   if (view === 'main') { e.preventDefault(); mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f)); }
   else if (view === 'sub') { e.preventDefault(); subZoomAt(W - sideW(), H, curBig, cvX(e), e.clientY, f); }
-  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); if (aim) { aim.z = Math.max(.6, Math.min(3, aim.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); return; } setZoom(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
+  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); if (bino) return binoMag(e.deltaY < 0 ? 1 : -1); if (aim) { aim.z = Math.max(.6, Math.min(3, aim.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); return; } setZoom(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
 }, { passive: false });
 cv.addEventListener('click', e => {
   if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, cvX(e), e.clientY); if (h) { subView.sel = h; updateSubSide(); } }
@@ -6437,6 +6658,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
   if (perf) endPerf();
+  if (bino) { if (e.button === 0) binoGoal(); if (e.button === 2) endBino(); return; }
   if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
   if (e.button === 0 && onRadar(cvX(e), e.clientY)) return openScout();
   if (e.button === 0) onLeftClick(cvX(e), e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
@@ -6586,9 +6808,11 @@ function loadGame(data) {
   if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
-  clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9;
+  clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9;
   st = JSON.parse(JSON.stringify(data)); setSite(st.centroLot);
   beginGame(false);
+  if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
+    const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }
   log(`Partita caricata: giorno ${day()}, ore ${fmtTime()}.`, '#8fb36a');
 }
 function openLoadMenu(back) {
@@ -6610,13 +6834,14 @@ function openPause() {
   menu();
 }
 function quitToTitle() {
+  endBino();
   save(); closeModal(); if (view === 'sub' || view === 'main') backToLocal();
   view = 'title'; sfxEngine(null); hudVisible(false); show('side', false); clearNpcs(); musicUpdate({ danger: 0 });
   $('bCont').hidden = !load(); $('bLoad').hidden = !anySaves(); show('title', true);
 }
 function die() {
   sting('death'); musicUpdate({ danger: 0 });
-  view = 'dead'; sfxEngine(null); aim = null; hudVisible(false); show('side', false); closeModal();
+  view = 'dead'; sfxEngine(null); aim = null; endBino(); hudVisible(false); show('side', false); closeModal();
   try { localStorage.removeItem(SAVE); } catch { }
   const d = document.createElement('section'); d.id = 'death'; d.className = 'screen';
   d.innerHTML = `<div><h2>${st.captures >= 3 ? 'Portato via' : 'Sei morto'}</h2><p class="k">${esc(heroName())}</p><p>Giorno ${day()}, ore ${fmtTime()}. ${st.captures >= 3 ? 'Ti ha portato via ' : 'Ti ha ucciso '}${esc(st.cause || 'la terra desolata')}.</p><p class="k">Dose assorbita: ${Math.round(st.dose)} mSv · oggetti raccolti: ${st.stats.looted} · strutture costruite: ${st.stats.built}</p><div class="row" style="justify-content:center"><button class="pri" id="again">Ricomincia</button>${[1, 2, 3].some(i => slotInfo(i)) ? '<button id="dLoad">Carica un salvataggio</button>' : ''}</div></div>`;
@@ -6633,6 +6858,7 @@ Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, c
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
 Object.assign(window.dbg, { openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, playNo: k => playNo(k), openWait: () => openWait(), doWait: n => doWait(n) });
+Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });
 Object.assign(window.dbg, { openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
 Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });

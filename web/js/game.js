@@ -38,7 +38,7 @@ import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, dra
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
 import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, drawDrone, drawScan } from './drone.js';
-import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, reggeKg, aRiva, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
+import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
@@ -3876,10 +3876,10 @@ const pescaS = () => { const P = st.pesca ||= {}; P.rotta ||= {}; P.resto ||= {}
 const mieCanne = () => Object.keys(CANNE).filter(k => has(k));
 const cannaOk = k => has(k) && (!pescaS().rotta[k] || has('lenza') && has('ami'));
 const escheDi = k => Object.keys(ESCHE).filter(e => has(e) && !(ESCHE[e].lure && !CANNE[k]?.reel) || pescaS().resto[e] > 0);
-const acquaA = (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER;
+const acquaPesca = (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER;
 const OTTO = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
-const fondoA = (x, y) => { let m = 12; for (const [a, b] of OTTO) for (let d = 1; d < m; d++) if (!acquaA(x + a * d, y + b * d)) { m = d; break; } return m; };
-function puntoOk(x, y) { const b = myBoat(); return acquaA(x, y) && !(b && boatDist(b, x, y) < .8) && !boatAt(x, y) && lineOfSight(st.x, st.y, x, y, st.mods); }
+const fondoA = (x, y) => { let m = 12; for (const [a, b] of OTTO) for (let d = 1; d < m; d++) if (!acquaPesca(x + a * d, y + b * d)) { m = d; break; } return m; };
+function puntoOk(x, y) { const b = myBoat(); return acquaPesca(x, y) && !(b && boatDist(b, x, y) < .8) && !boatAt(x, y) && lineOfSight(st.x, st.y, x, y, st.mods); }
 // dove lanciare: l'acqua più aperta fin dove arriva la canna, meglio se è dalla parte in cui guardi
 function dovePescare(canna) {
   if (isPocket(st.x)) return null;
@@ -3891,7 +3891,7 @@ function dovePescare(canna) {
 }
 function acquaQui(x, y) { // che acqua è: quanto è larga in ogni direzione
   const k = Math.round(x / 6) + ',' + Math.round(y / 6); if (acquaQui.k === k) return acquaQui.v;
-  acquaQui.k = k; return acquaQui.v = cheAcqua(OTTO.map(([a, b]) => { let d = 0; while (d < 180 && acquaA(x + a * (d + 3), y + b * (d + 3))) d += 3; return d; }), hereZ());
+  acquaQui.k = k; return acquaQui.v = cheAcqua(OTTO.map(([a, b]) => { let d = 0; while (d < 180 && acquaPesca(x + a * (d + 3), y + b * (d + 3))) d += 3; return d; }), hereZ());
 }
 const zonaP = (x, y) => Math.floor(x / 25) + ',' + Math.floor(y / 25);
 function stufo(x, y) { const z = pescaS().zone[zonaP(x, y)]; return z ? Math.max(0, z.n * (1 - (st.t - z.t) / 2880)) : 0; }
@@ -3915,7 +3915,7 @@ const pescaVicino = () => !pesca && !st.su && !st.drive && !st.horse && !isPocke
 function terraVermi() {
   if (st.boat || isPocket(st.x) || st.su) return null;
   const x0 = Math.floor(st.x), y0 = Math.floor(st.y); let n = 0;
-  for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++) if ([G.GRASS, G.FIELD, G.DIRT, G.MARSH].includes(tileAt(x, y, st.mods).g)) n++;
+  for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++) if ([G.GRASS, G.FIELD, G.DIRT, G.MARSH, G.GRAVEL].includes(tileAt(x, y, st.mods).g)) n++; // anche le rive di ghiaia: sotto i sassi umidi
   return n < 8 ? null : Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12);
 }
 function cercaVermi() {
@@ -3925,7 +3925,7 @@ function cercaVermi() {
   if (P.verm[k]) return log('Qui hai già rivoltato la terra: per oggi non c\'è più niente. Spostati un po\'.');
   P.verm[k] = st.t; const n = Math.round((2 + Math.random() * 4) * (skl('pesca') >= 2 ? 2 : 1) * (gelo ? .4 : 1));
   if (!n) return log('La terra è gelata: neanche un verme.');
-  add('vermi', n); log(`${pala ? 'Rivolti qualche zolla' : 'Scavi con le mani sotto le foglie marce'} e trovi ${n === 1 ? 'un verme' : n + ' vermi'}.`, '#8fb36a');
+  add('vermi', n); log(`${pala ? 'Rivolti qualche zolla' : 'Scavi con le mani sotto i sassi e le foglie marce'} e trovi ${n === 1 ? 'un verme' : n + ' vermi'}.`, '#8fb36a');
 }
 function openPesca() {
   if (pesca) endPesca(true);
@@ -4057,7 +4057,7 @@ function pescaOre(mins) {
     passTime(10); if (st.boat !== boat || combat || view !== 'local') break;
     if (Math.random() < 1 - Math.exp(-abbocco(condizioni(...at, esca)) * 10 * .75)) { // con la testa altrove, qualche abboccata non la vedi
       const f = chiAbbocca(condizioni(...at, esca));
-      if (Math.random() < aRiva(f, canna, skl('pesca'), has('guadino'))) { pescato(f, ...at, 2); presi.push(f); usaEsca(esca); }
+      if (Math.random() < sorteLotta(f, canna, skl('pesca'), has('guadino'))) { pescato(f, ...at, 2); presi.push(f); usaEsca(esca); }
       else if (f.kg * PESCI[f.id].forza > reggeKg(canna, skl('pesca')) && Math.random() < .5) { spezzata(canna, esca); train('pesca', 1); if (has('lenza') && has('ami')) prontaCanna(canna, esca); else fine = 'Un pesce grosso ti ha spezzato la lenza, e non ne hai un\'altra da montare.'; }
       else usaEsca(esca);
       if (!fine && !escheDi(canna).includes(esca)) fine = 'Hai finito l\'esca.';

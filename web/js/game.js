@@ -8167,7 +8167,7 @@ Object.assign(window.dbg, { startAim: n => startAim(n), endAim: () => endAim(), 
     if (pend?.new) { pendingName = pend.new.name; pendingDiff = pend.new.diff; startIntro(); }
     else if (pend?.load && pend.data) loadGame(pend.data);
   } catch (err) {
-    avvio.errore(err.message);
+    if (err.file) avvio.riprova({ file: err.file, perche: err.message }); else avvio.errore(err.message);
     console.error(err);
   }
 })();

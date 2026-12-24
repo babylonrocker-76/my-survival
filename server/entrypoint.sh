@@ -4,6 +4,10 @@
 # 3) avvia il server web del gioco
 set -e
 CACHE=${MAP_CACHE:-/cache}
+# la mappa c'e' gia', altimetria compresa: parti subito, senza lasciare il gioco senza server mentre si controlla
+if grep -q '"dem"' "$CACHE/meta.json" 2>/dev/null; then
+  exec python /app/server/serve.py
+fi
 if ! python /app/server/build_map.py "$CACHE"; then
   if [ -f "$CACHE/meta.json" ]; then
     # non sovrascrivere una mappa reale gia' scaricata con quella di riserva

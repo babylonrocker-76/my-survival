@@ -76,7 +76,101 @@
   </div>
 </div>
 
-<script src="js/avvio.js"></script>
-<script type="module" src="js/game.js" onerror="avvio.errore('un file del gioco non è arrivato dal server')"></script>
+<script>
+// Sorveglia l'avvio: se un file non arriva riprova da solo, e se non basta dice sulla schermata del titolo quale file
+// manca e perché. È scritto qui dentro, e non in un file a parte, perché deve funzionare anche quando non arriva altro.
+window.avvio = (() => {
+  const LENTO = 10000, BLOCCATO = 20000; // ms senza passi avanti: prima si avvisa, poi si controllano i file
+  const RICARICHE = 3, CONTO = 'avvio-ricariche'; // quante volte di fila ricaricare la pagina da soli
+  const SALVI = 'Le partite salvate non si perdono.';
+  let fase = 'scarico i file del gioco', ultimo = performance.now(), finito = false, fallito = false, partito = false, cerco = false;
+  const box = document.getElementById('loadmsg');
+  function mostra(testo) {
+    if (!box.firstChild) {
+      const b = document.createElement('button'); b.textContent = 'Riprova'; b.onclick = () => { conto(0); location.reload(); };
+      box.append(document.createElement('p'), b);
+    }
+    if (box.firstChild.textContent !== testo) box.firstChild.textContent = testo;
+    box.hidden = false;
+  }
+  const sotto = t => { document.getElementById('loadtxt').textContent = t; };
+  function conto(n) { // senza argomento legge quante volte si è già ricaricato; se il browser non lo ricorda, non si ricarica
+    try { if (n === undefined) return +sessionStorage.getItem(CONTO) || 0; sessionStorage.setItem(CONTO, n); return +sessionStorage.getItem(CONTO); } catch { return Infinity; }
+  }
+  const aspetta = ms => new Promise(r => setTimeout(r, ms));
+  // chiede un file saltando la copia del browser: { file, testo } oppure { file, stato } (0: nessuna risposta)
+  async function chiedi(file) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 15000);
+    try {
+      const r = await fetch(file, { cache: 'reload', signal: ac.signal });
+      return r.ok ? { file, testo: await r.text() } : { file, stato: r.status };
+    } catch { return { file, stato: 0 }; } finally { clearTimeout(t); }
+  }
+  // segue gli import a partire da game.js e restituisce i file che non arrivano
+  async function mancanti(altro) {
+    const visti = new Set(['js/game.js']); if (altro) visti.add(altro);
+    const ko = []; let giro = [...visti];
+    while (giro.length) {
+      const esiti = await Promise.all(giro.map(chiedi)); giro = [];
+      for (const e of esiti) {
+        if (e.testo === undefined) { ko.push(e); continue; }
+        if (!e.file.endsWith('.js')) continue;
+        for (const m of e.testo.matchAll(/^(?:import|export)\b[^'"\n]*['"]\.\/([\w-]+\.js)['"]/gm)) {
+          const f = 'js/' + m[1]; if (!visti.has(f)) { visti.add(f); giro.push(f); }
+        }
+      }
+    }
+    return ko;
+  }
+  async function spiega(ko) {
+    const nomi = ko.slice(0, 3).map(e => e.file + (e.stato ? ` (errore ${e.stato})` : '')).join(', ') + (ko.length > 3 ? ` e altri ${ko.length - 3}` : '');
+    if (ko.some(e => e.stato)) return `Il server del gioco è acceso ma non manda: ${nomi}. Se resta così, ricostruisci il container con «docker compose up --build».`;
+    if ((await chiedi('index.html')).testo === undefined) return 'Il server del gioco non risponde: il container è spento o sta ancora partendo.';
+    return `Il server del gioco è acceso ma il browser non riesce a scaricare: ${nomi}. Se resta così, può essere un'estensione del browser o l'antivirus che lo blocca.`;
+  }
+  const api = {
+    // un passo avanti; con f cambia anche quello che si sta facendo
+    passo(f) { partito = true; if (f) fase = f; ultimo = performance.now(); if (!fallito) box.hidden = true; },
+    errore(perche) {
+      if (finito || fallito) return; fallito = true;
+      sotto('Caricamento non riuscito.');
+      mostra(`Il gioco non è partito: ${perche}. ${SALVI} Controlla che il container sia acceso e riprova.`);
+    },
+    // qualcosa non è arrivato: controlla i file finché ci sono tutti, poi ricarica la pagina.
+    // lento: non è fallito niente, è solo fermo; se nel frattempo il gioco parte si lascia perdere
+    async riprova({ file, perche, lento } = {}) {
+      if (finito || fallito || cerco) return; cerco = true; if (!lento) fallito = true;
+      for (let i = 0; ; i++) {
+        if (!lento) { sotto('Riprovo da solo...'); if (!i) mostra(`Un file del gioco non è arrivato: riprovo da solo. ${SALVI}`); }
+        await aspetta(Math.min(1000 * 2 ** i, 5000));
+        const ko = await mancanti(file);
+        if (lento && partito) { cerco = false; return; }
+        if (!ko.length) {
+          const n = conto();
+          if (n < RICARICHE && conto(n + 1) === n + 1) return location.reload();
+          if (lento) return;
+          fallito = false; return api.errore(perche || 'i file ci sono tutti, ma il browser non riesce ad avviarlo');
+        }
+        const testo = await spiega(ko);
+        if (lento && partito) { cerco = false; return; }
+        fallito = true; mostra(`${testo} Continuo a riprovare da solo. ${SALVI}`); lento = false;
+      }
+    },
+    pronto() { finito = true; clearInterval(timer); box.hidden = true; conto(0); },
+  };
+  const timer = setInterval(() => {
+    const fermo = performance.now() - ultimo; if (fallito) return;
+    if (fermo > LENTO) mostra(`Ci sta mettendo più del solito: ${fase} (fermo da ${Math.round(fermo / 1000)} secondi). ${SALVI}`);
+    if (fermo > BLOCCATO && !partito) api.riprova({ lento: true });
+  }, 1000);
+  addEventListener('error', e => {
+    if (!e.message) return;
+    // file di due versioni diverse mescolati, per esempio aggiornando mentre la pagina si carica: riscaricarli basta
+    if (!partito && e.error instanceof SyntaxError) api.riprova({ perche: e.message }); else api.errore(e.message);
+  });
+  return api;
+})();
+</script>
+<script type="module" src="js/game.js" onerror="avvio.riprova()"></script>
 </body>
 </html>

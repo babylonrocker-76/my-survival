@@ -38,6 +38,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | K / G | Albero delle abilità / cerca cibo ed erbe nella natura |
 | , (virgola) | Suona la chitarra o l'armonica per passare il tempo |
 | . (punto) | Fischia: richiama il cavallo legato, il cane o il lupo che ti aspetta |
+| Maiusc+B | Alza o abbassa il binocolo, se ne hai uno |
 | N | Musica accesa o spenta |
 | Clic destro | Interagisci con oggetti e persone: il personaggio raggiunge il punto e agisce; sugli ostili attacca |
 | WASD / frecce | Movimento da tastiera, in alternativa (Maiusc per correre) |
@@ -111,6 +112,13 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
   - Non si possono prendere di mira i tuoi animali né i bambini. Sparare a chi non ti ha fatto niente rovina la tua reputazione.
   - Chi viene colpito o sfiorato corre a cercarti, gli animali lontani e la gente spaventata scappano. Se è armato, appena ti ha a tiro risponde e si apre il combattimento a turni; gli altri quando ti raggiungono.
   - Frecce, dardi e tomahawk restano a terra dove sono arrivati e si possono riprendere (non tutti restano interi).
+- Il binocolo (Maiusc+B, dallo zaino o da «Qui e ora»; solo all'aperto): guardi fino a 400 m, molto oltre lo schermo.
+  - Il mouse (o WASD) sposta lo sguardo, la rotellina ingrandisce, Tab passa a chi si muove, un clic segna l'obiettivo. In alto a sinistra vedi in che direzione stai guardando.
+  - Vedi solo quello che da lì si vede davvero: case, alberi, siepi e pieghe del terreno coprono (il resto è scurito). Da un'altura, o da cavallo, vedi oltre. Nebbia, pioggia e neve accorciano la vista; di notte si distingue solo ciò che è illuminato: posti di blocco, fuochi, candele alle finestre.
+  - Chi tieni inquadrato si riconosce in mezzo secondo; dopo un paio di secondi arrivano i dettagli: quanti sono, se hanno armi da fuoco, che aria hanno, se un animale è aggressivo. Di un edificio capisci da che lato è l'ingresso, se è chiuso a chiave e se dentro c'è qualcuno.
+  - Quello che riconosci resta segnato sulla carta della zona (persone e animali per tre ore). I pericoli restano anche ai bordi dello schermo per venti minuti, dove li hai visti l'ultima volta.
+  - Mentre guardi lontano non vedi cosa hai vicino: se un nemico ti arriva addosso lo abbassi di colpo.
+  - Si trova in armerie, negozi sportivi, baite, bivacchi, rifugi, casse militari e ogni tanto nelle auto. Disegno e linea di vista in `web/js/binocolo.js`.
 - Allenarsi al tiro: quando non ci sono nemici a tiro, prendi la mira (Spazio) e punta un albero, un ceppo, una balla di fieno o un **bersaglio di paglia** (da Crea: 2 fieno, 4 rami, 1 corda; dà punti da 5 a 10), con archi, balestre, armi da fuoco o tomahawk.
   - Ogni tipo di arma ha la sua «mano», 5 livelli: archi, balestre, pistole, fucili a cartucce, carabine, tomahawk. Per livello: +3% di centrare (anche nel combattimento a turni), mira ferma il 6% prima, ricarica il 5% più svelta. Cresce anche sparando sul serio, e l'allenamento fa salire un po' l'abilità Tiro. I livelli sono in Armi (B) e nell'albero delle abilità (K).
   - Da lontano impari di più, sotto i 4 m quasi niente; dopo 30 colpi al giorno con lo stesso tipo di arma rende la metà, dopo 60 un quinto.

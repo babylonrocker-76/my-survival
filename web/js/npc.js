@@ -301,8 +301,8 @@ function friendStep(n, dt, api, dist) {
   else { n.moving = false; n.stuckT = 0; }
 }
 
-export function drawNpcs(c, ox, oy, s, st, mods, inB) {
-  for (const n of npcs) {
+export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo questi (chi si vede nel binocolo)
+  for (const n of list || npcs) {
     const x = n.x * s - ox, y = n.y * s - oy;
     if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40) continue;
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);

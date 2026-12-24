@@ -31,7 +31,7 @@ export const TRAPS = {
   filo_carica: { who: 'mlu', dmg: [90, 120], area: 4, bomb: 'carica', once: 1, noise: 150, spot: .2, r: 1, you: 1 },
 };
 export const TRAP_GROUPS = ['Selvaggina', 'Animali grossi e uomini', 'Allarmi', 'Armi a filo'];
-const CLASS = { lepre: 's', volpe: 's', capriolo: 'm', camoscio: 'm', gatto: 's', gallina: 's', cane: 'm', branco: 'm', lupo: 'm', capra: 'm', agente: 'u', civile: 'u', bandito: 'u' };
+const CLASS = { lepre: 's', volpe: 's', capriolo: 'm', camoscio: 'm', gatto: 's', gallina: 's', papera: 's', cigno: 'm', cane: 'm', branco: 'm', lupo: 'm', capra: 'm', agente: 'u', civile: 'u', bandito: 'u' };
 export const trapClass = type => CLASS[type] || 'l';
 // le esche: la verdura e il pane per la selvaggina, la carne per cani, lupi, volpi e orsi
 export const BAIT = { game: ['mela', 'verdura', 'erbe', 'castagne', 'bacche', 'cracker', 'pane'], big: ['carne', 'pesce', 'carne_cotta', 'carne_salata'] };

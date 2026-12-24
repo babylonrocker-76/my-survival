@@ -2110,15 +2110,11 @@ function goalsList() {
   const G2 = [], add2 = (id, n, why, p) => { if (p) G2.push({ id, n, why, x: p[0], y: p[1] }); };
   if (st.homeAt) add2('casa', 'Casa', 'La tua casa: le tue cose, un tetto che conosci.', st.homeAt);
   for (const [k, h] of Object.entries(st.casette || {})) add2('al' + k, 'Il rifugio sull\'albero', `${misura(h).w} metri per ${misura(h).h}, fra i rami. Lassù non ti raggiunge nessuno.`, [h.x + .5, h.y + .5]);
-<<<<<<< HEAD
-  { const [x, y] = toKm(LECCO[1], LECCO[0]), mio = barges().find(b => b.moor) || barges().find(b => b.vis), on = !!mio; if (Math.hypot(x / TILE - gx(), y / TILE - gy()) < 6e4) add2('barconi', mio?.moor ? `Il tuo barcone «${mio.name}»` : 'I barconi sul lungolago di Lecco', on ? 'La tua casa galleggiante, lontana da tutti.' : 'Te li ricordi: barche enormi, ormeggiate al largo del lungolago. Un letto, una stufa, un motore diesel, e l\'acqua tutt\'intorno. Ci si arriva solo a nuoto o con una barca.', mio ? [mio.x, mio.y] : [x / TILE, y / TILE]); }
-  if (distIsola(gx(), gy()) < 6e4) { const c = centro(), k = st.isola ? Object.keys(st.isola.up).length : 0; add2('isola', k ? 'La tua casa sull\'isola' : 'L\'isola di Pescarenico', k ? `${k} lavori fatti su ${Object.keys(OPERE).length}. Intorno, solo acqua.` : 'Un\'isola privata nell\'Adda, appena sotto Lecco: una casa abbandonata, un giardino di alberi enormi, nessun ponte. Rimessa a posto sarebbe la base più sicura che ci sia. Ci si arriva solo dall\'acqua: la riva di Pescarenico è a cinquanta metri.', [c[0], c[1]]); }
-=======
   { const [x, y] = toKm(LECCO[1], LECCO[0]), mio = barges().find(b => b.moor) || barges().find(b => b.vis), on = !!mio; if (Math.hypot(x / TILE - gx(), y / TILE - gy()) < 6e4) add2('barconi', mio?.moor ? `Il tuo barcone «${mio.name}»` : 'I barconi sul lungolago di Lecco', on ? 'La tua casa galleggiante, lontana da tutti.' : 'Te li ricordi: barche enormi, ormeggiate al largo del lungolago. Un letto, una stufa, un motore diesel, e l\'acqua tutt\'intorno. Ci si arriva a nuoto, in kayak o con un\'altra barca: lascia gli animali a riva, con acqua e fieno, e torna a prenderli.', mio ? [mio.x, mio.y] : [x / TILE, y / TILE]); }
   const ky = !barges().some(b => b.vis) && [0, 1].map(i => boatOf('kayak_riva' + i)).filter(b => b && !b.gone && b.id !== st.boat).sort((a, b) => distTo(a.x, a.y) - distTo(b.x, b.y))[0];
   if (ky) add2('kayak', 'Un kayak tirato in secco', 'Sulla riva, con la sua pagaia: per arrivare ai barconi senza nuotare. Poi lo issi a bordo.', [ky.x, ky.y]);
   gruppiLasciati().forEach((g, i) => add2(i ? 'animali:' + i : 'animali', `I tuoi animali: ${nomi(g.map(([r]) => r))}`, `Ti aspettano dove li hai lasciati. ${campoTxt(g)}`, petAt(g[0][0], g[0][1])));
->>>>>>> origin/main
+  if (distIsola(gx(), gy()) < 6e4) { const c = centro(), k = st.isola ? Object.keys(st.isola.up).length : 0; add2('isola', k ? 'La tua casa sull\'isola' : 'L\'isola di Pescarenico', k ? `${k} lavori fatti su ${Object.keys(OPERE).length}. Intorno, solo acqua.` : 'Un\'isola privata nell\'Adda, appena sotto Lecco: una casa abbandonata, un giardino di alberi enormi, nessun ponte. Rimessa a posto sarebbe la base più sicura che ci sia. Ci si arriva solo dall\'acqua: la riva di Pescarenico è a cinquanta metri.', [c[0], c[1]]); }
   const m = st.stableAt || nearestBld(['maneggio'])?.[0];
   if (m) add2('maneggio', 'Il maneggio', st.horse || st.parkedHorse ? 'Fieno, biada e l\'abbeveratoio per il cavallo.' : 'I cavalli chiusi nei box: un cavallo è il modo più veloce per spostarti. Nella selleria ci sono selle e borse.', m);
   const ar = nearestBld(['armeria'], undefined, b => !b.scelta)?.[2]; // solo nelle partite che partono da Casatenovo
@@ -2874,14 +2870,9 @@ function petStatus(r, kind) {
   return `<p class="need">Salute ${hp}/${r.max} (${wound}) · Sazietà ${pct(r.food)}% · Acqua ${pct(r.drink)}%${kind === 'cavallo' ? ` · Fiato ${pct(r.stam ?? 100)}%` : ''}</p>`;
 }
 // acqua per gli animali: fiumi, fossi, laghi, o l'abbeveratoio di stalle e maneggi
-<<<<<<< HEAD
-function petWaterNear(x, y) {
-  if (isolaUp('stalla') && suIsola(x, y)) return 'l\'abbeveratoio';
-  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (tileAt(Math.floor(x) + dx, Math.floor(y) + dy, st.mods).g === G.WATER) return 'il fosso';
-=======
 function petWaterNear(x, y, R = 3) {
+  if (isolaUp('stalla') && suIsola(x, y)) return 'l\'abbeveratoio';
   const q = R > 5 ? 2 : 1; for (let dy = -R; dy <= R; dy += q) for (let dx = -R; dx <= R; dx += q) if (tileAt(Math.floor(x) + dx, Math.floor(y) + dy, st.mods).g === G.WATER) return 'il fosso';
->>>>>>> origin/main
   for (let dy = -14; dy <= 14; dy += 2) for (let dx = -14; dx <= 14; dx += 2) { const b = buildingAt(Math.floor(x) + dx, Math.floor(y) + dy, st.mods); if (b && STABLES.includes(b.kind)) return 'l\'abbeveratoio'; }
   return null;
 }
@@ -2909,12 +2900,8 @@ function petsTick() {
     const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); depoNote('vc' + tr.id, '', k, -1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
     const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), at = giu && petAt(r, n), px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
     r.food -= hrs * (horse ? 2.8 : 2); r.drink -= hrs * (horse ? 4 : 3.5);
-<<<<<<< HEAD
-    if (horse && !tr && !rainK() && (n || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
-    if (horse && isolaUp('stalla') && suIsola(px, py)) while (st.isola.hay > 0 && r.food < 65) { st.isola.hay--; r.food += 30; } // sull'isola: la mangiatoia sotto la tettoia
-=======
     if (horse && !tr && !rainK() && (n || giu || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n || giu ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
->>>>>>> origin/main
+    if (horse && isolaUp('stalla') && suIsola(px, py)) while (st.isola.hay > 0 && r.food < 65) { st.isola.hay--; r.food += 30; } // sull'isola: la mangiatoia sotto la tettoia
     { const b = horse && r.ab && boatOf(r.ab); while (b && b.hay > 0 && r.food < 65) { b.hay--; r.food += 30; } } // a bordo: il fieno nella mangiatoia
     if (giu && alCampo(px, py)) while (r.food < 65 && !list.some(([k, q]) => q !== r && k === kind && fermo(q) && q.hp > 0 && q.food < r.food)) { const v = mangiaCampo(r, kind); if (!v) break; r.food += v; } // quello che gli hai lasciato a terra: prima chi ha più fame
     const sete = r.drink < 95, wn = sete && (giu && !n && r.h2o || (n || r.ab || giu) && petWaterNear(px, py, giu ? CORDA : 3)); if (n && sete) r.h2o = giu && wn ? 1 : 0; if (wn && (!horse || cargo || giu || !st.horse)) r.drink = 100; // da solo beve se c'è acqua lì accanto
@@ -8661,12 +8648,8 @@ Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n:
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
-<<<<<<< HEAD
-Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), computeEnv: () => computeEnv() });
-Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
-=======
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
->>>>>>> origin/main
+Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
 Object.assign(window.dbg, { openStereo: k => openStereo(k), sterPlay: (k, l) => sterPlay(k, l), sterStop: w => sterStop(w), ster: () => ster });

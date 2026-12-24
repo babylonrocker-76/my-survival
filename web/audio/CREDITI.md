@@ -47,3 +47,5 @@ Tuoni: mono, normalizzati, dissolvenza di 2 s in chiusura. Pioggia: loop di 28 s
 | `pioggia-2.mp3` | [Rain_06.wav](https://freesound.org/s/56311/) | Q.K. | 60.0–88.0 s |
 
 Licenza: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+I brani in `nastri/` sono originali, scritti per questo gioco (`tools/brani.mjs`): gruppi e titoli sono inventati.

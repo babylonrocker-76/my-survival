@@ -1,4 +1,5 @@
 // Dati del gioco: antefatto, luoghi, oggetti, ricette.
+import { CASSETTE, PILE, PILE_ORE } from './stereo.js';
 
 export const LORE = [
   { scene: 'missili', date: '3 novembre 2026', text: 'Dopo mesi di escalation, una potenza regionale lancia la prima ondata di missili ipersonici contro un piccolo Stato alleato dell\'Occidente. Le difese antimissile intercettano meno della metà dei vettori. Le sue città sulla costa bruciano per giorni.' },
@@ -664,6 +665,9 @@ Object.assign(ITEMS, {
 for (const [t, m, p] of [['armadio', 'chitarra', .05], ['sacrestia', 'chitarra', .25], ['rifugio_armadio', 'chitarra', .3], ['baita', 'chitarra', .06], ['cassa_auto', 'chitarra', .02],
   ['cassetto', 'armonica', .03], ['scrivania', 'armonica', .03], ['rifugio_cassetto', 'armonica', .25], ['baita', 'armonica', .12], ['bivacco', 'armonica', .12], ['posta', 'armonica', .04]])
   LOOT[t].push([m, p, 1, 1]);
+// ---------- lo stereo a pile e le musicassette (stereo.js): dove si trovano lo dice TROVA, vedi lootFor in game.js ----------
+ITEMS.stereo = { n: 'Stereo portatile anni 90', cat: 'varie', w: 2.6, v: 9, d: `Due casse, il manico, lo sportello della cassetta. Niente chip: l'impulso non gli ha fatto nulla. Va con ${PILE} batterie, per ${PILE_ORE} ore.` };
+for (const [k, c] of Object.entries(CASSETTE)) ITEMS[k] = { n: c.n, cat: 'varie', w: 0.05, v: 0.1, d: c.chi ? `Lato A: «${c.lati[0].n}». Lato B: «${c.lati[1].n}». Serve uno stereo.` : 'Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web).' };
 // ---------- carte da gioco: il solitario (solitario.js); nei bar vedi game.js ----------
 ITEMS.carte_gioco = { n: 'Mazzo di carte', cat: 'varie', w: 0.1, v: 0.1, d: 'Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore.' };
 for (const [t, p] of [['cassetto', .08], ['scrivania', .04], ['sacrestia', .12], ['cassa_auto', .04], ['posta', .05], ['rifugio', .3], ['rifugio_cassetto', .4], ['baita', .2], ['bivacco', .25]]) LOOT[t].push(['carte_gioco', p, 1, 1]);

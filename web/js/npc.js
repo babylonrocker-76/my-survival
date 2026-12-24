@@ -3,6 +3,7 @@ import { G, O, groundBlocks, blocks, isDoor, tileAt, buildingAt, vehOcc } from '
 import { isPocket, geo } from './interiors.js';
 import { drawCharacter, npcLook } from './character.js';
 import { SELVATICI, CARNE, drawSelvatico } from './fauna.js';
+import { LAGO, drawLago } from './lago.js';
 
 export const NPC_DEF = {
   agente: { n: 'Agente', p: 'agenti', hp: 80, speed: 3.3, run: 5.2, sight: 15, body: '#1d2333', head: '#151821' },
@@ -20,6 +21,7 @@ export const NPC_DEF = {
   maiale: { n: 'Maiale', p: 'maiali', animal: true, dom: true, hp: 70, speed: 1.4, run: 4.5, sight: 7, shy: 0, flee: 1, size: 1.0 },
   mucca: { n: 'Mucca', p: 'mucche', animal: true, dom: true, hp: 140, speed: 1.1, run: 4, sight: 8, shy: 0, flee: 1, size: 1.6 },
   cavallo: { n: 'Cavallo', p: 'cavalli', animal: true, dom: true, hp: 120, speed: 1.6, run: 9, sight: 10, shy: 2.5, flee: 1, size: 1.6 },
+  ...LAGO, // le papere e i cigni (lago.js)
   ...SELVATICI, // la selvaggina dei boschi e della montagna (fauna.js)
   orso: { n: 'Orso', p: 'orsi', animal: true, hp: 220, speed: 2.2, run: 8, sight: 9, flee: 0.45, dmg: [22, 38], size: 1.7 },
 };
@@ -27,7 +29,7 @@ export const ZOPPO = .55; // chi è finito su una tagliola o sui chiodi va poco 
 export const DROPS = {
   agente: [['mun9', .6, 6, 20], ['razione', .5, 1, 2], ['ioduro', .3, 1, 2], ['maschera', .15, 1, 1], ['walkie', .15, 1, 1], ['radio_mil', .05, 1, 1], ['elmetto', .2, 1, 1], ['pistola', .12, 1, 1], ['torcia', .3, 1, 1], ['bende', .3, 1, 2]],
   ...Object.fromEntries(Object.entries(CARNE).map(([k, [a, b]]) => [k, [['carne', 1, a, b]]])),
-  civile: [], cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
+  civile: [], cane: [], branco: [], gatto: [], gallina: [['carne', 1, 1, 1]], papera: [['carne', 1, 1, 1]], cigno: [['carne', 1, 2, 3]], capra: [['carne', 1, 3, 4]], maiale: [['carne', 1, 6, 9]], mucca: [['carne', 1, 10, 14]], cavallo: [['carne', 1, 10, 14]], lupo: [['carne', 1, 2, 3]], orso: [['carne', 1, 6, 10]],
   bandito: [['coltello', .4, 1, 1], ['mazza', .25, 1, 1], ['sigarette', .3, 1, 1], ['cracker', .3, 1, 2], ['fagioli', .3, 1, 2], ['acqua_sporca', .3, 1, 1], ['cartucce', .2, 2, 8], ['oro', .15, 1, 2], ['stoffa', .4, 1, 3], ['benzina', .15, 1, 2]],
 };
 
@@ -44,7 +46,7 @@ function free(x, y, soldier, mods, animal, swims) {
   return true;
 }
 function collideN(n, x, y, mods) {
-  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'agente', an = NPC_DEF[n.type].animal, sw = n.state === 'friend' || n.follow; // chi ti segue passa anche l'acqua; tutti gli altri si fermano sulla riva
+  const r = n.type === 'orso' ? 0.42 : 0.3, s = n.type === 'agente', an = NPC_DEF[n.type].animal, sw = n.state === 'friend' || n.follow || NPC_DEF[n.type].acqua; // chi ti segue passa anche l'acqua, e così papere e cigni; tutti gli altri si fermano sulla riva
   for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!free(x + a, y + b, s, mods, an, sw)) return true;
   return false;
 }
@@ -121,18 +123,19 @@ export function updateNpcs(dt, api) {
     if (n.call && api.callStep?.(n, dt)) continue; // hai fischiato: sta arrivando
     if (n.lead && api.leadStep?.(n, dt)) continue; // il cavallo da trasporto, alla corda del principale
     if (n.tied) { n.moving = false; continue; }
+    if (n.fila) { filaStep(n, dt, api, dist, d); continue; } // le tue papere, in fila dietro di te
     if (n.follow) { followStep(n, dt, api, dist, d); continue; }
     // il tuo cane: ti segue, ringhia e difende
     if (n.state === 'friend') { friendStep(n, dt, api, dist); continue; }
     // un animale che hai liberato: esce dalla porta aperta e se ne va per la sua strada
     if (n.freed) { freedStep(n, dt, api, d); continue; }
     // l'allevatore esperto: gli animali da cortile che ha nutrito gli vanno dietro, nei dintorni
-    if (api.tameFollow && n.tame && d.dom && !n.hname && n.state === 'wander' && n.type !== 'cavallo' && dist > 3.5 && dist < 25) { move(n, st.x, st.y, dist > 8 ? d.run * .6 : d.speed * 1.3, dt, mods); if (n.moving) continue; }
+    if (api.tameFollow && n.tame && d.dom && !d.acqua && !n.hname && n.state === 'wander' && n.type !== 'cavallo' && dist > 3.5 && dist < 25) { move(n, st.x, st.y, dist > 8 ? d.run * .6 : d.speed * 1.3, dt, mods); if (n.moving) continue; }
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
     // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
     const hid = api.hiddenFrom?.(n);
     // la pioggia radioattiva: tutti, agenti compresi, corrono dentro l'edificio più vicino. Chi resta fuori muore
-    const out = !n.bldKey && !n.chiuso && !n.tame && api.rain0;
+    const out = !n.bldKey && !n.chiuso && !n.tame && !d.acqua && api.rain0; // gli uccelli del lago si infilano nel canneto (game.js: lagoStep)
     if (out && !api.raining && api.t > api.rain1 && api.t < api.rain1 + 600 && (n.born ?? api.t) < api.rain0 + 30) { n.hp = 0; api.rainDeath?.(n); continue; } // era fuori durante il temporale (anche se tu dormivi)
     if (out && !api.raining && n.shelter) { n.shelter = null; n.state = 'wander'; n.calm = 0; }
     if (out && api.raining) {
@@ -172,13 +175,14 @@ export function updateNpcs(dt, api) {
       tx = n.home[0] - dx / (dist || 1) * 4; ty = n.home[1] - dy / (dist || 1) * 4; sp = d.run;
       if ((n.fleeT = (n.fleeT || 0) + dt) > 6) { n.fleeT = 0; n.state = 'wander'; n.calm = 3; }
     }
-    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? (api.raining ? d.run * .8 : d.speed * 1.3) : d.run; if (api.raining && n.state === 'leave' && dist > 28) n.sheltered = true; if (dist > (d.dom ? (d.wild ? d.shy + 24 : n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
+    else if (n.state === 'flee' || n.state === 'leave') { tx = n.x - dx * 3; ty = n.y - dy * 3; sp = n.state === 'leave' ? (api.raining ? d.run * .8 : d.speed * 1.3) : d.run; if (api.raining && n.state === 'leave' && dist > 28) n.sheltered = true; if (dist > (d.dom ? (d.wild ? d.shy + (d.acqua ? 7 : 24) : n.hp < n.max ? 25 : (d.shy || 3) + 4) : 30)) { n.state = 'wander'; n.calm = n.type === 'orso' ? 120 : d.dom ? 3 : 30; } }
     else if (n.state === 'wary') { // tiene la distanza, gira attorno, abbaia o ringhia
       const keep = n.type === 'civile' ? (d.keep ?? 4) : n.type === 'orso' ? 6 : n.type === 'lupo' ? 9 : 5, k = dist < keep ? -1 : dist > keep + 3 ? 1 : 0, side = (n.id % 2 ? 1 : -1) * 0.6;
       tx = n.x + (dx / (dist || 1)) * k * 3 - (dy / (dist || 1)) * side * 3; ty = n.y + (dy / (dist || 1)) * k * 3 + (dx / (dist || 1)) * side * 3; sp = d.speed;
       if (n.home && Math.hypot(tx - n.home[0], ty - n.home[1]) > (n.presidio ? 2.5 : 7)) { tx = n.home[0]; ty = n.home[1]; } // chi è in casa non esce
       if (d.animal && n.type !== 'orso' && Math.random() < dt * 0.25) api.onBark?.(n);
-    } else {
+    } else if (d.acqua) { acquaStep(n, dt, api, d); continue; }
+    else {
       n.t -= dt;
       if (n.t <= 0 || Math.hypot(n.tx - n.x, n.ty - n.y) < 1) {
         // i membri di un branco restano vicini al capo
@@ -201,7 +205,7 @@ export function updateNpcs(dt, api) {
     }
   }
   // rimuovi morti e lontani (il tuo cane resta con te)
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.cp && Math.hypot(geo(n.x) - geo(st.x), geo(n.y) - geo(st.y)) > 110)) npcs.splice(i, 1); }
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.fila && !n.cp && Math.hypot(geo(n.x) - geo(st.x), geo(n.y) - geo(st.y)) > 110)) npcs.splice(i, 1); }
 }
 function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
@@ -275,6 +279,31 @@ function followStep(n, dt, api, dist, d) {
   if (dist > back + 1) { move(n, st.x - Math.cos(st.dir) * back, st.y - Math.sin(st.dir) * back, dist > 8 ? d.run * .6 : d.speed * 1.8, dt, mods); unstick(n, dt, api); }
   else { n.moving = false; n.stuckT = 0; }
 }
+// papere e cigni: si spostano, si fermano un po', ripartono. Il secondo cigno della coppia nuota sempre accanto al primo
+function acquaStep(n, dt, api, d) {
+  const lead = n.type === 'cigno' && npcs.find(m => m.group === n.group && m.hp > 0);
+  if (lead && lead !== n) {
+    const q = lead.dir + 1.9, x = lead.x + Math.cos(q) * 2.1, y = lead.y + Math.sin(q) * 2.1, r = Math.hypot(x - n.x, y - n.y);
+    if (r > 1) move(n, x, y, r > 4 ? d.speed * 1.8 : d.speed * (.5 + r * .15), dt, api.mods); else { n.moving = false; n.dir += Math.atan2(Math.sin(lead.dir - n.dir), Math.cos(lead.dir - n.dir)) * Math.min(1, dt * 1.5); }
+    return;
+  }
+  if (n.sosta > 0) { n.sosta -= dt; n.moving = false; return; }
+  n.t -= dt;
+  if (!n.meta || n.t <= 0 || Math.hypot(n.meta[0] - n.x, n.meta[1] - n.y) < 1) {
+    const prima = !n.meta; n.meta = api.lagoMeta(n); n.t = 14;
+    if (!prima) { n.sosta = (api.night ? 14 : 1) + Math.random() * (api.night ? 30 : n.type === 'cigno' ? 4 : 7); n.moving = false; return; }
+  }
+  move(n, n.meta[0], n.meta[1], d.speed * (n.type === 'cigno' ? .6 : .7), dt, api.mods);
+}
+// in fila indiana: la prima dietro a te, ognuna dietro alla precedente
+function filaStep(n, dt, api, dist, d) {
+  const { st, mods } = api;
+  if (api.playerInside?.()) { n.moving = false; n.stuckT = 0; return; } // ti aspettano fuori
+  if (dist > LOST_D && rejoin(n, api)) return;
+  const F = npcs.filter(m => m.fila && m.hp > 0), i = F.indexOf(n), p = i > 0 ? F[i - 1] : st, gap = i > 0 ? .85 : st.drive ? 4.5 : st.boat ? 3 : st.horse ? 2.2 : 1.4, r = Math.hypot(p.x - n.x, p.y - n.y);
+  if (r > gap) { move(n, p.x, p.y, Math.min(7, Math.max(d.speed, (r - gap) * 3)), dt, mods); unstick(n, dt, { ...api, onRejoin: null }); }
+  else { n.moving = false; n.stuckT = 0; }
+}
 function freedStep(n, dt, api, d) {
   const { mods } = api;
   if (tileAt(Math.floor(n.x), Math.floor(n.y), mods).o === O.USCITA) { n.route = null; api.goOutside?.(n); } // sulla soglia: è fuori
@@ -336,6 +365,7 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo ques
 const COATS = { cane: [['#8a6a45', '#5e4630'], ['#2a2522', '#4a403a'], ['#c9b38a', '#8f7b58'], ['#6e4a2e', '#c9b38a'], ['#9a8f84', '#4a4440']],
   branco: [['#5e5246', '#3a332c'], ['#3a332c', '#6a5c4c'], ['#7a6650', '#4a3c2e']], lupo: [['#857f74', '#4f4b44']], orso: [['#3d2a1c', '#24180f']] };
 function drawAnimal(c, x, y, s, n, swing) {
+  if (NPC_DEF[n.type].acqua) return drawLago(c, x, y, s, n, tileAt(Math.floor(n.x), Math.floor(n.y)).g === G.WATER);
   if (NPC_DEF[n.type].wild) return drawSelvatico(c, x, y, s, n);
   if (DOM_DRAW[n.type]) return drawDomestic(c, x, y, s, n, swing);
   const t = n.type, d = NPC_DEF[t], u = s * d.size, cs = COATS[t][Math.floor(n.coat * COATS[t].length)], [col, dark] = cs;
@@ -377,7 +407,7 @@ export const DCOAT = { gatto: [['#d08a3c', '#8a5a26'], ['#2a2626', '#111'], ['#9
   capra: [['#e6e0d2', '#a8a090'], ['#6e5440', '#3a2c20'], ['#b89a70', '#7a6040']], maiale: [['#e8b4a8', '#c48a80'], ['#d9a292', '#a87266']], mucca: [['#f0ece4', '#2a2624'], ['#8a5a3a', '#e8e2d8'], ['#3a2a20', '#f0ece4']],
   cavallo: [['#6a4026', '#2a1a10'], ['#2a2220', '#111'], ['#c9b08a', '#7a6040'], ['#9a9894', '#4a4846']] };
 export function drawMount(c, x, y, s, dir, coat, moving, walk) { drawDomestic(c, x, y, s, { type: 'cavallo', dir, coat, moving, walk, id: 1 }, 0); }
-function drawDomestic(c, x, y, s, n, swing) {
+export function drawDomestic(c, x, y, s, n, swing) {
   const t = n.type, d = NPC_DEF[t], u = s * d.size, [col, dark] = DCOAT[t][Math.floor(n.coat * DCOAT[t].length)];
   const lw = n.moving ? Math.sin(n.walk * 6) : 0;
   c.save(); c.translate(x, y); c.rotate(n.dir + (swing ? Math.sin(swing * 3) * 0.15 : 0)); c.lineCap = 'round';

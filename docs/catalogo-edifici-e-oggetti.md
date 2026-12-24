@@ -39,7 +39,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Frigorifero di bordo**: Carne salata (60%, 1-2) · Tavoletta di cioccolato (50%) · Mela (60%, 1-3) · Bottiglia d'acqua (60%, 1-2)
 - **Mobiletto del bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
 - **Scaffale della cambusa**: Scatoletta di fagioli (70%, 1-3) · Tonno in scatola (70%, 1-3) · Pasta secca (70%, 1-3) · Biscotti (50%, 1-2) · Tavoletta di cioccolato (40%, 1-2) · Bottiglia di vino (40%, 1-2) · Bottiglia vuota (60%, 1-3)
-- **Casse in stiva**: Gasolio (1 l) (60%, 4-10) · Corda (60%, 1-2) · Fieno (70%, 2-4) · Telo di plastica (50%) · Canna da pesca (35%) · Pannello solare (20%)
+- **Casse in stiva**: Gasolio (1 l) (60%, 4-10) · Corda (60%, 1-2) · Fieno (70%, 2-4) · Telo di plastica (50%) · Canna da pesca (50%) · Lenza (60%, 1-3) · Ami (60%, 2-6) · Guadino (30%) · Pannello solare (20%)
 - **Banco di sala macchine**: Chiave inglese (80%) · Rottame metallico (80%, 1-2) · Nastro adesivo (60%, 1-2) · Tubo di gomma (70%) · Viti e bulloni (50%, 3-8)
 
 ### Armeria
@@ -65,9 +65,9 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Campeggio, montagna, pesca: il paradiso del sopravvissuto.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Guida ai rifugi della Lombardia (45%) · Pagaia (18%) · Pannello solare portatile (1%)
-- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Guida ai rifugi della Lombardia (45%) · Pagaia (18%) · Pannello solare portatile (1%)
-- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Guida ai rifugi della Lombardia (45%) · Pagaia (18%) · Pannello solare portatile (1%)
+- **Scaffale**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (35%) · Lenza (50%, 1-3) · Ami (50%, 3-10) · Cucchiaino (35%, 1-3) · Guadino (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Guida ai rifugi della Lombardia (45%) · Pagaia (18%) · Pannello solare portatile (1%)
+- **Appendiabiti**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (35%) · Lenza (50%, 1-3) · Ami (50%, 3-10) · Cucchiaino (35%, 1-3) · Guadino (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Guida ai rifugi della Lombardia (45%) · Pagaia (18%) · Pannello solare portatile (1%)
+- **Cassa**: Sacco a pelo invernale (35%) · Tenda da campeggio (25%) · Fornello da campo (30%) · Bombola di gas (40%, 1-3) · Pastiglie potabilizzanti (35%, 2-10) · Bussola (30%) · Binocolo (20%) · Barretta energetica (50%, 2-8) · Scarponi da montagna (30%) · Guanti imbottiti (40%, 1-2) · Berretto di lana (40%, 1-2) · Intimo termico (35%, 1-2) · Poncho impermeabile (30%) · Zaino da sopravvivenza 60 L (20%) · Canna da pesca (35%) · Lenza (50%, 1-3) · Ami (50%, 3-10) · Cucchiaino (35%, 1-3) · Guadino (20%) · Mazza da baseball (15%) · Arco ricurvo (5%) · Acciarino (20%) · Coltello (20%) · Manuale di bushcraft (30%) · Manuale del cacciatore (20%) · Ramponi (20%) · Piccozza (15%) · Ciaspole (20%) · Carta dei sentieri (30%) · Carta topografica 1:25.000 (30%) · Guida ai rifugi della Lombardia (45%) · Pagaia (18%) · Pannello solare portatile (1%)
 
 ### Ospedale
 
@@ -251,12 +251,12 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **bagno**: Bende (40%, 1-2) · Disinfettante (35%) · Antidolorifici (30%) · Ioduro di potassio (6%) · Stoffa (40%, 1-2) · Antibiotici (8%)
 - **scaffale**: Scatoletta di fagioli (50%, 1-4) · Tonno in scatola (45%, 1-3) · Pasta secca (50%, 1-3) · Bottiglia d'acqua (55%, 1-3) · Cracker (40%, 1-3) · Biscotti (40%, 1-2) · Tavoletta di cioccolato (30%, 1-2) · Batterie (25%, 2-4) · Fiammiferi (20%, 1-2) · Bottiglia di vino (20%, 1-2)
 - **farmacia**: Bende (70%, 1-4) · Disinfettante (60%, 1-2) · Antidolorifici (60%, 1-3) · Antibiotici (35%, 1-2) · Ioduro di potassio (45%, 1-3) · Blu di Prussia (15%) · Kit di pronto soccorso (25%) · Maschera antigas (10%) · Manuale di primo soccorso (25%)
-- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Cacciavite (40%) · Set di grimaldelli (4%) · Coppia di remi (3%) · Pagaia (4%) · Generatore portatile (2%) · Lampadine e portalampada (10%, 1-2) · Baracchino CB a valvole (2%)
+- **attrezzi**: Martello (30%) · Sega (25%) · Chiodi (60%, 4-12) · Viti e bulloni (60%, 4-10) · Nastro adesivo (50%, 1-2) · Corda (40%, 1-2) · Chiave inglese (25%) · Piede di porco (15%) · Ascia (15%) · Pala (20%) · Cavi elettrici (40%, 1-3) · Tubo di gomma (30%) · Telo di plastica (40%, 1-2) · Semi (20%, 1-2) · Contatore Geiger (3%) · Maschera antigas (6%) · Tuta protettiva (8%) · Canna da pesca (7%) · Lenza (10%, 1-2) · Ami (10%, 2-6) · Cucchiaino (5%, 1-2) · Cacciavite (40%) · Set di grimaldelli (4%) · Coppia di remi (3%) · Pagaia (4%) · Generatore portatile (2%) · Lampadine e portalampada (10%, 1-2) · Baracchino CB a valvole (2%)
 - **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%) · Lamiera ondulata (25%, 1-2)
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%) · Guida ai rifugi della Lombardia (4%) · Armonica a bocca (3%) · Mazzo di carte (4%)
 - **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2) · Chitarra classica (25%) · Mazzo di carte (12%) · Stufetta elettrica (10%)
 - **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6) · Mazzo di carte (30%) · Radio militare (6%)
-- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Guida ai rifugi della Lombardia (4%) · Catene da neve (8%) · Chitarra classica (2%) · Mazzo di carte (4%) · Binocolo (3%) · Baracchino CB a valvole (1%)
+- **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Canna da pesca (3%) · Lenza (4%, 1-2) · Ami (4%, 2-5) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Guida ai rifugi della Lombardia (4%) · Catene da neve (8%) · Chitarra classica (2%) · Mazzo di carte (4%) · Binocolo (3%) · Baracchino CB a valvole (1%)
 
 ## Oggetti
 
@@ -376,7 +376,13 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Berretto di lana | vestito | 0.08 kg |  |
 | Intimo termico | vestito | 0.3 kg |  |
 | Poncho impermeabile | vestito | 0.4 kg | Tiene la cenere lontana dai vestiti. |
-| Canna da pesca | attrezzo | 0.8 kg | Pescare nei laghi e nei fiumi (pesce contaminato nei primi mesi). |
+| Canna da pesca | attrezzo | 0.8 kg | Col mulinello: lanci a 14 metri e puoi dare filo a un pesce grosso. Si usa da riva, da un molo o da una barca (Maiusc+E). Se la lenza si spezza servono un amo e una lenza nuovi. |
+| Canna improvvisata | attrezzo | 0.5 kg | Un ramo dritto con la lenza legata in cima. Lanci a 6 metri e i pesci sopra i due chili ti scappano quasi sempre. |
+| Lenza | risorsa | 0.01 kg | Una matassina di filo da pesca: si rimette sulla canna quando si spezza. |
+| Ami | risorsa | 0.002 kg | Se la lenza si spezza, l'amo se ne va col pesce. |
+| Vermi | risorsa | 0.005 kg | L'esca migliore per quasi tutti i pesci. Si trovano scavando la terra, più in fretta con una pala. |
+| Cucchiaino | risorsa | 0.02 kg | Un'esca di metallo che luccica come un pesciolino: per lucci, trote e persici. Non si consuma, si perde solo se si spezza la lenza. |
+| Guadino | attrezzo | 0.6 kg | Il retino per tirare a riva il pesce: senza, quelli sopra il chilo e mezzo a volte si slamano all'ultimo. |
 | Morfina | medicina | 0.01 kg | Contro il dolore grave. |
 | Sacca per flebo | medicina | 0.6 kg | Reidrata e stabilizza. |
 | Kit chirurgico | medicina | 0.7 kg | Per ferite profonde. |
@@ -409,7 +415,10 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Barattolo di miele | cibo | 0.5 kg | Non scade mai. |
 | Pane azzimo | cibo | 0.3 kg |  |
 | Carne salata | cibo | 0.3 kg | Si conserva a lungo. |
-| Pesce crudo | cibo | 0.4 kg | Va cotto. |
+| Pesce crudo | cibo | 0.4 kg | Va cotto. Nei primi mesi è contaminato. A pezzi è un'ottima esca per i predatori. |
+| Pesce alla brace | cibo | 0.35 kg | La pelle croccante, la carne bianca che si stacca dalla lisca. |
+| Zuppa di pesce | cibo | 0.6 kg | Calda, densa: sazia e disseta. |
+| Pesce affumicato | cibo | 0.25 kg | Dura settimane. |
 | Oggetti d'oro | varie | 0.05 kg | Fedi, catenine. Forse un giorno serviranno a barattare. |
 | Sigarette | varie | 0.001 kg | Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po' la fame). |
 | Alcol denaturato | risorsa | 0.5 kg | Disinfetta e brucia. |
@@ -431,7 +440,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Sella e briglie | attrezzo | 6 kg | Sella da maneggio con briglie, sottosella e sottopancia. Sul cavallo ci appendi borse, armi e attrezzi (8 pezzi, 25 kg) e leghi il carico dietro (8 colli, 50 kg). |
 | Borse da sella | attrezzo | 2 kg | Due bisacce di cuoio da appendere alla sella: 80 litri e fino a 60 kg che porta il cavallo, non tu. |
 | Sacco di biada | risorsa | 3 kg | Avena e orzo per i cavalli: nutre più del fieno e pesa meno. |
-| Uova | cibo | 0.06 kg | Fresche di pollaio. Si mangiano anche crude. |
+| Uova | cibo | 0.06 kg | Di gallina o di papera. Si mangiano anche crude. |
 | Latte fresco | acqua | 0.5 kg | Munto da poco. Va bevuto in giornata. |
 | Fieno | risorsa | 1 kg | Nutre mucche, cavalli e capre. Fa anche da giaciglio. |
 | Manuale di bushcraft | varie | 0.5 kg | Fuoco, legna, acqua, ripari. Leggerlo insegna (Usa). |
@@ -559,6 +568,14 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **3× Pane azzimo** (Cibo e acqua): 1 Farina, 1 Acqua bollita o Bottiglia d'acqua, 1 Sale; vicino a: fuoco
 - **Carne salata** (Cibo e acqua): 1 Carne cruda, 1 Sale; attrezzi: Coltello
 - **Pesce alla brace** (Cibo e acqua): 1 Pesce crudo; vicino a: fuoco
+- **Zuppa di pesce (2 piatti)** (Cibo e acqua): 2 Pesce crudo, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
+- **Pesce affumicato (3)** (Cibo e acqua): 3 Pesce crudo; vicino a: fuoco
+- **Canna improvvisata** (Attrezzi): 1 Ramo, 1 Lenza, 1 Ami; attrezzi: Coltello
+- **3× Lenza (dai fili interni del paracord)** (Attrezzi): 1 Paracord 15 m; attrezzi: Coltello
+- **Lenza (sfilando una corda)** (Attrezzi): 1 Corda; attrezzi: Coltello
+- **2× Ami (da chiodi sottili)** (Attrezzi): 2 Chiodi; attrezzi: Coltello
+- **2× Cucchiaino** (Attrezzi): 1 Rottame metallico, 2 Ami; attrezzi: Martello
+- **Guadino** (Attrezzi): 2 Ramo, 2 Stoffa, 1 Corda; attrezzi: Coltello
 - **Risotto (2 piatti)** (Cibo e acqua): 1 Riso, 1 Acqua bollita o Bottiglia d'acqua; attrezzi: Pentola; vicino a: fuoco
 - **Disinfettante** (Sopravvivenza): 1 Alcol denaturato
 - **Taglia il paracord in 3 spezzoni di corda** (Materiali): 1 Paracord 15 m; attrezzi: Coltello

@@ -35,8 +35,22 @@ export const guardaGiardino = k => k === 'isola' ? [-.5, -.87] : k === 'faro' ? 
 
 // il giardino: dove passano i vialetti, dove vanno l'orto, la tettoia dei cavalli, i pannelli e il pontile
 export const ORTO = { x: 6, y: -22, w: 3, h: 2 }, STALLA = { x: -15, y: -40, w: 8, h: 4 }, PANNELLI = [[17, 11], [15, 9]], PONTILE = [[29, 4], [45, 1]];
+// i recinti del pascolo e del pollaio (varco: le caselle del cancello, sul lato di sotto), i meli, l'aiuola delle erbe
+export const PASCOLO = { x: -27, y: -43, w: 24, h: 14, varco: [20, 22] }, POLLAIO = { x: -16, y: -26, w: 7, h: 5 }, FRUTTETO = { x: -6, y: -16, w: 12, h: 9 }, ERBE = { x: 12, y: -21, w: 4, h: 2 };
+export const MELI = [0, 1, 2, 3, 4, 5].map(i => [FRUTTETO.x + 2 + (i % 3) * 4, FRUTTETO.y + 2 + (i / 3 | 0) * 5]);
+export const inZona = (r, x, y, m = 0) => { const [cx, cy] = centro(); return x >= cx + r.x - m && x < cx + r.x + r.w + m && y >= cy + r.y - m && y < cy + r.y + r.h + m; };
+export const recinto = r => { const out = []; for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) if ((!i || !j || i === r.w - 1 || j === r.h - 1) && !(r.varco && j === r.h - 1 && i >= r.varco[0] && i <= r.varco[1])) out.push([r.x + i, r.y + j]); return out; };
+let bordi = null; // le caselle di quei due recinti: lo steccato lo disegna drawIsola, tutto d'un pezzo
+export const suRecinto = (tx, ty) => { if (!suIsola(tx, ty)) return false; const [cx, cy] = centro(); return (bordi ||= new Set([PASCOLO, POLLAIO].flatMap(recinto).map(String))).has((tx - cx) + ',' + (ty - cy)); };
+// quello che l'isola dà da sola, un pezzo ogni tanti minuti, fino a un massimo che aspetta te
+export const RACCOLTI = {
+  uova: { da: 'pollaio', r: POLLAIO, n: 'Raccogli le uova', p: ['uovo', 'uova'], ogni: 480, max: 9, ab: 'allevamento' },
+  latte: { da: 'pascolo', r: PASCOLO, n: 'Mungi le capre', p: ['bottiglia di latte', 'bottiglie di latte'], ogni: 720, max: 2, vuoti: 'bottiglia', ab: 'allevamento' },
+  mela: { da: 'frutteto', r: FRUTTETO, n: 'Raccogli le mele', p: ['mela', 'mele'], ogni: 360, max: 12, ab: 'coltivazione' },
+  erbe_med: { da: 'erbe', r: ERBE, n: 'Taglia le erbe medicinali', p: ['mazzetto', 'mazzetti'], ogni: 960, max: 5, ab: 'coltivazione' },
+};
 const VIALI = [[[23, 13], [18, 5], [11, -10], [5, -19], [-6, -31], [-11, -34]], [[18, 5], [30, 4]], [[23, 13], [16, 18], [19, 27], [31, 43]]];
-const liberi = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 2.6)) && [ORTO, STALLA].every(r => x < r.x - 3 || x > r.x + r.w + 3 || y < r.y - 3 || y > r.y + r.h + 3) && seg(x, y, [24.5, 15], [35, 40]) > 6.5 && Math.hypot(x - 36, y - 43) > 6 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
+const liberi = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 2.6)) && [ORTO, STALLA, POLLAIO, FRUTTETO, ERBE].every(r => x < r.x - 3 || x > r.x + r.w + 3 || y < r.y - 3 || y > r.y + r.h + 3) && seg(x, y, [24.5, 15], [35, 40]) > 6.5 && Math.hypot(x - 36, y - 43) > 6 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
 let alberi = null; // i grandi alberi del giardino: solo dove il gioco ne riconosce uno (vedi `grande` in casetta.js), ben distanti
 function piante() {
   if (alberi) return alberi; const [cx, cy] = centro(), S = [];
@@ -79,6 +93,10 @@ export const OPERE = {
   musica: { n: 'Il grammofono', in: { rottame: 2, viti: 3 }, att: ['cacciavite'], mins: 60, dopo: ['salotto'], d: 'Era in cantina, sotto un telo, con quattro dischi. A manovella: non vuole corrente.', dentro: [[9, 13, 's:grammofono']] },
   orto: { n: 'L\'orto', in: { semi: 4, terra: 8, asse: 4 }, att: ['pala'], mins: 150, d: 'Sei aiuole rialzate con terra pulita. Danno verdura ogni tre giorni.' },
   serra: { n: 'La serra', in: { vetro: 6, plastica: 3, asse: 6, chiodi: 12 }, att: ['martello'], mins: 180, dopo: ['orto'], d: 'Vetro e teli sopra le aiuole: niente gelo, niente cenere, e cresce nella metà del tempo.' },
+  erbe: { n: 'L\'aiuola delle erbe', in: { semi: 2, terra: 4, sasso: 6 }, att: ['pala'], mins: 90, d: 'Achillea, salvia e piantaggine dentro un bordo di sassi: medicine fresche, sempre a portata di mano.' },
+  frutteto: { n: 'Il frutteto', in: { concime: 1, corda: 1 }, att: ['sega'], mins: 180, d: 'Sei vecchi meli soffocati dai rovi. Li poti, li leghi ai tutori e tornano a dare mele.' },
+  pascolo: { n: 'Il pascolo', in: { asse: 14, chiodi: 28, semi: 3 }, att: ['martello'], mins: 270, d: 'Uno steccato intorno alla tettoia ed erba seminata: i cavalli pascolano e si saziano da soli. Le due capre inselvatichite dell\'isola ci entrano da sé, e danno latte.' },
+  pollaio: { n: 'Il pollaio', in: { rete: 1, asse: 6, chiodi: 12, semi: 1 }, att: ['martello'], mins: 150, d: 'Fra i cespugli razzolano ancora le galline dell\'ultimo custode. Con un riparo e un po\' di becchime tornano: tre uova al giorno.' },
   stalla: { n: 'La tettoia dei cavalli', in: { asse: 12, chiodi: 24, fieno: 4 }, att: ['martello'], mins: 210, d: 'Un tetto, l\'abbeveratoio e la mangiatoia: sull\'isola i cavalli mangiano e bevono da soli.' },
   pontile: { n: 'Il pontile', in: { asse: 12, chiodi: 24, corda: 2, legno: 4 }, att: ['martello'], mins: 240, d: 'Sedici metri nell\'acqua, verso Pescarenico: ci ormeggi il kayak e anche un barcone, e i cavalli ci scendono.' },
   difesa: { n: 'Difese sulla riva', in: { filo_spinato: 3, corda: 2, rottame: 4 }, att: ['martello'], mins: 150, d: 'Filo spinato fra i cespugli e barattoli appesi alle corde: nessuno mette piede sull\'isola senza che tu lo senta.' },
@@ -91,7 +109,38 @@ export const MACERIE = [[3, 2], [6, 3], [2, 4], [10, 2], [12, 4], [15, 3], [18, 
 // quello che nella mappa non c'è: i buchi nel tetto, la tettoia, la serra, il filo spinato. I: st.isola; b: la casa; io(x, y, r): ci sei sotto?
 let fatti = null; // i lavori della partita in corso, per chi disegna gli interni
 export const segnaFatti = I => { fatti = I?.up; }, rifatta = id => !!fatti?.[id];
-export function drawIsola(c, r, I, b, io, snow) {
+// un animale che gironzola: sta fermo, poi va in un altro punto del suo recinto
+function gira(k, r, t) {
+  const T = 9 + k % 3, i = Math.floor(t / T + k * .37), f = Math.min(1, (t / T + k * .37 - i) * 2.2), P = q => [r.x + 1.6 + hash(q, k, 1320) * (r.w - 3.2), r.y + 1.6 + hash(q, k, 1321) * (r.h - 3.2)], a = P(i), z = P(i + 1);
+  return { x: a[0] + (z[0] - a[0]) * f, y: a[1] + (z[1] - a[1]) * f, dir: Math.atan2(z[1] - a[1], z[0] - a[0]), moving: f < 1, walk: t };
+}
+function steccato(c, r, X, Y, s, alto) { // pali e due traverse; il cancello aperto
+  const palo = (x, y) => { c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(X(x) - s * .07, Y(y) - s * .02, s * .28, s * .24); c.fillStyle = '#7d5f3f'; c.fillRect(X(x) - s * .12, Y(y) - s * .12, s * .24, s * .24); c.fillStyle = '#a07d55'; c.fillRect(X(x) - s * .12, Y(y) - s * .12, s * .24, s * .08); };
+  const x0 = r.x + .5, y0 = r.y + .5, x1 = r.x + r.w - .5, y1 = r.y + r.h - .5, v = r.varco, L = [[x0, y0, x1, y0], [x0, y0, x0, y1], [x1, y0, x1, y1], ...v ? [[x0, y1, r.x + v[0], y1], [r.x + v[1] + 1, y1, x1, y1]] : [[x0, y1, x1, y1]]];
+  for (const [a, b, d, e] of L) { const o = b === e;
+    if (alto) { c.strokeStyle = 'rgba(190,196,200,.4)'; c.lineWidth = Math.max(.6, s * .03); c.beginPath(); for (let q = 0; q < (o ? d - a : e - b); q += .3) { o ? (c.moveTo(X(a + q), Y(b) - s * .16), c.lineTo(X(a + q + .15), Y(b) + s * .16)) : (c.moveTo(X(a) - s * .16, Y(b + q)), c.lineTo(X(a) + s * .16, Y(b + q + .15))); } c.stroke(); }
+    for (const k of [-.07, .07]) { c.strokeStyle = k < 0 ? '#94704a' : '#6f5236'; c.lineWidth = Math.max(1.2, s * .08); c.beginPath(); c.moveTo(X(a) + (o ? 0 : k * s), Y(b) + (o ? k * s : 0)); c.lineTo(X(d) + (o ? 0 : k * s), Y(e) + (o ? k * s : 0)); c.stroke(); }
+    const n = Math.max(1, Math.round((o ? d - a : e - b) / 2.4)); for (let k = 0; k <= n; k++) palo(a + (d - a) * k / n, b + (e - b) * k / n); }
+  if (v) { const a = r.x + v[0]; c.save(); c.translate(X(a), Y(y1)); c.rotate(1.15); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, s * .1, s * 2.6, s * .14); c.fillStyle = '#94704a'; c.fillRect(0, -s * .1, s * 2.6, s * .08); c.fillRect(0, s * .06, s * 2.6, s * .08); c.restore(); }
+}
+function drawVivo(c, X, Y, s, up, io, snow, bestia) { // aiuola, meli, recinti, capre e galline
+  const [cx, cy] = centro(), t = performance.now() / 1000;
+  if (up.erbe) { const { x, y, w, h } = ERBE; c.fillStyle = '#4a3a2a'; c.beginPath(); c.roundRect(X(x), Y(y), w * s, h * s, s * .4); c.fill();
+    for (let j = 0; j < h * 3; j++) for (let i = 0; i < w * 3; i++) { const k = hash(i, j, 1322), u = X(x + .3 + i / 3 + k * .1), v = Y(y + .28 + j / 3); c.fillStyle = ['#6f8f5a', '#8aa57a', '#557a48'][(i / 4 | 0) % 3]; c.beginPath(); c.arc(u, v, s * (.13 + k * .05), 0, 7); c.fill(); if (k > .6) { c.fillStyle = i < 4 ? '#f1ecd8' : '#a58ac8'; c.beginPath(); c.arc(u, v - s * .04, s * .05, 0, 7); c.fill(); } }
+    const n = 22; for (let k = 0; k < n; k++) { const p = k / n * 2 * (w + h), [u, v] = p < w ? [p, 0] : p < w + h ? [w, p - w] : p < 2 * w + h ? [2 * w + h - p, h] : [0, 2 * (w + h) - p]; c.fillStyle = k & 1 ? '#8d8a84' : '#a3a09a'; c.beginPath(); c.ellipse(X(x + u), Y(y + v), s * .2, s * .15, k, 0, 7); c.fill(); } }
+  if (up.pascolo) { const r = PASCOLO; c.save(); c.globalAlpha = .3 * (1 - (snow || 0)); c.fillStyle = '#7fae4a'; for (let j = 1; j < r.h - 1; j++) for (let i = 1; i < r.w - 1; i++) { const k = hash(i, j, 1323); if (k < .55) { c.fillRect(X(r.x + i + k), Y(r.y + j + .2), s * .07, s * .3); c.fillRect(X(r.x + i + k * 1.4), Y(r.y + j + .5), s * .07, s * .26); } } c.restore();
+    for (const k of [1, 2]) { const p = gira(k, { x: r.x, y: r.y + 1, w: r.w - 6, h: r.h - 1 }, t); bestia(X(p.x), Y(p.y), { ...p, type: 'capra', coat: k === 1 ? .1 : .5, id: k }); }
+    c.save(); c.beginPath(); for (const [x, y] of RIVA) c.lineTo(X(x), Y(y)); c.clip(); steccato(c, r, X, Y, s); c.restore(); } // nell'angolo a nord-est chiude la riva
+  if (up.pollaio) { const r = POLLAIO; for (const k of [3, 4, 5, 6]) { const p = gira(k, { x: r.x + 1.6, y: r.y, w: r.w - 1.6, h: r.h }, t); bestia(X(p.x), Y(p.y), { ...p, type: 'gallina', coat: k % 3 / 3 + .1, id: k }); }
+    const x = X(r.x + .8), y = Y(r.y + .9), w = s * 1.7, h = s * 2.2; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + s * .14, y + s * .18, w, h); for (let k = 0; k < 6; k++) { c.fillStyle = k < 3 ? '#8c4a35' : '#743b2a'; c.fillRect(x + w * k / 6, y, w / 6 + .5, h); } if (snow) { c.fillStyle = `rgba(240,244,248,${Math.min(.85, snow * 1.3)})`; c.fillRect(x, y, w, h); } c.fillStyle = '#4e281c'; c.fillRect(x + w / 2 - s * .05, y, s * .1, h);
+    c.fillStyle = '#7d5f3f'; c.fillRect(x + w, y + h * .55, s * .5, s * .32); steccato(c, r, X, Y, s, true); }
+  if (up.frutteto) for (const [mx, my] of MELI) { const u = X(mx + .5), v = Y(my + .5), k = hash(mx, my, 1324), R = s * (1.45 + k * .3);
+    c.save(); c.fillStyle = 'rgba(0,0,0,.26)'; c.beginPath(); c.ellipse(u + s * .25, v + s * .35, R, R * .95, 0, 0, 7); c.fill(); c.fillStyle = '#5a4430'; c.beginPath(); c.arc(u, v, s * .22, 0, 7); c.fill(); c.globalAlpha = io(cx + mx + .5, cy + my + .5, 2.2) ? .4 : 1;
+    for (const [g, q, m] of [['#4c6b2f', 1, 9], ['#5f8239', .72, 7], ['#75994a', .42, 5]]) { c.fillStyle = g; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + k * 6, d = R * q * .62; c.beginPath(); c.arc(u + Math.cos(a) * d - s * .06, v + Math.sin(a) * d - s * .08, R * q * .4, 0, 7); c.fill(); } }
+    for (let i = 0; i < 11; i++) { const a = hash(i, mx, 1325) * 6.283, d = R * (.25 + hash(i, my, 1326) * .6); c.fillStyle = i % 3 ? '#c8372c' : '#dd8a35'; c.beginPath(); c.arc(u + Math.cos(a) * d, v + Math.sin(a) * d, s * .1, 0, 7); c.fill(); }
+    if (snow) { c.fillStyle = `rgba(240,244,248,${snow * .45})`; c.beginPath(); c.arc(u, v, R * .8, 0, 7); c.fill(); } c.restore(); }
+}
+export function drawIsola(c, r, I, b, io, snow, bestia) {
   const [cx, cy] = centro(), s = r.s, X = x => (x + cx) * s - r.ox, Y = y => (y + cy) * s - r.oy, up = I?.up || {};
   c.save();
   if (b && !up.tetto) { // il tetto sfondato: si vedono le travi
@@ -100,6 +149,7 @@ export function drawIsola(c, r, I, b, io, snow) {
       c.fillStyle = '#17120e'; c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, q = .75 + hash(k, i * 100 | 0, 1313) * .5, [x, y] = G(at(i + w / 2 + Math.cos(a) * w / 2 * q, j + h / 2 + Math.sin(a) * h / 2 * q)); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fill(); c.lineWidth = s * .12; c.strokeStyle = 'rgba(60,34,22,.9)'; c.stroke();
       c.strokeStyle = '#5a4028'; c.lineWidth = s * .16; for (const k of [.3, .62]) { c.beginPath(); c.moveTo(...G(at(i + w * k, j + h * .06))); c.lineTo(...G(at(i + w * (k + .06), j + h * .94))); c.stroke(); } }
   }
+  drawVivo(c, X, Y, s, up, io, snow, bestia);
   if (up.serra) { const { x, y, w, h } = ORTO, x0 = X(x - .4), y0 = Y(y - .4), W = (w + .8) * s, H = (h + .8) * s; // vetri inclinati, col colmo in mezzo
     c.fillStyle = 'rgba(190,220,225,.34)'; c.fillRect(x0, y0, W, H); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x0, y0, W, H / 2);
     if (snow) { c.fillStyle = `rgba(240,244,248,${snow * .5})`; c.fillRect(x0, y0, W, H); }

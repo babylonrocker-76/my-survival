@@ -41,8 +41,8 @@ onAudio((ctx, comp) => {
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio, tutte con una sola
 // richiesta: il server le manda in un pacco (4 byte: lunghezza dell'indice; indice { nome: [inizio, lunghezza] }; i file)
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, nitrito: 4, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
-const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, nitrito: .7, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, nitrito: 4, corvo: 2, papera: 3, cigno: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
+const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, nitrito: .7, corvo: .35, papera: .4, cigno: .45, ramo: .7, fruscio: .5, sasquatch: .95 };
 // ululati e nitriti vivono delle armoniche alte: in casa si attutiscono meno degli altri versi, se no resta un ronzio
 // indistinto, e con meno eco aggiunta, perché la registrazione ha già quella vera della valle
 const CLIP_VOICE = { lupo: { dentro: 2600, eco: .35 }, 'lupo-solo': { dentro: 2600, eco: .35 }, nitrito: { dentro: 2600, eco: .5 } };
@@ -123,7 +123,7 @@ const SND = {
       osc('sawtooth', t0, .16, f, R(380, 460), 260, [0.01, 0.5]); burst(t0, .14, f, 'bandpass', 900, 1, .4); } },
   // il branco, il lupo da solo, il cavallo e l'urlo del sasquatch hanno solo la registrazione vera: se non è caricata non si sente niente
   lupo() { }, 'lupo-solo'() { }, nitrito() { },
-  sasquatch() { },
+  sasquatch() { }, papera() { }, cigno() { },
   // un ramo che si spezza: due, tre schiocchi secchi
   ramo(pan, dist) { const v = voice(pan, dist, .9), t = A.currentTime + .05; for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) burst(t + i * R(.04, .12), .05, v, 'highpass', 1800, .7, .8); },
   // fruscio tra i cespugli: qualcosa si muove

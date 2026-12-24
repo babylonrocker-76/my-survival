@@ -3,7 +3,7 @@
 // steps: i passi del percorso, ognuno si spunta per sempre appena è fatto.
 // when(g) riceve lo stato del gioco già riassunto e dice se è il momento di quel capitolo.
 export const GUIDE = [
-  { id: 'inizio', steps: [['Fruga in casa tua: mobili, armadi, dispensa', g => g.ev.loot >= 5], ['Apri lo zaino e guarda cosa hai (I)', g => g.ev.inv], ['Scegli un obiettivo (L)', g => g.ev.goal]],
+  { id: 'inizio', steps: [['Fruga in casa tua: mobili, armadi, dispensa', g => g.ev.loot >= 5], ['Apri l\'inventario e guarda cosa hai (I)', g => g.ev.inv], ['Scegli un obiettivo (L)', g => g.ev.goal]],
     t: 'Le prime ore', when: g => g.home,
     b: `<p>L'obiettivo dei primi giorni è semplice: <b>restare vivo</b>. Fame, sete, calore ed energia sono le barre nel pannello a destra: se una arriva a zero perdi salute.</p>
     <ul><li>Nei primi giorni la ricaduta radioattiva è al massimo: <b>stai al chiuso</b> il più possibile, soprattutto durante la pioggia del giorno 1.</li>
@@ -17,6 +17,7 @@ export const GUIDE = [
     <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
     <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
     <li><b>Carne:</b> dagli animali (cacciandoli, o con lacci e trappole: Crea, scheda Trappole). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
+    <li><b>Uova:</b> nei pollai delle cascine, e dalle papere del lago di Lecco: lanciagli del cibo (clic destro) e diventano tue, ti seguono e fanno uova.</li>
     <li>Pasta, riso e farina vanno cucinati: servono acqua in bottiglia o bollita, una pentola e il fuoco.</li></ul>` },
   { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
     t: 'Acqua', when: g => g.water < 55,
@@ -103,7 +104,7 @@ export const GUIDE = [
     <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
     <li>Per <b>trovare altri cavalli</b> ascolta: se vicino a una cascina, un fienile o un maneggio senti <b>nitrire</b>, là dentro ce n'è uno vivo. Una freccia sul bordo dello schermo ti dice per un momento da che parte e a che distanza. La stalla si riconosce dall'<b>assito rosso con le croci bianche</b>, dall'insegna e dalla piccola <b>testa di cavallo sul tetto</b>; i cavalli vivi si affacciano ai box. Non aspettare troppi giorni: chiusi senz'acqua muoiono. Dal secondo giorno qualcuno gira libero nei campi.</li>
-    <li>Dall'<b>inventario</b> (<b>O</b>) sposti la roba fra te, i cavalli, le casse e la terra, un pezzo alla volta o tutti insieme.</li>
+    <li>Nell'<b>inventario</b> (<b>I</b>) vedi cosa hai addosso, nello zaino e sui due cavalli: trascini la roba da una colonna all'altra, o la posi a terra. I cavalli entro una trentina di metri li raggiungi anche da dentro casa. Con casse, bagagliai e roba a terra scambi aprendoli (<b>E</b>).</li>
     <li>L'<b>arma in mano</b> non occupa posto nello zaino. A zaino pieno puoi tenere in mano anche <b>un'altra cosa piccola</b>, fino a 6 litri.</li>
     <li>Drone, cibo, acqua e medicine si <b>usano da dove sono</b>: sul cavallo accanto a te, in una cassa, nel bagagliaio o a terra. Se una cosa non ci sta, il gioco ti propone cosa lasciare al suo posto.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
@@ -179,7 +180,7 @@ export const GUIDE = [
     <li>La casa è una rovina. Sull'isola, fra le azioni a destra, <b>Isola: lavori</b> dice cosa puoi fare e cosa serve. Si comincia sgomberando le macerie, poi il tetto.</li>
     <li>Non devi portare tutto addosso: valgono i materiali e gli attrezzi <b>a terra, nelle casse e nei mobili dell'isola</b>, e quelli sulla <b>barca accostata</b>. Nella cantina del Faro ci sono i primi attrezzi.</li>
     <li>Un lavoro alla volta arrivano camino, camere, cucina, acqua corrente, bagno con doccia, corrente, lavatrice, magazzino, officina, salotto e grammofono.</li>
-    <li>Fuori: <b>orto e serra</b>, la <b>tettoia dei cavalli</b> con fieno e acqua, il <b>pontile</b> per il kayak e per un barcone.</li>
+    <li>Fuori: <b>orto e serra</b>, l'<b>aiuola delle erbe</b> medicinali, il <b>frutteto</b> di meli, il <b>pascolo</b> recintato con due capre da mungere, il <b>pollaio</b> con le uova, la <b>tettoia dei cavalli</b> con fieno e acqua, il <b>pontile</b> per il kayak e per un barcone.</li>
     <li>Con gli <b>infissi</b> a posto un fuoco scalda tutta la casa. Con il fuoco o la corrente la doccia è calda. Quando nevica, pulisci i <b>pannelli solari</b>.</li>
     <li>Qui non arrivano animali né gente di passaggio. Dei predoni con una barca possono ancora provarci, ma di rado: le <b>difese sulla riva</b> li scoraggiano quasi del tutto.</li></ul>` },
   { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],

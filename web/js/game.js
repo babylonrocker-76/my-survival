@@ -21,7 +21,8 @@ import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, g
 import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setDoorKnown, setBarrLookup } from './render.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount } from './npc.js';
-import { SKILLS, BRANCHES, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
+import { SKILLS, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
+import { skillsHtml, skillDetail, skillLinks, skillStart } from './abilita.js';
 import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, gridoPorta } from './cervello.js';
 import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, NPC_DEF, DROPS, ZOPPO, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
@@ -1384,7 +1385,7 @@ function updateHud() {
 
 function openModal(title, html, onBind) {
   if (soli) endSoli(); // un altro pannello prende il posto del solitario
-  modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
+  modalOpen = true; $('mbody').closest('.mbox').classList.remove('wide', 'skill'); $('mtitle').textContent = title; $('mbody').innerHTML = html; show('modal', true);
   onBind && onBind($('mbody'));
 }
 function closeModal() { modalOpen = false; show('modal', false); if (soli) endSoli(); }
@@ -2643,45 +2644,24 @@ function forage() {
   log(got.length ? `Cerchi tra l'erba e i cespugli: ${got.join(', ')}. Tutto è coperto di cenere: lava e cuoci.` : 'Solo cenere ed erba secca. Non hai trovato niente di commestibile.', got.length ? '#8fb36a' : undefined);
 }
 // ---------- albero delle abilità ----------
+let skillSel = null; // l'abilità aperta nel pannello: riaprendolo la ritrovi
 function openSkills() {
   st.skills = st.skills || {}; st.learned = st.learned || {};
-  let html = '<p class="need">Le abilità si allenano facendo: tagliare legna, accendere fuochi, cucinare, scassinare, collegare cavi... Superato un livello si sbloccano le abilità collegate. I manuali che trovi in giro insegnano anche quelle ancora bloccate.</p><div class="stree" id="stree"><svg class="slinks" id="slinks"></svg>';
-  for (const [b, bn, col] of BRANCHES) {
-    html += `<div class="scol" style="--bc:${col}"><h4>${bn}</h4>`;
-    const list = Object.entries(SKILLS).filter(([, d]) => d.b === b).sort((a, c) => a[1].tier - c[1].tier);
-    let tier = -1;
-    for (const [id, d] of list) {
-      if (d.tier !== tier) { if (tier >= 0) html += '</div>'; html += `<div class="stier">`; tier = d.tier; }
-      const lv = sk(id), xp = st.skills[id] || 0, on = lv >= 0, lvl = Math.max(0, lv);
-      const nx = LEVELS[Math.min(5, lvl + 1)], pv = LEVELS[lvl], pct = lvl >= 5 ? 100 : Math.round((xp - pv) / (nx - pv) * 100);
-      const req = (d.req || []).map(([r, l]) => `<span class="${sk(r) >= l ? 'ok' : 'no'}">${SKILLS[r].n} ${l}</span>`).join(' + ');
-      html += `<div class="snode ${on ? 'on' : 'locked'}" data-id="${id}" tabindex="0">
-        <div class="shead"><b>${d.n}</b><span class="slv">${on ? `Liv. ${lvl}` : 'Bloccata'}</span></div>
-        <div class="spips">${[1, 2, 3, 4, 5].map(i => `<i class="${on && lvl >= i ? 'f' : ''}"></i>`).join('')}</div>
-        ${on ? `<div class="sbar"><i style="width:${pct}%"></i></div><small>${LEVEL_NAMES[lvl]}${lvl < 5 ? ` · prossimo: ${esc(d.fx[lvl + 1])}` : ''}</small>` : `<small>Richiede: ${req}</small>`}
-        <div class="sdet"><p>${esc(d.d)}</p><p><strong>Si allena:</strong> ${esc(d.train)}</p><ol start="0">${d.fx.map((f, i) => `<li class="${on && lvl >= i ? 'got' : ''}">${esc(f)}</li>`).join('')}</ol>${id === 'tiro' ? `<p><strong>La mano con ogni arma:</strong></p>${manoHtml()}` : ''}</div>
-      </div>`;
-    }
-    html += '</div></div>';
-  }
-  html += '</div>';
-  openModal('Abilità', html, b => {
-    b.closest('.mbox').classList.add('wide');
-    requestAnimationFrame(() => drawSkillLinks());
-    b.querySelectorAll('.snode').forEach(n => n.onclick = () => { b.querySelectorAll('.snode.open').forEach(o => o !== n && o.classList.remove('open')); n.classList.toggle('open'); requestAnimationFrame(drawSkillLinks); });
+  const C = { sk, xp: id => st.skills[id] || 0, recipes: RECIPES, recipeName, itemName: k => ITEMS[k].n, read: k => !!st.read?.[k], extra: id => id === 'tiro' ? `<h5>La mano con ogni arma</h5><p class="k">Ogni tipo di arma si allena da solo, usandolo. Il vantaggio si somma a quello di Tiro.</p>${manoHtml()}` : '' };
+  skillSel ||= skillStart(C);
+  openModal('Abilità', skillsHtml(C, skillSel), b => {
+    b.closest('.mbox').classList.add('skill');
+    const tree = b.querySelector('.sktree'), det = b.querySelector('.skdet'), draw = () => skillLinks(tree, C);
+    const pick = id => {
+      skillSel = id; det.innerHTML = skillDetail(C, id); det.scrollTop = 0; bind(det);
+      b.querySelectorAll('.sknode').forEach(n => { const on = n.dataset.id === id; n.classList.toggle('sel', on); n.setAttribute('aria-pressed', on); });
+      draw();
+    };
+    // su schermi stretti il dettaglio sta sotto l'albero: ci si scorre da soli
+    const bind = root => root.querySelectorAll('[data-skill]').forEach(x => x.onclick = () => { pick(x.dataset.skill); if (det.offsetTop > tree.offsetTop + 40) det.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    bind(b);
+    new ResizeObserver((_, o) => tree.isConnected ? draw() : o.disconnect()).observe(tree);
   });
-}
-function drawSkillLinks() {
-  const tree = $('stree'), svg = $('slinks'); if (!tree || !svg) return;
-  const R0 = tree.getBoundingClientRect(); svg.setAttribute('width', tree.scrollWidth); svg.setAttribute('height', tree.scrollHeight);
-  let out = '';
-  for (const [id, d] of Object.entries(SKILLS)) for (const [r, l] of d.req || []) {
-    const a = tree.querySelector(`[data-id="${r}"]`), c = tree.querySelector(`[data-id="${id}"]`); if (!a || !c) continue;
-    const A = a.getBoundingClientRect(), C = c.getBoundingClientRect();
-    const x1 = A.left + A.width / 2 - R0.left, y1 = A.bottom - R0.top, x2 = C.left + C.width / 2 - R0.left, y2 = C.top - R0.top, ok = sk(r) >= l;
-    out += `<path d="M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}" class="${ok ? 'ok' : ''}"/><text x="${(x1 + x2) / 2 + 4}" y="${(y1 + y2) / 2}" class="${ok ? 'ok' : ''}">${l}</text>`;
-  }
-  svg.innerHTML = out;
 }
 // ---------- crafting ----------
 function recipeName(r) { return r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }

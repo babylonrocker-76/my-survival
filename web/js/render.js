@@ -7,6 +7,7 @@ import { drawCharacter } from './character.js';
 import { drawBarricata } from './barricate.js';
 import { drawArredi, drawIngresso, isArredo } from './arredi.js';
 import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js';
+import { drawAia, drawStalla } from './stalla.js';
 // colore dei muri secondo l'edificio
 const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', chiesa: '#c8bca6', ospedale: '#c9c5bc', condominio: '#a39b8e', supermercato: '#9a9c9a', carabinieri: '#a8977c', pompieri: '#9c8f84', municipio: '#b5a88e', casa_tua: '#a8957a' };
 import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
@@ -140,6 +141,7 @@ let doorKnown = () => false;
 export const setDoorKnown = f => { doorKnown = f; };
 let barrOf = () => null; // la barricata su una casella (game.js)
 let shutOf = () => false; // l'ingresso di questo interno è chiuso con il chiavistello (game.js)
+let stallaOf = () => null; export const setStallaLookup = f => { stallaOf = f; }; // edificio -> { nome, teste } se è una stalla di cavalli
 export const setShutLookup = f => { shutOf = f; };
 export const setBarrLookup = f => { barrOf = f; };
 // orientamento della porta: muri a destra/sinistra => porta orizzontale
@@ -396,6 +398,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
   // interni degli edifici reali: pavimenti continui, muri dritti lungo la sagoma vera, tramezzi sottili
   const vecB = extra.inBuilding && extra.inBuilding.poly ? extra.inBuilding : null;
   if (vecB) drawInterior(c, vecB, ox, oy, s, mods);
+  if (!pocket) for (const b of stalle(lotsV, tx0, ty0, tx1, ty1)) drawAia(c, b, doorPose(b), ox, oy, s);
   // bordo dell'esagono secondario (1 km)
   if (!pocket) drawSubHexEdges(c, ox, oy, W, H, s);
   extra.sotto?.(c, { ox, oy, s }); // sotto le chiome degli alberi
@@ -445,6 +448,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
       roofDoors(c, b, ox, oy, s, mods); if (b.kind === 'armeria') drawRealSign(c, b, ox, oy, s);
     } else { drawBuildingTop(c, b, ox, oy, s, lot.destr, innevato(lot) || extra.snow > .2); if (!b.noRoof) roofDoors(c, b, ox, oy, s, mods); }
   }
+  if (!pocket) for (const b of stalle(lotsV, tx0, ty0, tx1, ty1)) if (b !== inB) drawStalla(c, b, doorPose(b), stallaOf(b), ox, oy, s, performance.now()); // sopra tutti i tetti
   if (inB && !pocket) { // oscura l'esterno
     c.fillStyle = 'rgba(10,8,8,.45)';
     if (inB.poly) { c.beginPath(); c.rect(0, 0, W, H); inB.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.fill('evenodd'); }
@@ -469,12 +473,20 @@ function outGround(b, mods) {
   let best = G.GRASS, n = 0; for (const [g, k] of Object.entries(cnt)) if (k > n) { n = k; best = +g; }
   return (b.outG = best);
 }
+// le stalle di cavalli nell'inquadratura, una volta sola anche se stanno su più lotti
+function stalle(lots, tx0, ty0, tx1, ty1) { return [...new Set(lots.flatMap(l => l.blds))].filter(b => b.door && !b.noRoof && b.x1 + 6 >= tx0 && b.x0 - 6 <= tx1 && b.y1 + 6 >= ty0 && b.y0 - 6 <= ty1 && stallaOf(b)); }
+// dove sta la porta sul filo della facciata: il centro della soglia, la direzione verso l'esterno, quanto muro c'è ai lati
+export function doorPose(b) {
+  const [dx, dy, w = 1] = b.door, hz = b.facing === 'top' || b.facing === 'bottom', cx = dx + (hz ? w : 1) / 2, cy = dy + (hz ? 1 : w) / 2;
+  let [x, y, a] = { top: [cx, dy, -Math.PI / 2], bottom: [cx, dy + 1, Math.PI / 2], left: [dx, cy, Math.PI], right: [dx + 1, cy, 0] }[b.facing] || [cx, cy, Math.PI / 2], ends = [[b.x0, b.y0], [b.x1 + 1, b.y1 + 1]];
+  if (b.poly) { const ne = nearestEdge(bgeom(b).E, x, y); if (ne && Math.hypot(ne.px - x, ne.py - y) < 1.6) { const e = Math.atan2(-ne.e.ny, -ne.e.nx); x = ne.px; y = ne.py; if (Math.cos(e - a) > .6) { a = e; ends = [[ne.e.ax, ne.e.ay], [ne.e.bx, ne.e.by]]; } } } // dritta lungo la facciata vera
+  const side = ends.map(([ex, ey]) => (ex - x) * Math.sin(a) - (ey - y) * Math.cos(a));
+  return { x, y, a, w, lo: Math.min(...side), hi: Math.max(...side) };
+}
 // le porte viste da fuori: un battente sul bordo del tetto e la soglia davanti
 function roofDoors(c, b, ox, oy, s, mods) {
   if (!b.door) return;
-  const [dx, dy, w = 1] = b.door, hz = b.facing === 'top' || b.facing === 'bottom', cx = dx + (hz ? w : 1) / 2, cy = dy + (hz ? 1 : w) / 2;
-  let [x, y, a] = { top: [cx, dy, -Math.PI / 2], bottom: [cx, dy + 1, Math.PI / 2], left: [dx, cy, Math.PI], right: [dx + 1, cy, 0] }[b.facing] || [cx, cy, Math.PI / 2];
-  if (b.poly) { const ne = nearestEdge(bgeom(b).E, x, y); if (ne && Math.hypot(ne.px - x, ne.py - y) < 1.6) { const e = Math.atan2(-ne.e.ny, -ne.e.nx); x = ne.px; y = ne.py; if (Math.cos(e - a) > .6) a = e; } } // dritta lungo la facciata vera
+  const [dx, dy] = b.door, { x, y, a, w } = doorPose(b);
   const o = tileAtR(dx, dy, mods).o, st = o === O.DOOR_OPEN ? 'aperta' : o === O.DOOR_BROKEN ? 'rotta' : o === O.DOOR_LOCKED && doorKnown(dx, dy) ? 'serratura' : 'chiusa';
   drawIngresso(c, x * s - ox, y * s - oy, a, w, s * 1.3, b, st);
 }

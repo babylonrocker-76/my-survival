@@ -369,7 +369,7 @@ function drawAnimal(c, x, y, s, n, swing) {
   c.restore();
 }
 const DOM_DRAW = { gatto: 1, gallina: 1, capra: 1, maiale: 1, mucca: 1, cavallo: 1 };
-const DCOAT = { gatto: [['#d08a3c', '#8a5a26'], ['#2a2626', '#111'], ['#9a9590', '#5a5550'], ['#e8e2d6', '#b8a890']], gallina: [['#b5652c', '#7a3f1c'], ['#ece6da', '#bdb4a4'], ['#3a3330', '#1e1a18']],
+export const DCOAT = { gatto: [['#d08a3c', '#8a5a26'], ['#2a2626', '#111'], ['#9a9590', '#5a5550'], ['#e8e2d6', '#b8a890']], gallina: [['#b5652c', '#7a3f1c'], ['#ece6da', '#bdb4a4'], ['#3a3330', '#1e1a18']],
   capra: [['#e6e0d2', '#a8a090'], ['#6e5440', '#3a2c20'], ['#b89a70', '#7a6040']], maiale: [['#e8b4a8', '#c48a80'], ['#d9a292', '#a87266']], mucca: [['#f0ece4', '#2a2624'], ['#8a5a3a', '#e8e2d8'], ['#3a2a20', '#f0ece4']],
   cavallo: [['#6a4026', '#2a1a10'], ['#2a2220', '#111'], ['#c9b08a', '#7a6040'], ['#9a9894', '#4a4846']] };
 export function drawMount(c, x, y, s, dir, coat, moving, walk) { drawDomestic(c, x, y, s, { type: 'cavallo', dir, coat, moving, walk, id: 1 }, 0); }

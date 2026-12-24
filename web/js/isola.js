@@ -1,0 +1,122 @@
+// L'Isola Viscontea, nell'Adda davanti a Pescarenico: un'isola vera, privata, abbandonata da sessant'anni. Una casa lunga e
+// bassa, una torretta sulla punta sud che chiamavano «il Faro», un giardino di alberi enormi, e nessun ponte.
+// Qui ci sono la forma, il giardino, i lavori con cui la si rimette a posto e il disegno; la logica sta in game.js.
+// Tutte le misure sono in caselle (1 casella = 1 m), a partire dal centro dell'isola: x verso est, y verso sud.
+import { hash, toKm, TILE } from './world.js';
+
+export const ISOLA = [45.847036, 9.394533]; // il centro (lat, lon)
+// la riva, come nella mappa vera: serve anche a riconoscere l'isola nei pezzi di mappa in arrivo
+const RIVA = [[5, 16], [-20, -17], [-37, -29], [-40, -33], [-40, -36], [-41, -39], [-40, -42], [-37, -45], [-31, -46], [-24, -45], [-22, -46], [-20, -48], [-15, -48], [-12, -48], [-9, -46], [-7, -43], [-3, -40], [3, -39],
+  [14, -35], [18, -32], [22, -25], [24, -20], [23, -15], [23, -10], [25, -6], [31, -1], [31, 2], [34, 11], [34, 19], [41, 40], [41, 44], [40, 46], [37, 47], [34, 47], [29, 45], [16, 26], [12, 24]];
+const CASA = [[27.5, 13.9], [21.4, 16.6], [32.2, 41], [38.3, 38.4]], FARO = [[35.7, 46.9], [33.8, 46.2], [32.7, 44.2], [33, 42], [34.8, 40.6], [38.1, 40.9], [39.4, 43.5], [38.7, 45.6]];
+const chiudi = p => [...p, p[0]];
+let C = null;
+export const centro = () => { if (!C) { const [x, y] = toKm(ISOLA[1], ISOLA[0]); C = [Math.round(x / TILE), Math.round(y / TILE)]; } return C; };
+const qui = p => p.map(([x, y]) => [x + centro()[0], y + centro()[1]]);
+export function pip(ring, x, y) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+export const suIsola = (x, y) => { const [cx, cy] = centro(); x -= cx; y -= cy; return x > -45 && x < 45 && y > -52 && y < 52 && pip(RIVA, x, y); };
+export const distIsola = (x, y) => Math.hypot(x - centro()[0], y - centro()[1]);
+const seg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+const lungoRiva = (x, y) => { let d = 1e9; for (let i = 0, j = RIVA.length - 1; i < RIVA.length; j = i++) d = Math.min(d, seg(x, y, RIVA[j], RIVA[i])); return d; };
+
+// ---------- nella mappa ----------
+// Un pezzo di mappa in arrivo: l'edificio grande diventa la casa dell'isola, quello tondo il Faro. Se nei dati mancano, o manca
+// l'isola in mezzo al fiume, si aggiungono: il posto c'è sempre.
+export function isolaPezzo(t, T) {
+  const [cx, cy] = centro(), x0 = t.tile[0] * T, y0 = t.tile[1] * T, mid = r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [(a + c) / 2, (b + d) / 2]; };
+  for (const w of t.water) if (w[0] === 'area' && pip(w[1], cx, cy) && !w[2]?.some(h => pip(h, cx, cy))) (w[2] ||= []).push(chiudi(qui(RIVA)));
+  const B = t.buildings.filter(b => suIsola(...mid(b[1]))).sort((a, b) => b[2] - a[2]);
+  if (B.length) { B[0][0] = 'isola'; for (const b of B.slice(1)) b[0] = b === B[1] ? 'faro' : 'box'; }
+  const mia = cx >= x0 && cx < x0 + T && cy >= y0 && cy < y0 + T;
+  if (mia && !B.length) t.buildings.push(['isola', chiudi(qui(CASA)), 178]);
+  if (mia && B.length < 2) t.buildings.push(['faro', chiudi(qui(FARO)), 35]);
+}
+export const guardaGiardino = k => k === 'isola' ? [-.5, -.87] : k === 'faro' ? [-1, .1] : null; // da che parte sta la porta: qui non ci sono strade
+
+// il giardino: dove passano i vialetti, dove vanno l'orto, la tettoia dei cavalli, i pannelli e il pontile
+export const ORTO = { x: 6, y: -22, w: 3, h: 2 }, STALLA = { x: -15, y: -40, w: 8, h: 4 }, PANNELLI = [[17, 11], [15, 9]], PONTILE = [[29, 4], [45, 1]];
+const VIALI = [[[23, 13], [18, 5], [11, -10], [5, -19], [-6, -31], [-11, -34]], [[18, 5], [30, 4]], [[23, 13], [16, 18], [19, 27], [31, 43]]];
+const liberi = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 2.6)) && [ORTO, STALLA].every(r => x < r.x - 3 || x > r.x + r.w + 3 || y < r.y - 3 || y > r.y + r.h + 3) && seg(x, y, [24.5, 15], [35, 40]) > 6.5 && Math.hypot(x - 36, y - 43) > 6 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
+let alberi = null; // i grandi alberi del giardino: solo dove il gioco ne riconosce uno (vedi `grande` in casetta.js), ben distanti
+function piante() {
+  if (alberi) return alberi; const [cx, cy] = centro(), S = [];
+  for (let y = -46; y <= 44; y++) for (let x = -40; x <= 40; x++) if (hash(cx + x, cy + y, 1301) < .025 && pip(RIVA, x + .5, y + .5) && lungoRiva(x + .5, y + .5) > 2.4 && liberi(x + .5, y + .5)) S.push([hash(cx + x, cy + y, 1311), x, y]);
+  const out = []; for (const [, x, y] of S.sort((a, b) => a[0] - b[0])) if (!out.some(q => Math.hypot(q[0] - x, q[1] - y) < 7.5)) out.push([x, y]);
+  return alberi = new Set(out.map(q => (cx + q[0]) + ',' + (cy + q[1])));
+}
+// terreno e piante di una casella dell'isola: [g, o]
+export function suolo(tx, ty, G, O) {
+  const [cx, cy] = centro(), x = tx - cx + .5, y = ty - cy + .5, d = lungoRiva(x, y), h = hash(tx, ty, 1312);
+  if (piante().has(tx + ',' + ty)) return [G.GRASS, O.TREE];
+  if (VIALI.some(v => v.some((p, i) => i && seg(x, y, v[i - 1], p) < 1))) return [G.GRAVEL, 0];
+  if (d < 1.1) return [G.GRAVEL, h < .06 ? O.ROCK : h < .16 ? O.BUSH : 0];
+  return [G.GRASS, d < 3 && h < .2 && liberi(x, y) ? O.BUSH : h < .012 && liberi(x, y) ? O.BUSH : 0];
+}
+
+// ---------- i lavori ----------
+// in: materiali; att: attrezzi; mins: quanto ci vuole; dopo: cosa serve prima; dentro: [x, y, cosa] nella pianta della casa
+// (piante.js), dove cosa è una casella di O oppure 's:' e una struttura; vuoti: i contenitori nascono vuoti
+export const RECUPERO = { asse: 8, chiodi: 14, mattoni: 4, sasso: 6, rottame: 5, vetro: 2 };
+export const OPERE = {
+  sgombero: { n: 'Sgombera le macerie', in: {}, att: ['pala'], mins: 150, d: 'Calcinacci, travi marce, sessant\'anni di foglie. Metti da parte quello che si può riusare: assi, chiodi, mattoni, rottami.' },
+  tetto: { n: 'Ripara il tetto', in: { asse: 10, chiodi: 24, plastica: 2 }, att: ['martello'], mins: 240, dopo: ['sgombero'], d: 'Travi nuove e teli sotto le tegole. La ricaduta resta fuori, e così la pioggia.' },
+  infissi: { n: 'Porta, finestre e imposte', in: { asse: 5, chiodi: 10, vetro: 4 }, att: ['martello'], mins: 150, dopo: ['sgombero'], d: 'Vetri interi e imposte che chiudono: il caldo resta dentro e la porta tiene.' },
+  camino: { n: 'Il camino del soggiorno', in: { mattoni: 6, cemento: 1 }, att: ['martello'], mins: 180, dopo: ['tetto'], d: 'La canna fumaria è crollata: la rifai in mattoni. Con gli infissi a posto scalda tutta la casa.', dentro: [[19, 11, 's:camino']] },
+  camere: { n: 'Le camere', in: { asse: 8, chiodi: 16, stoffa: 6, coperta: 2 }, att: ['martello'], mins: 180, dopo: ['tetto'], d: 'Due letti matrimoniali veri, armadi e cassettiere. Si dorme meglio che in qualunque altro posto.',
+    dentro: [[1, 1, 'BED'], [2, 1, 'BED'], [1, 2, 'BED'], [2, 2, 'BED'], [5, 1, 'CASSETTO'], [7, 1, 'ARMADIO'], [14, 1, 'BED'], [15, 1, 'BED'], [14, 2, 'BED'], [15, 2, 'BED'], [19, 1, 'ARMADIO'], [19, 4, 'CASSETTO']] },
+  cucina: { n: 'La cucina', in: { rottame: 8, viti: 4, tubo: 1, asse: 4 }, att: ['martello'], mins: 180, dopo: ['tetto'], d: 'Una stufa a legna di ghisa, un tavolo per quattro, la dispensa.',
+    dentro: [[1, 12, 's:stufa'], [7, 9, 'DISPENSA'], [7, 10, 'DISPENSA'], [4, 11, 'TABLE'], [4, 12, 'TABLE'], [3, 11, 'SEDIA'], [5, 11, 'SEDIA'], [3, 12, 'SEDIA'], [5, 12, 'SEDIA']] },
+  acqua: { n: 'Cisterna e lavello', in: { mattoni: 3, sasso: 10, tubo: 2, filtro: 1 }, att: ['martello'], mins: 210, dopo: ['sgombero'], d: 'Rimetti in funzione la cisterna sotto casa: 400 litri. L\'acqua del fiume passa in un filtro di ghiaia, sabbia e carbone. Si pompa a mano.', dentro: [[1, 10, 'LAVELLO']] },
+  bagno: { n: 'Il bagno', in: { tubo: 2, viti: 4, lamiera: 1, stoffa: 1 }, att: ['chiave_inglese'], mins: 150, dopo: ['acqua'], d: 'Una doccia, il water che scarica, uno specchio. Con il fuoco acceso, o con la corrente, l\'acqua è calda.', dentro: [[9, 1, 'DOCCIA'], [12, 1, 'WC'], [12, 3, 'BAGNO'], [9, 3, 'LAVELLO']] },
+  corrente: { n: 'L\'impianto elettrico', in: { cavi: 5, lampadina: 3 }, att: ['cacciavite'], mins: 150, dopo: ['tetto'], d: 'Cavi nuovi, un quadro, una lampada a basso consumo in ogni stanza. Poi serve qualcosa che dia corrente.', dentro: [[1, 6, 'QUADRO']] },
+  pannelli: { n: 'Due impianti solari', in: { pannello: 2, inverter: 2, batt_auto: 2, cavi: 3 }, att: ['chiave_inglese'], mins: 150, dopo: ['corrente'], d: 'In giardino, a mezzogiorno, con le batterie per la notte. Silenziosi: nessuno li sente.' },
+  pompa: { n: 'La pompa elettrica', in: { motore: 1, tubo: 1, cavi: 1 }, att: ['chiave_inglese'], mins: 90, dopo: ['acqua', 'corrente'], d: 'Quando c\'è corrente la cisterna si riempie da sola: 90 litri all\'ora.' },
+  lavanderia: { n: 'La lavatrice', in: { motore: 1, lamiera: 1, viti: 4, tubo: 1 }, att: ['chiave_inglese'], mins: 90, dopo: ['bagno', 'corrente'], d: 'Vestiti puliti e asciutti in un\'ora.', dentro: [[9, 4, 'LAVATRICE']] },
+  magazzino: { n: 'Il magazzino', in: { asse: 10, chiodi: 16 }, att: ['martello'], mins: 120, dopo: ['tetto'], d: 'Quattro casse e tre scaffali: tutta la tua roba in un posto solo, all\'asciutto.', dentro: [[21, 1, 's:cassa'], [22, 1, 's:cassa'], [23, 1, 's:cassa'], [21, 4, 's:cassa'], [27, 1, 'SCAFFALE'], [27, 2, 'SCAFFALE'], [27, 3, 'SCAFFALE']] },
+  officina: { n: 'L\'officina', in: { asse: 6, chiodi: 8, rottame: 4 }, att: ['martello', 'sega'], mins: 120, dopo: ['sgombero'], d: 'Un banco da lavoro vero e due pareti di attrezzi: qui costruisci tutto quello che chiede un banco.', dentro: [[21, 11, 's:banco'], [27, 9, 'ATTREZZI'], [27, 10, 'ATTREZZI']] },
+  salotto: { n: 'Il salotto e la veranda', in: { asse: 5, chiodi: 10, stoffa: 6 }, att: ['martello'], mins: 120, dopo: ['tetto'], d: 'I divani davanti al camino, la libreria, le poltrone in veranda da cui si vede arrivare chiunque.',
+    dentro: [[16, 13, 'SOFA'], [17, 13, 'SOFA'], [9, 9, 'LIBRERIA'], [10, 9, 'LIBRERIA'], [11, 11, 'TABLE'], [10, 11, 'SEDIA'], [12, 11, 'SEDIA'], [4, 15, 'TABLE'], [3, 15, 'SEDIA'], [5, 15, 'SEDIA'], [1, 15, 'PIANTA'], [27, 15, 'PIANTA']] },
+  musica: { n: 'Il grammofono', in: { rottame: 2, viti: 3 }, att: ['cacciavite'], mins: 60, dopo: ['salotto'], d: 'Era in cantina, sotto un telo, con quattro dischi. A manovella: non vuole corrente.', dentro: [[9, 13, 's:grammofono']] },
+  orto: { n: 'L\'orto', in: { semi: 4, terra: 8, asse: 4 }, att: ['pala'], mins: 150, d: 'Sei aiuole rialzate con terra pulita. Danno verdura ogni tre giorni.' },
+  serra: { n: 'La serra', in: { vetro: 6, plastica: 3, asse: 6, chiodi: 12 }, att: ['martello'], mins: 180, dopo: ['orto'], d: 'Vetro e teli sopra le aiuole: niente gelo, niente cenere, e cresce nella metà del tempo.' },
+  stalla: { n: 'La tettoia dei cavalli', in: { asse: 12, chiodi: 24, fieno: 4 }, att: ['martello'], mins: 210, d: 'Un tetto, l\'abbeveratoio e la mangiatoia: sull\'isola i cavalli mangiano e bevono da soli.' },
+  pontile: { n: 'Il pontile', in: { asse: 12, chiodi: 24, corda: 2, legno: 4 }, att: ['martello'], mins: 240, d: 'Sedici metri nell\'acqua, verso Pescarenico: ci ormeggi il kayak e anche un barcone, e i cavalli ci scendono.' },
+  difesa: { n: 'Difese sulla riva', in: { filo_spinato: 3, corda: 2, rottame: 4 }, att: ['martello'], mins: 150, d: 'Filo spinato fra i cespugli e barattoli appesi alle corde: nessuno mette piede sull\'isola senza che tu lo senta.' },
+};
+export const ACQUA_MAX = 400, FIENO_MAX = 40;
+// i calcinacci di quando ci arrivi, nella pianta della casa
+export const MACERIE = [[3, 2], [6, 3], [2, 4], [10, 2], [12, 4], [15, 3], [18, 2], [22, 2], [25, 3], [26, 1], [5, 6], [14, 7], [20, 6], [25, 7], [2, 10], [6, 12], [10, 12], [13, 11], [18, 10], [16, 13], [23, 12], [26, 10], [7, 16], [20, 15]];
+
+// ---------- disegno ----------
+// quello che nella mappa non c'è: i buchi nel tetto, la tettoia, la serra, il filo spinato. I: st.isola; b: la casa; io(x, y, r): ci sei sotto?
+let fatti = null; // i lavori della partita in corso, per chi disegna gli interni
+export const segnaFatti = I => { fatti = I?.up; }, rifatta = id => !!fatti?.[id];
+export function drawIsola(c, r, I, b, io, snow) {
+  const [cx, cy] = centro(), s = r.s, X = x => (x + cx) * s - r.ox, Y = y => (y + cy) * s - r.oy, up = I?.up || {};
+  c.save();
+  if (b && !up.tetto) { // il tetto sfondato: si vedono le travi
+    const p = b.poly.slice(0, 4), l = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), corto = l < 12, [o, u, v] = corto ? [p[0], p[2], p[1]] : [p[0], p[1], p[3]], at = (i, j) => corto ? [p[0][0] + (p[3][0] - p[0][0]) * i + (p[1][0] - p[0][0]) * j, p[0][1] + (p[3][1] - p[0][1]) * i + (p[1][1] - p[0][1]) * j] : [o[0] + (u[0] - o[0]) * i + (v[0] - o[0]) * j, o[1] + (u[1] - o[1]) * i + (v[1] - o[1]) * j], G = q => [q[0] * s - r.ox, q[1] * s - r.oy];
+    for (const [i, j, w, h] of [[.16, .2, .11, .34], [.44, .52, .15, .3], [.75, .16, .1, .42]]) {
+      c.fillStyle = '#17120e'; c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283, q = .75 + hash(k, i * 100 | 0, 1313) * .5, [x, y] = G(at(i + w / 2 + Math.cos(a) * w / 2 * q, j + h / 2 + Math.sin(a) * h / 2 * q)); k ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fill(); c.lineWidth = s * .12; c.strokeStyle = 'rgba(60,34,22,.9)'; c.stroke();
+      c.strokeStyle = '#5a4028'; c.lineWidth = s * .16; for (const k of [.3, .62]) { c.beginPath(); c.moveTo(...G(at(i + w * k, j + h * .06))); c.lineTo(...G(at(i + w * (k + .06), j + h * .94))); c.stroke(); } }
+  }
+  if (up.serra) { const { x, y, w, h } = ORTO, x0 = X(x - .4), y0 = Y(y - .4), W = (w + .8) * s, H = (h + .8) * s; // vetri inclinati, col colmo in mezzo
+    c.fillStyle = 'rgba(190,220,225,.34)'; c.fillRect(x0, y0, W, H); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x0, y0, W, H / 2);
+    if (snow) { c.fillStyle = `rgba(240,244,248,${snow * .5})`; c.fillRect(x0, y0, W, H); }
+    c.strokeStyle = '#e4e6e2'; c.lineWidth = Math.max(1.5, s * .09); c.strokeRect(x0, y0, W, H); c.lineWidth = Math.max(1, s * .05); c.beginPath(); for (let k = 1; k < 5; k++) { c.moveTo(x0 + W * k / 5, y0); c.lineTo(x0 + W * k / 5, y0 + H); } c.moveTo(x0, y0 + H / 2); c.lineTo(x0 + W, y0 + H / 2); c.stroke(); }
+  if (up.stalla) { const { x, y, w, h } = STALLA, x0 = X(x), y0 = Y(y), W = w * s, H = h * s;
+    const n = Math.min(5, Math.ceil((I.hay || 0) / 6)); for (let k = 0; k < n; k++) { const a = X(x + 4.2 + (k % 3) * 1.15), q = Y(y + .3 + (k / 3 | 0) * .8); c.fillStyle = '#b8953f'; c.beginPath(); c.roundRect(a, q, s, s * .7, s * .12); c.fill(); c.strokeStyle = '#8a6a28'; c.lineWidth = Math.max(1, s * .05); c.strokeRect(a + s * .3, q, s * .4, s * .7); }
+    c.globalAlpha = io(cx + x + w / 2, cy + y + h / 2, 5) ? .28 : 1; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x0 + s * .2, y0 + s * .3, W, H);
+    for (let k = 0; k < h * 2; k++) { c.fillStyle = ['#7a5a3a', '#6f5134', '#836241'][hash(k, 3, 1314) * 3 | 0]; c.fillRect(x0 - s * .2, y0 - s * .2 + k * (H + s * .4) / (h * 2), W + s * .4, (H + s * .4) / (h * 2) - Math.max(1, s * .04)); }
+    c.fillStyle = 'rgba(255,240,210,.1)'; c.fillRect(x0 - s * .2, y0 - s * .2, W + s * .4, H / 2); c.fillStyle = 'rgba(20,12,6,.5)'; c.fillRect(x0 - s * .2, y0 + H / 2 - s * .06, W + s * .4, s * .12);
+    if (snow) { c.fillStyle = `rgba(240,244,248,${Math.min(.85, snow * 1.3)})`; c.fillRect(x0 - s * .2, y0 - s * .2, W + s * .4, H + s * .4); } c.globalAlpha = 1; }
+  if (up.difesa) { c.lineWidth = Math.max(1, s * .05); // le spire lungo la riva, con un varco al pontile
+    for (let i = 0, j = RIVA.length - 1; i < RIVA.length; j = i++) { const [a, d] = [RIVA[j], RIVA[i]], l = Math.hypot(d[0] - a[0], d[1] - a[1]); for (let q = .4; q < l; q += .8) { const x = a[0] + (d[0] - a[0]) * q / l, y = a[1] + (d[1] - a[1]) * q / l; if (seg(x, y, ...PONTILE) < 3) continue; const u = X(x * .985), v = Y(y * .985); if (u < -s || v < -s || u > c.canvas.width + s || v > c.canvas.height + s) continue;
+      c.strokeStyle = '#a9aeb2'; c.beginPath(); c.arc(u, v, s * .3, 0, 6.283); c.stroke(); if ((q * 10 | 0) % 48 < 8) { c.fillStyle = '#b5743a'; c.fillRect(u - s * .1, v - s * .16, s * .2, s * .32); } } } }
+  c.restore();
+}
+export function drawGrammofono(c, px, py, s) { // mobiletto, piatto col disco, tromba d'ottone
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px + s * .1, py + s * .14, s * .84, s * .84); c.fillStyle = '#5b3521'; c.fillRect(px + s * .05, py + s * .06, s * .86, s * .86); c.fillStyle = '#744628'; c.fillRect(px + s * .1, py + s * .11, s * .76, s * .76);
+  const x = px + s * .42, y = py + s * .56; c.fillStyle = '#151515'; c.beginPath(); c.arc(x, y, s * .28, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = Math.max(.6, s * .02); for (const r of [.22, .16]) { c.beginPath(); c.arc(x, y, s * r, 0, 7); c.stroke(); } c.fillStyle = '#b3352c'; c.beginPath(); c.arc(x, y, s * .09, 0, 7); c.fill();
+  c.fillStyle = '#d9ab4a'; c.beginPath(); c.moveTo(px + s * .6, py + s * .46); c.lineTo(px + s * .52, py + s * .02); c.quadraticCurveTo(px + s * .82, py - s * .1, px + s * .98, py + s * .22); c.closePath(); c.fill(); c.fillStyle = '#8f6a22'; c.beginPath(); c.ellipse(px + s * .76, py + s * .09, s * .25, s * .1, .42, 0, 7); c.fill(); c.fillStyle = '#f0cf7e'; c.fillRect(px + s * .6, py + s * .4, s * .05, s * .14);
+}

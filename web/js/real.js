@@ -6,6 +6,7 @@ import { landAt, hash, rng, TILE, insisti } from './world.js';
 import { WORLD } from './data.js';
 import { rifInBox } from './rifugi.js';
 import { moliInPiu, allunga, MOLO_W } from './moli.js';
+import { isolaPezzo, guardaGiardino, suIsola, distIsola, suolo } from './isola.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
 const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [], p: [] }
@@ -31,6 +32,7 @@ const boxInStart = bx => inStart(bx[0], bx[1]) && inStart(bx[2], bx[3]);
 // aggiunge un pezzo ai dati (gli oggetti già presenti nei dintorni di casa restano quelli di partenza)
 export function addTile(t) {
   if (!D || !K) return false; const key = t.tile[0] + ',' + t.tile[1]; if (tiles.has(key)) return false;
+  isolaPezzo(t, OSM_TILE);
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3]; if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
@@ -196,7 +198,7 @@ function nearestRoad(x, y, maxD = 80) {
 
 // ---------- le caselle di un edificio reale (generate una volta, coerenti tra i lotti) ----------
 // Da fuori è pieno: muri, finestre e una porta sola verso la strada. Dentro c'è un ambiente a parte (interiors.js).
-const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0 };
+const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0, isola: 0, faro: 0 };
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // un edificio diverso da b sopra questa casella?
 function otherAt(b, x, y) {
@@ -223,6 +225,7 @@ function buf(b) {
   // la porta verso la strada più vicina, ma mai contro un altro edificio
   const cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, nr = nearestRoad(cx, cy);
   let dvx = 0, dvy = 1; if (nr) { const l = Math.hypot(nr[1] - cx, nr[2] - cy) || 1; dvx = (nr[1] - cx) / l; dvy = (nr[2] - cy) / l; }
+  { const v = guardaGiardino(kind); if (v) [dvx, dvy] = v; }
   const cands = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (wall(x, y)) for (const out of N4) {
     if (M(x + out[0], y + out[1])) continue; const flat = M(x - out[0], y - out[1]) && M(x + out[1], y + out[0]) && M(x - out[1], y - out[0]);
@@ -309,6 +312,8 @@ export function realFill(lot) {
       const i = y * L + x; if (g[i] !== G.WATER && !lot.over?.[i]) continue; const px = x0 + x + .5, py = y0 + y + .5;
       if (t === 'area' ? !pip(p, px, py) : !p.some((q, k) => k && segDist(px, py, p[k - 1][0], p[k - 1][1], q[0], q[1])[0] <= h)) continue;
       g[i] = pietra ? G.CONC : G.WOOD; o[i] = 0; if (lot.over) lot.over[i] = 0; } }
+  // 4c. l'isola di Pescarenico: il giardino, i vialetti e i grandi alberi (isola.js)
+  if (distIsola(x0 + L / 2, y0 + L / 2) < 80) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) if (!real[y * L + x] && suIsola(x0 + x + .5, y0 + y + .5)) [g[y * L + x], o[y * L + x]] = suolo(x0 + x, y0 + y, G, O);
   // 5. edifici
   lot.blds = []; lot.solid = new Uint8Array(L * L);
   for (const bi of B.b) {

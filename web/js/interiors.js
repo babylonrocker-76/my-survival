@@ -25,9 +25,9 @@ export function pocketCorner(tx, ty) {
 const LETTERE = { A: 'ARMADIO', F: 'FRIGO', D: 'DISPENSA', C: 'CASSETTO', B: 'BAGNO', S: 'SCAFFALE', P: 'FARMACIA', T: 'ATTREZZI', K: 'BANCALE', R: 'SCRIVANIA', Z: 'SACRESTIA', Y: 'RIFUGIO',
   L: 'BED', t: 'TABLE', s: 'SEDIA', g: 'SGABELLO', d: 'SOFA', p: 'PEW', b: 'COUNTER', r: 'CASSA', a: 'ALTAR', c: 'STOVE', l: 'LAVELLO', w: 'WC', v: 'DOCCIA', u: 'LAVATRICE', q: 'TV', j: 'LIBRERIA',
   y: 'PIANTA', m: 'CAFFE', N: 'FORNO', n: 'LAVAGNA', k: 'CARRELLO', o: 'TROUGH', h: 'HAY', f: 'FENCE', X: 'CAR', x: 'CAR', W: 'WINDOW', E: 'USCITA', Q: 'QUADRO', G: 'MOTORE', '#': 'WALL' };
-const CASE = new Set(['casa', 'villa', 'casa_tua', 'cascina', 'baita', 'rifugio_alpino', 'bivacco', 'barcone']);
+const CASE = new Set(['casa', 'villa', 'casa_tua', 'cascina', 'baita', 'rifugio_alpino', 'bivacco', 'barcone', 'isola', 'faro']);
 const PAV_STANZA = { cucina: 'TILES', bagno: 'TILES', cantina: 'CONC', ripostiglio: 'CONC', magazzino: 'CONC', archivio: 'CONC', garage: 'CONC', rimessa: 'CONC', officina: 'CONC', fienile: 'DIRT', scuderia: 'DIRT',
-  serra: 'DIRT', rifugio: 'CONC', caveau: 'CONC', blindata: 'CONC', armeria: 'CONC', camera: 'WOOD', ufficio: 'WOOD', studio: 'WOOD', selleria: 'WOOD', sacrestia: 'WOOD', cella: 'CONC', ricovero: 'CONC' };
+  serra: 'DIRT', veranda: 'TILES', rifugio: 'CONC', caveau: 'CONC', blindata: 'CONC', armeria: 'CONC', camera: 'WOOD', ufficio: 'WOOD', studio: 'WOOD', selleria: 'WOOD', sacrestia: 'WOOD', cella: 'CONC', ricovero: 'CONC' };
 
 const cache = new Map(); // pianta -> righe di testo
 const righe = p => { let r = cache.get(p); if (!r) cache.set(p, r = p.m.trim().split('\n')); return r; };
@@ -35,7 +35,7 @@ export const areaOf = b => b.area ?? (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
 export function pickPlan(kind, area, x, y) {
   const all = PIANTE[kind] || PIANTE.casa, ok = all.filter(p => !p.a || (area >= p.a[0] && area < p.a[1]));
   const L = ok.length ? ok : all;
-  return { p: L[Math.floor(hash(x, y, 881) * L.length)], flip: hash(x, y, 882) < .5 };
+  const p = L[Math.floor(hash(x, y, 881) * L.length)]; return { p, flip: !p.fisso && hash(x, y, 882) < .5 }; // fisso: mai allo specchio
 }
 
 // chi ha un camino o una stufa a legna: dipende dalla quota (z, in metri). In pianura quasi nessuno, in collina una casa

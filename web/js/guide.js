@@ -164,6 +164,14 @@ export const GUIDE = [
     <li>Le <b>batterie</b> si caricano coi pannelli sul tetto e col motore: puoi montare altri pannelli e altre batterie. Pulisci i vetri da cenere e neve.</li>
     <li><b>Acqua</b> dal lago: col potabilizzatore, o a mano. <b>Gasolio</b> con un tubo, da ormeggiato: dalla cisterna dei porti, da un mezzo diesel vicino o da un altro barcone.</li>
     <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },
+  { id: 'isola', t: 'La casa sull\'isola', when: g => g.nearIsola,
+    b: `<ul><li>L'<b>isola di Pescarenico</b> è nell'Adda, appena sotto Lecco. Non c'è ponte: ci si arriva <b>in kayak, in barca o a nuoto</b>. Approdi in qualunque punto della riva.</li>
+    <li>La casa è una rovina. Sull'isola, fra le azioni a destra, <b>Isola: lavori</b> dice cosa puoi fare e cosa serve. Si comincia sgomberando le macerie, poi il tetto.</li>
+    <li>Non devi portare tutto addosso: valgono i materiali e gli attrezzi <b>a terra, nelle casse e nei mobili dell'isola</b>, e quelli sulla <b>barca accostata</b>. Nella cantina del Faro ci sono i primi attrezzi.</li>
+    <li>Un lavoro alla volta arrivano camino, camere, cucina, acqua corrente, bagno con doccia, corrente, lavatrice, magazzino, officina, salotto e grammofono.</li>
+    <li>Fuori: <b>orto e serra</b>, la <b>tettoia dei cavalli</b> con fieno e acqua, il <b>pontile</b> per il kayak e per un barcone.</li>
+    <li>Con gli <b>infissi</b> a posto un fuoco scalda tutta la casa. Con il fuoco o la corrente la doccia è calda. Quando nevica, pulisci i <b>pannelli solari</b>.</li>
+    <li>Qui non arrivano animali né gente di passaggio. Dei predoni con una barca possono ancora provarci, ma di rado: le <b>difese sulla riva</b> li scoraggiano quasi del tutto.</li></ul>` },
   { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],
     t: 'Rifugi di montagna', when: g => g.inv.guida_rifugi,
     b: `<p>In Lombardia ci sono più di 500 rifugi e bivacchi veri, e nel gioco sono al loro posto. Lontani dai posti di blocco e dai predoni, e spesso anche dalla ricaduta: il posto giusto dove passare l'inverno.</p>

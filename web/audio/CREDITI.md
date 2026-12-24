@@ -1,6 +1,6 @@
 # Crediti degli effetti sonori
 
-Le registrazioni in questa cartella vengono tutte da [Freesound](https://freesound.org) e sono rilasciate con licenza **Creative Commons 0** (pubblico dominio): si possono usare, modificare e distribuire senza obblighi. Le citiamo comunque per riconoscenza verso chi le ha registrate.
+Le registrazioni in questa cartella vengono da [Freesound](https://freesound.org), tranne gli ululati dei lupi (vedi sotto), e sono rilasciate con licenza **Creative Commons 0** (pubblico dominio): si possono usare, modificare e distribuire senza obblighi. Le citiamo comunque per riconoscenza verso chi le ha registrate.
 
 Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di fondo (solo i versi), normalizzato, con dissolvenze in apertura e chiusura.
 
@@ -17,9 +17,6 @@ Ogni file è un ritaglio dell'anteprima originale: mono, ripulito dal fruscio di
 | `cane-1.mp3` | [Angry big dog barking - Far [d15].wav](https://freesound.org/s/440865/) | v23 | 0.5–7.5 s |
 | `cane-2.mp3` | [Angry big dog barking - Far [d15].wav](https://freesound.org/s/440865/) | v23 | 11.0–17.5 s |
 | `cane-3.mp3` | [Dogs barking far with echo in a small village at night](https://freesound.org/s/705299/) | felix.blume | 13.0–25.0 s |
-| `lupo-1.mp3` | [Cooper Creek 20160313_014852 solitary wolf howl very clear.wav](https://freesound.org/s/500646/) | betchkal | 1.7–11.0 s |
-| `lupo-2.mp3` | [Cooper Creek 20160313_014852 solitary wolf howl very clear.wav](https://freesound.org/s/500646/) | betchkal | 28.5–37.5 s |
-| `lupo-3.mp3` | [Wolf howl](https://freesound.org/s/398430/) | NaturesTemper | 0.7–8.0 s |
 | `corvo-1.mp3` | [crow.wav](https://freesound.org/s/75162/) | nigelcoop | 0.0–4.1 s |
 | `corvo-2.mp3` | [Crows_02.wav](https://freesound.org/s/56234/) | Q.K. | 0.0–4.7 s |
 | `ramo-1.mp3` | [Crack of branch 3.wav](https://freesound.org/s/164472/) | utente cancellato | 0.0–0.6 s |
@@ -98,5 +95,18 @@ In `armi/`: mono, normalizzati, tagliati sull'attacco del colpo, dissolvenza in 
 | `armi/spray-1.mp3` | [spray can.WAV](https://freesound.org/s/108483/) | rpew1 | 3.0–4.0 s |
 
 Licenza: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Lupi
+
+Lupi selvatici registrati nel parco di Yellowstone, dalla [sound library](https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm) del **National Park Service**: sono di **pubblico dominio**. Autrice: NPS & MSU Acoustic Atlas / Jennifer Jerrett. Pagina: [Wolves](https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm). Qui l'aria e l'eco della valle sono rimaste: togliendo tutto il fondo gli ululati sembravano sirene.
+
+| File | Registrazione | Tratto |
+|---|---|---|
+| `lupo-1.mp3` | Chorus of Wolves (Soda Butte, 11 gennaio 2016) | 63.4–73.3 s |
+| `lupo-2.mp3` | Chorus of Wolves | 74.3–84.7 s |
+| `lupo-3.mp3` | Wolves (Officer's Row, 25 dicembre 2013) | 16.0–24.6 s |
+| `lupo-4.mp3` | Chorus of Wolves | 20.3–30.1 s |
+| `lupo-solo-1.mp3` | Wolves | 49.4–55.0 s |
+| `lupo-solo-2.mp3` | YELLWolfvCar (11 gennaio 2016), prima che arrivi l'auto | 3.2–7.3 s |
 
 I brani in `nastri/` sono originali, scritti per questo gioco (`tools/brani.mjs`): gruppi e titoli sono inventati.

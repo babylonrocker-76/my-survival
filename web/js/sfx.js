@@ -1,5 +1,5 @@
 // Effetti sonori: passi, porte, pioggia, vento sintetizzati (Web Audio); i versi degli animali, i rami e i fruscii
-// sono registrazioni vere (CC0, da Freesound: vedi web/audio/CREDITI.md), con la sintesi come ripiego se non caricano.
+// sono registrazioni vere (CC0 da Freesound, i lupi dal parco di Yellowstone: vedi web/audio/CREDITI.md), con la sintesi come ripiego se non caricano.
 // e i rumori della notte. Nei campi e nei boschi, al buio, si sentono allocchi e civette, volpi che urlano,
 // rami che si spezzano, fruscii tra i cespugli, cani lontani. In paese cani, lamiere, qualche sparo lontano.
 // Di giorno i corvi. Al chiuso tutto arriva attutito.
@@ -39,9 +39,12 @@ onAudio((ctx, comp) => {
 
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
-const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
-const BUF = {};
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
+const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
+// gli ululati vivono delle armoniche alte: in casa si attutiscono meno degli altri versi, se no resta un ronzio
+// indistinto, e con meno eco aggiunta, perché la registrazione ha già quella vera della valle
+const CLIP_VOICE = { lupo: { dentro: 2600, eco: .35 }, 'lupo-solo': { dentro: 2600, eco: .35 } };
+const BUF = {}, lastClip = {};
 function loadClips() {
   for (const [k, n] of [...Object.entries(CLIPS), ...Object.entries(ARMI).map(([k, a]) => ['armi/' + k, a[0]])]) for (let i = 1; i <= n; i++)
     fetch(`audio/${k}-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
@@ -70,17 +73,18 @@ export function thunder(dist, pan = 0) {
 // suona una registrazione, se c'è, e ne restituisce la durata: 0 se non è (ancora) caricata
 function clip(k, pan, dist) {
   const l = BUF[k]; if (!l || !l.length) return 0;
-  const s = A.createBufferSource(); s.buffer = l[Math.random() * l.length | 0]; s.playbackRate.value = R(.96, 1.04);
-  s.connect(voice(pan, dist, CLIP_GAIN[k])); s.start(A.currentTime + .05); return s.buffer.duration;
+  const other = l.length > 1 ? l.filter(b => b !== lastClip[k]) : l; // mai la stessa registrazione due volte di fila
+  const s = A.createBufferSource(); s.buffer = lastClip[k] = other[Math.random() * other.length | 0]; s.playbackRate.value = R(.96, 1.04);
+  s.connect(voice(pan, dist, CLIP_GAIN[k], CLIP_VOICE[k])); s.start(A.currentTime + .05); return s.buffer.duration;
 }
 function sound(k, pan, dist) { const d = clip(k, pan, dist); if (!d) SND[k](pan, dist); return d; }
 
 // una voce posizionata: pan (-1..1), distanza (0 vicino .. 1 lontanissimo), al chiuso attutita
-function voice(pan, dist, gain = 1) {
+function voice(pan, dist, gain = 1, { dentro = 900, eco = 1 } = {}) {
   const g = A.createGain(), p = A.createStereoPanner(), f = A.createBiquadFilter();
-  p.pan.value = Math.max(-1, Math.min(1, pan)); f.type = 'lowpass'; f.frequency.value = (S.inside ? 900 : 9000) * (1 - dist * 0.75);
+  p.pan.value = Math.max(-1, Math.min(1, pan)); f.type = 'lowpass'; f.frequency.value = (S.inside ? dentro : 9000) * (1 - dist * 0.75);
   g.gain.value = gain * (1 - dist * 0.8) * (S.inside ? 0.45 : 1);
-  const wet = A.createGain(); wet.gain.value = 0.25 + dist * 0.6;
+  const wet = A.createGain(); wet.gain.value = (0.25 + dist * 0.6) * eco;
   g.connect(f).connect(p).connect(bus); p.connect(wet).connect(rev);
   return g;
 }
@@ -112,12 +116,8 @@ const SND = {
   cane(pan, dist) { const v = voice(pan, dist, .6), t = A.currentTime + .05;
     for (let i = 0; i < 2 + (Math.random() * 4 | 0); i++) { const t0 = t + i * R(.35, .7), f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 1.2; f.connect(v);
       osc('sawtooth', t0, .16, f, R(380, 460), 260, [0.01, 0.5]); burst(t0, .14, f, 'bandpass', 900, 1, .4); } },
-  // l'ululato del lupo
-  lupo(pan, dist) { const v = voice(pan, dist, .5), t = A.currentTime + .05, f = A.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; f.connect(v);
-    for (const [det, lv] of [[0, .4], [7, .2]]) { const o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(520, t + .8); o.frequency.setValueAtTime(520, t + 2.2); o.frequency.linearRampToValueAtTime(360, t + 3.4);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + .5); g.gain.setValueAtTime(lv, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 3.5); o.connect(g).connect(f); o.start(t); o.stop(t + 3.6);
-      const vib = A.createOscillator(), vg = A.createGain(); vib.frequency.value = 5; vg.gain.value = 8; vib.connect(vg).connect(o.frequency); vib.start(t); vib.stop(t + 3.6); } },
-  // l'urlo del sasquatch ha solo la registrazione vera: se non è caricata non si sente niente
+  // il branco, il lupo da solo e l'urlo del sasquatch hanno solo la registrazione vera: se non è caricata non si sente niente
+  lupo() { }, 'lupo-solo'() { },
   sasquatch() { },
   // un ramo che si spezza: due, tre schiocchi secchi
   ramo(pan, dist) { const v = voice(pan, dist, .9), t = A.currentTime + .05; for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) burst(t + i * R(.04, .12), .05, v, 'highpass', 1800, .7, .8); },
@@ -288,7 +288,7 @@ function tick() {
     if (!p || now < (nextT[k] || 0)) continue;
     if (Math.random() < p * 0.25) {
       const near = k === 'ramo' || k === 'fruscio' ? R(0, .35) : k === 'sparo' || k === 'grido' ? R(.6, .95) : R(.2, .8);
-      const d = sound(k, R(-1, 1), near); nextT[k] = now + Math.max(6, d + 3); // mai due versi uguali sovrapposti
+      const d = sound(k === 'lupo' && Math.random() < .4 ? 'lupo-solo' : k, R(-1, 1), near); nextT[k] = now + Math.max(6, d + 3); // mai due versi uguali sovrapposti
       if (LINES[k] && logFn && S.night > 0.5 && now - lastLog > 90 && Math.random() < .35) { lastLog = now; logFn(LINES[k]); }
     }
   }

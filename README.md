@@ -16,6 +16,8 @@ Al primo avvio il container scarica la **mappa reale** (ESA WorldCover 2021, cop
 
 Se un file non arriva (il container sta ripartendo, per esempio) il gioco riprova da solo e parte appena il server risponde. Se non basta, la schermata del titolo dice quale file manca e perché. Il controllo è scritto dentro `web/index.html`, così funziona anche quando non arriva altro.
 
+Nell'immagine i moduli di `web/js` sono uniti in un solo `game.js` (esbuild, nel `Dockerfile`) e le registrazioni dei suoni arrivano in un pacco solo (`/audio/pacco.bin`): l'avvio fa poche richieste e regge anche dietro un tunnel o un proxy che le limita. Se arriva un errore 429 il gioco aspetta il tempo richiesto e poi continua.
+
 Per rigenerare la cache: `docker compose run --rm game python /app/server/build_map.py /cache --force`.
 
 **Mappa di dettaglio reale ovunque.** Case con la loro sagoma vera, strade, carrarecce, sentieri, fiumi, rogge, laghi e uso del suolo vengono da Overture Maps (dati OpenStreetMap). I dintorni di casa sono già nel gioco; il resto il server lo scarica a pezzi da 2 × 2 km mentre ti sposti, sempre in anticipo di 2–3 km intorno a te, e li tiene nel volume `mapcache` (`osm/`). La prima volta serve un minuto per leggere l'indice dei dati; poi un pezzo nuovo arriva in 15–25 secondi, uno già visto subito. Se il pezzo sotto i tuoi piedi non è ancora arrivato (dopo un viaggio veloce, per esempio) il gioco si ferma con l'avviso "Carico la mappa reale di questa zona…". Senza rete, dopo un paio di minuti si rinuncia e lì il terreno resta generato dalla copertura satellitare.

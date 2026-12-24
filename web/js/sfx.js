@@ -4,6 +4,7 @@
 // rami che si spezzano, fruscii tra i cespugli, cani lontani. In paese cani, lamiere, qualche sparo lontano.
 // Di giorno i corvi. Al chiuso tutto arriva attutito.
 import { onAudio } from './music.js';
+import { insisti } from './world.js';
 
 let A = null, bus = null, amb = null, rev = null, noise = null, brown = null, rainIn = null, rainOut = null, rainInd = null, rainNoise = null, windG = null, windF = null;
 let on = localStorage.getItem('sfx') !== 'off', vol = +(localStorage.getItem('sfxVol') || 0.8);
@@ -38,17 +39,21 @@ onAudio((ctx, comp) => {
 });
 
 // ---------- registrazioni vere ----------
-// più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
+// più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio, tutte con una sola
+// richiesta: il server le manda in un pacco (4 byte: lunghezza dell'indice; indice { nome: [inizio, lunghezza] }; i file)
 const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 4, 'lupo-solo': 2, nitrito: 4, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 1, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
 const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .85, 'lupo-solo': .85, nitrito: .7, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
 // ululati e nitriti vivono delle armoniche alte: in casa si attutiscono meno degli altri versi, se no resta un ronzio
 // indistinto, e con meno eco aggiunta, perché la registrazione ha già quella vera della valle
 const CLIP_VOICE = { lupo: { dentro: 2600, eco: .35 }, 'lupo-solo': { dentro: 2600, eco: .35 }, nitrito: { dentro: 2600, eco: .5 } };
 const BUF = {}, lastClip = {};
-function loadClips() {
-  for (const [k, n] of [...Object.entries(CLIPS), ...Object.entries(ARMI).map(([k, a]) => ['armi/' + k, a[0]])]) for (let i = 1; i <= n; i++)
-    fetch(`audio/${k}-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
-      .then(b => A.decodeAudioData(b)).then(buf => { (BUF[k] ||= []).push(buf); if (k === 'pioggia' && BUF[k].length === 1) rainRec(buf); }).catch(() => {});
+async function loadClips() {
+  let P; try { P = await insisti('audio/pacco.bin', r => r.arrayBuffer()); } catch { return; } // senza registrazioni restano i suoni sintetici
+  const n0 = new DataView(P).getUint32(0), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(P, 4, n0)));
+  for (const [k, n] of [...Object.entries(CLIPS), ...Object.entries(ARMI).map(([k, a]) => ['armi/' + k, a[0]])]) for (let i = 1; i <= n; i++) {
+    const v = idx[`${k}-${i}`]; if (!v) continue;
+    A.decodeAudioData(P.slice(4 + n0 + v[0], 4 + n0 + v[0] + v[1])).then(buf => { (BUF[k] ||= []).push(buf); if (k === 'pioggia' && BUF[k].length === 1) rainRec(buf); }).catch(() => {});
+  }
 }
 // la pioggia registrata, in loop, al posto del rumore: due copie sfasate per non sentire la cucitura
 function rainRec(buf) {

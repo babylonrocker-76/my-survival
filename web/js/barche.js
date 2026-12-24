@@ -1,14 +1,14 @@
 // Barche: tipi, dove si trovano, stato (scafo, remi, catena, motore) e disegno visto dall'alto.
 // Coordinate in caselle (1 casella = 1 m), velocità in km/h di gioco. Il gioco (game.js) le mette sulle rive e le fa muovere.
 import { hash, rng } from './world.js';
-import { drawBarge } from './barcone.js';
+import { drawBarge, DECK } from './barcone.js';
 
 // l = lunghezza, w = larghezza (m); kmh = a remi (o a pedali); mot = a motore; load = kg che regge, te compreso;
 // oar = cosa serve per spingerla; dog = c'è posto per il cane; land = si trova tirata in secco; drag = si può trascinare a terra;
-// sleep = come ci si dorme; wind = quanto la frena il vento
+// deck = leggera: si issa a bordo di un barcone; sleep = come ci si dorme; wind = quanto la frena il vento
 export const BOATS = {
-  kayak: { n: 'Kayak', f: 0, l: 3.9, w: .75, kmh: 10, sprint: 1.15, load: 130, oar: 'pagaia', land: true, drag: .75, wind: .35, cols: ['#c9482e', '#d9a521', '#2f7f9e', '#5c8a3a'] },
-  canoa: { n: 'Canoa', f: 1, l: 4.8, w: .95, kmh: 6.5, load: 250, oar: 'pagaia', dog: true, land: true, drag: .6, wind: .45, sleep: .3, cols: ['#3f6b45', '#8c2f26', '#a9743c'] },
+  kayak: { n: 'Kayak', f: 0, deck: true, l: 3.9, w: .75, kmh: 10, sprint: 1.15, load: 130, oar: 'pagaia', land: true, drag: .75, wind: .35, cols: ['#c9482e', '#d9a521', '#2f7f9e', '#5c8a3a'] },
+  canoa: { n: 'Canoa', f: 1, deck: true, l: 4.8, w: .95, kmh: 6.5, load: 250, oar: 'pagaia', dog: true, land: true, drag: .6, wind: .45, sleep: .3, cols: ['#3f6b45', '#8c2f26', '#a9743c'] },
   barca: { n: 'Barca a remi', f: 1, l: 4.2, w: 1.5, kmh: 5, load: 380, oar: 'remi', dog: true, lock: .45, wind: .3, sleep: .45, cols: ['#4d7391', '#7f9a78', '#b9b2a0', '#8c4a35'] },
   lucia: { n: 'Lucia', f: 1, l: 5.8, w: 1.8, kmh: 4.2, load: 700, oar: 'remi', dog: true, lock: .4, wind: .3, sleep: .6, cols: ['#7a5230', '#6a4526'] },
   pedalo: { n: 'Pedalò', f: 0, l: 3.4, w: 1.7, kmh: 4.5, load: 320, oar: null, dog: true, lock: .55, wind: .4, sleep: .4, cols: ['#e2c23a', '#d8654a', '#5aa3bd'] },
@@ -82,7 +82,9 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
     if (o.wake > .05) for (let i = 0; i < 5; i++) { const k = (t * .8 + i / 5) % 1; c.strokeStyle = `rgba(215,232,238,${(1 - k) * .5 * Math.min(1, .35 + o.wake)})`; for (const q of [-1, 1]) { c.beginPath(); c.moveTo(l * .32 - k * l * .9, q * w * (.45 + k * .5)); c.quadraticCurveTo(-l * .3 - k * l * .9, q * w * (.6 + k * .8), -l * .55 - k * l * 1.1, q * w * (.8 + k * 1.3)); c.stroke(); } }
     else { const k = (t * .3) % 1; c.strokeStyle = `rgba(200,225,235,${(1 - k) * .3})`; c.beginPath(); c.ellipse(0, 0, l * (.52 + k * .08), w * (.6 + k * .35), 0, 0, 6.283); c.stroke(); }
   }
-  if (b.type === 'barcone') { drawBarge(c, b, l, w, s, shade, o); c.restore(); return; }
+  if (b.type === 'barcone') { drawBarge(c, b, l, w, s, shade, o);
+    if (o.deck) { const [x, y] = DECK.boat; c.fillStyle = '#4a3220'; for (const k of [-1.2, 1.2]) c.fillRect((x + k - .1) * s, (y - .75) * s, .2 * s, 1.15 * s); drawBoat(c, { ...o.deck, ang: 0 }, x * s, y * s, s); } // la barca issata, sulle sue selle
+    c.restore(); return; }
   c.save(); c.translate(s * .08, s * .1); c.fillStyle = 'rgba(0,0,0,.28)'; if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .2); } c.fill(); c.restore();
   const edge = () => { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = Math.max(1, s * .04); c.stroke(); };
   const bench = (x, h = .2) => { c.fillStyle = wood; c.fillRect(x * l - h * s / 2, -w * .4, h * s, w * .8); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x * l + h * s / 2, -w * .4, s * .05, w * .8); };

@@ -12,6 +12,7 @@ export const VEH = {
   furgone: { n: 'Furgone', old: 'Vecchio furgone', l: 5.2, w: 2, road: 80, dirt: 8, off: 4, cons: 10, tank: 70, fuel: 'gasolio', cargo: [2500, 900], sleep: .55, warm: 14, mass: 2, cols: ['#e9e6dc', '#c9c4b8', '#2f4b6e'] },
   camper: { n: 'Camper', old: 'Vecchio camper', l: 6.8, w: 2.3, road: 80, dirt: 6, off: 3, cons: 14, tank: 90, fuel: 'gasolio', cargo: [800, 500], sleep: .9, warm: 26, mass: 2.6, cols: ['#ece8dc'] },
   roulotte: { n: 'Roulotte', l: 5.6, w: 2.2, road: 0, cargo: [600, 350], sleep: .85, warm: 22, mass: 1.2, trailer: true, cols: ['#ece8dc', '#e6dfc8'] },
+  rimorchio: { n: 'Rimorchio per cavalli', l: 4.4, w: 2.2, road: 0, cargo: [300, 150], sleep: 0, warm: 0, mass: 1, trailer: true, horses: 2, cols: ['#e4e0d2', '#3f5a48', '#7a2f2a', '#48566a'] },
   trattore: { n: 'Trattore', old: 'Vecchio trattore', l: 3.6, w: 2, road: 30, dirt: 25, off: 18, cons: 18, tank: 80, fuel: 'gasolio', cargo: [60, 80], sleep: 0, warm: 4, mass: 2.4, x4: true, farm: true, cols: ['#b3261e', '#2e6b34', '#c9a23a'] },
   ape: { n: 'Motocarro', old: 'Vecchio motocarro a tre ruote', l: 2.9, w: 1.4, road: 45, dirt: 20, off: 6, cons: 4, tank: 10, fuel: 'benzina', cargo: [500, 400], sleep: 0, warm: 6, mass: .6, cols: ['#3d7bbf', '#b3261e', '#56603f'] },
   motorino: { n: 'Motorino', old: 'Vecchio motorino', l: 1.8, w: .7, road: 60, dirt: 30, off: 12, cons: 3, tank: 6, fuel: 'benzina', cargo: [15, 15], sleep: 0, warm: 0, mass: .2, moto: true, cols: ['#b3261e', '#3c3c3c', '#2f4b6e'] },
@@ -46,6 +47,7 @@ export function makeVeh(id, type, x, y, ang, opt = {}) {
   const R = rng((hs >>> 0) || 7);
   const d = VEH[type], old = !!opt.old, emp = !!opt.emp;
   const v = { id, type, x, y, ang, old, c: d.cols[R() * d.cols.length | 0], cond: 70 + (R() * 30 | 0), cargo: {}, home: opt.home || null };
+  if (d.horses) { v.cargo = { fieno: 2 + (R() * 4 | 0) }; if (R() < .5) v.cargo.biada = 1; if (R() < .5) v.cargo.corda = 1; }
   if (d.trailer) return v;
   v.fuel = Math.round(d.tank * (opt.road ? R() * .4 : R() * .7));
   v.fuelType = old && d.fuel === 'gasolio' && type === 'utilitaria' ? 'benzina' : type === 'berlina' ? (R() < .5 ? 'gasolio' : 'benzina') : d.fuel;
@@ -66,6 +68,10 @@ export function vehForBld(b, empAt) {
   const type = pick(R, S[1]), old = !VEH[type].trailer && R() < S[2];
   return { id: 'b' + b.x0 + '_' + b.y0, type, old, home: b.x0 + ',' + b.y0, shop: b.kind === 'officina', R, emp: empAt };
 }
+// il rimorchio per cavalli: ogni tanto, accanto a maneggi e fattorie. Lo tirano solo i mezzi robusti
+const RIMORCHIO = { maneggio: .6, cascina: .2, fienile: .12 };
+export const rimorchioForBld = b => hash(b.x0, b.y0, 985) < (RIMORCHIO[b.kind] || 0) ? { id: 'm' + b.x0 + '_' + b.y0, type: 'rimorchio', home: b.x0 + ',' + b.y0 } : null;
+export const canTow = (v, t) => { const d = VEH[v.type]; return !d.trailer && !d.moto && (!VEH[t.type].horses || !!d.x4 || v.type === 'furgone'); };
 // auto abbandonate lungo le strade principali: una ogni tanto, ferme dove l'impulso le ha spente
 export function roadCarsAlong(r, empAt) {
   const [cls, wd, p] = r; if (!['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk'].includes(cls)) return [];
@@ -118,6 +124,7 @@ export function vmax(v, g, G, opt) {
   if (v.flat) k = Math.min(k, 15);
   if (v.cond < 25) k *= .6;
   if (opt.tow) k = Math.min(k, 60);
+  if (opt.horses) k = Math.min(k, g === G.ROAD || g === G.CONC || g === G.TILES ? 50 : 15); // coi cavalli dietro si va piano
   const sd = opt.snow || 0; // neve fresca: le catene fanno la differenza
   if (sd > 8) k = Math.min(k, d.x4 ? (v.chains ? 45 : sd > 45 ? 4 : 25) : v.chains ? 30 : sd > 30 ? 3 : 18);
   return Math.max(0, k);

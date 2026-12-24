@@ -12,6 +12,7 @@ const WALLC = { capannone: '#8c8f92', fienile: '#7a6248', cascina: '#a08a6a', ch
 import { realRoadsIn, realWaterIn, roadHasWalk } from './real.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
+import { drawMount } from './npc.js';
 import { drawBoat } from './barche.js';
 import { grande, drawTronco } from './casetta.js';
 import { drawBargeObj } from './barcone.js';
@@ -926,6 +927,23 @@ export function drawVehicle(c, v, px, py, s) {
     c.fillStyle = col; c.beginPath(); c.roundRect(x + Lp * .58, y + Wp * .12, Lp * .4, Wp * .76, s * .35); c.fill();
     c.fillStyle = '#1f2a31'; c.fillRect(x + Lp * .86, y + Wp * .22, Lp * .08, Wp * .56);
     c.fillStyle = '#6b5b44'; c.fillRect(x + Lp * .02, y + Wp * .05, Lp * .54, Wp * .9); c.strokeStyle = '#4a3f30'; c.strokeRect(x + Lp * .02, y + Wp * .05, Lp * .54, Wp * .9); // cassone
+    c.restore(); return;
+  }
+  if (v.type === 'rimorchio') { // la metà davanti ha il tetto, dietro è aperto: si vedono la paglia e le groppe
+    for (const k of [.4, .58]) { wheel(x + Lp * k, y, .6, .24); wheel(x + Lp * k, y + Wp, .6, .24); }
+    c.strokeStyle = '#4a4a48'; c.lineWidth = s * .12; c.beginPath(); c.moveTo(x + Lp, y + Wp * .25); c.lineTo(x + Lp + s * .6, 0); c.lineTo(x + Lp, y + Wp * .75); c.stroke(); // timone a V
+    c.fillStyle = shade(col, -.3); c.beginPath(); c.roundRect(x, y, Lp, Wp, [s * .08, s * .5, s * .5, s * .08]); c.fill();
+    const ix = x + s * .14, iy = y + s * .12, iw = Lp - s * .5, ih = Wp - s * .24;
+    c.fillStyle = '#b59a5c'; c.fillRect(ix, iy, iw, ih);
+    c.strokeStyle = '#d8c283'; c.lineWidth = Math.max(1, s * .03); for (let k = 0; k < 26; k++) { const a = k * 2.4, sx = ix + iw * ((k * .381) % 1) * .94, sy = iy + ih * ((k * .618) % 1) * .94; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a) * s * .16, sy + Math.sin(a) * s * .1); c.stroke(); }
+    c.save(); c.beginPath(); c.rect(ix, iy, iw, ih); c.clip(); (v.hc || []).forEach((coat, k) => drawMount(c, x + Lp * .47, Wp * (k ? .22 : -.22), s * 1.3, 0, coat, false, 0)); c.restore();
+    c.fillStyle = '#6a6a66'; c.fillRect(ix, -s * .04, iw, s * .08); // il battifianco fra i due posti
+    const gr = c.createLinearGradient(0, y, 0, y + Wp); gr.addColorStop(0, shade(col, .12)); gr.addColorStop(.5, shade(col, .2)); gr.addColorStop(1, shade(col, -.2));
+    c.fillStyle = gr; c.beginPath(); c.roundRect(x + Lp * .52, y, Lp * .48, Wp, [0, s * .5, s * .5, 0]); c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,.16)'; for (const k of [.62, .73, .84]) { c.beginPath(); c.moveTo(x + Lp * k, y + s * .06); c.lineTo(x + Lp * k, y + Wp - s * .06); c.stroke(); }
+    c.fillStyle = 'rgba(40,50,58,.7)'; for (const q of [.2, .58]) c.fillRect(x + Lp * .66, y + Wp * q, Lp * .12, Wp * .22); // le botole sul tetto
+    c.fillStyle = shade(col, -.15); c.fillRect(x - s * .06, y + Wp * .04, s * .16, Wp * .92); // la rampa, chiusa
+    c.fillStyle = '#8b1c1c'; c.fillRect(x - s * .08, y + Wp * .06, s * .08, Wp * .12); c.fillRect(x - s * .08, y + Wp * .82, s * .08, Wp * .12);
     c.restore(); return;
   }
   const [hood, r0, r1] = VSHAPE[v.type] || [.2, .3, .8];

@@ -39,8 +39,8 @@ onAudio((ctx, comp) => {
 
 // ---------- registrazioni vere ----------
 // più varianti per ogni verso, scelte a caso; si caricano in sottofondo all'avvio dell'audio
-const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
-const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5 };
+const CLIPS = { allocco: 3, civetta: 2, volpe: 3, cane: 3, lupo: 3, corvo: 2, ramo: 4, fruscio: 3, sasquatch: 3, 'tuono-vicino': 3, 'tuono-lontano': 3, pioggia: 2 };
+const CLIP_GAIN = { allocco: .55, civetta: .4, volpe: .5, cane: .5, lupo: .55, corvo: .35, ramo: .7, fruscio: .5, sasquatch: .95 };
 const BUF = {};
 function loadClips() {
   for (const [k, n] of [...Object.entries(CLIPS), ...Object.entries(ARMI).map(([k, a]) => ['armi/' + k, a[0]])]) for (let i = 1; i <= n; i++)
@@ -117,19 +117,8 @@ const SND = {
     for (const [det, lv] of [[0, .4], [7, .2]]) { const o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth'; o.detune.value = det; o.frequency.setValueAtTime(330, t); o.frequency.linearRampToValueAtTime(520, t + .8); o.frequency.setValueAtTime(520, t + 2.2); o.frequency.linearRampToValueAtTime(360, t + 3.4);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + .5); g.gain.setValueAtTime(lv, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 3.5); o.connect(g).connect(f); o.start(t); o.stop(t + 3.6);
       const vib = A.createOscillator(), vg = A.createGain(); vib.frequency.value = 5; vg.gain.value = 8; vib.connect(vg).connect(o.frequency); vib.start(t); vib.stop(t + 3.6); } },
-  // l'urlo del sasquatch: parte da un lamento basso, sale, si regge roco e ricade; poi la valle lo rimanda indietro due volte
-  sasquatch(pan, dist) { const v = voice(pan, dist, 1), t = A.currentTime + .05, d = R(3.8, 5), k = R(.92, 1.06), gola = A.createGain(), out = A.createGain(), env = A.createGain();
-    const nota = p => { p.setValueAtTime(135 * k, t); p.exponentialRampToValueAtTime(390 * k, t + d * .3); p.linearRampToValueAtTime(425 * k, t + d * .5); p.linearRampToValueAtTime(350 * k, t + d * .72); p.exponentialRampToValueAtTime(120 * k, t + d); };
-    for (const [type, mul, lv] of [['sawtooth', 1, .5], ['sawtooth', 1.012, .35], ['square', .5, .22]]) { const o = A.createOscillator(), m = A.createGain(), g = A.createGain(); o.type = type; m.gain.value = lv; nota(o.frequency); o.detune.value = 1200 * Math.log2(mul);
-      const tr = A.createOscillator(), tg = A.createGain(); tr.frequency.value = 5.5; tg.gain.setValueAtTime(0, t); tg.gain.linearRampToValueAtTime(11, t + d * .5); tr.connect(tg).connect(o.frequency); tr.start(t); tr.stop(t + d + .1);
-      o.connect(m).connect(g).connect(gola); o.start(t); o.stop(t + d + .1); }
-    const rs = A.createOscillator(), rg = A.createGain(); rs.type = 'triangle'; rs.frequency.value = 31; rg.gain.setValueAtTime(.08, t); rg.gain.linearRampToValueAtTime(.4, t + d * .55); rs.connect(rg).connect(gola.gain); gola.gain.value = .7; rs.start(t); rs.stop(t + d + .1); // la raucedine
-    const s = A.createBufferSource(), sg = A.createGain(); s.buffer = noise; s.loop = true; sg.gain.value = .3; s.connect(sg).connect(gola); s.start(t); s.stop(t + d + .1); // il fiato
-    for (const [f0, f1, q, lv] of [[380, 720, 4, 1.5], [850, 1250, 6, 1], [2400, 2700, 7, .35]]) { const f = A.createBiquadFilter(), g = A.createGain(); f.type = 'bandpass'; f.Q.value = q; g.gain.value = lv; // la bocca che si apre e si richiude
-      f.frequency.setValueAtTime(f0, t); f.frequency.linearRampToValueAtTime(f1, t + d * .4); f.frequency.setValueAtTime(f1, t + d * .65); f.frequency.linearRampToValueAtTime(f0, t + d); gola.connect(f).connect(g).connect(env); }
-    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.5, t + d * .18); env.gain.linearRampToValueAtTime(1, t + d * .4); env.gain.setValueAtTime(1, t + d * .66); env.gain.linearRampToValueAtTime(0, t + d);
-    env.connect(out).connect(v);
-    for (const [rit, lv, hz] of [[1.1, .3, 900], [2.3, .13, 600]]) { const dl = A.createDelay(3), f = A.createBiquadFilter(), g = A.createGain(); dl.delayTime.value = rit; f.type = 'lowpass'; f.frequency.value = hz; g.gain.value = lv; env.connect(dl).connect(f).connect(g).connect(v); } },
+  // l'urlo del sasquatch ha solo le registrazioni vere: se non sono caricate non si sente niente
+  sasquatch() { },
   // un ramo che si spezza: due, tre schiocchi secchi
   ramo(pan, dist) { const v = voice(pan, dist, .9), t = A.currentTime + .05; for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) burst(t + i * R(.04, .12), .05, v, 'highpass', 1800, .7, .8); },
   // fruscio tra i cespugli: qualcosa si muove

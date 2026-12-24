@@ -175,7 +175,9 @@ export const NEWS = [
   'Gente dell\'Arma, gente perbene, adesso gira con le bande. Hanno le armi e hanno fame anche loro.',
   'Le bande stanno in basso, dove ci sono case da svuotare. Sopra i settecento metri non sale nessuno: troppo freddo e niente da rubare.',
   'Una banda non è un esercito: se perde abbastanza uomini, gli altri si sparpagliano.',
+  'I militari si parlano ancora, con radio che l\'impulso non ha toccato. Sulla provinciale, a nord del paese, c\'è un soldato morto con la sua ancora in spalla: di notte si sente parlare da sola. Chi le ascolta sa dove hanno portato la gente.',
 ];
+export const NEWS_RADIO = NEWS[NEWS.length - 1]; // chi l'ha sentita sa dove cercare la radio militare
 // alcune notizie valgono solo prima o solo dopo il collasso: indice -> [dal giorno, al giorno]
 const NEWS_DAYS = { 3: [0, 6], 8: [0, 6], 9: [3, 99], 15: [7, 99], 16: [7, 12], 17: [8, 99], 18: [8, 99], 19: [8, 99], 20: [9, 99], 21: [9, 99] };
 export const newsOk = (i, day) => !NEWS_DAYS[i] || day >= NEWS_DAYS[i][0] && day <= NEWS_DAYS[i][1];

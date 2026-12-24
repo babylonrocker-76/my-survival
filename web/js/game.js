@@ -32,9 +32,10 @@ import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
 import { DRONE, DRONE_LAP, MARK, START_A, sweptOver, drawDrone, drawScan } from './drone.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
+import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
-import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
+import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, mainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
@@ -1262,6 +1263,7 @@ function onHour() {
   if (st.dose > 500 && !st.flagNausea) { st.flagNausea = 1; log('Senti nausea e un sapore metallico in bocca. Le radiazioni.', '#d0643a'); }
   if (st.dose > 1500 && !st.flagSick) { st.flagSick = 1; log('Ti cadono i capelli a ciuffi. Hai la malattia da radiazioni.', '#d04a3a'); }
   if (has('radio') && RADIO.some((r, i) => !st.heard['r' + i] && radioT(r) <= st.t)) log('La radio gracchia: c\'è una nuova trasmissione (R).', '#e8d27a');
+  milHour();
   save();
 }
 // gli avvisi della pioggia radioattiva
@@ -1350,7 +1352,7 @@ const CMDS = [
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Zaino', 'Mangia, bevi, cura, leggi, usa, getta', 'I', 'i'], ['box', 'Inventario', 'Tutto ciò che hai: addosso, nello zaino, nelle casse', 'O', 'o'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
-  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
+  ['Mondo', [['map', 'Mappa', 'Con la carta di casa: la zona, strade e sentieri. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
     ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
@@ -1416,6 +1418,7 @@ function contextActions() {
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
   if (st.drone || (st.scout?.end ?? -1e9) > st.t - 60) A.push(['drone', st.drone ? 'Drone in volo: guarda la ripresa' : 'Cosa ha visto il drone', scoutTxt(), '', openScout]);
   if (has('binocolo') && !e.b && !waterHere()) A.push(['bino', bino ? 'Abbassa il binocolo' : 'Osserva con il binocolo', bino ? 'Intanto non vedi cosa hai vicino' : `Vedi fino a ${fmtDist(binoRange())}${dayLight() < .5 ? ': al buio, solo ciò che è illuminato' : ''}`, '⇧B', () => bino ? endBino() : startBino()]);
+  if (has('radio_mil') && !foe && !moving && milSt().ch && !milNo()) { const r = milChi(); if (r.length) A.push(['radio', 'Ascolta la radio militare', `Qualcuno parla: ${r.map(k => RETI[k].n.toLowerCase()).join(', ')}`, '⇧R', () => openMil(r.includes(milRete) ? milRete : r[0])]); }
   if (has('drone') && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `Sale a ${DRONE.alt} m e perlustra 1 km · ${(st.droneCh ?? 2) === 1 ? '1 volo' : `${st.droneCh ?? 2} voli`}`, 'Usa', () => useItem('drone')]);
   if (st.co > 5) A.push(['warn', 'Gas di scarico: esci o spegni il generatore', 'Il monossido uccide senza che te ne accorga', '', () => openPower(), true]);
   { const n = !foe && netHere(); if (n) A.push(['bolt', 'Impianto elettrico', netTxt(n), '', () => openPower(e.b ? undefined : n.nodes.filter(q => nodeNear(q, 4)).sort((p, q) => Math.hypot(p.x - st.x, p.y - st.y) - Math.hypot(q.x - st.x, q.y - st.y))[0]?.k)]); }
@@ -1502,8 +1505,8 @@ function openInventory() {
     const list = items.filter(([k]) => ITEMS[k]?.cat === c);
     if (!list.length) continue;
     html += `<h4>${n}</h4><div class="list">` + list.map(([k, q]) => {
-      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco', 'guida_rifugi'].includes(k) || !!PLAY[k] || !!MOUNT[k];
-      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}${k === 'armonica' && q < 2 ? '' : `<button data-drop="${k}">Posa a terra</button>`}${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
+      const it = ITEMS[k], usable = it.food || it.heal || it.book || BOMB[k] || ['fumogeno', 'visore', 'radio_mil', 'ioduro', 'blu_prussia', 'drone', 'binocolo', 'powerbank', 'telefono', 'sigarette', 'carte_gioco', 'guida_rifugi'].includes(k) || !!PLAY[k] || !!MOUNT[k];
+      return `<div class="it"><div>${esc(it.n)} ×${q}<small>${(it.w * q).toFixed(2).replace(/\.?0+$/, '')} kg · ${isWorn(k) ? 'indossato' : (volOf(k) * q).toFixed(1) + ' L'}${it.d ? ' · ' + esc(it.d) : ''}</small></div><div class="row">${usable ? `<button data-use="${k}">${it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : k === 'radio_mil' ? 'Ascolta' : MOUNT[k] ? 'Piazza' : 'Usa'}</button>` : ''}${k === 'armonica' && q < 2 ? '' : `<button data-drop="${k}">Posa a terra</button>`}${q > 1 ? `<button data-drop="${k}" data-all="1">Tutti</button>` : ''}</div></div>`;
     }).join('') + '</div>';
   }
   if (!items.length) html += '<p>Lo zaino è vuoto.</p>';
@@ -1716,6 +1719,7 @@ function useItem(k) {
   if (BOMB[k]) return throwBomb(k);
   if (k === 'fumogeno') return popSmoke();
   if (k === 'visore') { closeModal(); return toggleNvg(); }
+  if (k === 'radio_mil') return openMil();
   if (it.book) {
     st.read = st.read || {};
     if (st.read[k]) return log('L\'hai già letto da cima a fondo. Ormai serve la pratica.');
@@ -1938,9 +1942,10 @@ function goalsList() {
   if (has('guida_rifugi')) { const v = rifBest(); add2('rifugio', `${v.r.n} (${v.z} m)`, `Dalla guida, il ${v.r.biv ? 'bivacco' : 'rifugio'} più comodo da raggiungere da qui: circa ${v.h < 10 ? fmtH(v.h) : Math.round(v.h) + ' h'} a piedi. Gli altri sono nella guida.`, [v.r.x, v.r.y]); G2[G2.length - 1].rif = v.r.id; }
   else if (ng) add2('nord', `Un rifugio isolato in montagna (${ng[2]} m)`, `Un posto tranquillo e nascosto, lontano dalle radiazioni e dai controlli, dove sistemarti e prepararti.${st.fam >= 2 ? ' Ed è la direzione giusta: anche la tua famiglia è andata a nord.' : ''} Strada lunga: servono scorte. Con una guida ai rifugi sapresti dove andare di preciso.`, ng);
   if (st.fam >= 3 || st.centro) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'in collina'})`, st.centro ? 'Il capannone vuoto e l\'equipaggiamento abbandonato dall\'esercito. Da qui i pullman sono ripartiti verso nord.' : 'Dove hanno portato la gente dei paesi, sorvegliato dall\'esercito. Ci sono i registri con i nomi. Forse ci sono ancora agenti: avvicinati di notte, di nascosto.', c); }
-  if ((st.fam >= 4 || st.centro) && !st.bunker1) add2('confine', 'Le montagne sopra Sondrio, verso il confine', 'Da qualche parte lassù c\'è il bunker dove hanno portato la tua famiglia. Il posto esatto ancora non lo sai: prima trova un rifugio, preparati bene e raccogli altre notizie.', bunkerZone());
+  if ((st.fam >= 4 || st.centro) && !st.bunker1) add2('confine', 'Le montagne sopra Sondrio, verso il confine', st.radioMil?.ok.bunker ? 'Il bunker è dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. L\'hai sentito alla radio militare. Avvicinati piano, con le mani in vista.' : 'Da qualche parte lassù c\'è il bunker dove hanno portato la tua famiglia. Il posto esatto ancora non lo sai: prima trova un rifugio, preparati bene e raccogli altre notizie.', bunkerZone());
+  if (staffLeft() && !st.radioMil && st.diary?.some(x => x.txt === NEWS_RADIO)) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove portano la gente.', st.staff);
   if (st.fam >= 1) { const c = nearestBld(['chiesa']); if (c) add2('piazza', 'La piazza della chiesa', 'Dove caricavano la gente sui pullman. Qualcuno potrebbe aver visto qualcosa, o aver lasciato un segno.', c[0]); }
-  if (st.fam >= 2) { const n2 = northRoad(); if (n2) add2('provinciale', 'La provinciale verso nord', 'La strada che hanno preso i pullman, con la camionetta davanti. ' + (crollo() ? 'Occhio alle bande.' : 'Occhio ai posti di blocco.'), n2); }
+  if (st.fam >= 2) { const n2 = staffLeft() ? st.staff : northRoad(); if (n2) add2('provinciale', 'La provinciale verso nord', 'La strada che hanno preso i pullman, con la camionetta davanti. ' + (crollo() ? 'Occhio alle bande.' : 'Occhio ai posti di blocco.'), n2); }
   const hid = nearestBld(['cascina', 'fienile'], [gx(), gy()], b => Math.hypot(bCenter(b)[0] - gx(), bCenter(b)[1] - gy()) > 150);
   if (hid) add2('cascina', 'Una cascina fuori mano', 'Lontana dalle strade principali: un posto dove nasconderti, dormire e accendere un fuoco senza farti vedere.', hid[0]);
   for (const [k, n, why] of [['ferramenta', 'La ferramenta', 'Attrezzi, corde, teli, batterie.'], ['bar', 'Il bar', 'Bottiglie, scatolette, qualcosa da mangiare.'], ['officina', 'L\'officina', 'Attrezzi, benzina, pezzi di ricambio.']]) { const b = nearestBld([k]); if (b) add2(k, n, why, b[0]); }
@@ -2922,6 +2927,7 @@ function lootFor(k, type, kind, opt = {}) {
   if (ak) stock[ak].forEach((g, j) => { // l'armeria vicino a casa: le armi ci sono di sicuro, un gruppo per contenitore
     if (j % ar[ak].length === ar[ak].indexOf(k)) for (const [i, n] of Object.entries(g)) out[i] = Math.max(out[i] || 0, n > 1 ? Math.max(1, Math.round(n * DF().loot)) : n);
   });
+  if (type === 'carabinieri_armi' && !st.milTrovata) { out.radio_mil = 1; st.milTrovata = 1; } // nella prima caserma che frughi c'è di sicuro
   if (kind === 'casa_tua') { // casa tua: la tua roba, dove te la ricordi (più o meno)
     const bonus = { cassetto: { batteria: 4, radio: 1, fiammiferi: 1 }, bagno: { bende: 2, disinfettante: 1, antidolorifici: 1 },
       dispensa: { fagioli: 2, pasta: 2, acqua: 3, tonno: 1 }, armadio: { coperta: 1, stoffa: 2 },
@@ -3545,11 +3551,91 @@ function forecastText() {
 // quando va in onda una trasmissione (minuti dall'inizio del giorno 0)
 const radioT = ([d, h]) => d * 1440 + (+h.slice(0, 2)) * 60 + (+h.slice(3));
 function openRadio() {
-  if (!has('radio') && !(bargeBelow()?.batt > 1)) return log('Non hai una radio.');
+  if (!has('radio') && !(bargeBelow()?.batt > 1)) return has('radio_mil') ? openMil() : log('Non hai una radio.');
   const msgs = RADIO.map((r, i) => [r, i]).filter(([r]) => radioT(r) <= st.t).sort((a, b) => radioT(a[0]) - radioT(b[0]));
   msgs.forEach(([, i]) => st.heard['r' + i] = 1);
   const fc = st.t >= WX_T0 - 120 ? `<h4>Bollettino meteo, ${fmtTime()}</h4><p>${esc(forecastText())}</p>` : '';
-  openModal('Radio', `<div class="radio">${msgs.map(([[d, h, m]]) => `<h4>Giorno ${d}, ore ${h}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}${fc}</div>`);
+  openModal('Radio', `<div class="radio">${msgs.map(([[d, h, m]]) => `<h4>Giorno ${d}, ore ${h}</h4><p>${esc(m)}</p>`).join('') || '<p>Solo rumore bianco.</p>'}${fc}</div>${has('radio_mil') ? '<div class="row"><button id="rMil">Radio militare</button></div>' : ''}`, b => { const x = b.querySelector('#rMil'); if (x) x.onclick = () => openMil(); });
+}
+// ---------- la radio militare ----------
+// st.radioMil: { ch: ascolti rimasti nelle pile, ok: conversazioni capite, sentite: [[id, minuto]], muta: { rete: fino a quando tace }, next: quando può andare in onda il prossimo pezzo di pista }
+const milSt = () => st.radioMil ||= { ch: 3, ok: {}, sentite: [], muta: {}, next: 0 };
+const milSig = () => { const e = env || computeEnv(), w = wx(); return segnale({ z: elevAt(...km()), dentro: !!e.b, notte: 1 - dayLight(), tempesta: Math.min(1, Math.max(w.precip || 0, (w.wind || 0) - .3)), abil: skl('elettricita') }); };
+const milOnda = r => { milSt(); return inOnda(st, r, day(), st.t); };
+const milChi = () => Object.keys(RETI).filter(milOnda);
+let milRete = 'trasporti';
+function milNo() { // perché adesso non puoi ascoltare. null: puoi
+  const v = driving();
+  if (inAssalto() || npcs.some(n => n.hp > 0 && (n.state === 'chase' || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return 'Non è il momento di metterti le cuffie: c\'è qualcuno da tenere d\'occhio.';
+  if (v && v.on) return 'Col motore acceso non senti niente: prima spegnilo.';
+  if (!st.horse && !myBoat() && waterHere()) return 'Non con i piedi nell\'acqua.';
+  if (!(env || computeEnv()).b && rainK() > 0) return 'Sotto questa pioggia no: mettiti al chiuso.';
+  return null;
+}
+function openMil(rete, esito) {
+  if (!has('radio_mil')) return log('Non hai una radio militare. Le avevano i soldati, i carabinieri nelle caserme, l\'esercito al centro di accoglienza.');
+  if (perf) endPerf(); if (aim) endAim();
+  path = null; action = null; moving = false; if (rete) milRete = rete;
+  const m = milSt(), casa = START.n, sig = milSig(), R = RETI[milRete], tacche = Math.max(1, Math.round(sig * 5)), no = milNo(), pile = st.inv.batteria || 0;
+  const lab = sig >= .6 ? 'buono' : sig >= .45 ? 'discreto' : 'debole';
+  const righe = L2 => L2.map(([chi, r]) => `<p><b>${esc(chi)}</b>${esc(r)}</p>`).join('');
+  let html = `<div class="rmil"><div class="rmtop"><div class="rmfreq">${R.mhz}<small>MHz</small></div><div class="rmsig" role="img" aria-label="Segnale ${lab}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= tacche ? 'on' : ''}" style="height:${5 + i * 4}px"></i>`).join('')}</div><div class="rminfo">Segnale ${lab}<br>Pile: ${m.ch ? `${m.ch} ascolt${m.ch === 1 ? 'o' : 'i'}` : 'scariche'}</div></div>
+    <div class="rmreti">${Object.entries(RETI).map(([k, r]) => `<button data-r="${k}" class="${k === milRete ? 'on' : ''}"><b>${r.n}</b><small>${r.d}</small><em class="${milOnda(k) && m.ch ? 'on' : ''}">${!m.ch ? 'spenta' : milOnda(k) ? 'qualcuno sta parlando' : 'silenzio'}</em></button>`).join('')}</div>`;
+  if (esito) html += `<div class="rmtxt">${esito.reg ? '<p class="rmnota">Una registrazione dei giorni scorsi. Qualcuno rimanda in onda le vecchie comunicazioni, una dopo l\'altra, perché i parenti sappiano.</p>' : ''}${esito.righe ? righe(esito.righe) : ''}<p class="rmnota">${esito.nota}</p></div>`;
+  html += `<div class="row" style="margin-top:10px"><button id="rmA" class="pri" ${m.ch && !no ? '' : 'disabled'}>Ascolta (${ASCOLTO} min)</button><button id="rmP" ${pile >= PILE && m.ch < CARICA ? '' : 'disabled'}>Cambia le pile (${PILE} batterie, ne hai ${pile})</button>${has('radio') ? '<button id="rmC">Radio a manovella</button>' : ''}</div>
+    <p class="need">${no ? esc(no) + ' ' : ''}Le parole si capiscono meglio in alto, all'aperto, di notte e col cielo calmo. Sei a ${Math.round(elevAt(...km()) / 10) * 10} metri${(env || computeEnv()).b ? ', al chiuso' : ''}.</p></div>`;
+  const old = m.sentite.map(([id, t]) => [[...PISTA, ...CONTORNO].find(c => c.id === id), t]).filter(([c]) => c && c !== esito?.c).reverse();
+  if (old.length) html += `<h4>Conversazioni già ascoltate</h4>${old.map(([c, t]) => `<details class="rmold"><summary>${esc(RETI[c.rete].n)} · giorno ${Math.floor(t / 1440)}, ${clockAt(t).replace(/^.*?(\d+:\d+)$/, '$1')}${diPista(c) ? ' · <strong>la tua famiglia</strong>' : ''}</summary><div class="rmtxt">${righe(ascolta(c, 1, casa))}</div></details>`).join('')}`;
+  openModal('Radio militare', html, b => {
+    b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { suona(sfxStage(false), .2, false); openMil(x.dataset.r); });
+    b.querySelector('#rmA').onclick = listenMil;
+    b.querySelector('#rmP').onclick = () => { add('batteria', -PILE); m.ch = CARICA; save(); openMil(); };
+    const c = b.querySelector('#rmC'); if (c) c.onclick = openRadio;
+  });
+}
+function listenMil() {
+  const m = milSt(), no = milNo(); if (no || m.ch < 1) return openMil();
+  const c = milOnda(milRete), sig = milSig(), hp0 = st.hp; m.ch--;
+  for (let i = 0; i < ASCOLTO; i += 5) { // se succede qualcosa ti togli le cuffie
+    passTime(5); updateHud(); if (st.hp <= 0) return closeModal();
+    const why = waitBreak(0, false)?.replace('Smetti di aspettare', 'Ti togli le cuffie') || (st.hp < hp0 - 5 ? 'Stai male: ti togli le cuffie.' : null) || milNo();
+    if (why) { save(); closeModal(); return log(why, '#d0643a'); }
+  }
+  suona(sfxStage(false), sig, !!c); train('elettricita', 1);
+  if (!c) { save(); return openMil(null, { nota: 'Mezz\'ora di fruscio. Su questa rete, adesso, non parla nessuno.' }); }
+  const casa = START.n, righe = ascolta(c, sig, casa), reg = registrata(c, day());
+  if (sig < c.min) { if (diPista(c)) m.next = st.t + 120; save(); return openMil(null, { c: null, righe, reg, nota: 'Troppo fruscio: hai perso le parole importanti. Le ripeteranno. Prova da più in alto, all\'aperto, di notte o quando il tempo si calma.' }); }
+  m.ok[c.id] = 1; m.sentite.push([c.id, st.t]); let nota = 'È nel diario (J).';
+  if (diPista(c)) {
+    m.next = st.t + PAUSA_PISTA; if (c.fam !== undefined) st.fam = c.fam + 1;
+    diaryAdd('famiglia', notaDi(c, casa), 'una conversazione dei militari, alla radio'); sting('discover');
+    nota = `<strong>Parlavano della tua famiglia.</strong> ${esc(notaDi(c, casa))} È nel diario (J)${['fam0', 'fam1', 'fam2', 'fam3', 'bunker'].includes(c.id) ? ', e fra gli obiettivi (L) c\'è un posto dove cercare' : ''}.`;
+    log('Alla radio militare parlavano della tua famiglia. È nel diario (J).', '#e8d27a');
+  } else { m.muta[milRete] = st.t + PAUSA_RETE; diaryAdd('notizia', notaDi(c, casa), 'i militari, alla radio'); }
+  save(); openMil(null, { c, righe, reg, nota });
+}
+// La staffetta: un soldato morto sotto la pioggia della prima notte sulla provinciale a nord di casa, con la radio ancora in spalla.
+// È il posto dove la radio militare si trova di sicuro, all'inizio della pista. st.staff: dov'è; il corpo sta fra gli altri (st.bodies)
+let staffT = 0;
+const staffLeft = () => st.staff && !st.bodyLoot?.staffetta;
+function staffStep(dt) {
+  if ((staffT -= dt) > 0 || st.t < RAIN1 || !st.homeAt || isPocket(st.x) || st.bodyLoot?.staffetta) return; staffT = 1;
+  if (!st.staff) {
+    const md = realMapData(), [hx, hy] = st.homeAt; let best = null; staffT = 10; if (!md) return;
+    for (const pref of [['tertiary', 'secondary', 'primary'], ['unclassified', 'residential']]) {
+      for (const r of md.roads) if (pref.includes(r[0])) for (const p of r[2]) { const dy = hy - p[1], d = Math.hypot(p[0] - hx, dy); if (dy < 200 || d < 400 || d > 2500) continue; const q = Math.abs(d - 800) + Math.abs(p[0] - hx) * .3; if (!best || q < best[0]) best = [q, p]; }
+      if (best) break;
+    }
+    if (!best) return;
+    const s = findSpot(Math.floor(best[1][0]), Math.floor(best[1][1])); st.staff = [s[0] + .5, s[1] + .5];
+  }
+  const [x, y] = st.staff; st.bodies ||= [];
+  if (!st.bodies.some(b => b.id === 'staffetta')) st.bodies.push({ id: 'staffetta', staff: 1, x, y, type: 'agente', corps: 'cc', ang: .7, pid: 303, rad: true, look: { ...npcLook('agente', 1, 'cc'), jacket: '#4d5638', vestCol: '#3f472e', hatCol: '#3f472e', badge: '#4d5638', pack: 'zaino', packCol: '#363d27', weapon: null } });
+  if (Math.hypot(x - gx(), y - gy()) < 30 && saidOnce('staffetta')) log('Da qualche parte, qui vicino, una voce spezzata dal fruscio. Non è una persona: è una radio. C\'è un corpo a terra, in mimetica.', '#e8d27a');
+}
+function milHour() { // ogni ora, se è carica: la lucina che dice che qualcuno parla. Al massimo una volta ogni sei ore
+  if (!has('radio_mil') || !milSt().ch || (st.radioMil.avv ?? -1e9) > st.t - 360 || !milChi().length) return;
+  st.radioMil.avv = st.t; log('La spia della radio militare lampeggia: qualcuno sta parlando (Maiusc+R).', '#e8d27a');
 }
 // ---------- la guida alla sopravvivenza: capitoli con percorsi a passi; in Semplice anche i consigli al momento giusto ----------
 function gev(k) { (st.gev ||= {})[k] = (st.gev[k] || 0) + 1; }
@@ -3630,6 +3716,7 @@ function openHelp() {
   <tr><td>Maiusc+T</td><td>Accendi o spegni il visore notturno, se ne hai uno: vedi al buio senza farti vedere.</td></tr>
   <tr><td>Maiusc+B</td><td>Alza o abbassa il binocolo, se ne hai uno. Vedi fino a ${BINO.range} m, ma solo quello che da lì si vede davvero: case, alberi, siepi e colline coprono; da un'altura, o da cavallo, vedi oltre. Tieni qualcuno al centro per riconoscerlo e poi per i dettagli (quanti sono, se sono armati, se una porta è chiusa a chiave, se in casa c'è qualcuno). Quello che riconosci resta segnato sulla carta. Mentre guardi lontano non vedi chi ti arriva vicino.</td></tr>
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
+  <tr><td>Maiusc+R</td><td>La radio militare, se ne hai una: ascolti i militari su tre reti, e ogni tanto parlano delle famiglie portate via. Va a pile. Si sente meglio in alto, all'aperto e di notte; se il segnale è debole perdi le parole. Ce l'ha addosso un soldato morto sulla provinciale a nord di casa; si trova anche nelle caserme dei carabinieri, al centro di accoglienza e, di rado, addosso agli agenti.</td></tr>
   <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Si apre dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della Lombardia, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
@@ -5243,11 +5330,12 @@ function bodyPanel(b) {
   const AN = { cane: 'un cane', gatto: 'un gatto', mucca: 'una mucca', cavallo: 'un cavallo', capra: 'una capra' };
   let desc;
   if (animal) desc = `La carcassa di ${AN[b.type] || 'un animale'}, rigida, sotto un velo di cenere. ${b.rad ? 'È rimasto fuori sotto la pioggia della prima notte: il pelo cade a ciocche. La carne è contaminata: non toccarla.' : ''}`;
+  else if (b.staff) desc = `Un soldato in mimetica, sul ciglio della provinciale. ${looted ? 'Lo zaino della radio è vuoto.' : 'Doveva portare un messaggio, a piedi, e la pioggia della prima notte l\'ha preso allo scoperto. Sulla schiena ha una radio da campo, ancora accesa: dalla cuffia esce una voce che nessuno ascolta.'}`;
   else if (b.rad && b.type === 'agente') desc = 'Un agente in divisa, a faccia in giù sull\'asfalto. Ha lasciato il posto di blocco troppo tardi: la pioggia della prima notte l\'ha preso a pochi metri da un portone.';
   else if (b.killed) desc = b.type === 'agente' ? 'Un agente in divisa, a terra dove è caduto.' : 'È morto qui, dove l\'hai lasciato.';
   else { const m = b.pid % 2; desc = `${m ? 'Un uomo' : 'Una donna'} a terra, ${m ? 'rannicchiato' : 'rannicchiata'}, le mani sul viso. È ${m ? 'rimasto' : 'rimasta'} fuori sotto la pioggia della prima notte: la pelle è coperta di vesciche, i capelli cadono a ciocche. Forse cercava di tornare a casa.`; }
   let html = `<p>${desc}</p>`;
-  if (!animal && !b.killed) html += `<div class="row" style="margin-top:10px"><button id="bL" ${looted ? 'disabled' : ''}>${looted ? 'Già frugato' : 'Frugagli nelle tasche'}</button><button id="bG">Lascia stare</button></div>`;
+  if (!animal && !b.killed) html += `<div class="row" style="margin-top:10px"><button id="bL" ${looted ? 'disabled' : ''}>${looted ? 'Già frugato' : b.staff ? 'Prendi la radio' : 'Frugagli nelle tasche'}</button><button id="bG">Lascia stare</button></div>`;
   else html += `<div class="row" style="margin-top:10px"><button id="bG">Lascia stare</button></div>`;
   if (!animal && !b.killed && saidOnce('bodyRad')) log('Toccare i corpi rimasti sotto la pioggia è pericoloso: la ricaduta è su di loro. Meglio con i guanti.', '#a79f90');
   openModal(animal ? 'Un animale morto' : 'Un corpo', html, el => {
@@ -5255,8 +5343,9 @@ function bodyPanel(b) {
     el.querySelector('#bL')?.addEventListener('click', () => {
       st.bodyLoot[b.id] = 1; passTime(3); if (!isWorn('guanti')) st.dose += 2 * DF().rad;
       const got = BODY_LOOT.filter(([, p]) => hash(b.pid, p * 100, 5) < p).map(([k]) => k).filter(k => ITEMS[k]);
+      if (b.staff) { got.length = 0; got.push('radio_mil', 'batteria', 'batteria', 'razione'); } else if (b.type === 'agente' && hash(b.pid, 77, 5) < .15) got.push('radio_mil');
       for (const k of got) add(k, 1);
-      closeModal(); log(got.length ? `Nelle tasche: ${got.map(k => ITEMS[k].n.toLowerCase()).join(', ')}.${got.includes('foto') ? ' Nella foto, dei bambini che ridono.' : ''}` : 'Le tasche sono vuote. Qualcuno è passato prima di te.', '#e8d27a');
+      closeModal(); if (b.staff) return log('Gli sfili la radio dalle spalle, con due pile di scorta e una razione. «Mi dispiace», gli dici. Per ascoltare: Maiusc+R.', '#e8d27a'); log(got.length ? `Nelle tasche: ${got.map(k => ITEMS[k].n.toLowerCase()).join(', ')}.${got.includes('foto') ? ' Nella foto, dei bambini che ridono.' : ''}` : 'Le tasche sono vuote. Qualcuno è passato prima di te.', '#e8d27a');
     });
   });
 }
@@ -5466,7 +5555,7 @@ function openDiary() {
   const D = st.diary || [], fam = D.filter(x => x.kind === 'famiglia'), oth = D.filter(x => x.kind !== 'famiglia');
   const met = Object.values(st.people || {}).flatMap(r => r.h.filter(p => p.met && p.said?.parla && !p.child));
   let html = `<h4>La tua famiglia</h4><p class="k">${has('biglietto') ? esc(ITEMS.biglietto.d) : 'Non sai niente. A casa, forse, hanno lasciato qualcosa.'}</p>`;
-  html += fam.length ? `<div class="list">${fam.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>Te l'ha detto: ${esc(x.from)}.</small></div></div>`).join('')}</div><p class="need">La pista: ${fam.length} di ${FAMILY.length}. ${fam.length < FAMILY.length ? 'Altri sopravvissuti potrebbero sapere qualcosa: guadagnati la loro fiducia.' : ''}</p>` : '<p class="need">Nessuna notizia ancora. Chiedi ai sopravvissuti che incontri: se si fidano di te, ti racconteranno quello che hanno visto.</p>';
+  html += fam.length ? `<div class="list">${fam.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>L'hai saputo da: ${esc(x.from)}.</small></div></div>`).join('')}</div><p class="need">La pista: ${Math.min(st.fam || 0, FAMILY.length)} di ${FAMILY.length}. ${(st.fam || 0) < FAMILY.length || st.bunker1 ? 'Altri sopravvissuti potrebbero sapere qualcosa: guadagnati la loro fiducia. Anche i militari ne parlano, alla radio.' : ''}</p>` : '<p class="need">Nessuna notizia ancora. Chiedi ai sopravvissuti che incontri: se si fidano di te, ti racconteranno quello che hanno visto.</p>';
   if (crollo()) { const B = bandeNote(); html += `<h4>Chi comanda, adesso</h4>${B.length ? `<div class="list">${B.map(b => `<div class="it"><div><strong style="color:${b.col}">${esc(b.n)}</strong>${esc(bandaDove(b))}<small>${MODI[b.modo]}${passOk(b) ? ` Hai pagato: ti lasciano passare ancora per ${fmtH((BS(b.id).pass - st.t) / 60)}.` : BS(b.id).ostile ? ' Hai versato il loro sangue: con te non trattano più.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Le bande si stanno spartendo la zona, ma non sai ancora dove. Chiedi in giro, o cerca i segni di vernice sulle strade.</p>'}`; }
   html += `<h4>Voci e notizie</h4>${oth.length ? `<div class="list">${oth.map(x => `<div class="it"><div>«${esc(x.txt)}»<small>${esc(x.from)}${x.kind === 'voce' ? ' · non sai se fidarti' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Niente, per ora.</p>'}`;
   html += `<h4>Le persone che hai conosciuto</h4>${met.length ? `<div class="list">${met.map(p => `<div class="it"><div>${esc(p.name)}, ${esc(p.role)}${p.dead ? ' · morto' : ''}<small>${p.dead ? '' : trustTxt(p)}${p.req != null && !p.dead ? ' Ti ha chiesto: ' + REQUESTS[p.req].need.map(k => ITEMS[k].n.toLowerCase()).join(' o ') + '.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Nessuno.</p>'}`;
@@ -7082,8 +7171,8 @@ function stepLocal(dt) {
   if (st.home && !st.goalsTold && st.t > RAIN1 + 30 && !modalOpen && view === 'local') { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (!b || b.kind !== 'casa_tua') { st.goalsTold = true; openGoals(true); } }
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
   if (crollo() && !st.crolloTold && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
-  if (st.centro && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - gx(), by - gy()) < 800) bunkerVisit(); }
-  centroSite(dt); bargeSite(dt); rifStep(dt);
+  if ((st.centro || st.fam >= 4) && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - gx(), by - gy()) < 800) bunkerVisit(); }
+  centroSite(dt); bargeSite(dt); rifStep(dt); staffStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -7322,7 +7411,7 @@ addEventListener('keydown', e => {
   if (k === 'j') openDiary();
   if (k === 'm') { keys = {}; if (hasDetailMap()) openZoneMap(); else openSubMap(); }
   if (k === 'l') openGoals();
-  if (k === 'r') openRadio();
+  if (k === 'r') e.shiftKey ? openMil() : openRadio();
   if (k === 'h' || k === '?') { if (st.diff === 'semplice') openGuide(); else openHelp(); }
   if (k === 'guida') openGuide();
   if (k === '+' || k === '=') setZoom(zoom + 4);
@@ -7596,6 +7685,7 @@ Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaA
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
+Object.assign(window.dbg, { mil: { staff: () => { staffT = 0; staffStep(1); return st.staff; }, open: r => openMil(r), listen: () => listenMil(), sig: () => milSig(), onda: r => milOnda(r)?.id, no: () => milNo(), goals: () => goalsList(), loot: (k, t, b) => lootFor(k, t, b), diary: () => openDiary(), near: k => nearestBld(k) } });
 Object.assign(window.dbg, { openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, playNo: k => playNo(k), openWait: () => openWait(), doWait: n => doWait(n) });
 Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });

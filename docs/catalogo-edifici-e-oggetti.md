@@ -86,18 +86,18 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 Uffici, camerate e un'armeria chiusa a chiave.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Armadio blindato**: Pistola semiautomatica (35%, 1-2) · Munizioni 9 mm (60%, 15-60) · Carabina (12%) · Giubbotto antiproiettile (35%) · Elmetto (25%) · Spray al peperoncino (30%, 1-2) · Coppia di walkie-talkie (30%) · Maschera antigas (30%)
-- **Scrivania**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%) · Carta topografica 1:25.000 (50%) · Atlante stradale del Nord Italia (30%)
-- **Archivio**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%) · Carta topografica 1:25.000 (50%) · Atlante stradale del Nord Italia (30%)
+- **Armadio blindato**: Pistola semiautomatica (35%, 1-2) · Munizioni 9 mm (60%, 15-60) · Carabina (12%) · Giubbotto antiproiettile (35%) · Elmetto (25%) · Spray al peperoncino (30%, 1-2) · Coppia di walkie-talkie (30%) · Maschera antigas (30%) · Radio militare (12%)
+- **Scrivania**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%) · Carta topografica 1:25.000 (50%) · Atlante stradale del Nord Italia (30%) · Radio militare (5%)
+- **Archivio**: Carta (60%, 1-4) · Coppia di walkie-talkie (15%) · Torcia elettrica (30%) · Batterie (35%, 2-6) · Razione militare (15%, 1-2) · Cartina stradale (30%) · Set di grimaldelli (25%) · Carta topografica 1:25.000 (50%) · Atlante stradale del Nord Italia (30%) · Radio militare (5%)
 
 ### Caserma dei Vigili del Fuoco
 
 Rimessa dei mezzi e magazzino attrezzature.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
-- **Armadietto di squadra**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%)
-- **Rastrelliera attrezzi**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%)
-- **Scaffale**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%)
+- **Armadietto di squadra**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%) · Radio militare (3%)
+- **Rastrelliera attrezzi**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%) · Radio militare (3%)
+- **Scaffale**: Maschera con autorespiratore (25%) · Tuta ignifuga (35%) · Ascia (40%) · Estintore (40%) · Corda (50%, 1-3) · Kit di pronto soccorso (30%) · Torcia elettrica (40%) · Coppia di walkie-talkie (25%) · Piede di porco (30%) · Contatore Geiger (8%) · Maschera antigas (30%) · Carta topografica 1:25.000 (35%) · Generatore portatile (10%) · Batteria da accumulo (3%) · Radio militare (3%)
 
 ### Officina meccanica
 
@@ -221,7 +221,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Scaffale dell'infermeria**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
 - **Armadietto dei medicinali**: Bende (70%, 2-6) · Disinfettante (60%, 1-3) · Kit di pronto soccorso (35%) · Morfina (25%, 1-2) · Antibiotici (35%, 1-3) · Ioduro di potassio (50%, 1-4) · Blu di Prussia (25%, 1-2) · Sacca per flebo (30%, 1-2) · Siringhe sterili (40%, 2-6)
 - **Scaffale delle scorte**: Coperta (60%, 1-3) · Stoffa (50%, 1-4) · Giaccone invernale (15%) · Berretto di lana (25%, 1-2) · Guanti imbottiti (25%) · Bottiglia d'acqua (50%, 1-4) · Cracker (40%, 1-3) · Scatoletta di fagioli (40%, 1-3) · Fotografia (20%) · Stufetta elettrica (8%)
-- **Banco radio**: Batterie (60%, 2-8) · Coppia di walkie-talkie (30%) · Torcia elettrica (30%) · Cavi elettrici (50%, 1-4) · Nastro adesivo (40%, 1-2) · Chiave inglese (25%) · Battery bank (20%) · Pannello solare portatile (6%) · Batteria da accumulo (12%)
+- **Banco radio**: Batterie (60%, 2-8) · Coppia di walkie-talkie (30%) · Torcia elettrica (30%) · Cavi elettrici (50%, 1-4) · Nastro adesivo (40%, 1-2) · Chiave inglese (25%) · Battery bank (20%) · Pannello solare portatile (6%) · Batteria da accumulo (12%) · Radio militare (20%)
 - **Scrivania**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 - **Schedario**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 
@@ -238,7 +238,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **bancale**: Cassa di legno vuota (18%) · Asse di legno (70%, 2-6) · Rottame metallico (60%, 1-4) · Telo di plastica (30%, 1-2) · Chiodi (30%, 2-8) · Corda (20%) · Sacco di sabbia (10%, 1-3) · Batteria d'auto (5%) · Motorino elettrico (8%) · Lamiera ondulata (25%, 1-2)
 - **scrivania**: Carta (70%, 1-4) · Batterie (30%, 1-2) · Nastro adesivo (20%) · Antidolorifici (10%) · Cavi elettrici (25%, 1-2) · Radio a manovella (3%) · Atlante stradale del Nord Italia (5%) · Carta topografica 1:25.000 (3%) · Guida ai rifugi della Lombardia (4%) · Armonica a bocca (3%) · Mazzo di carte (4%)
 - **sacrestia**: Stoffa (50%, 2-4) · Bottiglia di vino (50%, 1-3) · Carta (40%, 1-3) · Coperta (30%, 1-2) · Fiammiferi (50%, 1-2) · Chitarra classica (25%) · Mazzo di carte (12%) · Stufetta elettrica (10%)
-- **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6) · Mazzo di carte (30%)
+- **rifugio**: Bottiglia d'acqua (90%, 3-6) · Scatoletta di fagioli (80%, 2-5) · Tonno in scatola (60%, 2-4) · Ioduro di potassio (70%, 1-3) · Contatore Geiger (40%) · Maschera antigas (50%, 1-2) · Radio a manovella (40%) · Kit di pronto soccorso (50%) · Blu di Prussia (30%) · Batterie (60%, 2-6) · Mazzo di carte (30%) · Radio militare (6%)
 - **cassa_auto**: Bottiglia d'acqua (25%) · Cracker (20%) · Torcia elettrica (10%) · Coperta (15%) · Cartina stradale (30%) · Kit di pronto soccorso (10%) · Tubo di gomma (10%) · Chiave inglese (10%) · Benzina (1 l) (10%, 1-2) · Cacciavite (15%) · Atlante stradale del Nord Italia (18%) · Guida ai rifugi della Lombardia (4%) · Catene da neve (8%) · Chitarra classica (2%) · Mazzo di carte (4%) · Binocolo (3%) · Baracchino CB a valvole (1%)
 
 ## Oggetti
@@ -485,6 +485,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Stufetta elettrica | attrezzo | 2.5 kg | Una resistenza e una griglia. Scalda senza fumo, ma beve 700 watt: con il generatore va, una batteria la svuota in poco più di un'ora. |
 | Piastra elettrica | attrezzo | 2.2 kg | Due piastre in ghisa. Collegata alla corrente, cucina e bolle come il fuoco, senza fumo e senza legna. |
 | Baracchino CB a valvole | attrezzo | 6 kg | Una radio ricetrasmittente da camionisti, così vecchia da non avere un chip. Con la corrente senti chi parla nella zona. |
+| Radio militare | attrezzo | 3.8 kg | Una ricetrasmittente da campo dell'esercito, schermata contro l'impulso. In cuffia senti i militari parlarsi: convogli, presidi, reparti in quota. Va a pile. Più sei in alto, meglio si sente (Maiusc+R). |
 
 ## Ricette
 

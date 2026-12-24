@@ -120,6 +120,16 @@ export const GUIDE = [
     <li><b>Chi è in trappola</b> non può inseguirti né schivare. Clic destro: puoi intimargli la resa, liberarlo o attaccarlo.</li>
     <li><b>Davanti alla porta</b> (entro 4 metri) fermano chi prova a entrare mentre dormi; dentro casa, chi ha già sfondato.</li>
     <li>Le armi e gli esplosivi <b>a filo</b> sono i più letali, ma scattano per chiunque, anche per chi non ti ha fatto niente. E se ci <b>corri</b> sopra, anche per te.</li></ul>` },
+  { id: 'pesca', steps: [['Procurati una canna: trovala, o falla con un ramo, una lenza e un amo (Crea, Attrezzi)', g => g.inv.canna_pesca || g.inv.canna_impro || g.ev.pescato], ['Procurati un\'esca: vermi, pane, polenta, un pezzo di carne', g => g.inv.vermi || g.inv.cucchiaino || g.inv.pane || g.inv.polenta || g.inv.carne || g.ev.pescato], ['Vai sull\'acqua e pesca (Maiusc+E)', g => g.ev.pescato], ['Cuoci il pesce sul fuoco', g => g.ev.c_pesce_cotto || g.ev.c_zuppa_pesce]],
+    t: 'Pescare', when: g => g.inv.canna_pesca || g.inv.canna_impro || g.nearBoat && g.day >= 2,
+    b: `<ul><li>Si pesca <b>da riva, dai moli, dalle barche e dai barconi</b>: <b>Maiusc+E</b> vicino all'acqua, o «Pesca» fra le azioni a destra.</li>
+    <li><b>Canna:</b> col mulinello lanci lontano e tieni i pesci grossi. In mancanza, <b>ramo + lenza + amo</b> e un coltello. Lenza: da una corda o dal paracord. Ami: dai chiodi.</li>
+    <li><b>Esche:</b> i <b>vermi</b> piacono a quasi tutti e si trovano scavando. Pane e polenta per carpe e cavedani; cucchiaino e pezzi di pesce per lucci e trote; carne, di notte, per anguille, bottatrici e siluri. In montagna solo vermi, cucchiaino o pesce.</li>
+    <li><b>Ferrare:</b> se il galleggiante trema aspetta. Quando va giù e vedi il <b>!</b>, premi <b>Spazio</b> o clicca.</li>
+    <li><b>Recuperare:</b> tieni premuto per tirare. Se il pesce scappa e la barra diventa rossa, <b>molla</b>. Ma non lasciare la lenza molle troppo a lungo, o si slama.</li>
+    <li>Rende di più <b>all'alba e al tramonto</b> e lontano dalla riva. Dopo qualche cattura il posto si svuota: spostati.</li>
+    <li>Se non hai voglia di stare a guardare, lascia passare le ore: prendi qualcosa lo stesso, ma meno.</li>
+    <li>Il pesce porta un po' di <b>radiazioni</b>: va sempre cotto. In tanti, conviene affumicarlo.</li></ul>` },
   { id: 'meteo', t: 'Il tempo', when: g => g.precip,
     b: `<ul><li>In alto vedi temperatura e tempo. Qualche ora prima di un cambio il gioco te lo dice; la <b>radio</b> (R) dà il bollettino, ma solo per le prime due settimane.</li>
     <li>Pioggia e neve ti bagnano: cerca un riparo o indossa un poncho. Nella neve alta si cammina piano (meglio con le ciaspole).</li>

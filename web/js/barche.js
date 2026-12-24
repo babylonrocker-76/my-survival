@@ -36,7 +36,7 @@ export function makeBoat(id, seed, open) {
   b.lock = R() < (d.lock || .1);
   b.eng = d.mot && (type === 'lancia' || R() < .45) ? (R() < .7 ? 1 : -1) : 0; // fuoribordo: 1 buono, -1 guasto, 0 non c'è
   if (b.eng) b.fuel = Math.round(d.tank * R() * .6);
-  for (const [k, p, n] of [['corda', .3, 1], ['bottiglia', .25, 1], ['canna_pesca', .12, 1], ['nastro', .1, 1], ['coperta', .06, 1], ['plastica', .15, 1]]) if (R() < p) b.cargo[k] = n;
+  for (const [k, p, n] of [['corda', .3, 1], ['bottiglia', .25, 1], ['canna_pesca', .18, 1], ['lenza', .2, 2], ['ami', .2, 3], ['cucchiaino', .1, 1], ['guadino', .08, 1], ['nastro', .1, 1], ['coperta', .06, 1], ['plastica', .15, 1]]) if (R() < p) b.cargo[k] = n;
   if (b.eng && R() < .4) b.cargo.benzina = 1 + (R() * 4 | 0);
   return b;
 }

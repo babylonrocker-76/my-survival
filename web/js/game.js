@@ -38,6 +38,7 @@ import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, dra
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
 import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, drawDrone, drawScan } from './drone.js';
+import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
@@ -1394,6 +1395,7 @@ const ICO = {
   sleep: '<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5M6.5 11.5a1.5 1.5 0 1 0 0 .01"/>',
   warn: '<path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/>',
   skill: '<path d="M12 3v6M12 9l-6 5M12 9l6 5M6 14v5M18 14v5"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="6" cy="19.5" r="1.5"/><circle cx="18" cy="19.5" r="1.5"/>',
+  fish: '<path d="M3 12c3-5 9-6 14-1l4-3v8l-4-3c-5 5-11 4-14-1zM7.500 11h.01M12 8c1.500 2.500 1.500 5.500 0 8"/>',
   leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7"/>',
 };
 const icon = k => `<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ICO.use}</svg></span>`;
@@ -1404,7 +1406,7 @@ const CMDS = [
   ['Andatura e furtività', [['sneak', 'Furtivo', 'Metà velocità, ti vedono molto meno', 'Z', 'z', () => !!st.sneak && !st.hidden], ['hide', 'Nasconditi', 'Da fermo, vicino a un riparo', 'X', 'x', () => !!st.hidden],
     ['light', 'Accendi / spegni la luce', 'Al buio la luce ti fa vedere da lontano', 'T', 't', () => lightOn()]]],
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
-    ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx'], ['door', 'Chiudi o barrica una porta', 'Da dentro, accanto alla porta. Per barricarla: martello, chiodi e assi o lamiere', '⇧E', () => { const d = doorHere(); d ? barrPanel(...d) : log('Per chiudere o barricare devi essere dentro un edificio, accanto a una porta o all\'uscita.'); }]]],
+    ['drop', 'Bevi da fiumi e laghi', 'Acqua contaminata', 'Q', 'q'], ['fish', 'Pesca', 'Da riva, da un molo, da una barca o da un barcone, con una canna e un\'esca', '⇧E', () => openPesca()], ['door', 'Porte chiuse a chiave', 'Clic dx: scassina, forza o sfonda', 'Clic dx'], ['door', 'Chiudi o barrica una porta', 'Da dentro, accanto alla porta. Per barricarla: martello, chiodi e assi o lamiere', '⇧E', () => { const d = doorHere(); d ? barrPanel(...d) : log('Per chiudere o barricare devi essere dentro un edificio, accanto a una porta o all\'uscita.'); }]]],
   ['Combattimento', [['sword', 'Attacca chi hai davanti', 'Con l\'arma migliore che hai', 'F', 'f'], ['target', 'Prendi la mira', 'Il mirino sulla mappa: spara a chi vedi, fin dove arriva l\'arma in mano', 'Spazio', ' ', () => !!aim], ['target', 'Attacca un bersaglio', 'Se è lontano e a tiro prendi la mira, altrimenti ti avvicini e colpisci', 'Clic dx']]],
   ['Zaino, abilità e costruzione', [['pack', 'Inventario', 'Addosso, nello zaino e sui cavalli: usa, sposta, posa a terra', 'I', 'i'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
@@ -1450,6 +1452,7 @@ function contextActions() {
   shutActions(A); barrActions(A);
   if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
   if (nearWater() && !bargeOn()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
+  if (!foe && pescaVicino()) A.push(['fish', 'Pesca', escheDi(mieCanne()[0]).length ? `${ITEMS[mieCanne()[0]].n}: scegli l'esca e lancia` : 'Ti manca un\'esca: cerca dei vermi', '⇧E', openPesca]);
   { const P = !foe && !st.drive ? papereMie().filter(n => distTo(n.x, n.y) < 12) : []; if (P.length) { const u = P.reduce((a, n) => a + riga(n).u, 0); A.push(['food', u ? `Raccogli le uova: ${u}` : `Le tue papere: ${P.length}`, u ? `${P.length} papere tue qui` : P[0].fila ? 'Ti seguono in fila' : 'Stanno qui', 'Clic dx', () => u ? uovaRaccogli(P) : paperaPanel(P[0])]); } }
   if (isolaB() && isolaQui()) A.push(['hammer', 'Isola: lavori', `${Object.keys(st.isola?.up || {}).length} fatti su ${Object.keys(OPERE).length}${isolaUp('acqua') ? ` · acqua ${Math.round(st.isola.h2o)} l` : ''}`, '', isolaPanel]);
   if (st.isola?.racc && isolaQui() && !isPocket(st.x)) for (const [k, R] of Object.entries(RACCOLTI)) if (inZona(R.r, st.x, st.y, 3) && isolaPronti(k)) A.push(['leaf', R.n, isolaConta(R, isolaPronti(k)), '', () => isolaRaccogli(k)]);
@@ -1693,9 +1696,9 @@ const nearPlaces = () => movePlaces().filter(p => p.id !== 'inv' && p.id !== 'wo
 const nearWith = k => nearPlaces().find(p => p.all()[k] > 0);
 const onMount = k => myHorses().some(([r, n]) => canLoad(r) && cargoHere(r, n) && [r.bagsIn, r.hang, r.back].some(o => o?.[k] > 0)); // sul cavallo nei paraggi
 const useOnce = k => { const it = ITEMS[k]; return k !== 'pasta' && !!(it.food || it.heal || it.book) || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k); }; // si usano e quel che resta torna al suo posto
-const useHeld = k => ['visore', 'radio_mil', 'binocolo', 'carte_gioco', 'guida_rifugi', 'stereo'].includes(k) || !!PLAY[k] || !!CASSETTE[k]; // queste devi averle con te
+const useHeld = k => ['visore', 'radio_mil', 'binocolo', 'carte_gioco', 'guida_rifugi', 'stereo'].includes(k) || !!CANNE[k] || !!PLAY[k] || !!CASSETTE[k]; // queste devi averle con te
 const canUse = k => useOnce(k) || useHeld(k) || !!BOMB[k] || k === 'fumogeno' || !!MOUNT[k];
-const useLbl = k => { const it = ITEMS[k]; return it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : k === 'radio_mil' || k === 'stereo' || CASSETTE[k] ? 'Ascolta' : MOUNT[k] ? 'Piazza' : k === 'drone' ? 'Fai volare' : 'Usa'; };
+const useLbl = k => { const it = ITEMS[k]; return it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : CANNE[k] ? 'Pesca' : k === 'radio_mil' || k === 'stereo' || CASSETTE[k] ? 'Ascolta' : MOUNT[k] ? 'Piazza' : k === 'drone' ? 'Fai volare' : 'Usa'; };
 function useNear(from, k, again) { // again: ridisegna il pannello da cui arrivi, se è ancora aperto
   if (useHeld(k)) { const [n, , hand] = takeToMe(from, k, 1); if (!n) return roomPanel(from, k, again); if (hand) log(hand); return useItem(k); }
   const src = [[from, k]]; if (k === 'powerbank' && !has('drone')) { const p = nearWith('drone'); if (p) src.push([p, 'drone']); } // ricarica il drone anche se è rimasto sul cavallo
@@ -1864,6 +1867,7 @@ function useItem(k) {
   if (PLAY[k]) return openPlay(k);
   if (k === 'carte_gioco') return openSoli();
   if (k === 'stereo') return openStereo();
+  if (CANNE[k]) { const no = pescaNo(); if (no) { closeModal(); return log(no); } pescaS().canna = k; return openPesca(); }
   if (CASSETTE[k]) { if (!has('stereo')) { closeModal(); return log('Una musicassetta. Per ascoltarla ti serve uno stereo, uno di quelli di una volta, a pile.'); } return openStereo(k); }
   if (k === 'guida_rifugi') return openRifugi();
   if (k === 'sigarette') { add('sigarette', -1); passTime(5); st.food = Math.min(100, st.food + 2); st.stam = Math.min(maxStam(), (st.stam ?? 100) + 10);
@@ -1887,7 +1891,7 @@ function useItem(k) {
   if (k === 'ioduro') { add(k, -1); st.iodUntil = st.t + 720; return log('Hai preso lo ioduro di potassio: per 12 ore assorbi metà della dose.'); }
   if (k === 'blu_prussia') { add(k, -1); st.dose = Math.max(0, st.dose - 200); return log('Il Blu di Prussia aiuta a espellere il cesio: dose -200 mSv.'); }
   add(k, -1);
-  const fk2 = 1 + [0, .06, .12, .18, .24, .3][skl('cucina')] + (skl('conservazione') >= 3 && (k === 'carne_salata' || k === 'carne_essiccata') ? .3 : 0), hk = 1 + [0, .15, .3, .45, .6, .75][skl('soccorso')];
+  const fk2 = 1 + [0, .06, .12, .18, .24, .3][skl('cucina')] + (skl('conservazione') >= 3 && (k === 'carne_salata' || k === 'carne_essiccata' || k === 'pesce_affumicato') ? .3 : 0), hk = 1 + [0, .15, .3, .45, .6, .75][skl('soccorso')];
   if (it.cat === 'medicina') train('soccorso', 3);
   if (it.poison && Math.random() < it.poison) { st.hp = Math.max(0, st.hp - 25); st.water = Math.max(0, st.water - 25); st.energy = Math.max(0, st.energy - 20); log('Crampi, sudore freddo, vomito: i funghi erano velenosi.', '#d04a3a'); if (st.hp <= 0) { st.cause = 'funghi velenosi'; return die(); } }
   if (k === 'erbe_med' && st.bleed && Math.random() < 0.5 + 0.1 * skl('soccorso')) { st.bleed = 0; log('Le erbe tamponano la ferita: il sangue si ferma.', '#8fb36a'); }
@@ -1895,7 +1899,7 @@ function useItem(k) {
   if (it.food) { const f0 = it.food[0] * fk2; st.food = Math.min(100, st.food + f0); st.water = Math.max(0, Math.min(100, st.water + it.food[1])); st.energy = Math.max(0, Math.min(100, st.energy + it.food[2])); }
   if (it.heal) st.hp = Math.max(0, Math.min(100, st.hp + it.heal * (it.heal > 0 ? hk : 1)));
   if ((k === 'bende' || k === 'kit_medico') && st.bleed) { st.bleed = 0; log('Hai fasciato la ferita: l\'emorragia si è fermata.', '#8fb36a'); }
-  if (it.rad) st.dose += it.rad * (it.cat === 'acqua' ? 1 - 0.12 * skl('acqua') : /cott|arr|trifol/.test(k) && skl('cucina') >= 3 ? 0.7 : 1);
+  if (it.rad) st.dose += it.rad * (it.cat === 'acqua' ? 1 - 0.12 * skl('acqua') : /cott|arr|trifol|zuppa/.test(k) && skl('cucina') >= 3 ? 0.7 : 1);
   if (it.empty) add(it.empty, 1);
   passTime(it.cat === 'medicina' ? 5 : 3);
   log(`${it.cat === 'acqua' ? 'Hai bevuto' : it.cat === 'cibo' ? 'Hai mangiato' : 'Hai usato'}: ${it.n}.${it.rad ? ' (contaminato)' : ''}`);
@@ -2522,7 +2526,7 @@ function homeTodo() {
   const total = HOME_GEAR.length, got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length;
   return got < total ? `<br>La tua roba di casa: ritrovate ${got} cose su ${total}` : '';
 }
-const DOG_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola', 'cracker', 'biscotti', 'pane', 'razione', 'formaggio', 'salame'];
+const DOG_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola', 'pesce_cotto', 'cracker', 'biscotti', 'pane', 'razione', 'formaggio', 'salame'];
 const DOG_NAMES = ['Brio', 'Lampo', 'Zeus', 'Nebbia', 'Birba', 'Tobia', 'Fiamma', 'Ombra', 'Rocco', 'Luna'];
 function dogPanel(n) {
   if (n.state === 'friend') return myDogPanel(n);
@@ -2550,7 +2554,7 @@ function dogPanel(n) {
 }
 // lupi e orsi si possono addomesticare: solo col cibo giusto, in più pasti, con calma, e con l'abilità Animali
 // (Pratico per un lupo solitario, Veterano per un orso). Diventano la tua guardia del corpo.
-const WOLF_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'carne_essiccata', 'carne_scatola', 'pesce', 'salame'];
+const WOLF_FOOD = ['carne', 'carne_cotta', 'carne_salata', 'carne_essiccata', 'carne_scatola', 'pesce', 'pesce_cotto', 'salame'];
 const TAME = {
   lupo: { min: 2, need: 3, food: WOLF_FOOD, names: ['Grigio', 'Artiglio', 'Vento', 'Bora', 'Nevio', 'Selva', 'Lupa', 'Zanna'], spook: .14,
     mood: ['Un lupo solo, magro, il pelo arruffato dalla cenere. Ti fissa con gli occhi gialli, pronto a scappare o ad attaccare.', 'Si è avvicinato di qualche passo. Non ti toglie gli occhi di dosso, ma non ringhia più.', 'Ti gira intorno da vicino, la coda bassa ma tranquilla. Annusa l\'aria verso di te.'],
@@ -2588,7 +2592,7 @@ function tamePanel(n) {
     b.querySelector('#wGo').onclick = () => { closeModal(); if (n.trust) { n.state = 'wary'; n.calm = 600; } };
   });
 }
-const ANIMAL_FOOD = { gatto: ['carne', 'carne_cotta', 'tonno', 'carne_scatola', 'latte'], gallina: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta'], papera: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta', 'mela'],
+const ANIMAL_FOOD = { gatto: ['carne', 'pesce', 'carne_cotta', 'pesce_cotto', 'tonno', 'carne_scatola', 'latte'], gallina: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta'], papera: ['semi', 'pane', 'farina', 'cracker', 'biscotti', 'pasta', 'mela'],
   capra: ['fieno', 'mela', 'pane', 'semi'], maiale: ['fieno', 'mela', 'pane', 'pasta', 'fagioli', 'cracker', 'biscotti', 'farina'], mucca: ['fieno', 'mela', 'pane'], cavallo: ['fieno', 'mela', 'pane'] };
 function animalPanel(n) {
   const D = NPC_DEF[n.type], t = n.type, food = (ANIMAL_FOOD[t] || []).filter(k => ITEMS[k] && has(k)), today = day();
@@ -2871,12 +2875,12 @@ function drawWhistle(c, r) { // le onde del fischio attorno a te
 }
 // ---------- i tuoi animali: mangiano, bevono, si feriscono, guariscono, si legano ----------
 const HORSE_FOOD = { fieno: 30, biada: 40, mela: 6, pane: 8 };
-const DOG_FEED = { carne: 35, carne_cotta: 40, carne_salata: 30, tonno: 25, carne_scatola: 35, cracker: 10, biscotti: 10, pane: 12, razione: 30, formaggio: 20, salame: 25, pesce: 25 };
+const DOG_FEED = { carne: 35, carne_cotta: 40, carne_salata: 30, tonno: 25, carne_scatola: 35, cracker: 10, biscotti: 10, pane: 12, razione: 30, formaggio: 20, salame: 25, pesce: 25, pesce_cotto: 38 };
 const PET_WATER = ['acqua', 'acqua_bollita', 'acqua_filtrata', 'acqua_sporca'];
 const PET_MED = { bende: 15, disinfettante: 10, erbe_med: 10, antibiotici_vet: 35, antibiotici: 25, kit_medico: 40, antidolorifici: 4 };
 const STABLES = ['maneggio', 'fienile', 'cascina', 'barcone'];
 // appesi alla sella: armi lunghe e attrezzi col manico, nelle custodie e alle cinghie (si possono legare anche dietro)
-const SADDLE_HANG = new Set(['fucile', 'fucile_ass', 'carabina', 'pompa', 'balestra', 'arco', 'arco_compound', 'lancia', 'machete', 'mazza', 'tomahawk', 'piccozza', 'ascia', 'ascia_pietra', 'martello', 'sega', 'pala', 'pala_pieghevole', 'zappa', 'piede_porco', 'chiave_inglese', 'canna_pesca', 'corda', 'pentola', 'lampada', 'ciaspole', 'catene', 'estintore', 'tanica']);
+const SADDLE_HANG = new Set(['fucile', 'fucile_ass', 'carabina', 'pompa', 'balestra', 'arco', 'arco_compound', 'lancia', 'machete', 'mazza', 'tomahawk', 'piccozza', 'ascia', 'ascia_pietra', 'martello', 'sega', 'pala', 'pala_pieghevole', 'zappa', 'piede_porco', 'chiave_inglese', 'canna_pesca', 'canna_impro', 'guadino', 'corda', 'pentola', 'lampada', 'ciaspole', 'catene', 'estintore', 'tanica']);
 // legati dietro la sella: i colli ingombranti, più tutto quello che si può appendere
 const BULKY = new Set([...SADDLE_HANG, 'cassa_legno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'plastica', 'fieno', 'biada', 'ramo', 'legno', 'asse', 'tubo', 'tondino', 'lamiera', 'rete', 'filo_spinato', 'pannello', 'batt_auto', 'motore', 'ruota', 'cemento', 'sabbia', 'sacco_sabbia', 'terra', 'generatore_p', 'pannello_p', 'accumulo', 'stufetta', 'piastra', 'cb']);
 // quanto porta il cavallo principale (con sella e borse) e quanto quello da trasporto: a lui si lega qualsiasi cosa sulla schiena, senza sella né borse
@@ -3269,7 +3273,7 @@ function craft(r) {
     train('chimica', { molotov: 3, composto: 6, carica: 8 }[outK]);
     if (outK !== 'molotov' && Math.random() < [0.12, 0.1, 0.08, 0.05, 0.02, 0.01][skl('chimica')]) { add(outK, -1); st.hp = Math.max(0, st.hp - 20); log('Una fiammata, un botto secco: il lavoro ti è esploso tra le mani.', '#d04a3a'); noise(40, 'Lo scoppio'); if (st.hp <= 0) { st.cause = 'un esperimento finito male'; return die(); } }
   }
-  else if (outK === 'carne_salata' || outK === 'carne_essiccata') { train('conservazione', 5); const c = skl('conservazione'), x = c >= 5 ? 2 : c >= 4 || c >= 2 && Math.random() < .5 ? 1 : 0; if (x) add(outK, x); }
+  else if (outK === 'carne_salata' || outK === 'carne_essiccata' || outK === 'pesce_affumicato') { train('conservazione', 5); const c = skl('conservazione'), x = c >= 5 ? 2 : c >= 4 || c >= 2 && Math.random() < .5 ? 1 : 0; if (x) add(outK, x); }
   else if (/^acqua/.test(outK) || outK === 'filtro') train('acqua', 3);
   else if (r.near === 'fuoco' || (r.tools || []).includes('fornello')) train('cucina', 4);
   else if (outK === 'kit_medico' || outK === 'bende') train('soccorso', 2);
@@ -3441,7 +3445,7 @@ function describeTarget() {
   const names = { [O.TREE]: hasAxe() ? 'E: rami o abbatti l\'albero' : (st.picked[k] || 0) >= 2 ? 'Rami bassi finiti: serve un\'ascia' : 'E: raccogli rami', [O.HEDGE]: 'E: taglia rami dalla siepe', [O.STUMP]: 'E: ceppo', [O.DEADTREE]: 'E: raccogli legna secca', [O.BUSH]: 'E: raccogli rami', [O.RUBBLE]: 'E: fruga tra le macerie', [O.ROCK]: 'E: raccogli sassi', [O.BED]: 'E: dormi', [O.PUMP]: 'E: pompa di benzina', [O.WC]: 'E: cassetta del water', [O.HAY]: 'E: balla di fieno', [O.STOVE]: 'E: cucina a gas', [O.TROUGH]: 'E: abbeveratoio' };
   if (t.o === O.TREE && grande(fx, fy)) return casettaA(fx, fy) ? 'E: rifugio sull\'albero' : 'E: grande albero (regge un rifugio)';
   if (names[t.o]) return names[t.o];
-  if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : `Q: bevi dalla fonte (${waterK() > 0.15 ? 'radioattiva dopo la pioggia' : 'acqua contaminata'})`) + (has('canna_pesca') ? ' · Maiusc+E: pesca' : '');
+  if (nearWater()) return (has('bottiglia') ? 'E: riempi una bottiglia · Q: bevi dalla fonte' : `Q: bevi dalla fonte (${waterK() > 0.15 ? 'radioattiva dopo la pioggia' : 'acqua contaminata'})`) + (mieCanne().length ? ' · Maiusc+E: pesca' : '');
   if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) return 'E: scava (terra)';
   return null;
 }
@@ -3527,14 +3531,13 @@ function interact(target, opt = {}) {
     case O.HAY: { const inside = buildingAt(fx, fy, st.mods); add('fieno', 1); passTime(2); return log(inside ? 'Prendi una bracciata di fieno asciutto.' : 'Prendi del fieno dalla balla. Fuori è coperto di cenere: va bene per gli animali, non per dormirci.'); }
     case O.STOVE: return log('Niente gas. La cucina è inutile.');
   }
-  if (nearWater() && has('canna_pesca') && keys.shift) { passTime(60); if (Math.random() < 0.45) { add('pesce', 1); log('Hai pescato un pesce. Meglio cuocerlo bene.'); } else log('Un\'ora di pesca, niente.'); return; }
   if (nearWater()) {
     if (!has('bottiglia')) return log('Ti serve una bottiglia vuota per raccogliere l\'acqua. (Q per bere direttamente)');
     add('bottiglia', -1); passTime(3);
     if (waterK() > 0.15) { add('acqua_radioattiva', 1); return log('Hai riempito una bottiglia, ma dopo la pioggia l\'acqua di superficie è radioattiva. Bollirla non basta: va filtrata due volte, oppure aspetta che i fiumi si puliscano.', '#e0a060'); }
     add('acqua_sporca', 1); return log('Hai riempito una bottiglia: acqua contaminata. Filtrala e bollila.');
   }
-  if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) { setTile(fx, fy, G.DIRT, null); return gain([['terra', 1]], 15, 'Hai scavato'); }
+  if ((has('pala') || has('zappa')) && !t.o && [G.GRASS, G.FIELD, G.DIRT].includes(t.g)) { setTile(fx, fy, G.DIRT, null); if (Math.random() < .45 && wx().T > -4) { const n = 1 + (Math.random() * 3 | 0); add('vermi', n); log(`Nella terra smossa trovi ${n === 1 ? 'un verme' : n + ' vermi'}: buoni per pescare.`, '#8fb36a'); } return gain([['terra', 1]], 15, 'Hai scavato'); }
 }
 // mettere i piedi in una pozzanghera radioattiva
 let lastStepK = '', puddleLogT = 0;
@@ -3861,6 +3864,210 @@ function drawPerf(c, x, y, s, T) { // le note che salgono dallo strumento, o dal
     c.globalAlpha = Math.sin(q * Math.PI) * .85; c.fillStyle = c.strokeStyle = '#e8d27a'; c.beginPath(); c.ellipse(nx, ny, r * 1.25, r * .9, -.4, 0, 7); c.fill();
     c.beginPath(); c.moveTo(nx + r * 1.1, ny - r * .2); c.lineTo(nx + r * 1.1, ny - r * 4); if (id % 2) c.quadraticCurveTo(nx + r * 2.6, ny - r * 3.2, nx + r * 2.2, ny - r * 1.8); c.stroke(); }
   c.restore();
+}
+// ================= PESCA =================
+// Da riva, da un molo, da una barca o dal ponte di un barcone. Numeri, pesci e disegno sono in pesca.js.
+// st.pesca: { canna, esca: le ultime usate, rotta: { canna: 1 } senza lenza, resto: { esca: inneschi rimasti da un pezzo già aperto },
+//   tot, kg, max, sp: { specie: [quanti, il più pesante] }, zone: { cella: { n, t } } dove hai già preso pesci, verm: { cella: t } }
+// pesca (non si salva): { canna, esca, x, y: dove galleggia, acqua, fondo, fase: lancio | attesa | tocca | giu | lotta | preso, t: secondi nella fase, f: il pesce, giu: tieni premuto, dose, t0, n }
+let pesca = null;
+const PESCA_CLOCK = 2; // minuti di gioco al secondo mentre aspetti che abbocchi
+const pescaS = () => { const P = st.pesca ||= {}; P.rotta ||= {}; P.resto ||= {}; P.sp ||= {}; P.zone ||= {}; P.verm ||= {}; P.tot ||= 0; P.kg ||= 0; P.max ||= 0; return P; };
+const mieCanne = () => Object.keys(CANNE).filter(k => has(k));
+const cannaOk = k => has(k) && (!pescaS().rotta[k] || has('lenza') && has('ami'));
+const escheDi = k => Object.keys(ESCHE).filter(e => has(e) && !(ESCHE[e].lure && !CANNE[k]?.reel) || pescaS().resto[e] > 0);
+const acquaPesca = (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER;
+const OTTO = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+const fondoA = (x, y) => { let m = 12; for (const [a, b] of OTTO) for (let d = 1; d < m; d++) if (!acquaPesca(x + a * d, y + b * d)) { m = d; break; } return m; };
+function puntoOk(x, y) { const b = myBoat(); return acquaPesca(x, y) && !(b && boatDist(b, x, y) < .8) && !boatAt(x, y) && lineOfSight(st.x, st.y, x, y, st.mods); }
+// dove lanciare: l'acqua più aperta fin dove arriva la canna, meglio se è dalla parte in cui guardi
+function dovePescare(canna) {
+  if (isPocket(st.x)) return null;
+  const R0 = CANNE[canna].reach; let best = null, bs = 0;
+  for (let i = 0; i < 24; i++) { const a = st.dir + i * Math.PI / 12, ca = Math.cos(a), sa = Math.sin(a);
+    for (let d = R0; d >= 2; d -= 2) { const x = st.x + ca * d, y = st.y + sa * d; if (!puntoOk(x, y)) continue;
+      const s = fondoA(x, y) + d * .15 + Math.cos(a - st.dir) * 1.5; if (s > bs || !best) { bs = s; best = [x, y]; } break; } }
+  return best;
+}
+function acquaQui(x, y) { // che acqua è: quanto è larga in ogni direzione
+  const k = Math.round(x / 6) + ',' + Math.round(y / 6); if (acquaQui.k === k) return acquaQui.v;
+  acquaQui.k = k; return acquaQui.v = cheAcqua(OTTO.map(([a, b]) => { let d = 0; while (d < 180 && acquaPesca(x + a * (d + 3), y + b * (d + 3))) d += 3; return d; }), hereZ());
+}
+const zonaP = (x, y) => Math.floor(x / 25) + ',' + Math.floor(y / 25);
+function stufo(x, y) { const z = pescaS().zone[zonaP(x, y)]; return z ? Math.max(0, z.n * (1 - (st.t - z.t) / 2880)) : 0; }
+function condizioni(x, y, esca) { const w = wx(); return { acqua: acquaQui(x, y), esca, ora: hourOf(), fondo: fondoA(x, y), T: w.T, pioggia: w.precip, vento: w.wind, stufo: stufo(x, y), lv: skl('pesca') }; }
+// perché qui e adesso non si può pescare (null: si può)
+function pescaNo() {
+  if (view !== 'local' || combat || st.hp <= 0) return 'Adesso non puoi pescare.';
+  if (st.su) return 'Prima scendi dall\'albero (E).';
+  if (st.drive) return 'Scendi dal mezzo per pescare.';
+  if (st.below || isPocket(st.x)) return st.below ? 'Da sotto coperta non si pesca: sali sul ponte.' : 'Dentro un edificio non si pesca.';
+  if (st.horse) return 'Smonta da cavallo per pescare (V).';
+  if (!st.boat && waterHere()) return 'Sei in acqua: pesca dalla riva, da un molo o da una barca.';
+  if (myBoat()?.on) return 'Col motore acceso i pesci scappano: spegnilo.';
+  if (foesOnYou()) return 'Non è il momento: hai qualcuno addosso.';
+  if (!(st.boat ? true : nearWater()) || !dovePescare('canna_pesca')) return 'Qui non c\'è acqua abbastanza aperta per pescare. Avvicinati alla riva.';
+  return null;
+}
+// «Pesca» fra le azioni: vicino all'acqua, con una canna
+const pescaVicino = () => !pesca && !st.su && !st.drive && !st.horse && !isPocket(st.x) && !moving && mieCanne().length > 0 && (st.boat ? !myBoat()?.on : !waterHere() && nearWater());
+// terra morbida a pochi passi: ci si cercano i vermi
+function terraVermi() {
+  if (st.boat || isPocket(st.x) || st.su) return null;
+  const x0 = Math.floor(st.x), y0 = Math.floor(st.y); let n = 0;
+  for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++) if ([G.GRASS, G.FIELD, G.DIRT, G.MARSH, G.GRAVEL].includes(tileAt(x, y, st.mods).g)) n++; // anche le rive di ghiaia: sotto i sassi umidi
+  return n < 8 ? null : Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12);
+}
+function cercaVermi() {
+  const k = terraVermi(), P = pescaS(); if (!k) return;
+  const pala = has('pala') || has('zappa'), gelo = snowDepth() > 8 || wx().T < -4; passTime(pala ? 10 : 25); if (st.hp <= 0) return;
+  for (const q of Object.keys(P.verm)) if (st.t - P.verm[q] > 1440) delete P.verm[q];
+  if (P.verm[k]) return log('Qui hai già rivoltato la terra: per oggi non c\'è più niente. Spostati un po\'.');
+  P.verm[k] = st.t; const n = Math.round((2 + Math.random() * 4) * (skl('pesca') >= 2 ? 2 : 1) * (gelo ? .4 : 1));
+  if (!n) return log('La terra è gelata: neanche un verme.');
+  add('vermi', n); log(`${pala ? 'Rivolti qualche zolla' : 'Scavi con le mani sotto i sassi e le foglie marce'} e trovi ${n === 1 ? 'un verme' : n + ' vermi'}.`, '#8fb36a');
+}
+function openPesca() {
+  if (pesca) endPesca(true);
+  const no = pescaNo(); if (no) return log(no);
+  const P = pescaS(), own = mieCanne(); if (!own.includes(P.canna)) P.canna = own.sort((a, b) => cannaOk(b) - cannaOk(a))[0] || null;
+  const L2 = P.canna ? escheDi(P.canna) : [], at = dovePescare(P.canna || 'canna_pesca'); if (!at) return log('Con questa canna da qui non arrivi all\'acqua aperta. Avvicinati, o cerca un punto più libero.');
+  const rate = e => abbocco(condizioni(...at, e)); if (!L2.includes(P.esca)) P.esca = L2.slice().sort((a, b) => rate(b) - rate(a))[0] || null;
+  const ok = P.canna && cannaOk(P.canna) && P.esca, C = condizioni(...at, P.esca), k = terraVermi(), pala = has('pala') || has('zappa');
+  const it = (t, d, btn) => `<div class="it"><div>${esc(t)}<small>${esc(d)}</small></div><div class="row">${btn}</div></div>`, sel = (a, v, on, dis) => `<button data-${a}="${v}" aria-pressed="${on}"${on ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${on ? 'Scelta' : 'Scegli'}</button>`;
+  const consigli = [C.stufo > 2 ? 'Qui hai già preso parecchio: spostati.' : '', C.fondo < 4 && !st.boat ? 'Da una barca o da un molo arrivi dove l\'acqua è più fonda.' : '', waterK() > .15 ? 'L\'acqua porta ancora la ricaduta: il pesce va sempre cotto.' : ''].filter(Boolean).join(' ');
+  const quad = Object.entries(P.sp).sort((a, b) => b[1][1] - a[1][1]);
+  openModal('Pesca', `<p class="k">${ACQUE[C.acqua]} · <strong>${P.esca ? giudizio(abbocco(C)) : 'ti manca l\'esca'}</strong>${consigli ? `<br>${esc(consigli)}` : ''}</p>
+    <h4>Canna</h4><div class="list">${own.length ? own.map(c => it(ITEMS[c].n, `Lanci fino a ${CANNE[c].reach} m, regge pesci fino a ${fmtN(Math.round(reggeKg(c, skl('pesca')) * 10) / 10)} kg${CANNE[c].reel ? ', e coi più grossi puoi dare filo' : ''}${P.rotta[c] ? has('lenza') && has('ami') ? '. Senza lenza: la rimonti con quella che hai' : '. La lenza si è spezzata: servono una lenza e un amo' : ''}`, sel('canna', c, c === P.canna))).join('') : it('Non hai una canna', 'Si fa con un ramo, una lenza, un amo e un coltello. Si trovano anche nei garage, sulle barche, nei negozi di sport', '<button id="pcCrea">Crea</button>')}</div>
+    <h4>Esca</h4><div class="list">${L2.map(e => it(`${ITEMS[e].n}${st.inv[e] ? ` × ${st.inv[e]}` : ' (un avanzo)'}`, `${ESCHE[e].d}. Qui: ${giudizio(rate(e)).split(':')[0].toLowerCase()}`, sel('esca', e, e === P.esca))).join('')}${k ? it('Cerca vermi nella terra', `${pala ? 'Con la pala, 10 min' : 'Con le mani, 25 min'}${P.verm[k] && st.t - P.verm[k] < 1440 ? '. Qui hai già cercato' : ''}`, `<button id="pcVermi"${P.verm[k] && st.t - P.verm[k] < 1440 ? ' disabled' : ''}>Cerca</button>`) : L2.length ? '' : it('Non hai esche', 'Vermi, pane, polenta, un pezzo di carne o di pesce, un cucchiaino', '')}</div>
+    <div class="row" style="margin-top:12px"><button class="pri" id="pcVia"${ok ? '' : ' disabled'}>Lancia la lenza</button><button id="pcNo">Chiudi</button></div>
+    <h4>Lascia passare le ore</h4><p class="need">Peschi con calma mentre il tempo corre: prendi meno pesci di quando stai attento alla lenza.</p><div class="row">${[[60, '1 ora'], [120, '2 ore'], [240, '4 ore']].map(([m, l]) => `<button data-ore="${m}" title="Fino ${clockAt(st.t + m)}"${ok ? '' : ' disabled'}>${l}</button>`).join('')}</div>
+    ${quad.length ? `<h4>I tuoi pesci: ${P.tot}, ${fmtN(Math.round(P.kg * 10) / 10)} kg in tutto</h4><div class="list pesci">${quad.map(([id, [n, kg]]) => `<div class="it"><canvas width="180" height="64" data-pesce="${id}"></canvas><div>${esc(PESCI[id].n)} × ${n}<small>Il più grosso: ${kgTxt(kg)}</small></div></div>`).join('')}</div>` : ''}`, b => {
+    b.querySelectorAll('[data-canna]').forEach(x => x.onclick = () => { P.canna = x.dataset.canna; openPesca(); });
+    b.querySelectorAll('[data-esca]').forEach(x => x.onclick = () => { P.esca = x.dataset.esca; openPesca(); });
+    b.querySelectorAll('[data-pesce]').forEach(x => drawPesce(x.getContext('2d'), x.dataset.pesce, 92, 32, 150));
+    b.querySelectorAll('[data-ore]').forEach(x => x.onclick = () => pescaOre(+x.dataset.ore));
+    const on = (id, f) => { const e = b.querySelector(id); if (e) e.onclick = f; };
+    on('#pcVia', () => startPesca()); on('#pcNo', () => closeModal()); on('#pcCrea', () => { craftTab = 'Attrezzi'; openCraft(); }); on('#pcVermi', () => { closeModal(); cercaVermi(); if (st.hp > 0 && !pescaNo()) openPesca(); });
+  });
+}
+const kgTxt = kg => kg < 1 ? `${Math.round(kg * 100) * 10} g` : `${kg.toFixed(1).replace('.', ',')} kg`;
+// rimonta la lenza se serve e controlla che ci sia l'esca
+function prontaCanna(canna, esca) {
+  const P = pescaS(); if (!cannaOk(canna) || !escheDi(canna).includes(esca)) return false;
+  if (P.rotta[canna]) { add('lenza', -1); add('ami', -1); delete P.rotta[canna]; passTime(5); log('Leghi una lenza nuova e un altro amo.'); }
+  return true;
+}
+function usaEsca(e) { // un innesco consumato
+  const E = ESCHE[e], P = pescaS(); if (E.lure) return;
+  if (!(P.resto[e] > 0)) { if (!has(e)) return; add(e, -1); P.resto[e] = E.n; }
+  if (--P.resto[e] <= 0) delete P.resto[e];
+}
+function spezzata(canna, esca) { pescaS().rotta[canna] = 1; if (ESCHE[esca].lure) add(esca, -1); else usaEsca(esca); }
+function startPesca(x, y) {
+  closeModal(); const P = pescaS(), no = pescaNo(); if (no) return log(no);
+  const at = x == null ? dovePescare(P.canna) : [x, y]; if (!at || !prontaCanna(P.canna, P.esca) || st.hp <= 0) return;
+  if (aim) endAim(); endBino(); if (perf) endPerf(); path = null; action = null; place = null; moving = false; st.hidden = false; keys = {};
+  pesca = { canna: P.canna, esca: P.esca, n: 0, kg: 0, t0: st.t, dose: st.dose, giu: false };
+  $('pesca').innerHTML = '<div><b></b><small></small><div class="ten" hidden><u></u></div></div><button id="pcEsca">Canna ed esca</button><button id="pcStop">Smetti</button>'; show('pesca', true);
+  $('pcEsca').onclick = () => openPesca(); $('pcStop').onclick = () => endPesca();
+  lancia(...at);
+  if (saidOnce('pesca1')) log('Aspetta che il galleggiante vada giù, poi premi Spazio o clicca per ferrare. Se trema soltanto, non avere fretta.', '#e8d27a');
+}
+const fasePesca = (f, d = 0) => { pesca.fase = f; pesca.t = 0; pesca.dur = d; };
+function lancia(x, y) {
+  const P = pesca; P.x = x; P.y = y; P.f = null; P.giu = false; st.dir = Math.atan2(y - st.y, x - st.x); P.mx = st.x; P.my = st.y; fasePesca('lancio', .7); sfxPlay('lancio');
+}
+function rilancia(mx, my) { // clic destro sull'acqua: un altro punto, fin dove arriva la canna
+  const p = screenToTile(mx, my); if (!p || !['attesa', 'tocca'].includes(pesca.fase)) return;
+  const d = Math.hypot(p[0] - st.x, p[1] - st.y), k = Math.min(1, CANNE[pesca.canna].reach / Math.max(.1, d)), x = st.x + (p[0] - st.x) * k, y = st.y + (p[1] - st.y) * k;
+  if (d < 1.5 || !puntoOk(x, y)) return log('Lì non puoi lanciare: scegli un punto d\'acqua aperta.');
+  lancia(x, y);
+}
+function endPesca(zitto) {
+  const P = pesca; if (!P) return; pesca = null; show('pesca', false); if (st.hp <= 0) return;
+  if (!zitto) log(P.n ? `Riavvolgi la lenza: ${P.n === 1 ? 'un pesce' : P.n + ' pesci'}, ${kgTxt(P.kg)}${doseTxt(P.dose)}. Sono le ${fmtTime()}.` : `Riavvolgi la lenza${st.t - P.t0 > 20 ? ' a mani vuote' : ''}. Sono le ${fmtTime()}.`);
+  save();
+}
+// il pesce è tuo: va nello zaino già pulito, a pezzi da quattro etti. Torna { nuova, record }
+function pescato(f, x, y, xp) {
+  const P = pescaS(), r = P.sp[f.id], nuova = !r, record = !nuova && f.kg > r[1], q = porzioni(f.kg);
+  P.sp[f.id] = [(r?.[0] || 0) + 1, Math.max(r?.[1] || 0, f.kg)]; P.tot++; P.kg += f.kg; P.max = Math.max(P.max, f.kg);
+  for (const [k, z] of Object.entries(P.zone)) if (st.t - z.t > 2880) delete P.zone[k];
+  P.zone[zonaP(x, y)] = { n: stufo(x, y) + 1, t: st.t };
+  add('pesce', q); gev('pescato'); train('pesca', xp + (nuova ? 6 : 0)); return { nuova, record, q };
+}
+function premiPesca() { // Spazio o clic: ferrare, o cominciare a tirare
+  const P = pesca; P.giu = true;
+  if (P.fase === 'giu') { P.f = nuovaLotta(P.preda, Math.hypot(P.x - st.x, P.y - st.y), P.canna, skl('pesca')); P.a = Math.atan2(P.y - st.y, P.x - st.x); fasePesca('lotta'); sfxPlay('tonfo'); }
+  else if (P.fase === 'tocca') { fasePesca('attesa'); P.next = null; log('Troppo presto: il galleggiante tremava soltanto. Il pesce se n\'è andato.', '#e0a060'); }
+}
+function persoPesce(msg, rotta) {
+  const P = pesca; train('pesca', 1); if (rotta) { spezzata(P.canna, P.esca); sfxPlay('strappo'); } else if (!(skl('pesca') >= 3 && Math.random() < .5)) usaEsca(P.esca);
+  log(msg, '#e0a060'); ancora();
+}
+function ancora() { // si rilancia nello stesso punto, se c'è ancora con che cosa
+  const P = pesca, S = pescaS(); P.f = null; P.next = null;
+  if (S.rotta[P.canna] && !(has('lenza') && has('ami'))) { log('Per rimontare la canna servono una lenza e un amo.', '#e0a060'); return endPesca(); }
+  if (!escheDi(P.canna).includes(P.esca)) { log(`Hai finito l'esca: ${ITEMS[P.esca].n.toLowerCase()}.`); endPesca(); if (escheDi(P.canna).length) openPesca(); return; }
+  prontaCanna(P.canna, P.esca); if (st.hp <= 0) return; lancia(P.cx ?? P.x, P.cy ?? P.y);
+}
+function pescaTick(dt) { // a ogni fotogramma
+  if (combat || view !== 'local' || st.hp <= 0) return endPesca(true); if (modalOpen) return;
+  const P = pesca; if (moving || path || myBoat()?.on || Math.hypot(st.x - P.mx, st.y - P.my) > 3) return endPesca();
+  P.mx = st.x; P.my = st.y; P.t += dt; const lv = skl('pesca');
+  if (P.fase !== 'lotta') st.dir = Math.atan2(P.y - st.y, P.x - st.x);
+  if (P.fase === 'lancio') { if (P.t >= P.dur) { fasePesca('attesa'); P.next = null; P.cx = P.x; P.cy = P.y; P.scan = 0; sfxPlay('plin'); } }
+  else if (P.fase === 'attesa') {
+    if (P.next == null) P.next = -Math.log(1 - Math.random() * .98); // «quanta fortuna» manca alla prossima abboccata
+    if ((P.scan -= dt) <= 0) { P.scan = 1; P.rate = abbocco(condizioni(P.x, P.y, P.esca)); }
+    if ((P.next -= P.rate * PESCA_CLOCK * dt) <= 0) { P.preda = chiAbbocca(condizioni(P.x, P.y, P.esca)); P.next = null; fasePesca('tocca', .5 + Math.random() * 2.2); sfxPlay('plin'); } }
+  else if (P.fase === 'tocca') { if (P.t >= P.dur) { fasePesca('giu', finestra(lv)); sfxPlay('plin'); sfxPlay('tonfo'); } }
+  else if (P.fase === 'giu') { if (P.t >= P.dur) persoPesce('Hai ferrato tardi: il galleggiante torna su, e l\'amo è pulito.'); }
+  else if (P.fase === 'lotta') {
+    const f = P.f, r = lotta(f, dt, P.giu), a = P.a + f.side * .7 * Math.min(1, f.d / 6); P.x = st.x + Math.cos(a) * f.d; P.y = st.y + Math.sin(a) * f.d; st.dir = a;
+    if (f.fuga && !P.wasF) sfxPlay(CANNE[P.canna].reel ? 'mulinello' : 'tonfo'); P.wasF = f.fuga; if (P.giu && (P.click = (P.click || 0) - dt) <= 0) { P.click = .16; sfxPlay('cric'); }
+    if (r === 'rotta') persoPesce(`La lenza si spezza di colpo${f.kg > 3 ? '. Era grosso, molto grosso' : ''}. Quando il pesce scappa, molla.`, true);
+    else if (r === 'slamato') persoPesce('La lenza resta molle e il pesce si slama.');
+    else if (r === 'preso') {
+      if (f.kg > 1.5 && !has('guadino') && lv < 4 && Math.random() < .3 - .05 * lv) return persoPesce(`${PESCI[f.id].un[0].toUpperCase() + PESCI[f.id].un.slice(1)} di ${kgTxt(f.kg)}, a un passo da te: un colpo di coda e si slama. Con un guadino l'avresti preso.`);
+      const q = pescato(f, P.cx, P.cy, 4 + (f.kg > 3 ? 2 : 0)); P.n++; P.kg += f.kg; usaEsca(P.esca); passTime(5); if (pesca !== P) return;
+      P.presa = { id: f.id, t1: `${PESCI[f.id].n} · ${kgTxt(f.kg)}`, t2: `${q.nuova ? 'Prima volta! ' : q.record ? 'Il tuo più grosso! ' : ''}${q.q} pesc${q.q === 1 ? 'e' : 'i'} da cuocere`, rec: q.nuova || q.record };
+      log(`Hai preso ${PESCI[f.id].un} di ${kgTxt(f.kg)}.${q.nuova ? ' Non ne avevi mai pescato uno.' : q.record ? ' È il più grosso che hai preso.' : ''}`, '#8fb36a'); sfxPlay('tonfo'); fasePesca('preso', 2.6); }
+  }
+  else if (P.fase === 'preso' && P.t >= P.dur) ancora();
+  if (pesca !== P) return;
+  const el = $('pesca'), F = P.f, tn = el.querySelector('.ten'), S = pescaS(), avanzo = st.inv[P.esca] || 0;
+  const t = P.fase === 'giu' ? 'Adesso! Ferra!' : P.fase === 'lotta' ? F.ten > .82 ? 'Molla! La lenza sta per spezzarsi' : F.molle > .7 ? 'Tira, o si slama' : F.fuga ? 'Scappa: lascialo sfogare' : 'Recupera' : P.fase === 'tocca' ? 'Qualcosa tocca l\'esca… aspetta' : P.fase === 'preso' ? 'Preso!' : P.fase === 'lancio' ? 'Lanci la lenza' : 'Aspetti che abbocchi';
+  const s = P.fase === 'lotta' ? `A ${Math.max(1, Math.round(F.d))} m · tieni premuto Spazio o il mouse per tirare` : `${fmtTime()} · ${ITEMS[P.esca].n}${ESCHE[P.esca].lure ? '' : avanzo ? ` × ${avanzo}` : S.resto[P.esca] ? ' (ultimo pezzo)' : ''}${P.rate != null ? ' · ' + giudizio(P.rate).split(':')[0].toLowerCase() : ''}${P.n || !['attesa', 'tocca'].includes(P.fase) ? '' : ' · Spazio o clic per ferrare quando va giù, clic destro per lanciare altrove'}`;
+  const b = el.querySelector('b'), sm = el.querySelector('small'); if (b.textContent !== t) b.textContent = t; if (sm.textContent !== s) sm.textContent = s;
+  tn.hidden = P.fase !== 'lotta'; if (F) tn.firstChild.style.left = Math.min(99, F.ten * 97) + '%';
+}
+function renderPesca(s, rox, roy, dark) {
+  const P = pesca, me = [st.x * s - rox, st.y * s - roy];
+  drawLenza(ctx, { fase: P.fase, k: Math.min(1, P.t / (P.dur || 1)), a: st.dir, me, at: [P.x * s - rox, P.y * s - roy], s, now: performance.now(), canna: P.canna, lure: ESCHE[P.esca].lure, f: P.fase === 'lotta' ? P.f : null, buio: dark > .5 });
+  if (P.fase === 'preso') drawPresa(ctx, me[0], me[1] - s * 1.6, P.presa.id, P.presa.t1, P.presa.t2, P.presa.rec);
+}
+// lasci passare le ore con la canna in acqua
+function pescaOre(mins) {
+  const P = pescaS(), canna = P.canna, esca = P.esca, at = dovePescare(canna), no = pescaNo(); closeModal(); if (no || !at) return log(no || 'Da qui non arrivi all\'acqua aperta.');
+  if (!prontaCanna(canna, esca) || st.hp <= 0) return;
+  st.dir = Math.atan2(at[1] - st.y, at[0] - st.x); const t0 = st.t, dose = st.dose, risk = sleepRisk() * .8, presi = [], boat = st.boat; let why = null, fine = '';
+  while (st.t - t0 < mins && st.hp > 0 && !why && !fine) {
+    passTime(10); if (st.boat !== boat || combat || view !== 'local') break;
+    if (Math.random() < 1 - Math.exp(-abbocco(condizioni(...at, esca)) * 10 * .75)) { // con la testa altrove, qualche abboccata non la vedi
+      const f = chiAbbocca(condizioni(...at, esca));
+      if (Math.random() < sorteLotta(f, canna, skl('pesca'), has('guadino'))) { pescato(f, ...at, 2); presi.push(f); usaEsca(esca); }
+      else if (f.kg * PESCI[f.id].forza > reggeKg(canna, skl('pesca')) && Math.random() < .5) { spezzata(canna, esca); train('pesca', 1); if (has('lenza') && has('ami')) prontaCanna(canna, esca); else fine = 'Un pesce grosso ti ha spezzato la lenza, e non ne hai un\'altra da montare.'; }
+      else usaEsca(esca);
+      if (!fine && !escheDi(canna).includes(esca)) fine = 'Hai finito l\'esca.';
+    }
+    why = foesOnYou() ? 'Qualcuno si avvicina: molli la canna.' : waitBreak(risk / 6, st.t - t0 < mins);
+  }
+  if (st.hp <= 0) return die();
+  const nomi2 = {}; for (const f of presi) (nomi2[f.id] ||= []).push(f.kg);
+  log(`${why ? why + ' ' : ''}${fine ? fine + ' ' : ''}Hai pescato per ${fmtH((st.t - t0) / 60)}${doseTxt(dose)}: ${presi.length ? Object.entries(nomi2).map(([k, l]) => `${PESCI[k].n.toLowerCase()} (${l.map(kgTxt).join(', ')})`).join(', ') : 'niente'}. Sono le ${fmtTime()}.`, why ? '#d0643a' : presi.length ? '#8fb36a' : undefined);
+  save();
 }
 // ---------- lo stereo a pile ----------
 // Un vecchio stereo portatile e le musicassette (stereo.js): la musica va avanti mentre fai altro. Consuma le pile col tempo del
@@ -4251,6 +4458,7 @@ function openHelp() {
   <tr><td>Maiusc+E</td><td>Dentro un edificio, davanti all'uscita o a una porta: chiudila (l'ingresso con il chiavistello, senza attrezzi) oppure barricala con martello, chiodi e assi (o lamiere, più resistenti). Chi vuole entrare deve prima sfondarla.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
+  <tr><td>Pesca</td><td>Maiusc+E vicino all'acqua, su un molo, in barca o sul ponte di un barcone. Servono una canna (anche un ramo con lenza e amo) e un'esca: vermi, pane, polenta, carne, pesce o un cucchiaino. Quando il galleggiante va giù premi Spazio o clicca per ferrare; poi tieni premuto per tirare e molla quando il pesce scappa, prima che la barra arrivi al rosso. Clic destro sull'acqua: lanci lì. Muoviti o premi Esc per smettere.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
   <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
   <tr><td>Maiusc+N</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE_ST} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
@@ -5415,7 +5623,6 @@ function dragStep() { // a terra: la barca ti segue tirata per la cima
   const r = BOATS[b.type].l / 2 + .7, dx = st.x - b.x, dy = st.y - b.y, d = Math.hypot(dx, dy); if (d <= r) return;
   b.ang = Math.atan2(dy, dx); b.x = st.x - dx / d * r; b.y = st.y - dy / d * r;
 }
-function boatFish() { if (!has('canna_pesca')) return; closeModal(); passTime(60); if (!st.boat || st.hp <= 0) return; if (Math.random() < .6) { add('pesce', 1); log('Dal largo si pesca meglio: hai preso un pesce. Cuocilo bene.', '#8fb36a'); } else log('Un\'ora di pesca dalla barca, niente.'); }
 function boatPanel(b) {
   if (!b || b.gone) return; if (isBarge(b)) return bargePanel(b);
   const d = BOATS[b.type], on = st.boat === b.id, near = on || boatDist(b, st.x, st.y) < 2.6, sk = skl('meccanica'), kg = boatKg(b), tool = ['piede_porco', 'ascia', 'sega'].find(k => has(k)), wet = !!launchSpot(b), A = [];
@@ -5427,7 +5634,7 @@ function boatPanel(b) {
   if (on) {
     A.push(['exit', 'Scendi a riva', landing() ? 'E' : 'Avvicinati alla riva', !!landing()]);
     if (b.eng) A.push(b.on ? ['off', 'Spegni il motore', 'Si sente da lontano', true] : ['start', 'Avvia il fuoribordo', b.eng < 0 ? 'È guasto' : b.fuel > 0 ? 'Uno strappo alla corda' : 'Il serbatoio è vuoto', b.eng > 0 && b.fuel > 0]);
-    A.push(['fish', 'Pesca dal largo', has('canna_pesca') ? '1 ora' : 'Serve una canna da pesca', has('canna_pesca') && !b.on]);
+    A.push(['fish', 'Pesca', b.on ? 'Prima spegni il motore' : mieCanne().length ? 'Al largo ci sono pesci più grossi' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on]);
     if (d.sleep) A.push(['sleep', 'Dormi in barca', leakOf(b, kg) > 0 ? 'Fa acqua: affonderesti nel sonno' : 'Scomodo e freddo, ma a terra non ti raggiungono', !b.on && leakOf(b, kg) <= 0]);
   } else {
     if (b.lock) A.push(['free', 'Spezza la catena', tool ? `Con: ${ITEMS[tool].n.toLowerCase()}, 10 min, fa rumore` : 'Serve un piede di porco, un\'ascia o una sega', near && !!tool]);
@@ -5462,7 +5669,7 @@ function boatAct(b, a) {
   if (a === 'start') { if (Math.random() < .6 + .08 * skl('meccanica')) { b.on = true; sfxEngine(b.type, 0); noise(60, 'Il fuoribordo'); return done(0, 'Uno strappo, due: il vecchio due tempi prende in una nuvola di fumo azzurro. Si sente da lontano.', '#8fb36a'); } return done(1, 'Tiri la corda: un colpo di tosse, e niente. Riprova.', '#d0643a'); }
   if (a === 'off') { b.on = false; sfxEngine(null); return done(0, 'Spegni il motore. Restano solo l\'acqua e il silenzio.'); }
   if (a === 'fixeng') { const ok = Math.random() < .5 + .12 * skl('meccanica'); if (ok) { b.eng = 1; add('rottame', -1); } train('meccanica', 4); return done(40, ok ? 'Pulisci la candela e il carburatore, rifai un perno: il fuoribordo torna a girare.' : 'Smonti, pulisci, rimonti: ancora niente. Riprova.', ok ? '#8fb36a' : '#d0643a'); }
-  if (a === 'fish') return boatFish();
+  if (a === 'fish') return openPesca();
   if (a === 'sleep') { closeModal(); return sleepHere(); }
 }
 function launchRaft(tx, ty) { // la zattera si costruisce sulla riva, a un passo dall'acqua
@@ -5848,6 +6055,7 @@ function bargePanel(b) {
     A.push(['stufa', b.stufa ? 'Spegni la stufa' : 'Accendi la stufa', b.fuel > 0 && b.batt > 1 ? 'Calda in ogni cabina, un quarto di litro di gasolio all\'ora' : 'Servono gasolio e batteria', b.stufa || b.fuel > 0 && b.batt > 1]);
     A.push(['pota', b.pota ? 'Spegni il potabilizzatore' : 'Accendi il potabilizzatore', b.h2o >= H2O_MAX ? 'Il serbatoio è pieno' : `${USE.potaL} litri all'ora dal lago: filtra anche la ricaduta. Consuma molta batteria`, b.pota || b.batt > 5 && b.h2o < H2O_MAX]);
     if (low) A.push(['radio', 'Radio di bordo', b.batt > 1 ? 'Era schermata nella cabina d\'acciaio: funziona' : 'Batterie scariche', b.batt > 1]);
+    if (!low) A.push(['fish', 'Pesca dal ponte', b.on ? 'Prima spegni il motore' : mieCanne().length ? 'Con la canna, dal parapetto' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on]);
     A.push(['nassa', b.nassa ? 'Tira su la nassa' : 'Cala la nassa', b.nassa ? (st.t - b.nassa < 360 ? `Lasciala lavorare: ancora ${fmtH((360 - st.t + b.nassa) / 60)}` : 'È ora di guardare') : 'In sei ore prende pesce da sola, a barca ferma', !b.on && (!b.nassa || st.t - b.nassa >= 360)]);
   }
   if (on) { const T = bargeTanks(b), t = T[0], room = d.tank - b.fuel; A.push(['@', 'Gasolio, acqua, sole']);
@@ -5890,6 +6098,7 @@ function bargeAct(b, a) {
   if (a === 'start') { b.batt -= 3; if (Math.random() < .75 + .06 * skl('meccanica')) { b.on = true; if (st.boat === b.id) sfxEngine('barcone', 0); noise(50, 'Il diesel del barcone'); return again(0, 'Tre colpi lenti, una nuvola nera, poi il vecchio diesel prende il suo passo: tum, tum, tum.'); } return again(1, 'Il motorino gira, il diesel tossisce e si ferma. Riprova.', '#d0643a'); }
   if (a === 'off') { b.on = false; sfxEngine(null); return again(0, 'Spegni il motore. Resta l\'acqua contro lo scafo.'); }
   if (a === 'luci' || a === 'stufa' || a === 'pota') { b[a] = !b[a]; return again(0, { luci: ['Le luci di bordo si spengono.', 'Le lampade si accendono una dopo l\'altra: calde, gialle, dietro gli oblò.'], stufa: ['Spegni la stufa.', 'La stufa a gasolio parte con un soffio: tra poco in cabina si sta in maniche di camicia.'], pota: ['Spegni il potabilizzatore.', 'La pompa ronza: l\'acqua del lago passa nei filtri, uno dopo l\'altro, ed esce pulita.'] }[a][+b[a]]); }
+  if (a === 'fish') { closeModal(); return openPesca(); }
   if (a === 'nassa') { if (!b.nassa) { b.nassa = st.t; return again(5, 'Cali la nassa fuoribordo e leghi la cima.'); } const n = 1 + Math.floor(Math.random() * 3) + (Math.random() < .3 ? 1 : 0); b.nassa = 0; add('pesce', n); return again(5, `Tiri su la nassa: ${n === 1 ? 'un pesce' : n + ' pesci'}. Cuocili bene.`); }
   if (a === 'fuel') { const n = Math.min(st.inv.gasolio || 0, Math.floor(d.tank - b.fuel)); add('gasolio', -n); b.fuel += n; return again(3, `Versi ${n} l di gasolio nel serbatoio.`); }
   if (a === 'siphon') { const n = Math.min(20, Math.floor(b.fuel)); b.fuel -= n; add('gasolio', n); return again(10, `Travasi ${n} l di gasolio.`); }
@@ -7182,8 +7391,9 @@ function aimCam(dt) {
     const [l, r, t, b] = AIM_BOX(); tx = (aim.x - st.x) * .5; ty = (aim.y - st.y) * .5;
     tx = Math.max(aim.x - st.x - (r - W / 2) / px, Math.min(aim.x - st.x + (W / 2 - l) / px, tx)); ty = Math.max(aim.y - st.y - (b - H / 2) / px, Math.min(aim.y - st.y + (H / 2 - t) / px, ty)); }
   else if (aim && hoverMouse) { tx = (hoverMouse[0] / W * 2 - 1) * mx * .9; ty = (hoverMouse[1] / H * 2 - 1) * my * .9; }
+  else if (pesca) { tx = (pesca.x - st.x) * .5; ty = (pesca.y - st.y) * .5 + 50 / px; } // tu e il galleggiante tutti e due sopra il pannello
   tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
-  const k = Math.min(1, dt * 5); camOff[0] += (tx - camOff[0]) * k; camOff[1] += (ty - camOff[1]) * k;
+  const k = Math.min(1, dt * (pesca ? 2.5 : 5)); camOff[0] += (tx - camOff[0]) * k; camOff[1] += (ty - camOff[1]) * k;
   if (!aim && Math.hypot(...camOff) < .02) camOff = [0, 0];
 }
 function renderAim(e, s, rox, roy, snow, dark) {
@@ -7231,6 +7441,7 @@ function binoHorizon() {
   }, (x, y) => elevAt(x * TILE, y * TILE));
 }
 function startBino() {
+  if (pesca) endPesca();
   if (bino || combat || modalOpen || perf || view !== 'local' || st.hp <= 0) return;
   if (!has('binocolo')) { const p = nearWith('binocolo'); if (p) { const [n, , hand] = takeToMe(p, 'binocolo', 1); if (!n) return roomPanel(p, 'binocolo', closeModal); if (hand) log(hand); } } // è sul cavallo, o a terra qui accanto
   if (!has('binocolo')) return log('Non hai un binocolo. Lo tenevano cacciatori ed escursionisti: armerie, negozi sportivi, baite, rifugi.');
@@ -7488,7 +7699,7 @@ function armFoe(n) {
 function startCombat(trigger, who) {
   if (combat || view !== 'local' || st.hp <= 0) return;
   if (st.su) return who === 'player' ? suMira(trigger) : undefined;
-  path = null; action = null; keys = {}; st.hidden = false; aim = null; endBino();
+  endPesca(true); path = null; action = null; keys = {}; st.hidden = false; aim = null; endBino();
   const grp = npcs.filter(n => isCombatant(n) && (n === trigger || n.group === trigger.group && !ceduto(n) && isPocket(n.x) === isPocket(st.x) || (n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 14)));
   if (who === 'player' && trigger.banda) bandaOffesa(trigger.banda);
   if (trigger.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso. La voce girerà.', '#d04a3a'); }
@@ -8177,6 +8388,7 @@ function frame(now) {
   if (view === 'local' && st) { empTick(dt); guideTick(); }
   if (view === 'local' && !osmWaiting) stepLocal(dt);
   if (perf && !(osmWaiting && view === 'local')) perfTick(dt);
+  if (pesca && !(osmWaiting && view === 'local')) pescaTick(dt);
   if (ster) sterTick(dt);
   render(dt);
   requestAnimationFrame(frame);
@@ -8233,9 +8445,9 @@ function stepLocal(dt) {
   returnFire();
   // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
   // cliccare su un oggetto) scorrono come il tempo reale del cammino; solo se resti fermo più a lungo il tempo accelera
-  idleT = moving || aim || bino ? 0 : idleT + dt; // anche mentre prendi la mira
+  idleT = moving || aim || bino || pesca ? 0 : idleT + dt; // anche mentre prendi la mira
   const idleK = idleT < 4 ? MOVE_CLOCK / 60 : Math.min(1, MOVE_CLOCK / 60 + (idleT - 4) / 8);
-  minuteAcc += perf ? 0 : moving ? dt * MOVE_CLOCK / 60 : dt * idleK; // mentre suoni il tempo lo fa passare perfTick
+  minuteAcc += perf ? 0 : pesca ? dt * (['attesa', 'tocca'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60) : moving ? dt * MOVE_CLOCK / 60 : dt * idleK; // mentre suoni il tempo lo fa passare perfTick
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
@@ -8245,7 +8457,7 @@ function stepLocal(dt) {
   }
   if (st.home && !st.goalsTold && st.t > RAIN1 + 30 && !modalOpen && view === 'local') { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (!b || b.kind !== 'casa_tua') { st.goalsTold = true; openGoals(true); } }
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
-  if (crollo() && !st.crolloTold && !perf && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
+  if (crollo() && !st.crolloTold && !perf && !pesca && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
   if ((st.centro || st.fam >= 4) && !st.bunker1 && !modalOpen && view === 'local') { const [bx, by] = bunkerZone(); if (Math.hypot(bx - gx(), by - gy()) < 800) bunkerVisit(); }
   centroSite(dt); bargeSite(dt); isolaStep(dt); rifStep(dt); staffStep(dt); diarioStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
@@ -8281,10 +8493,10 @@ function render(dt) {
     const [fx, fy] = frontTile();
     let ghost = null;
     if (place) { const t = tileAt(fx, fy, st.mods); ghost = { id: place.r.struct, x: fx, y: fy, ok: place.r.struct === 'casetta' ? alberoGrande(fx, fy, st.mods) : !t.o && !groundBlocks(t.g) && !(TRAPS[place.r.struct] && trapNo(place.r.struct, fx, fy)) }; }
-    const bw = perf ? null : bestWeapon(false), now = performance.now();
-    const look = playerLook(lookInv(), bw ? bw[0] : null, lightOn()); if (perf) look.torch = false;
+    const bw = perf || pesca ? null : bestWeapon(false), now = performance.now();
+    const look = playerLook(lookInv(), bw ? bw[0] : null, lightOn()); if (perf || pesca) look.torch = false;
     const mount = st.horse ? (c2, x, y, s) => drawMount(c2, x, y, s * 1.3, st.dir, st.horse.coat, moving, walkPhase * 0.6) : null;
-    const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving: moving && !st.boat, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90, play: perf?.ins, beat: perf ? perf.el * perf.bpm / 60 : 0 };
+    const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving: moving && !st.boat, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90, play: perf?.ins || pesca && 'canna', beat: perf ? perf.el * perf.bpm / 60 : 0 };
     // dentro gli edifici la visuale si avvicina
     if (doorFx) { zoomK = e.b && !e.b.noRoof ? 1.6 : 1; doorFx = false; }
     const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : bino ? binoZoom() : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * (bino ? 1 : Math.min(1, dt * (dv ? 1.5 : 4))); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto la vista si allarga con la velocità
@@ -8292,7 +8504,7 @@ function render(dt) {
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
     segnaFatti(st.isola);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, sotto: drawSasq, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, sotto: drawSasq, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() && !pesca ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino && !pesca ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && !pesca && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
@@ -8397,6 +8609,7 @@ function render(dt) {
     if (smoke && !isPocket(st.x)) { const a = (performance.now() - smoke.t) / 1000; if (a > SMOKE_S) smoke = null; else {
       const f = Math.min(1, a / 2, (SMOKE_S - a) / 5); for (let i = 0; i < 16; i++) { const an = i * 2.4 + a * .05, d = Math.sqrt(i / 16) * SMOKE_R * .8 * Math.min(1, a / 2), x = (smoke.x + Math.cos(an) * d) * s - rox, y = (smoke.y + Math.sin(an) * d) * s - roy, r = s * 2.6;
         const gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(176,178,174,${.42 * f})`); gr.addColorStop(1, 'rgba(176,178,174,0)'); ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2); } } }
+    if (pesca && view === 'local') renderPesca(s, rox, roy, Math.max(0, Math.min(darkMax, dark)));
     if (perf) drawPerf(ctx, meX, meY, s, perf.el);
     if (ster) { const giu = sterGiu(), sx = meX + (giu ? s * .75 : 0), sy = meY + (giu ? s * .1 : 0); if (giu) drawStereo(ctx, sx, sy, s, CASSETTE[ster.mc].col, ster.el * 2); if (ster.pronto) drawPerf(ctx, sx, sy + (giu ? s * .5 : 0), s, ster.el); }
     if (bombFx && performance.now() - bombFx.t < 1400) { // vampata della molotov o dell'esplosione
@@ -8440,13 +8653,13 @@ function render(dt) {
     if (view === 'local' && st.drone && !aim && !bino) drawRadar(ctx);
     if (view === 'local') renderBino(s, rox, roy, cps);
     if (view === 'local') renderAim(e, s, rox, roy, snowA, Math.max(0, Math.min(darkMax, dark)));
-    if (view === 'local' && hoverMouse && !modalOpen && !aim && !bino) {
+    if (view === 'local' && hoverMouse && !modalOpen && !aim && !bino && !pesca) {
       const lab = hoverNpc ? (hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom && !NPC_DEF[hoverNpc.type].wild) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
       if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
-      const hint = perf ? null : bino ? 'Mouse o WASD: guarda · Rotellina: zoom · Tab: il prossimo · Clic: obiettivo · Clic destro: abbassa' : aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
+      const hint = perf || pesca ? null : bino ? 'Mouse o WASD: guarda · Rotellina: zoom · Tab: il prossimo · Clic: obiettivo · Clic destro: abbassa' : aim ? 'Clic sinistro o F: spara · Tab: altro bersaglio · Rotellina: zoom · Clic destro o Spazio: abbassa l\'arma' : place ? `Clic sinistro: piazza ${STRUCTS[place.r.struct].n} · Esc: annulla` : path ? null : describeTarget();
       $('hint').hidden = !hint; if (hint) $('hint').textContent = hint;
     }
   }
@@ -8463,11 +8676,14 @@ addEventListener('keydown', e => {
   initMusic();
   const k = e.key.toLowerCase();
   if (view === 'intro' && (k === 'enter' || k === ' ')) { e.preventDefault(); return nextIntro(); }
-  if (k === 'escape') { if (perf) return endPerf(); if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (bino && view === 'local') return endBino(); if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
+  if (k === 'escape') { if (perf) return endPerf(); if (pesca && !modalOpen) return endPesca(); if (modalOpen) return closeModal(); if (place) { place = null; return log('Costruzione annullata.'); } if (bino && view === 'local') return endBino(); if (aim && view === 'local') return endAim(); if (view === 'sub' || view === 'main') return backToLocal(); if (view === 'local' && !combat) return openPause(); }
   if (k === 'p' && !combat && ['local', 'sub', 'main'].includes(view)) { if (modalOpen && $('mtitle').textContent === 'In pausa') return closeModal(); if (!modalOpen) return openPause(); }
   if (view === 'sub' && k === 'm') return backToLocal();
   if (view !== 'local') return;
   if (perf && !'ny+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) { endPerf(); if (k === ' ' || k === ',') return e.preventDefault(); } // qualunque altra azione: smetti di suonare
+  if (pesca && !modalOpen && !combat) { // Spazio ferra e tira; zoom, luce, musica e pannello non disturbano; qualunque altra azione: smetti
+    if (k === ' ') { e.preventDefault(); if (!e.repeat) premiPesca(); return; }
+    if (!'nyt+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) endPesca(); }
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }
   if (k === 'b' && e.shiftKey) { if (!e.repeat) bino ? endBino() : startBino(); return; }
@@ -8480,7 +8696,7 @@ addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!e.repeat) aim ? endAim() : startAim(); return; }
   if (aim) { if (k === 'f') { if (!e.repeat) aimShoot(); return; } if (k === 'tab') { e.preventDefault(); return aimNext(e.shiftKey ? -1 : 1); } }
   keys[k] = true; keys.shift = e.shiftKey;
-  if (k === 'e') { if (st.drive) exitVeh(); else interact(); }
+  if (k === 'e') { if (st.drive) exitVeh(); else if (e.shiftKey && !place && !st.su && !isPocket(st.x) && (st.boat || nearWater()) && !doorHere()) openPesca(); else interact(); }
   if (k === 'q') drinkSource();
   if (k === 'f') { st.hidden = false; attack(); }
   if (k === 'z') toggleSneak();
@@ -8510,13 +8726,14 @@ addEventListener('keydown', e => {
   if (k === '-') setZoom(zoom - 4);
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
-addEventListener('blur', () => keys = {});
+addEventListener('keyup', e => { if (e.key === ' ' && pesca) pesca.giu = false; keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
+addEventListener('blur', () => { keys = {}; if (pesca) pesca.giu = false; });
 
 
 let drag = null;
 cv.addEventListener('mousedown', e => { if (view === 'main') drag = { x: e.clientX, y: e.clientY, cx: mainView.cx, cy: mainView.cy, moved: false }; });
 addEventListener('mouseup', e => {
+  if (pesca && e.button === 0) pesca.giu = false;
   if (view === 'main' && drag && !drag.moved) { mainView.sel = mainPick(W - sideW(), H, cvX(e), e.clientY); updateMainSide(); }
   drag = null;
 });
@@ -8541,6 +8758,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
   if (perf) endPerf();
+  if (pesca) { if (e.button === 0) premiPesca(); if (e.button === 2) rilancia(cvX(e), e.clientY); return; }
   if (bino) { if (e.button === 0) binoGoal(); if (e.button === 2) endBino(); return; }
   if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
   if (e.button === 0 && onRadar(cvX(e), e.clientY)) return openScout();
@@ -8694,6 +8912,7 @@ function loadGame(data) {
   if (!sameWorld(data.world || null, WORLD)) return switchWorld(data.world || null, { load: true, data });
   closeModal(); document.getElementById('death')?.remove();
   if (combat) { combat = null; show('combat', false); }
+  if (pesca) { pesca = null; show('pesca', false); }
   sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null; lagoC.clear();
   st = JSON.parse(JSON.stringify(data)); delete st.depo; setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
   beginGame(false);
@@ -8770,7 +8989,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: k => dovePescare(k), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), bunkerVisit: () => bunkerVisit(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { lago: { step: () => { lagoT = 0; lagoStep(1); }, S: () => lagoS(), panel: n => paperaPanel(n), gruppi: () => [...lagoC.values()].filter(Boolean), centro } });
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });

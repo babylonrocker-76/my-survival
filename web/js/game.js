@@ -2719,6 +2719,22 @@ function bagSummary(r) { const M = LOAD_MAIN; if (r === st.cargoHorse) return `$
 // Non puoi insegnargli più di quanto sai tu: il livello massimo è il tuo livello nell'abilità Animali.
 const PET_LVL = ['Appena addomesticato', 'Seduto e resta', 'Richiamo a distanza', 'Guardia', 'Attacco a comando', 'Guardia del corpo'];
 const petLvl = () => st.dog?.lvl || 0;
+// Esperienza in battaglia: ogni scontro affrontato con te lo rende più forte per sempre, senza un tetto. I primi contano di
+// più: +10% dopo uno scontro, +32% dopo 10, +100% dopo 100. Vale per morso e salute massima; precisione, difesa e schivata seguono.
+const petForza = (r = st.dog) => .1 * Math.sqrt(r?.scontri || 0);
+const PET_RANGO = [[100, 'Leggenda'], [50, 'Terrore dei predoni'], [25, 'Veterano'], [10, 'Combattente'], [3, 'Ha già lottato'], [1, 'Prime cicatrici'], [0, 'Mai messo alla prova']];
+const petRango = (r = st.dog) => PET_RANGO.find(([k]) => (r?.scontri || 0) >= k)[1];
+const forzaTxt = r => `+${fmtN(petForza(r) * 100)}%`;
+const scontriTxt = r => `${r.scontri || 0} ${r.scontri === 1 ? 'scontro' : 'scontri'}`;
+const petMax = (r, kind) => Math.round(NPC_DEF[kind].hp * (1 + petForza(r)));
+const petDodge = n => Math.min(.45, (CB_SPEC[n.type]?.dodge || 0) + .08 * petForza());
+function petCresce(n) { // alla fine di uno scontro in cui era con te
+  const r = st.dog; if (!r || !n || n.hp <= 0) return;
+  const was = petRango(r), m0 = petFix(r, petKind()).max; r.scontri = (r.scontri || 0) + 1;
+  r.max = Math.max(m0, petMax(r, petKind())); r.hp = Math.min(r.max, n.hp + r.max - m0); n.max = r.max; n.hp = r.hp;
+  log(`${r.name} esce più forte dallo scontro: forza ${forzaTxt(r)} (${scontriTxt(r)}), salute massima ${r.max}.${petRango(r) !== was ? ` Ora è: ${petRango(r).toLowerCase()}.` : ''}`, '#8fb36a');
+}
+const petEspHtml = r => `<h4>Esperienza in battaglia</h4><p class="need">${petRango(r)} · ${scontriTxt(r)} al tuo fianco · forza ${forzaTxt(r)} (morso e salute massima)${r.scontri ? '; è anche più preciso, più svelto a schivare e più pronto a difenderti' : ''}. Ogni combattimento affrontato con te lo rende più forte, per sempre: il prossimo lo porta a ${forzaTxt({ scontri: (r.scontri || 0) + 1 })}.</p>`;
 function petTrainHtml(r, near) {
   const L = r.lvl || 0, max = skl('allevamento'), need = (L + 1) * 2, food = petTrainFood();
   const why = L >= 5 ? 'Addestramento completo.' : L >= max ? `Per andare oltre devi migliorare tu: abilità Animali ${LEVEL_NAMES[L + 1]} (${L + 1}).` : !near ? 'Avvicinati per addestrarlo.' : !food ? 'Ti serve un premio: qualcosa che mangi volentieri.' : '';
@@ -2738,7 +2754,7 @@ function myDogPanel(n) {
   const r = petFix(st.dog, petKind()); if (n) r.hp = n.hp;
   const near = n && Math.hypot(n.x - st.x, n.y - st.y) < 4;
   const html = `<p>${esc(r.name)} ${r.loose ? 'è seduto qui e ti aspetta: se fischi (.) ti raggiunge.' : r.tied ? 'è legato qui e ti aspetta. Finché è legato non può difenderti.' : 'ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro carabinieri e polizia ringhia soltanto, a meno che tu non gli ordini di attaccare: ma allora sparano.'}</p>` + petStatus(r, 'cane') +
-    '<h4>Cure</h4>' + petCareHtml(petKind(), r, null) + petTrainHtml(r, near) +
+    '<h4>Cure</h4>' + petCareHtml(petKind(), r, null) + petEspHtml(r) + petTrainHtml(r, near) +
     `<div class="row" style="margin-top:10px"><button id="dPet" class="pri" ${near ? '' : 'disabled'}>Accarezzalo</button><button id="dTie" ${near ? '' : 'disabled'}>${r.loose ? 'Vieni' : r.tied ? 'Slegalo: vieni' : 'Legalo qui'}</button>${r.tied ? '' : `<button id="dStay" ${near && petLvl() ? '' : 'disabled'} title="${petLvl() ? 'Resta qui sciolto. Quando ti serve, fischia (.) e ti raggiunge' : 'Prima insegnagli «seduto e resta»: addestramento, livello 1'}">Resta qui</button>`}<button id="dFree">Lascialo andare</button></div>`;
   openModal(r.name, html, b => {
     petCareBind(b, petKind(), r, null, () => myDogPanel(n));
@@ -3804,7 +3820,7 @@ function openHelp() {
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Camini e stufe</h4><p>Qualche casa in collina, molte cascine e tutte le case di montagna hanno un camino o una stufa a legna. Clic destro (o E): accendili con 2 rami e un accendino, poi aggiungi rami e ciocchi. Scaldano molto, anche le stanze accanto. Il camino illumina tutta la stanza ma consuma di più, e di notte la luce si nota da fuori; sulla brace arrostisci e scaldi l'acqua. Sulla stufa cucini di tutto, e da spenta si smonta con una chiave inglese o un martello, recuperando una parte dei pezzi.</p>
-  <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire.</p>
+  <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire. Ogni combattimento affrontato insieme lo rende più forte per sempre.</p>
   <h4>Tiro a distanza</h4><p>Con un'arma da tiro in mano colpisci dalla mappa chi vedi, prima che ti arrivi addosso. Portata: ${Object.keys(REACH).map(k => `${ITEMS[k].n.toLowerCase()} ${REACH[k]} m`).join(', ')}. Con l'ottica di precisione la carabina arriva a ${REACH.carabina + SCOPE.carabina} m e la balestra a ${REACH.balestra + SCOPE.balestra} m. Tieni fermo il mirino finché il cerchio si stringe: la percentuale sale. Muri, alberi, siepi e auto coprono; nebbia e buio accorciano la vista: di notte vedi solo chi è illuminato (la tua torcia, un fuoco, i fari di un posto di blocco) o vicinissimo. Lo sparo si sente, arco e balestra no. Chi colpisci ti viene a cercare, e se è armato risponde al fuoco.</p>
   <h4>Allenarsi al tiro</h4><p>Quando non ci sono nemici a tiro, prendi la mira (Spazio) e punta un albero, un ceppo, una balla di fieno o un bersaglio di paglia (Crea: 2 fieno, 4 rami, 1 corda), ad almeno 4 metri. Ogni colpo migliora la mano con quel tipo di arma: archi, balestre, pistole, fucili, carabine e tomahawk hanno ognuno i loro 5 livelli, e per ogni livello centri il 3% in più, fermi la mira prima e ricarichi più in fretta. Da lontano impari di più; dopo 30 colpi in un giorno rende meno. Frecce, dardi e tomahawk restano piantati nel bersaglio o a terra poco oltre: clic destro sul bersaglio e li riprendi tutti insieme (qualcuno si spezza, meno nella paglia). Le munizioni delle armi da fuoco invece si consumano, e lo sparo si sente. I livelli si vedono in Armi (B).</p>
   <h4>Trappole</h4><p>Da Crea (C), scheda Trappole: lacci, pietre e gabbie per la selvaggina; punte, fosse, reti e tagliole per gli animali grossi e per gli uomini; fili con i barattoli per l'allarme; armi ed esplosivi a filo. Quelle per la selvaggina lavorano da sole nelle ore, meglio con un'esca e lontano dalle case. Le altre scattano quando qualcuno ci passa sopra: attira chi ti insegue, o mettile davanti alla porta. Clic destro per controllarle, riarmarle, disinnescarle. Le tue le conosci e i percorsi ci girano attorno, ma se ci corri sopra da tastiera scattano anche per te.</p>
@@ -4001,7 +4017,7 @@ const compagni = n => npcs.filter(m => m.hp > 0 && m.group === n.group && uomo(m
 function tuVisto() { // quello che vedono di te
   const w = wielded(), gun = rangedOf(w), d = dogNpc();
   return { hp: st.hp, arma: gun ? QUIET.has(w) ? 'tiro' : 'fuoco' : w === 'pugni' ? 'pugni' : 'lama', dmg: wInfo(w).dmg, mira: !!aim, armor: armor(),
-    pet: d && !d.tied && d.hp > d.max * .25 && Math.hypot(d.x - st.x, d.y - st.y) < 12 ? { type: d.type, lvl: petLvl() } : null };
+    pet: d && !d.tied && d.hp > d.max * .25 && Math.hypot(d.x - st.x, d.y - st.y) < 12 ? { type: d.type, lvl: petLvl(), forza: petForza() } : null };
 }
 function menteDi(n) { // la testa del gruppo, una per tutti
   const g = npcs.filter(m => m.group === n.group && uomo(m)), M = g.find(m => m.mente)?.mente || { indole: indoleDi(n.tier || 0), n0: g.length, sig: '', piano: '', att: 0 };
@@ -5244,7 +5260,7 @@ function npcStep(dt) {
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
     onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
-    friendBite: (dog, foe, dmg) => { dmg *= 1 + 0.15 * petLvl(); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
+    friendBite: (dog, foe, dmg) => { dmg *= (1 + 0.15 * petLvl()) * (1 + petForza()); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); if (dog.lotta !== foe.group) { dog.lotta = foe.group; petCresce(dog); } for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log(st.su ? 'Hanno girato un po\' sotto l\'albero, senza trovare il modo di salire. Se ne vanno.' : 'Ti hanno perso di vista.', st.su ? '#8fb36a' : undefined); },
     onCapture: capture,
     onContact: n => { if (mindContact(n)) return; if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'agente') capture(n); },
@@ -5279,11 +5295,11 @@ function saidOnce(k) { if (said.has(k)) return false; said.add(k); return true; 
 // il tuo cane ti segue ovunque, anche dopo un viaggio
 function ensureDog(R = 90) {
   if (!st.dog || view !== 'local') return;
-  const f = dogNpc(); if (f) { st.dog.hp = f.hp; if (st.dog.tied) st.dog.tied = [f.x, f.y]; return; }
+  const f = dogNpc(); if (f) { f.max = petFix(st.dog, petKind()).max; st.dog.hp = f.hp; if (st.dog.tied) st.dog.tied = [f.x, f.y]; return; }
   let t = st.dog.tied; if (t && distTo(t[0], t[1]) > R) return;
   { const b = t && outerAt(Math.floor(t[0]), Math.floor(t[1])), n = b && innerOf(b, st.mods); if (n) t = st.dog.tied = n.start.map(v => v + .5); } // legato dentro un edificio in una partita vecchia
   const [d] = spawnGroup(petKind(), t ? t[0] : isPocket(st.x) ? st.x : st.x - 1, t ? t[1] : st.y, 1, Math.random, { state: 'friend', coat: st.dog.coat, aggr: 0, tied: !!t });
-  d.hp = st.dog.hp ?? d.hp;
+  d.max = petFix(st.dog, petKind()).max; d.hp = st.dog.hp;
 }
 // animali domestici rimasti chiusi: cani e gatti nelle case, galline, maiali, capre, mucche e cavalli in cascine e stalle
 const PENS = { // [tipo, probabilità, min, max]
@@ -6465,7 +6481,7 @@ const PET_CB = { // hit: probabilità che morda a segno, block: che si metta in 
   orso: { hit: .85, dmg: [18, 32], block: .65, verb: 'colpisce', what: 'una zampata' },
 };
 const PET_ORDER = { guard: 'ti difende', attack: 'attacca', stay: 'sta indietro' };
-const petSpec = () => { const n = combat.pet.n, b = PET_CB[n.type] || PET_CB.cane, L = petLvl(), k = 1 + .15 * L; return { ...b, hit: Math.min(.98, b.hit + .03 * L), block: Math.min(.9, b.block + .05 * L), dmg: b.dmg.map(v => Math.round(v * k)), run: ndef(n).run * .7 }; };
+const petSpec = () => { const n = combat.pet.n, b = PET_CB[n.type] || PET_CB.cane, L = petLvl(), F = petForza(), k = (1 + .15 * L) * (1 + F); return { ...b, hit: Math.min(.98, b.hit + .03 * L + .1 * F), block: Math.min(.9, b.block + .05 * L + .1 * F), dmg: b.dmg.map(v => Math.round(v * k)), run: ndef(n).run * .7 }; };
 const petObey = () => Math.min(1, .7 + .06 * petLvl()); // senza addestramento non sempre attacca a comando
 const petUp = () => combat?.pet && combat.pet.n.hp > 0 ? combat.pet : null;
 const petFar = f => Math.abs(f.cd - (combat.pet.on && !combat.pet.on.gone ? combat.pet.on.cd : combat.pet.at));
@@ -6505,7 +6521,7 @@ function petHit(f, dmg, msg) {
 function foeOnPet(f, D, sp) {
   const P = petUp(); if (!P || P.on !== f || Math.random() > .75) return false;
   const g = sp.gun && Math.random() < .5 ? sp.gun : null, d = g || sp.dmg; f.swingT = performance.now(); if (g) noise(45, 'Uno sparo');
-  if (Math.random() < Math.max(.05, (g ? g[3] : sp.hit) - (CB_SPEC[P.n.type]?.dodge || 0))) { if (f.type === 'orso') f.hits = (f.hits || 0) + 1; petHit(f, d[0] + Math.random() * (d[1] - d[0]), g ? `${D.n} spara a ${P.name}!` : `${D.n} colpisce ${P.name}!`); }
+  if (Math.random() < Math.max(.05, (g ? g[3] : sp.hit) - petDodge(P.n))) { if (f.type === 'orso') f.hits = (f.hits || 0) + 1; petHit(f, d[0] + Math.random() * (d[1] - d[0]), g ? `${D.n} spara a ${P.name}!` : `${D.n} colpisce ${P.name}!`); }
   else cbLog(g ? `${D.n} spara a ${P.name} e lo manca.` : `${D.n} si difende da ${P.name}, che schiva.`);
   return true;
 }
@@ -6690,6 +6706,8 @@ function endCombat(how) {
   if (!combat) return;
   const c = combat; combat = null; show('combat', false); musicUpdate({ danger: 0 });
   if (c.pet?.n.hp > 0 && st.dog) { st.dog.hp = c.pet.n.hp; if (c.pet.n.hp < c.pet.n.max * .5 && how !== 'dead') log(`${c.pet.name} è ferito: clic destro su di lui per curarlo.`, '#e8a03a'); }
+  // scappare o arrendersi subito non è uno scontro
+  if (c.pet && (how === 'won' || c.round > 1 && (how === 'fled' || how === 'captured' && c.provoked))) { c.pet.n.lotta = c.foes[0].group; petCresce(c.pet.n); }
   for (const f of c.foes) { delete f.cd; if (f.gone === 'fled') uomo(f) ? setVia(f) : f.state = 'flee'; if (uomo(f) && !f.gone) { const M = menteDi(f); M.piano = 'attacca'; M.sig = ''; } }
   if (how === 'won') { log(c.foes.some(f => f.gone === 'dead') ? 'Lo scontro è finito. Respiri, ti tremano le mani.' : c.foes.some(f => f.gone === 'resa') ? 'Si sono arresi. Clic destro su chi ha le mani alzate per decidere cosa farne.' : 'Se ne sono andati. Lo scontro è finito.', '#8fb36a'); train('resistenza', 2); }
   if (how === 'fled') {
@@ -6752,7 +6770,7 @@ function renderCombat() {
     const what = dead ? 'morto' : P.hurt ? 'troppo ferito per combattere' : P.order === 'attack' && P.target && !P.target.gone ? `${on ? 'addosso a' : 'attacca'}: ${ndef(P.target).n.toLowerCase()}` : PET_ORDER[P.order];
     return `<section class="cpet${dead ? ' out' : ''}${shake('pet')}"><div class="cpid"><canvas class="cport" data-port="pet" width="120" height="120"></canvas>${hitFx('pet')}</div>
       <div class="cpinfo"><h4>${esc(P.name)} <small>${NPC_DEF[n.type].n.split(' ')[0]} al tuo fianco</small></h4>${bar(n.hp, n.max, '#8fb36a')}<div class="cnum">${Math.max(0, Math.round(n.hp))} / ${n.max}</div>
-      <dl><dt>Danno</dt><dd>${S.dmg[0]}–${S.dmg[1]}</dd><dt>Colpisce</dt><dd>${pct(S.hit)}</dd><dt>Corazza</dt><dd>${pct(C.armor || 0)}</dd><dt>Schiva</dt><dd>${pct(C.dodge || 0)}</dd><dt>Corsa</dt><dd>${S.run.toFixed(1).replace('.', ',')} m/turno</dd><dt>Addestramento</dt><dd>${petLvl()}/5</dd></dl><div class="ctags"><em class="${dead || P.hurt ? 't-dead' : 't-pet'}">${what}</em></div></div>
+      <dl><dt>Danno</dt><dd>${S.dmg[0]}–${S.dmg[1]}</dd><dt>Colpisce</dt><dd>${pct(S.hit)}</dd><dt>Corazza</dt><dd>${pct(C.armor || 0)}</dd><dt>Schiva</dt><dd>${pct(petDodge(n))}</dd><dt>Corsa</dt><dd>${S.run.toFixed(1).replace('.', ',')} m/turno</dd><dt>Addestramento</dt><dd>${petLvl()}/5</dd>${st.dog ? `<dt>Forza</dt><dd>${forzaTxt(st.dog)}</dd><dt>Scontri</dt><dd>${st.dog.scontri || 0}</dd>` : ''}</dl><div class="ctags"><em class="${dead || P.hurt ? 't-dead' : 't-pet'}">${what}</em></div></div>
       <div class="cpord"><p class="k">Ordini (non costano il turno)</p>${B.map(([o, key, l, d, ok]) => `<button class="cord${P.order === o && (o !== 'attack' || same) ? ' on' : ''}" data-ord="${o}" ${!ok || busy || dead ? 'disabled' : ''}><kbd>${key}</kbd>${l}<small>${d}</small></button>`).join('')}</div></section>`;
   };
   const weapons = myWeapons().map(id => { const i = wInfo(id); return `<button class="cw${id === w.id ? ' on' : ''}" data-w="${id}" ${busy ? 'disabled' : ''}>${i.n}<small>${i.dmg} danni · ${fmtM(i.reach)}${i.ranged ? ' · ' + i.left + ' colpi' : ''}</small></button>`; }).join('');

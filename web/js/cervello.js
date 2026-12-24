@@ -12,11 +12,11 @@ const CARATTERI = { // quanto è probabile ogni carattere, per livello (0: delin
 export function indoleDi(tier, R = Math.random) { let r = R(); const L = CARATTERI[tier || 0]; for (const [k, p] of L) if ((r -= p) < 0) return k; return L[L.length - 1][0]; }
 
 const ANIMALE = { cane: 1.6, lupo: 2.6, orso: 5 };
-// quanto fai paura. y: { hp, arma: 'fuoco' | 'tiro' | 'lama' | 'pugni', dmg, mira, pet: { type, lvl } | null, armor }
+// quanto fai paura. y: { hp, arma: 'fuoco' | 'tiro' | 'lama' | 'pugni', dmg, mira, pet: { type, lvl, forza } | null, armor }
 // contano solo le cose che si vedono: un fucile scarico spaventa quanto uno carico
 export function forzaTua(y) {
   return .3 + .5 * Math.max(0, y.hp) / 100 + ({ fuoco: 3.6, tiro: 2.4, lama: .6 + (y.dmg || 0) / 30 }[y.arma] || 0) + (y.mira ? .6 : 0)
-    + (y.pet ? (ANIMALE[y.pet.type] || 1) + .15 * (y.pet.lvl || 0) : 0) + 2 * (y.armor || 0);
+    + (y.pet ? (ANIMALE[y.pet.type] || 1) * (1 + .5 * (y.pet.forza || 0)) + .15 * (y.pet.lvl || 0) : 0) + 2 * (y.armor || 0);
 }
 const BASE = { 0: 1.2, 1: .8, 2: 1.4, 3: 2 };
 // quanto sono forti loro. L: [{ hp, max, tier, gun }]

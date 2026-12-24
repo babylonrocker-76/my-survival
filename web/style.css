@@ -39,6 +39,7 @@ h1{font:400 clamp(56px,11vw,112px)/.95 var(--ft);margin:0 0 14px;letter-spacing:
 #loadbar{height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-bottom:8px}
 #loadbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 #loadtxt{color:var(--dim);font-size:13px}
+#loadmsg{max-width:60ch;margin-bottom:22px}#loadmsg p{margin:0 0 10px;color:var(--acc)}#loadmsg[hidden]{display:none}
 .credit{color:#6f6a60;font-size:13px;margin-top:40px}
 
 #intro{background:radial-gradient(ellipse at 50% 40%,#1a1512 0%,#07080a 70%);padding:2vh 2vw}

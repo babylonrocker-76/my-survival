@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Last Winter</title>
 <meta name="claude:search" content="Gioco di sopravvivenza ed esplorazione con visuale dall'alto, ambientato nel Nord Italia dopo una guerra nucleare. Si esplora una mappa reale a esagoni, si raccolgono oggetti, si trovano rifugi e si costruiscono fuochi e strutture. Stile post-apocalittico, simile a giochi survival top-down.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=Black+Ops+One&family=Rubik+Dirt&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,6 +18,7 @@
     <h1 id="ttl">The Last Winter</h1>
     <p class="sub">I missili sono caduti. Le città bruciano all'orizzonte, la rete è muta, la tua famiglia è sparita. Sopravvivi, e ritrovali.</p>
     <div id="load"><div id="loadbar"><i></i></div></div>
+    <div id="loadmsg" role="status" hidden></div>
     <div class="row" id="tbtn" hidden>
       <button id="bNew" class="pri">Nuova partita</button>
       <button id="bCont">Continua</button>
@@ -76,6 +76,7 @@
   </div>
 </div>
 
-<script type="module" src="js/game.js"></script>
+<script src="js/avvio.js"></script>
+<script type="module" src="js/game.js" onerror="avvio.errore('un file del gioco non è arrivato dal server')"></script>
 </body>
 </html>

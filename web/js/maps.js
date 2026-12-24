@@ -1,10 +1,11 @@
 // Mappa principale (Nord Italia, esagoni da 20 km) e mappa secondaria (esagono suddiviso in esagoni da 1 km).
-import { map, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt, elevAt } from './world.js';
+import { map, TILE, toKm, BIG, SUB, hexCenter, hexCorners, pixToHex, hexComposition, landColor, landName, strikesKm, townsKm, radBaseAt, destructionAt, key, hexDist, landAt, elevAt } from './world.js';
 import { LAND, EMP_KM } from './data.js';
 import { poiInArea, BTYPES } from './local.js';
 import { segno } from './rifugi.js';
 import { drawTerritori } from './societa.js';
 import { fiammella } from './incendi.js';
+import { drawMete, drawTu } from './carta.js';
 
 const S3 = Math.sqrt(3);
 
@@ -126,8 +127,8 @@ export function drawMain(c, W, H, st, opts) {
   c.restore();
   // giocatore
   const px = X(st.kx), py = Y(st.ky);
-  c.fillStyle = '#e8d27a'; c.strokeStyle = '#14191d'; c.lineWidth = 2;
-  c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill(); c.stroke(); c.lineWidth = 1;
+  if (st.goal) drawMete(c, W, H, { X: x => X(x * TILE), Y: y => Y(y * TILE), me: [px, py], mete: [], goal: st.goal });
+  drawTu(c, px, py, null); c.lineWidth = 1;
   return { X, Y };
 }
 export function mainPick(W, H, mx, my) {
@@ -181,10 +182,10 @@ export function drawSub(c, W, H, st, big, opts) {
     c.fillStyle = landColor(h.dom); c.fill();
     // seconda classe come mezza tinta
     const sec = h.comp.list[1];
-    if (sec && sec[1] > 0.2) { c.save(); c.clip(); c.fillStyle = landColor(sec[0]); c.globalAlpha = 0.55; c.beginPath(); c.moveTo(x - hs, y + hs); c.lineTo(x + hs, y - hs); c.lineTo(x + hs, y + hs); c.closePath(); c.fill(); c.restore(); }
+    if (sec && sec[1] > 0.2) { c.save(); c.clip(); c.fillStyle = landColor(sec[0]); c.globalAlpha = 0.35; c.beginPath(); c.moveTo(x - hs, y + hs); c.lineTo(x + hs, y - hs); c.lineTo(x + hs, y + hs); c.closePath(); c.fill(); c.restore(); }
     // simboli
-    if (h.built > 0.12) { const n = Math.min(6, Math.round(h.built * 7)); c.fillStyle = 'rgba(40,30,28,.75)'; for (let k = 0; k < n; k++) { const a = k * 2.4, rr = hs * 0.4 * (k ? 1 : 0); c.fillRect(x + Math.cos(a) * rr - hs * .13, y + Math.sin(a) * rr - hs * .13, hs * .26, hs * .26); } }
-    else if (h.forest > 0.4 && kn === 3) { c.fillStyle = 'rgba(25,40,22,.7)'; for (let k = 0; k < 4; k++) { const a = k * 1.7; c.beginPath(); c.arc(x + Math.cos(a) * hs * .4, y + Math.sin(a) * hs * .4, hs * .16, 0, 7); c.fill(); } }
+    if (h.built > 0.12) { const n = Math.min(6, Math.round(h.built * 7)); c.fillStyle = 'rgba(40,30,28,.42)'; for (let k = 0; k < n; k++) { const a = k * 2.4, rr = hs * 0.4 * (k ? 1 : 0); c.fillRect(x + Math.cos(a) * rr - hs * .13, y + Math.sin(a) * rr - hs * .13, hs * .26, hs * .26); } }
+    else if (h.forest > 0.4 && kn === 3) { c.fillStyle = 'rgba(25,40,22,.4)'; for (let k = 0; k < 4; k++) { const a = k * 1.7; c.beginPath(); c.arc(x + Math.cos(a) * hs * .4, y + Math.sin(a) * hs * .4, hs * .16, 0, 7); c.fill(); } }
     if (opts.showRad) { const rv = radBaseAt(h.cx, h.cy) * opts.decay; if (rv > 0.3) { c.fillStyle = `rgba(230,80,30,${Math.min(.5, Math.log10(rv + 1) * .25)})`; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); } }
     if (kn === 2) { c.fillStyle = 'rgba(28,26,24,.42)'; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); }
     c.strokeStyle = 'rgba(240,235,220,.18)'; c.beginPath(); cs.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.stroke();
@@ -200,12 +201,14 @@ export function drawSub(c, W, H, st, big, opts) {
   for (const f of st.fuochi || []) { const [tq, tr] = pixToHex(f.x, f.y, BIG); if (tq === big.q && tr === big.r) fiammella(c, X(f.x), Y(f.y), Math.max(5, Math.min(13, sc * .3)), performance.now()); }
   // paesi
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (const t of townsKm) {
+  const nomi = []; // prima i centri più grandi: un nome che ne coprirebbe un altro compare con lo zoom
+  for (const t of [...townsKm].sort((a, b) => b.rank - a.rank)) {
     const [tq, tr] = pixToHex(t.xy[0], t.xy[1], BIG);
     if (tq !== big.q || tr !== big.r) continue;
     if (st.names && !st.names(t.xy[0], t.xy[1])) continue;
     const x = X(t.xy[0]), y = Y(t.xy[1]);
-    c.font = `600 ${t.rank > 1 ? 15 : 12}px "IBM Plex Sans", sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(t.n, x, y); c.fillStyle = '#f2ead8'; c.fillText(t.n, x, y);
+    c.font = `600 ${t.rank > 1 ? 15 : 12}px "IBM Plex Sans", sans-serif`; const w = c.measureText(t.n).width / 2 + 4; if (nomi.some(n => Math.abs(n[0] - x) < n[2] + w && Math.abs(n[1] - y) < 16)) continue; nomi.push([x, y, w]);
+    c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(t.n, x, y); c.fillStyle = '#f2ead8'; c.fillText(t.n, x, y);
   }
   for (const r of st.huts || []) { // dalla guida ai rifugi: il nome con lo zoom o scegliendo l'esagono
     const [tq, tr] = pixToHex(r.kx, r.ky, BIG); if (tq !== big.q || tr !== big.r) continue;
@@ -215,7 +218,8 @@ export function drawSub(c, W, H, st, big, opts) {
   for (const s of strikesKm) { const [tq, tr] = pixToHex(s.xy[0], s.xy[1], BIG); if (tq === big.q && tr === big.r) { const x = X(s.xy[0]), y = Y(s.xy[1]); c.fillStyle = 'rgba(255,120,40,.8)'; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = '#ffd08a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); } }
   // giocatore
   const px = X(st.kx), py = Y(st.ky);
-  c.fillStyle = '#e8d27a'; c.strokeStyle = '#14191d'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill(); c.stroke(); c.lineWidth = 1;
+  drawMete(c, W, H, { X: x => X(x * TILE), Y: y => Y(y * TILE), me: [px, py], mete: st.mete || [], goal: st.goal });
+  drawTu(c, px, py, null); c.lineWidth = 1;
   return { X, Y, sc };
 }
 export function subZoomAt(W, H, big, mx, my, f) { // zoom verso il punto sotto il mouse

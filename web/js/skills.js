@@ -46,7 +46,7 @@ export const SKILLS = {
     d: 'Suonare riposa mentre passano le ore, e chi ti ascolta si fida un po\' di più di te.',
     tip: 'Hai un\'armonica in tasca: premi virgola (,) per suonare. In giro si trovano anche chitarre. Attento, ti sente anche chi passa vicino.',
     how: [['Suoni per un\'ora', '10']],
-    fx: ['Due melodie per strumento', 'Una melodia nuova per strumento; suonando riposi di più', 'Un\'altra melodia nuova; suonando riposi di più', 'L\'ultima melodia, la più difficile; suonando riposi di più', 'Suonando riposi più del doppio di quando hai cominciato', 'Chi ti ascolta si fida il doppio'],
+    fx: ['Suonare ti riposa un po\'', 'Suonando riposi un quarto in più', 'Suonando riposi la metà in più', 'Suonando riposi tre quarti in più', 'Suonando riposi più del doppio di quando hai cominciato', 'Chi ti ascolta si fida il doppio'],
     st: [['Melodie per strumento', ['2', '3', '4', '5', '5', '5']], ['Riposo per un\'ora di musica', ['+1', '+1,3', '+1,6', '+1,8', '+2,3', '+2,3']], ['Fiducia di chi ti ascolta', ['+1', '+1', '+1', '+1', '+1', '+2']]],
     ic: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>' },
   cucina: { n: 'Cucina da campo', b: 'cibo', at: [0, 0],

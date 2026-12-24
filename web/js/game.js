@@ -14,7 +14,7 @@ import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
 import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA, inquadra, segno, disegnaGuida, rifugioSotto } from './rifugi.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
-import { VEH, makeVeh, vehForBld, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor } from './vehicles.js';
+import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
 import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
@@ -1395,6 +1395,10 @@ function contextActions() {
     A.push(['boat', `${boatN(b)}: comandi e carico`, b.on ? `Motore acceso · ${fmtN(b.fuel)} l` : boatOars(b) ? 'Clic sulla riva per approdare' : 'Senza remi: vai con le mani', 'Clic dx', () => boatPanel(b)]);
     if (b.eng > 0 && b.fuel > 0) A.push(['use', b.on ? 'Spegni il fuoribordo' : 'Avvia il fuoribordo', 'Si sente da lontano', '', () => boatAct(b, b.on ? 'off' : 'start')]); }
     else if (st.drag && !g) A.push(['boat', 'Stai trascinando la barca', 'Sali, o lasciala qui', '', () => boatPanel(boatOf(st.drag))]); }
+  { const t = !foe && !e.b && nearRim(), L2 = t ? rimLoadable(t) : [], H = t ? rimHorses(t) : [];
+    if (t && L2.length) A.push(['horse', `Fai salire ${nomi(L2)} nel rimorchio`, `${H.length + L2.length} posti occupati su ${VEH[t.type].horses}`, '', () => vehAct(t, 'load')]);
+    if (H.length) A.push(['horse', `Nel rimorchio: ${nomi(H)}`, 'Falli scendere, dagli da mangiare e da bere', 'Clic dx', () => vehPanel(t), H.some(r => r.food < 20 || r.drink < 20)]);
+    else if (t && !L2.length) A.push(['use', 'Rimorchio per cavalli', towerOf(t) ? 'Agganciato' : 'Si aggancia a un fuoristrada, un trattore o un furgone', 'Clic dx', () => vehPanel(t)]); }
   if (st.horse) A.push(['horse', `Smonta da ${st.horse.name}`, `Fiato del cavallo ${Math.round(st.horse.stam ?? 100)}%`, 'V', 'v']);
   else if (npcs.some(n => canRide(n) && Math.hypot(n.x - st.x, n.y - st.y) < 3)) A.push(['horse', 'Monta a cavallo', 'Il cavallo si fida di te', 'V', 'v']);
   const threat = curfew() || npcs.some(n => n.hp > 0 && n.state !== 'friend' && !NPC_DEF[n.type].dom && (n.type === 'agente' || n.state === 'chase' || n.state === 'wary' || !NPC_DEF[n.type].animal) && Math.hypot(n.x - st.x, n.y - st.y) < 45);
@@ -1422,7 +1426,7 @@ function contextActions() {
   if (st.horse) { const r = petFix(st.horse, 'cavallo'); A.push(['horse', `${r.name}: cure, sella e borse`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(null), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
   else if (st.parkedHorse) { const r = petFix(st.parkedHorse, 'cavallo'), n = horseNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: cure, sella e borse`, r.ab ? 'A bordo, sulla paglia' : r.tied ? 'Legato qui' : 'Ti segue', '', () => horsePanel(n), r.food < 20 || r.drink < 20]); }
   if (st.cargoHorse) { const r = petFix(st.cargoHorse, 'cavallo'), n = cargoNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: carico e cure`, `Da trasporto · ${Math.round(cargoKg(r))} kg · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(n), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
-  { const w = myPets().filter(([r, n]) => (r === st.dog ? r.loose : r.tied && (!r.ab || r.ab !== bargeOn()?.id)) && petAt(r, n) && distTo(...petAt(r, n)) > 8 && distTo(...petAt(r, n)) <= whistleR() * (r === st.dog ? dogEar() : 1)); if (w.length) A.push(['whistle', `Fischia: richiama ${w.map(([r]) => r.name).join(' e ')}`, 'Ti raggiunge da solo. Lo sente anche chi è vicino', 'Punto', '.']); }
+  { const w = myPets().filter(([r, n]) => (r === st.dog ? r.loose : r.tied && !r.rim && (!r.ab || r.ab !== bargeOn()?.id)) && petAt(r, n) && distTo(...petAt(r, n)) > 8 && distTo(...petAt(r, n)) <= whistleR() * (r === st.dog ? dogEar() : 1)); if (w.length) A.push(['whistle', `Fischia: richiama ${w.map(([r]) => r.name).join(' e ')}`, 'Ti raggiunge da solo. Lo sente anche chi è vicino', 'Punto', '.']); }
   if (st.dog) { const r = petFix(st.dog, petKind()), n = dogNpc(); A.push(['dog', `${st.dog.name}${r.loose ? ' ti aspetta' : r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
   if ((e.b || e.nearFire) && !foe && !moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
   return A.map((a, i) => [a, i]).sort((p, q) => (q[0][5] ? 1 : 0) - (p[0][5] ? 1 : 0) || p[1] - q[1]).map(p => p[0]).slice(0, 6); // prima le urgenti
@@ -1620,7 +1624,7 @@ function moveStuff(from, to, k, q) {
   const n = to.room(k, q), why = n < q ? to.full(k) : ''; if (n > 0) { from.take(k, n); to.put(k, n); }
   return [n, why];
 }
-const myHorses = () => [[st.horse || st.parkedHorse, st.horse ? null : horseNpc()], [st.cargoHorse, cargoNpc()]].filter(([r]) => r);
+const myHorses = () => [[st.horse || st.parkedHorse, st.horse ? null : horseNpc()], [st.cargoHorse, cargoNpc()]].filter(([r]) => r).map(([r, n]) => [r, n || rimOf(r)]);
 let mvQty = 1, mvMsg = ''; // quanti pezzi per volta (0: tutti) e l'ultima cosa successa
 function openAllInventory(keep, back) { // keep: ridisegna senza tornare in cima; back: il cavallo da cui sei arrivato
   if (!keep) mvMsg = '';
@@ -1666,7 +1670,7 @@ function openAllInventory(keep, back) { // keep: ridisegna senza tornare in cima
     const on = (s, fn) => { const x = b.querySelector(s); if (x) x.onclick = fn; };
     on('[data-packdown]', () => { const no = groundNo(); if (no) say(no); else { packDown(); mvMsg = 'Hai posato lo zaino a terra.'; b.scrollTop = 0; } again(); });
     on('[data-packup]', () => { packUp(); mvMsg = 'Ti sei rimesso lo zaino in spalla.'; again(); });
-    on('[data-back]', () => horsePanel(back === st.horse ? null : back === st.cargoHorse ? cargoNpc() : horseNpc()));
+    on('[data-back]', () => horsePanel(back === st.horse ? null : back === st.cargoHorse ? cargoNpc() : horseNpc(), back));
   });
 }
 function buildAbar() {
@@ -2296,8 +2300,10 @@ function animalPanel(n) {
 }
 const HORSE_NAMES = ['Furia', 'Baio', 'Stella', 'Ombra', 'Tempesta', 'Grigio'];
 function horseName(n) { if (n.hname) return n.hname; const free = HORSE_NAMES.filter(k => k !== st.horse?.name && k !== st.parkedHorse?.name && k !== st.cargoHorse?.name); return free[n.id % free.length]; }
+const horseSheet = n => ({ coat: n.coat, hp: n.hp, max: NPC_DEF.cavallo.hp, stam: 100, food: Math.min(100, 15 + (n.fedFood || 0)), drink: Math.min(100, 25 + (n.drank || 0)), name: horseName(n) }); // un cavallo nuovo: rimasto chiuso nel box per giorni, ha fame e sete (quanto gli hai già dato conta)
 function mountHorse(n) {
   if (st.horse) return;
+  { const t = !n.lead && rimOf(st.parkedHorse); if (t && distTo(t.x, t.y) < 200) { closeModal(); return log(`${st.parkedHorse.name} è nel rimorchio, qui vicino: prima fallo scendere. Oppure carica anche questo, se c'è posto.`, '#e8d27a'); } }
   if (n.aboard) { closeModal(); return log('A bordo non si monta: prima scendete a riva.'); }
   closeModal();
   if (n.lead) { // il cavallo da trasporto si monta solo se è rimasto l'unico, e non carico come un mulo
@@ -2308,8 +2314,7 @@ function mountHorse(n) {
     return log(`Hai già ${st.parkedHorse.name} qui con te. ${st.cargoHorse ? 'Due cavalli bastano: prima lasciane andare uno.' : `Clic destro su questo cavallo: puoi legarlo dietro a ${st.parkedHorse.name} come cavallo da trasporto.`}`, '#e8d27a');
   animalGone(n);
   const mine = st.parkedHorse && n.hname === st.parkedHorse.name ? st.parkedHorse : null;
-  // un cavallo nuovo: rimasto chiuso nel box per giorni, ha fame e sete (quanto gli hai già dato conta)
-  st.horse = mine ? { ...mine, hp: n.hp } : { coat: n.coat, hp: n.hp, max: NPC_DEF.cavallo.hp, stam: 100, food: Math.min(100, 15 + (n.fedFood || 0)), drink: Math.min(100, 25 + (n.drank || 0)), name: horseName(n) };
+  st.horse = mine ? { ...mine, hp: n.hp } : horseSheet(n);
   delete st.horse.x; delete st.horse.y; st.horse.tied = false;
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   st.x = n.x; st.y = n.y; st.hidden = false; st.sneak = false; st.parkedHorse = null;
@@ -2347,7 +2352,7 @@ function spawnMyHorse() {
   m.hp = p.hp; m.max = p.max || m.max; return m;
 }
 function ensureHorse(R = 90) { // il tuo cavallo: legato dove l'hai lasciato, oppure con te
-  const p = st.parkedHorse; if (!p || st.horse || view !== 'local' || horseNpc()) return;
+  const p = st.parkedHorse; if (!p || rimOf(p) || st.horse || view !== 'local' || horseNpc()) return;
   if (!p.tied) { const sp = horseSpot(gx() + 1.2, gy() + 0.6) || [gx() + 1.2, gy() + 0.6]; p.x = sp[0]; p.y = sp[1]; }
   if (distTo(p.x, p.y) > R) return;
   if (outerAt(Math.floor(p.x), Math.floor(p.y))) { const sp = horseSpot(p.x, p.y, 40); if (sp) [p.x, p.y] = sp; } // legato dentro una stalla in una partita vecchia: ti aspetta qui fuori
@@ -2362,13 +2367,14 @@ function cargoTieNo(n) { // perché non si può legare (vuoto: si può)
   if (st.cargoHorse) return `Hai già ${esc(st.cargoHorse.name)} per il trasporto.`;
   if (!n.tame) return 'Non si fida ancora: prima dagli da mangiare.';
   const h = st.horse || st.parkedHorse, m = horseNpc();
+  if (rimOf(h)) return `${esc(h.name)} è nel rimorchio: fallo scendere, oppure fai salire anche questo.`;
   return st.horse || m && distTo(m.x, m.y) < 60 ? '' : `${esc(h.name)} è troppo lontano: portalo qui vicino.`;
 }
 function tieCargoHorse(n) {
   if (cargoTieNo(n)) return;
   closeModal(); animalGone(n);
   const h = st.horse || st.parkedHorse;
-  st.cargoHorse = { coat: n.coat, hp: n.hp, max: NPC_DEF.cavallo.hp, stam: 100, food: Math.min(100, 15 + (n.fedFood || 0)), drink: Math.min(100, 25 + (n.drank || 0)), name: horseName(n), tied: false };
+  st.cargoHorse = { ...horseSheet(n), tied: false };
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   const inside = isPocket(n.x); ensureCargo(); passTime(5);
   log(`${inside ? 'Lo porti fuori per la cavezza e leghi' : 'Leghi'} ${st.cargoHorse.name} dietro a ${h.name}: da adesso lo segue ovunque. Per caricarlo, clic destro su di lui: si lega tutto sulla schiena.`, '#8fb36a');
@@ -2382,7 +2388,7 @@ function behindSpot([x, y, dir]) { // un posto alla corda, meglio dietro, dalla 
   return [x, y];
 }
 function ensureCargo(R = 90) {
-  const p = st.cargoHorse; if (!p || view !== 'local') return;
+  const p = st.cargoHorse; if (!p || rimOf(p) || view !== 'local') return;
   if (p.saddle || p.bagsIn || p.hang) { // partite di prima, quando gli servivano sella e borse: tutto finisce sulla schiena, finimenti compresi
     const B = p.back ||= {}; for (const o of [p.bagsIn, p.hang, p.saddle && { sella: 1 }, p.bags && { borse_sella: 1 }]) for (const [k, q] of Object.entries(o || {})) B[k] = (B[k] || 0) + q;
     delete p.saddle; delete p.bags; delete p.bagsIn; delete p.hang; }
@@ -2464,6 +2470,7 @@ function whistle() {
     let n = n0; const at = petAt(r, n), soma = r === st.cargoHorse, dog = r === st.dog, nm = r.name;
     if (soma && !r.tied && (st.horse || st.parkedHorse)) continue; // è alla corda del principale: viene con lui
     if (!at) continue;
+    if (rimOf(r)) { if (distTo(...at) < R0) { voice ||= ['nitrito', 0, distTo(...at)]; out.push(`${nm} ti risponde dal rimorchio: per farlo uscire devi aprire la rampa.`); } continue; }
     const [dx, dy] = relTo(...at), d = Math.hypot(dx, dy), where = `a ${Math.round(d)} m, verso ${dirOf(dx, dy)}`, R = R0 * (dog ? dogEar() : 1);
     if (d > R) { out.push(`${nm} è troppo lontano e non ti sente${dog && d <= R0 ? ': non ha ancora imparato il richiamo a distanza' : ''}.`); continue; }
     if (r.ab) { if (r.ab === bargeOn()?.id) { out.push(`${nm} è già a bordo con te.`); continue; } const bb = boatOf(r.ab), a = bb.ang + Math.PI; horseAshore(r, [bb.x + Math.cos(a) * 11, bb.y + Math.sin(a) * 11]); r.tied = true; }
@@ -2577,9 +2584,10 @@ function petsTick() {
   if (st.dog) list.push([petKind(), petFix(st.dog, petKind()), dogNpc()]);
   for (const [kind, r, n] of list) {
     if (n) r.hp = Math.min(r.hp, n.hp);
+    const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); depoNote('vc' + tr.id, '', k, -1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
     const horse = kind === 'cavallo', cargo = r === st.cargoHorse, away = cargo && (r.tied || r.wait) && r.x != null, px = n ? n.x : away ? r.x : st.x, py = n ? n.y : away ? r.y : st.y;
     r.food -= hrs * (horse ? 2.8 : 2); r.drink -= hrs * (horse ? 4 : 3.5);
-    if (horse && !rainK() && (n || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
+    if (horse && !tr && !rainK() && (n || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
     { const b = horse && r.ab && boatOf(r.ab); while (b && b.hay > 0 && r.food < 65) { b.hay--; r.food += 30; } } // a bordo: il fieno nella mangiatoia
     const wn = (n || r.ab) && petWaterNear(px, py); if (wn && r.drink < 95 && (!horse || cargo || !st.horse)) r.drink = 100; // da solo beve se c'è acqua lì accanto
     r.food = Math.max(0, Math.min(100, r.food)); r.drink = Math.max(0, Math.min(100, r.drink));
@@ -2614,7 +2622,7 @@ function petCareHtml(kind, r, src) {
   return h + '</div>';
 }
 function petNpc(kind, r) { return kind !== 'cavallo' ? dogNpc() : r === st.cargoHorse ? cargoNpc() : st.horse ? null : horseNpc(); }
-function petPos(kind, r) { const n = petNpc(kind, r); return n ? [n.x, n.y] : [st.x, st.y]; }
+function petPos(kind, r) { const n = petNpc(kind, r) || rimOf(r); return n ? [n.x, n.y] : [st.x, st.y]; }
 function petCareBind(b, kind, r, src, again) {
   const nm = r.name || 'Lui';
   b.querySelectorAll('[data-pfeed]').forEach(x => x.onclick = () => {
@@ -2637,14 +2645,14 @@ function petCareBind(b, kind, r, src, again) {
   });
 }
 // il pannello del tuo cavallo: stato, cure, sella e borse, legalo o portalo con te
-function horsePanel(n) {
-  const r = petFix(horseRec(n), 'cavallo'); if (!r) return;
+function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorchio
+  const r = petFix(rec || horseRec(n), 'cavallo'); if (!r) return; const tr = rimOf(r);
   const soma = r === st.cargoHorse, main = st.horse || st.parkedHorse, up = r === st.horse, M = LOAD_MAIN, feedBox = soma ? r.back ??= {} : r.bags ? r.bagsIn : null;
   if (!soma) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; }
-  const near = horseHere(n);
-  let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : r.ab ? `${esc(r.name)} è a bordo del barcone, all'asciutto sulla paglia.` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni, o finché non fischi (.).` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${soma ? `Porta fino a ${CARGO_KG} kg, legati sulla schiena.` : r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
+  const near = tr ? rimNear(tr) : horseHere(n);
+  let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : tr ? `${esc(r.name)} è nel rimorchio, al riparo sulla paglia. Mangia da solo il fieno e la biada che metti nel gavone; l'acqua devi dargliela tu.` : r.ab ? `${esc(r.name)} è a bordo del barcone, all'asciutto sulla paglia.` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni, o finché non fischi (.).` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${soma ? `Porta fino a ${CARGO_KG} kg, legati sulla schiena.` : r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
   html += `<h4>Cure</h4>` + petCareHtml('cavallo', r, near ? feedBox : null);
-  { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
+  if (!tr) { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
     html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.'}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button></div></div></div>`; }
   html += `<h4>${soma ? 'Carico' : 'Sella e carico'}</h4><div class="list">`;
   if (soma) html += `<div class="it"><div>Roba legata sulla schiena<small>${bagSummary(r)}${near ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${near ? '' : 'disabled'}>Apri</button></div></div>`;
@@ -2657,7 +2665,7 @@ function horsePanel(n) {
   if (n && !up) html += `${soma && main ? '' : `<button class="pri" data-h="monta" ${dis}>Monta</button>`}<button data-h="${r.tied ? 'slega' : 'lega'}" ${dis}>${!r.tied ? 'Legalo qui' : soma && main ? `Legalo dietro a ${esc(main.name)}` : 'Slegalo: seguimi'}</button><button data-h="libera" ${near && !r.saddle && !(soma && cargoN(r)) ? '' : 'disabled'} title="Prima togli il carico${soma ? '' : ' e la sella'}">Lascialo andare</button>`;
   html += '<button data-h="chiudi">Chiudi</button></div>';
   openModal(r.name, html, b => {
-    const again = () => horsePanel(n);
+    const again = () => horsePanel(n, rec);
     petCareBind(b, 'cavallo', r, near ? feedBox : null, again);
     b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => {
       const a = x.dataset.h; if (r.ab && ['monta', 'slega', 'libera'].includes(a)) { closeModal(); return log(`${r.name} è sul barcone: scende con te quando sbarchi a riva, o se lo chiami da terra col fischio.`, '#e8d27a'); }
@@ -4010,8 +4018,8 @@ const vehOf = id => vlive.get(id) || st.veh?.[id];
 const vTouch = v => { (st.veh || (st.veh = {}))[v.id] = v; vlive.set(v.id, v); };
 const driving = () => st.drive ? vehOf(st.drive) : null;
 const angD = (a, b) => ((a - b) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-function vehGround(v, x, y, ang, ignore) { // perché il mezzo non sta lì (o null)
-  for (const [px, py] of vehPts(v, x, y, ang)) {
+function vehGround(v, x, y, ang, ignore, grow = 0) { // perché il mezzo non sta lì (o null)
+  for (const [px, py] of vehPts(v, x, y, ang, grow)) {
     const tx = Math.floor(px), ty = Math.floor(py), t = tileAt(tx, ty, st.mods);
     if (groundBlocks(t.g)) return 'acqua';
     if (t.o && blocks(t.o)) return 'ostacolo';
@@ -4037,6 +4045,7 @@ function vehScan() { // i mezzi entro 350 m; quelli lontani (mai toccati) si dim
   for (const b of realBldsIn(gx() - R0, gy() - R0, gx() + R0, gy() + R0)) {
     const bk = 'b' + b.x0 + '_' + b.y0; if (vseen.has(bk)) continue; vseen.set(bk, [b.x0, b.y0]);
     if (b.kind === 'casa_tua') continue;
+    { const m = rimorchioForBld(b); if (m && !st.veh?.[m.id] && !vlive.has(m.id)) { const p = rimSpot(b); if (p) vlive.set(m.id, makeVeh(m.id, m.type, p[0], p[1], p[2], { home: m.home })); } }
     const s = vehForBld(b); if (!s || st.veh?.[s.id] || vlive.has(s.id)) continue;
     const sp = parkSpot(b, s.type, s.R); if (!sp) continue;
     vlive.set(s.id, makeVeh(s.id, s.type, sp[0], sp[1], sp[2], { old: s.old, emp: empHere(sp[0], sp[1]), home: s.home, shop: s.shop }));
@@ -4074,10 +4083,11 @@ function vehPanel(v) {
   } else {
     if (!d.trailer && !(d.moto)) A.push(['enter', d.trailer ? '' : 'Sali al posto di guida', why ? 'Non partirà: ' + why.split('.')[0].toLowerCase() : 'Sembra a posto', near && !st.horse]);
     if (d.moto) A.push(['enter', 'Monta in sella', why ? 'Non partirà: ' + why.split('.')[0].toLowerCase() : 'Sembra a posto', near && !st.horse]);
-    if (d.trailer || d.sleep) A.push(['in', d.trailer ? 'Entra nella roulotte' : 'Siediti dentro, al riparo', 'Per dormire o aspettare', near && !st.horse]);
+    if (d.sleep) A.push(['in', d.trailer ? 'Entra nella roulotte' : 'Siediti dentro, al riparo', 'Per dormire o aspettare', near && !st.horse]);
   }
-  if (!d.moto) A.push(['search', v.searched ? 'Abitacolo: già perquisito' : 'Perquisisci l\'abitacolo', 'Cassetto, portiere, sotto i sedili', near && !v.searched]);
-  A.push(['cargo', d.trailer ? 'Gavoni e armadietti' : 'Bagagliaio', `${d.cargo[0]} l, fino a ${d.cargo[1]} kg`, near]);
+  if (d.horses) rimActs(v, A);
+  if (!d.moto && !d.horses) A.push(['search', v.searched ? 'Abitacolo: già perquisito' : 'Perquisisci l\'abitacolo', 'Cassetto, portiere, sotto i sedili', near && !v.searched]);
+  A.push(['cargo', d.horses ? 'Gavone dei finimenti' : d.trailer ? 'Gavoni e armadietti' : 'Bagagliaio', `${d.cargo[0]} l, fino a ${d.cargo[1]} kg${d.horses ? `. Il fieno che c'è qui i cavalli a bordo lo mangiano da soli (${v.cargo.fieno || 0})` : ''}`, near]);
   if (!d.trailer) {
     const fuelHave = st.inv[v.fuelType] || 0;
     A.push(['refuel', `Rifornisci (${v.fuelType})`, fuelHave ? `Hai ${fuelHave} l` : `Non hai ${v.fuelType}`, near && fuelHave > 0 && v.fuel < d.tank]);
@@ -4097,10 +4107,16 @@ function vehPanel(v) {
     A.push(['pstart', 'Smonta il motorino d\'avviamento', 'Chiave inglese', near && v.starter && has('chiave_inglese') && !inside]);
   }
   const tower = driving(); if (d.trailer && !inside) {
-    if (tower && tower.tow === v.id) A.push(['untow', 'Sgancia la roulotte', '', true]);
-    else A.push(['tow', 'Aggancia al tuo mezzo', tower ? 'Avvicina il gancio al timone della roulotte' : 'Prima sali sul mezzo e portalo qui davanti', !!tower && hitchNear(tower, v)]);
+    const at = towerOf(v), by = !at && !tower && d.horses && !rimHorses(v).length ? handTower(v) : null;
+    if (at) A.push(['untow', `Sgancia ${trLa(v)}`, `Da: ${vehName(at).toLowerCase()}`, near || at === tower]);
+    else if (by) A.push(['hand', `Aggancia: ${vehName(by).toLowerCase()}`, 'Lo giri a mano sul ruotino fino al gancio, 10 min di fatica', near && st.energy > 10 && !st.horse]);
+    else A.push(['tow', 'Aggancia al tuo mezzo', tower && !canTow(tower, v) ? 'Troppo pesante per questo mezzo: serve un fuoristrada, un trattore o un furgone' : tower ? `Avvicina il gancio al timone ${d.horses ? 'del rimorchio' : 'della roulotte'}` : `Prima sali ${d.horses ? 'su un fuoristrada, un trattore o un furgone' : 'sul mezzo'} e portalo qui davanti`, !!tower && canTow(tower, v) && !tower.tow && hitchNear(tower, v)]);
+  } else if (!d.trailer) {
+    const t = v.tow && vehOf(v.tow), q = inside && !t && [...vlive.values()].find(o => VEH[o.type].trailer && !towerOf(o) && canTow(v, o) && hitchNear(v, o));
+    if (t) A.push(['untow', `Sgancia ${trLa(t)}`, rimHorses(t).length ? `A bordo: ${nomi(rimHorses(t))}` : '', near && !(Math.abs(v.spd || 0) > 1)]);
+    else if (q) A.push(['tow', `Aggancia ${trLa(q)} qui dietro`, 'Il gancio è a portata del timone', true]);
   }
-  if (!inside && !v.on && !d.moto) A.push(['push', 'Spingi via di qualche metro', `${d.mass > 1.5 ? 'Pesante: ci vuole tanta fatica' : 'Fatica'}, 10 min`, near && st.energy > 15 && !st.horse]);
+  if (!inside && !v.on && !d.moto && !towerOf(v) && !v.tow && !rimHorses(v).length) A.push(['push', 'Spingi via di qualche metro', `${d.mass > 1.5 ? 'Pesante: ci vuole tanta fatica' : 'Fatica'}, 10 min`, near && st.energy > 15 && !st.horse]);
   const html = `<p>${esc(vehName(v))}${v.old ? ', senza un chip a bordo' : ''}.${v.ecu === 0 && !d.trailer ? ' Il cruscotto è nero: l\'impulso ha bruciato la centralina.' : ''}</p><p class="k">${parts}</p><div class="list">` +
     A.map(([id, l, sub, ok]) => `<div class="it"><div>${esc(l)}<small>${esc(sub)}</small></div><div class="row"><button data-v="${id}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(vehName(v), html, b => b.querySelectorAll('[data-v]').forEach(x => x.onclick = () => vehAct(v, x.dataset.v)));
@@ -4119,7 +4135,7 @@ function vehAct(v, a) {
   if (a === 'sleep') { closeModal(); return sleep(d.sleep, d.trailer || v.type === 'camper' ? 'ti stendi nella cuccetta' : 'reclini il sedile e ti copri come puoi'); }
   if (a === 'wait') { closeModal(); return openWait(); }
   if (a === 'search') { v.searched = 1; closeModal(); passTime(4); const lk = Math.round(v.x) + ',' + Math.round(v.y) + ',7'; return openContainer(lk, vehName(v), lootFor(lk, v.type === 'camper' || d.trailer ? 'dispensa' : v.type === 'trattore' || v.type === 'ape' ? 'attrezzi' : 'cassa_auto'), true); }
-  if (a === 'cargo') { closeModal(); return openContainer('vc' + v.id, (d.trailer ? 'Roulotte' : 'Bagagliaio') + ` (${d.cargo[1]} kg)`, v.cargo, true); }
+  if (a === 'cargo') { closeModal(); return openContainer('vc' + v.id, (d.horses ? 'Gavone del rimorchio' : d.trailer ? 'Roulotte' : 'Bagagliaio') + ` (${d.cargo[1]} kg)`, v.cargo, true); }
   if (a === 'refuel') { const n = Math.min(st.inv[v.fuelType] || 0, Math.floor(d.tank - v.fuel)); add(v.fuelType, -n); v.fuel += n; return done(3 + n / 4 | 0, `Versi ${n} l di ${v.fuelType} nel serbatoio: ${Math.round(v.fuel)} l.`); }
   if (a === 'siphon') { const n = Math.floor(v.fuel); add(v.fuelType, n); v.fuel -= n; train('meccanica', 2); return done(8 + n / 3 | 0, `Hai travasato ${n} l di ${v.fuelType}.`); }
   if (a === 'hot') { const ok = Math.random() < .55 + .1 * skl('meccanica'); train('meccanica', 3); if (ok) v.hot = 1; return done(10, ok ? 'Smonti il carter sotto il volante, trovi i fili giusti: il quadro si accende. Adesso parte anche senza chiavi.' : 'Fili, scintille, niente. Riprova.', ok ? '#8fb36a' : '#d0643a'); }
@@ -4134,8 +4150,15 @@ function vehAct(v, a) {
   if (a === 'ptire') { v.wheels = (v.wheels ?? 4) - 1; v.flat++; add('ruota', 1); train('meccanica', 2); return done(20, 'Hai smontato una ruota.'); }
   if (a === 'pecu') { v.ecu = 0; add('centralina', 1); train('meccanica', 3); return done(30, 'Hai smontato la centralina. Fuori dal raggio dell\'impulso vale oro: può resuscitare un\'auto morta.'); }
   if (a === 'pstart') { v.starter = 0; add('motore', 1); train('meccanica', 3); return done(30, 'Hai smontato il motorino d\'avviamento.'); }
-  if (a === 'tow') { const tw = driving(); tw.tow = v.id; vTouch(tw); return done(5, 'Agganci il timone al gancio, colleghi la catena di sicurezza. La roulotte viene dietro: in curva allarga, vai piano.', '#8fb36a'); }
-  if (a === 'untow') { const tw = driving(); tw.tow = null; return done(5, 'Roulotte sganciata. Abbassa il piedino e resta lì.'); }
+  if (a === 'load') return rimLoad(v);
+  if (a === 'unload') return rimUnload(v);
+  if (a.startsWith('horse')) return horsePanel(null, rimHorses(v)[+a.slice(5)]);
+  if (a === 'tow' || a === 'hand') { const tw = a === 'hand' ? handTower(v) : driving(), t = d.trailer ? v : [...vlive.values()].find(o => VEH[o.type].trailer && !towerOf(o) && canTow(tw, o) && hitchNear(tw, o)), at = t && tw && hitchPos(tw, t);
+    if (!at) return done(0, `Dietro al mezzo non c'è spazio per ${trLa(t || v)}: spostati un po' più avanti.`, '#d0643a');
+    [t.x, t.y, t.ang] = at; tw.tow = t.id; vTouch(tw); vTouch(t);
+    if (a === 'hand') { st.energy = Math.max(0, st.energy - 5); st.stam = 0; vehOccUpdate(); if (collide(st.x, st.y)) { const sp = freeSpot(st.x, st.y); if (sp) [st.x, st.y] = sp; } }
+    return done(a === 'hand' ? 10 : 5, d.horses || VEH[t.type].horses ? `Cali il timone sul gancio, chiudi la leva e colleghi la catena di sicurezza. Il rimorchio viene dietro: in curva allarga. ${rimHorses(t).length ? '' : 'Adesso puoi farci salire i cavalli (clic destro sul rimorchio, a piedi).'}` : 'Agganci il timone al gancio, colleghi la catena di sicurezza. La roulotte viene dietro: in curva allarga, vai piano.', '#8fb36a'); }
+  if (a === 'untow') { const tw = d.trailer ? towerOf(v) : v, t = tw && vehOf(tw.tow); if (!tw) return done(0); tw.tow = null; vTouch(tw); return done(5, t && VEH[t.type].horses ? `Rimorchio sganciato: abbassi il ruotino e blocchi le ruote.${rimHorses(t).length ? ` ${nomi(rimHorses(t))} ${rimHorses(t).length > 1 ? 'restano' : 'resta'} a bordo.` : ''}` : 'Roulotte sganciata. Abbassa il piedino e resta lì.'); }
   if (a === 'push') { // spingi di lato, verso il bordo della strada, o avanti
     const dirs = [v.ang + Math.PI / 2, v.ang - Math.PI / 2, v.ang, v.ang + Math.PI]; let moved = false;
     for (const a2 of dirs) { const nx = v.x + Math.cos(a2) * 3, ny = v.y + Math.sin(a2) * 3; if (!vehGround(v, nx, ny, v.ang) && Math.hypot(nx - st.x, ny - st.y) > 1.5) { v.x = nx; v.y = ny; moved = true; break; } }
@@ -4154,7 +4177,7 @@ function exitVeh() {
   }
   log('Non riesci ad aprire la portiera: c\'è qualcosa contro.');
 }
-let vNoiseT = 0, vIceMsg = 0;
+let vNoiseT = 0, vIceMsg = 0, vJamMsg = 0;
 function driveStep(dt) {
   const v = driving(); if (!v) { st.drive = null; return false; }
   const d = VEH[v.type];
@@ -4165,7 +4188,7 @@ function driveStep(dt) {
   v.spd = v.spd || 0;
   if (!v.on) { thr = 0; if (!v.spd) { st.x = v.x; st.y = v.y; return false; } }
   const g = tileAt(Math.floor(v.x), Math.floor(v.y), st.mods).g, ice = icy(), sd = snowDepth();
-  const top = vmax(v, g, G, { snow: sd, tow: !!v.tow }) * KMH;
+  const top = vmax(v, g, G, { snow: sd, tow: !!v.tow, horses: rimHorses(vehOf(v.tow)).length }) * KMH;
   let cruise = top;
   const road = roadFor(v.x, v.y, v.ang, roadsFor(d), 10);
   const onRoad = road && road.d < road.wd / 2 + 2;
@@ -4199,7 +4222,7 @@ function driveStep(dt) {
       else { v.spd = 0; break; }
     } else if (hit) { crash(v, hit); break; }
     const px = v.x, py = v.y; v.x = nx; v.y = ny;
-    if (v.tow && !trailerStep(v)) { v.x = px; v.y = py; v.spd = 0; log('La roulotte si incastra: fai manovra.', '#d0643a'); break; }
+    if (v.tow && !trailerStep(v)) { v.x = px; v.y = py; v.spd = 0; if (performance.now() - vJamMsg > 4000) log(`${VEH[vehOf(v.tow)?.type]?.horses ? 'Il rimorchio' : 'La roulotte'} si incastra: fai manovra.`, '#d0643a'), vJamMsg = performance.now(); break; }
     moved += Math.abs(step);
   }
   if (moved) { const off = !onRoad && g !== G.ROAD && g !== G.CONC; v.fuel = Math.max(0, v.fuel - moved * d.cons / 100000 * (off ? 1.6 : 1) * (v.tow ? 1.5 : 1)); if (v.fuel <= 0 && v.on) { v.on = false; sfxEngine(null); log('Il motore tossisce, strattona e si spegne: serbatoio vuoto.', '#d0643a'); } }
@@ -4215,6 +4238,7 @@ function crash(v, hit) {
   const kmh = Math.abs(v.spd) / KMH; v.spd = -v.spd * .15;
   if (hit === 'npc') { v.spd = 0; return; }
   if (kmh > 12) v.cond = Math.max(0, v.cond - kmh * .5);
+  { const H = rimHorses(vehOf(v.tow)); if (kmh > 20 && H.length) { for (const r of H) petFix(r, 'cavallo').hp = Math.max(1, r.hp - (kmh - 15) * .8); log(`Un tonfo dal rimorchio, un nitrito: ${nomi(H)} ${H.length > 1 ? 'sono finiti' : 'è finito'} contro la parete. Guarda come ${H.length > 1 ? 'stanno' : 'sta'}.`, '#d04a3a'); } }
   if (kmh > 35) { st.hp = Math.max(0, st.hp - (kmh - 30) * .6); log(`Lo schianto ti sbatte contro il volante (${Math.round(kmh)} km/h).`, '#d04a3a'); if (st.hp <= 0) { st.cause = 'un incidente stradale'; die(); } }
   else if (kmh > 12) log(`Urti ${typeof hit === 'object' ? 'un\'auto ferma' : hit === 'edificio' ? 'un muro' : hit === 'acqua' ? 'l\'argine' : 'un ostacolo'}. Il mezzo si ammacca.`, '#d0643a');
   if (v.cond <= 0 && v.on) { v.on = false; sfxEngine(null); log('Il motore fuma e si spegne. È andato.', '#d04a3a'); }
@@ -4224,8 +4248,69 @@ function trailerStep(v) { // la roulotte segue il gancio
   const dv = VEH[v.type], dt2 = VEH[t.type], hx = v.x - Math.cos(v.ang) * (dv.l / 2 + .4), hy = v.y - Math.sin(v.ang) * (dv.l / 2 + .4);
   const a = Math.atan2(hy - t.y, hx - t.x), r = dt2.l / 2 + .6, nx = hx - Math.cos(a) * r, ny = hy - Math.sin(a) * r;
   if (Math.abs(angD(a, v.ang)) > 1.5) return false; // sarebbe un coltello: fermo
-  if (vehGround(t, nx, ny, a, v)) return false;
+  if (vehGround(t, nx, ny, a, v, -.35)) return false; // striscia sugli spigoli senza piantarsi
   t.x = nx; t.y = ny; t.ang = a; vTouch(t); return true;
+}
+// ---------- il rimorchio per cavalli ----------
+// Un cavallo a bordo ha rim = id del rimorchio, sulla sua scheda (st.parkedHorse, st.cargoHorse): finché è lì non è fra gli animali
+// in giro (npcs), quindi non scappa, non lo attaccano e va dove va il rimorchio. Scende dalla rampa, dietro.
+const nomi = L => { const own = L.filter(r => r.name).map(r => r.name), q = L.length - own.length; return [...own, ...(q ? [q > 1 ? 'due cavalli' : own.length ? 'un altro cavallo' : 'un cavallo'] : [])].join(' e '); }; // chi non è ancora tuo un nome non ce l'ha
+const trLa = t => VEH[t.type].horses ? 'il rimorchio' : 'la roulotte';
+const towerOf = t => [...vlive.values()].find(o => o.tow === t.id) || null;
+function rimOf(r) { if (!r?.rim) return null; const t = vehOf(r.rim); if (!t) { delete r.rim; r.tied = false; } return t || null; }
+const rimHorses = t => t && VEH[t.type].horses ? [st.parkedHorse, st.cargoHorse].filter(r => r?.rim === t.id) : [];
+const vehView = v => VEH[v.type].horses ? { ...v, hc: rimHorses(v).map(r => r.coat) } : v; // per il disegno: i mantelli dei cavalli a bordo
+const rimNear = t => !isPocket(st.x) && (Math.hypot(t.x - st.x, t.y - st.y) < 5 || driving()?.tow === t.id && !(Math.abs(driving().spd || 0) > 1));
+const nearRim = () => { if (isPocket(st.x) || st.su || st.boat) return null; for (const v of vlive.values()) if (VEH[v.type].horses && Math.hypot(v.x - st.x, v.y - st.y) < 5) return v; return null; };
+function freeSpot(x, y) { for (let r = 0; r <= 14; r += .5) { const n = Math.max(1, Math.ceil(r * 6)); for (let i = 0; i < n; i++) { const a = i / n * 6.283, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (horseFits(px, py) && leadFree(px, py)) return [px, py]; } } return horseSpot(x, y); }
+function rimSpot(b) { // sul bordo della strada o della carrareccia più vicina, così un mezzo ci arriva; altrimenti contro il muro
+  const cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, R = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2, d = VEH.rimorchio, probe = { type: 'rimorchio' }; let best = null, bd = R + 60;
+  for (const v of vlive.values()) if (v.type === 'rimorchio' && Math.hypot(v.x - cx, v.y - cy) < 80) return null; // uno per fattoria
+  for (const q of [6, 18, 32]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, r = roadFor(cx + Math.cos(a) * (R + q), cy + Math.sin(a) * (R + q), a, TRACKS, 25); if (!r) continue;
+    for (const k of [1, -1]) { const o = k * (r.wd / 2 + d.w / 2 + .5), x = r.px - Math.sin(r.ang) * o, y = r.py + Math.cos(r.ang) * o, e = Math.hypot(x - cx, y - cy); if (e < bd && !vehGround(probe, x, y, r.ang, null, .5) && [4, -4].some(k2 => !vehGround(probe, x + Math.cos(r.ang) * k2, y + Math.sin(r.ang) * k2, r.ang))) { bd = e; best = [x, y, r.ang]; } } }
+  return best || parkSpot(b, 'rimorchio', () => hash(b.x0, b.y0, 986));
+}
+function hitchPos(tw, t) { // dove va il rimorchio per stare col timone sul gancio: dritto dietro, o un po' di traverso
+  const dt = VEH[tw.type], r = VEH[t.type].l / 2 + .6, hx = tw.x - Math.cos(tw.ang) * (dt.l / 2 + .4), hy = tw.y - Math.sin(tw.ang) * (dt.l / 2 + .4);
+  for (const q of [0, .25, -.25, .5, -.5, .8, -.8, 1.1, -1.1]) { const a = tw.ang + q, x = hx - Math.cos(a) * r, y = hy - Math.sin(a) * r; if (!vehGround(t, x, y, a, tw)) return [x, y, a]; }
+  return null;
+}
+function handTower(t) { // un mezzo fermo abbastanza vicino da portargli il rimorchio vuoto a mano
+  let best = null, bd = 10; for (const v of vlive.values()) { if (v.tow || VEH[v.type].trailer || !canTow(v, t)) continue; const l = VEH[v.type].l / 2, d = Math.hypot(v.x - Math.cos(v.ang) * l - t.x, v.y - Math.sin(v.ang) * l - t.y); if (d < bd) { bd = d; best = v; } }
+  return best;
+}
+// chi può salire: i tuoi cavalli qui vicino (anche quello che monti) e, se avanza posto, quelli che si fidano di te
+function rimLoadable(t) {
+  let free = VEH[t.type].horses - rimHorses(t).length; const out = [], ok = n => n && !n.aboard && !isPocket(n.x) && Math.hypot(n.x - t.x, n.y - t.y) < 15;
+  if (st.horse || st.parkedHorse && !st.parkedHorse.rim && ok(horseNpc())) out.push(st.horse || st.parkedHorse);
+  if (st.cargoHorse && !st.cargoHorse.rim && ok(cargoNpc())) out.push(st.cargoHorse);
+  let slots = (st.horse || st.parkedHorse ? 0 : 1) + (st.cargoHorse ? 0 : 1);
+  for (const n of npcs) if (slots > 0 && n.type === 'cavallo' && n.tame && n.hp > 0 && !n.lead && !n.hname && ok(n)) { out.push(n); slots--; }
+  return out.slice(0, Math.max(0, free));
+}
+function rimActs(t, A) {
+  const H = rimHorses(t), L2 = rimLoadable(t), near = rimNear(t), foot = !st.drive, max = VEH[t.type].horses;
+  if (H.length < max) A.push(['load', L2.length ? `Fai salire ${nomi(L2)}` : 'Fai salire i cavalli', !foot ? 'Prima scendi dal mezzo' : L2.length ? `Posti: ${max}, occupati ${H.length}. 5 minuti a testa` : `Posti: ${max}, occupati ${H.length}. Porta qui un cavallo tuo, o uno che si fida di te`, near && foot && L2.length > 0]);
+  if (H.length) A.push(['unload', `Fai scendere ${nomi(H)}`, foot ? 'Dalla rampa, dietro' : 'Prima scendi dal mezzo', near && foot]);
+  H.forEach((r, i) => { petFix(r, 'cavallo'); A.push(['horse' + i, `${r.name}: cure e carico`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, near]); });
+}
+function rimLoad(t) {
+  const L2 = rimLoadable(t); if (!L2.length || st.drive || !rimNear(t)) return; closeModal(); petsTick(); vTouch(t);
+  if (st.horse) { st.parkedHorse = st.horse; st.horse = null; st.running = false; riderInside = false; const sp = freeSpot(st.x, st.y); if (sp) [st.x, st.y] = sp; }
+  const up = [];
+  for (const q of L2) { let r = q;
+    if (npcs.includes(q)) { r = horseSheet(q); animalGone(q); if (st.parkedHorse) st.cargoHorse = r; else st.parkedHorse = r; npcs.splice(npcs.indexOf(q), 1); }
+    else { const n = q === st.cargoHorse ? cargoNpc() : horseNpc(); if (n) { r.hp = Math.min(r.hp ?? n.hp, n.hp); npcs.splice(npcs.indexOf(n), 1); } }
+    r.rim = t.id; r.tied = true; r.wait = false; r.x = t.x; r.y = t.y; up.push(r); }
+  path = null; action = null; sfxPlay('nitrito'); passTime(5 * L2.length); train('allevamento', 2);
+  log(`Cali la rampa e ${L2.length > 1 ? 'li' : 'lo'} porti su per la cavezza. ${nomi(up)}: ${L2.length > 1 ? 'esitano, poi salgono' : 'esita, poi sale'}. Richiudi. Con ${L2.length > 1 ? 'loro' : 'lui'} dietro vai piano: gli urti li sentono anche loro.${towerOf(t) ? '' : ' Il rimorchio non è ancora agganciato a niente.'}`, '#8fb36a');
+}
+function rimUnload(t) {
+  const H = rimHorses(t); if (!H.length || st.drive || !rimNear(t)) return; closeModal(); petsTick(); vTouch(t); vehOccUpdate();
+  const l = VEH[t.type].l / 2 + 1.5; H.forEach((r, i) => { const sp = freeSpot(t.x - Math.cos(t.ang) * (l + i * 2.6), t.y - Math.sin(t.ang) * (l + i * 2.6)) || [st.x, st.y];
+    delete r.rim; r.tied = r.wait = false; [r.x, r.y] = sp;
+    if (r === st.parkedHorse) spawnMyHorse(); else { const [n] = spawnGroup('cavallo', sp[0], sp[1], 1, Math.random, { tame: true, coat: r.coat, hname: r.name, lead: true, follow: true }); n.hp = r.hp; n.max = r.max || n.max; } });
+  passTime(3 * H.length); log(`Cali la rampa: ${nomi(H)} ${H.length > 1 ? 'scendono' : 'scende'} all'indietro, un passo alla volta, e ${H.length > 1 ? 'si scrollano. Ti seguono' : 'si scrolla. Ti segue'}.`, '#8fb36a');
 }
 function vehNoise(v) { // il motore si sente: gli agenti vengono a vedere, i predoni pure
   const R2 = (VEH[v.type]?.x4 || VEH[v.type]?.farm ? 110 : 80) * (v.old ? 1.3 : 1) * Math.max(.5, 1 - .35 * wx().wind);
@@ -5791,7 +5876,7 @@ function renderAim(e, s, rox, roy, snow, dark) {
     lens = lensC ||= document.createElement('canvas'); if (lens.width !== S) lens.width = lens.height = S;
     const x = lens.getContext('2d'), cx = (n ? n.x : aim.x) + Math.sin(now / 420) * sw, cy = (n ? n.y : aim.y) + Math.cos(now / 610) * sw;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S); x.setTransform(DPR * k, 0, 0, DPR * k, 0, 0);
-    const v = drawLocal(x, R * 2 / k, R * 2 / k, st, st.mods, { cam: [cx, cy], snap: DPR * k, inBuilding: e.b, zoom: k, snow, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.hypot(v.x - cx, v.y - cy) < 15), driving: true });
+    const v = drawLocal(x, R * 2 / k, R * 2 / k, st, st.mods, { cam: [cx, cy], snap: DPR * k, inBuilding: e.b, zoom: k, snow, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.hypot(v.x - cx, v.y - cy) < 15).map(vehView), driving: true });
     for (const cp of isPocket(st.x) ? [] : cpList(140)) { const off = cpCarOff(cp); drawCheckpoint(x, cp, v.ox, v.oy, v.s, now, cpActive(cp) || (off != null && off > 0), off); }
     drawTiri(x, v.ox, v.oy, v.s, e.b); drawBodies(x, v.ox, v.oy, v.s, e.b); drawNpcs(x, v.ox, v.oy, v.s, st, st.mods, e.b); drawPresi(x, v.ox, v.oy, v.s, e.b); drawAlberi(x, v, R * 2 / k, R * 2 / k, snow);
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = `rgba(6,8,14,${dark * (litAt(aim.x, aim.y) && dayLight() < .5 ? .25 : 1)})`; x.fillRect(0, 0, S, S);
@@ -6827,7 +6912,7 @@ function render(dt) {
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno

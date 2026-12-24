@@ -115,7 +115,8 @@ export const GUIDE = [
   { id: 'veicoli', t: 'Veicoli', when: g => g.nearVeh,
     b: `<ul><li>Vicino alle esplosioni le auto moderne sono morte: partono solo i <b>mezzi vecchi</b> (cerca nelle cascine).</li>
     <li>Clic destro sul mezzo: vedi cosa manca (chiavi, batteria, carburante...). Le chiavi sono spesso nei cassetti della casa accanto.</li>
-    <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li></ul>` },
+    <li>Frecce o WASD per guidare, o clic sul punto d'arrivo. <b>E</b> per scendere. Il motore si sente da lontano.</li>
+    <li>Vicino a maneggi e fattorie c'è ogni tanto un <b>rimorchio per cavalli</b>. Clic destro sul rimorchio: lo agganci a un fuoristrada, un trattore o un furgone lì accanto, poi ci fai salire fino a <b>due cavalli</b>. Tieni del fieno nel gavone: mangiano da soli.</li></ul>` },
   { id: 'corrente', steps: [['Piazza un generatore, un pannello solare o una batteria', g => g.ev.b_generatore_p || g.ev.b_generatore || g.ev.b_pannello_p || g.ev.b_solare || g.ev.b_accumulo || g.ev.b_accu_auto], ['Alimenta qualcosa: le luci di casa, una stufetta, una piastra', g => g.ev.power]],
     t: 'Corrente elettrica', when: g => g.power,
     b: `<ul><li>Il <b>generatore</b> beve benzina e dà tanta corrente: regge stufetta e piastra. Tienilo <b>sempre all'aperto</b>, i gas di scarico al chiuso uccidono. Si sente da lontano e attira gente.</li>

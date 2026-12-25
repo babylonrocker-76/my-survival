@@ -111,12 +111,15 @@ export function cantStart(v, keysOk) {
   if (d.trailer) return 'Una roulotte non ha motore: va agganciata a un mezzo.';
   if (v.cond <= 0) return 'Il motore è distrutto.';
   if (v.ecu === 0) return 'Il cruscotto resta nero: la centralina è bruciata dall\'impulso. Serve una centralina buona, presa fuori dal raggio delle esplosioni.';
-  if (!keysOk) return v.old ? 'Non ci sono le chiavi. Su un mezzo così vecchio si può avviare anche senza, se sai dove mettere le mani (Meccanica 2).' : 'Senza chiavi non parte: l\'antifurto blocca tutto. Cerca le chiavi in casa, lì vicino.';
+  if (!keysOk) return v.old ? 'Mancano le chiavi. È un mezzo vecchio, senza centralina: puoi collegare i cavi (pannello del mezzo, clic destro).' : `Mancano le chiavi. Con la centralina i cavi non bastano, l'antifurto blocca tutto: servono le sue chiavi${v.keys === 'home' ? ', e sono nell\'edificio qui accanto' : ''}.`;
   if (!v.batt) return 'Giri la chiave: un clic, e niente. La batteria è a terra. Serve una batteria d\'auto carica.';
   if (!v.starter) return 'La batteria c\'è, ma il motorino d\'avviamento non gira. Va cambiato.';
   if (!(v.fuel > 0.05)) return `Il motore gira ma non parte: il serbatoio è vuoto (${v.fuelType}).`;
   return null;
 }
+// avviare coi cavi un mezzo vecchio, senza centralina: chiunque può provarci. La meccanica aiuta, e a ogni tentativo
+// andato male capisci qualcosa in più (v.hotN)
+export const hotOdds = (v, lvl) => Math.min(1, .55 + .1 * lvl + .2 * (v.hotN || 0));
 // velocità massima (km/h) sul fondo dato
 export function vmax(v, g, G, opt) {
   const d = VEH[v.type];

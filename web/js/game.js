@@ -7100,18 +7100,26 @@ function distratti(m, n) { // è piombato su qualcuno
   const L2 = npcs.filter(q => q.hp > 0 && (q === n || q.group === n.group) && Math.hypot(q.x - n.x, q.y - n.y) < 8); for (const q of L2) { q.state = 'wander'; q.t = 0; q.calm = 14 + 3 * lv; q.lost = 0; }
   log(`${m.name} si avventa: ${L2.length > 1 ? 'si coprono la faccia con le braccia e ti perdono' : `${ndef(n).n.toLowerCase()} si copre la faccia e ti perde`} di vista. Sparisci, adesso.`, '#8fb36a');
 }
+const VELOCE = 21; // quando vai a cavallo, in barca o su un mezzo ti raggiungono a questa velocità (m/s), senza rallentare per posarsi: se no non ti prenderebbero mai
+const rientra = (b, dt, X, Y) => { const f = st.horse || st.boat || st.drive, d = Math.hypot(b.x - X, b.y - Y); return isPocket(st.x) || uVola(b, dt, X, Y, d > 14 ? 10 : 1.6, f ? { v: d > 5 ? VELOCE : 13 } : { posa: d < 14, v: SPECIE[b.k].v * 1.1 }) && d < (f ? 2.6 : 1.8); };
+// in barca gli altri stanno a bordo: uno a prua, uno a poppa. Il posto si muove con la barca
+function trespolo(i) { const b = bargeOn() || myBoat(); if (!b) return null; const g = isBarge(b), l = BOATS[b.type].l * .4, k = i % 2 ? 1 : -1; return [b.x + Math.cos(b.ang) * l * k, b.y + Math.sin(b.ang) * l * k, g ? 2.4 : .8]; }
+function aBordo(v, dt, P) { const b = v.b; v.posto = null;
+  if (!v.bordo) { const d = Math.hypot(b.x - P[0], b.y - P[1]); if (!uVola(b, dt, P[0], P[1], d > 14 ? 9 : P[2], { v: d > 5 ? VELOCE : 12 }) || Math.abs(b.z - P[2]) > 1.2) return; v.bordo = [b.x - P[0], b.y - P[1]]; }
+  const q = Math.exp(-dt * 6); v.bordo = v.bordo.map(n => n * q); b.x = P[0] + v.bordo[0]; b.y = P[1] + v.bordo[1]; b.z = P[2]; b.giu = true; uFermo(b, dt, { becca: false }); }
 function falcoStep(dt) {
   const M2 = miei(); if (!M2.length) { if (volatili.size) volatili.clear(); return; }
   for (const [id] of volatili) if (!M2.some(m => m.id === id)) volatili.delete(id);
-  const fuori = !isPocket(st.x), X = gx(), Y = gy(); let primo = true;
+  const fuori = !isPocket(st.x), X = gx(), Y = gy(); let primo = true, altri = 0;
   for (const m of M2) { const v = volatile(m), b = v.b, V = v.V, S = SPECIE[m.k]; b.eta = 9;
-    if (V) { V.t += dt; compito(m, v, dt, X, Y); continue; }
+    if (V) { v.bordo = null; V.t += dt; compito(m, v, dt, X, Y); continue; }
     if (primo) { primo = false; // il primo sta con te: il corvo sulla spalla, il rapace sul guanto
       if (!v.addosso && b.z < 2.2 && Math.hypot(b.x - st.x, b.y - st.y) < 1.6 || !fuori || Math.hypot(b.x - X, b.y - Y) > 150) v.addosso = true;
       if (v.addosso) { b.x = X; b.y = Y; b.giu = true; b.z = 1.5; uFermo(b, dt, { becca: false }); continue; }
-      uVola(b, dt, st.x, st.y, 1.6, { posa: true }); continue; }
+      if (rientra(b, dt, st.x, st.y)) v.addosso = true; continue; }
     v.addosso = !fuori; if (!fuori) { b.x = X; b.y = Y; continue; } // gli altri ti seguono da un ramo all'altro
     if (Math.hypot(b.x - X, b.y - Y) > 150) Object.assign(b, { x: X + 12, y: Y - 8, z: 8 });
+    { const P = trespolo(altri++); if (P) { aBordo(v, dt, P); continue; } v.bordo = null; }
     if (!v.posto || (v.t -= dt) < 0 || Math.hypot(v.posto[0] - X, v.posto[1] - Y) > 17) { v.t = 25 + Math.random() * 30; v.posto = posatoio(X + (Math.random() - .5) * 10, Y + (Math.random() - .5) * 10, 9); if (!v.posto) for (let i = 0; i < 9 && !v.posto; i++) { const x = X + (Math.random() - .5) * 9, y = Y + (Math.random() - .5) * 9; if (Math.hypot(x - X, y - Y) > 1.5 && uccSuolo(x, y)) v.posto = [x, y, 0]; } v.posto ||= [X + 2, Y, 0]; }
     if (b.giu && Math.hypot(b.x - v.posto[0], b.y - v.posto[1]) < .8) uFermo(b, dt, { becca: b.z < 1 && corvide(m.k) }); else uVola(b, dt, ...v.posto, { posa: true });
   }
@@ -7121,7 +7129,7 @@ function compito(m, v, dt, X, Y) {
   const giro = (r, z, cx = X, cy = Y) => { const a = V.a0 + V.senso * V.t * S.v * .75 / r + V.senso * .5; uVola(b, dt, cx + Math.cos(a) * r, cy + Math.sin(a) * r, z, { v: S.v * .8, plana: V.fase !== 'sale' && Math.sin(V.t * .8) < .7 }); };
   if ((stormOff() || wx().precip > .75) && V.fase !== 'torna') { log(`Il tempo peggiora: ${m.name} rientra.`); if (V.tipo === 'vola') { guardaGiu(m, V, b.x, b.y); V.fatto = 1; } torna(); }
   if (V.fase === 'torna') { const d = Math.hypot(b.x - X, b.y - Y); if (d > 75) { b.x = X + (b.x - X) * 70 / d; b.y = Y + (b.y - Y) * 70 / d; }
-    if (isPocket(st.x) || uVola(b, dt, X, Y, d > 14 ? 10 : 1.6, { posa: d < 14, v: S.v * 1.1 }) && d < 1.8) { v.V = null; v.addosso = miei()[0] === m; uccVerso(corvide(m.k) ? 'ali' : 'campanelli', b); if (V.fine) V.fine(); }
+    if (rientra(b, dt, X, Y)) { v.V = null; v.addosso = miei()[0] === m; uccVerso(corvide(m.k) ? 'ali' : 'campanelli', b); if (V.fine) V.fine(); }
     return; }
   if (V.tipo === 'vola') {
     if (st.t - V.t0 > 30 && !V.fatto) { guardaGiu(m, V, 0, 0, true); V.fatto = 1; V.p = 1; V.fine = () => finito(m, V); return torna(); } // hai fatto passare il tempo: intanto il giro l'ha finito
@@ -7240,8 +7248,9 @@ function falcoAzioni(A, foe, e) { // in «Qui e ora»
   if (!e.b && miei().length < uQuanti(skl('falconeria'))) { const b = uccelliIn(cieloQ).find(b => b.giu && b.z < 1 && UCCELLI[b.k] && UCCELLI[b.k].min <= skl('falconeria') && distTo(b.x, b.y) < 17); if (b) A.push(['bird', `${SPECIE[b.k].n} a ${Math.round(distTo(b.x, b.y))} m`, ciboPer(b.k).length ? 'Dagli da mangiare: col tempo si fida' : 'Col cibo giusto si potrebbe addomesticare', 'Clic dx', () => selvaticoPanel(b)]); }
 }
 function drawAddosso(c, r) { // sulla spalla o sul guanto
-  const m = miei()[0]; if (!m || st.drive || st.su) return; const v = volatile(m); if (!v.addosso) return; const co = corvide(m.k), a = st.dir + (co ? 1.35 : -.95), q = co ? .4 : .5, X = (st.x + Math.cos(a) * q) * r.s - r.ox, Y = (st.y + Math.sin(a) * q) * r.s - r.oy;
-  const b = { ...v.b, ali: 0, z: 0, dir: st.dir + (co ? .15 : .5) + Math.max(-.7, Math.min(.7, Math.sin(performance.now() / 2100 + m.id) * .5)) }; drawUccello(c, X, Y, r.s, b, { k: co ? 1.15 : 1, geti: !co });
+  const m = miei()[0]; if (!m || st.drive || st.su) return; const v = volatile(m); if (!v.addosso) return; const co = corvide(m.k), a = st.dir + (co ? 1.35 : -.95), q = co ? .44 : .5, X = (st.x + Math.cos(a) * q) * r.s - r.ox, Y = (st.y + Math.sin(a) * q) * r.s - r.oy;
+  if (co) { c.save(); c.translate(X, Y); c.rotate(st.dir); c.scale(1, .62); const g = c.createRadialGradient(-.05 * r.s, 0, .12 * r.s, -.05 * r.s, 0, .5 * r.s); g.addColorStop(0, 'rgba(205,216,226,.6)'); g.addColorStop(1, 'rgba(205,216,226,0)'); c.fillStyle = g; c.beginPath(); c.arc(-.05 * r.s, 0, .5 * r.s, 0, 7); c.fill(); c.restore(); } // un chiarore sotto: nero su scuro non si vedrebbe
+  const b = { ...v.b, ali: 0, z: 0, dir: st.dir + (co ? .15 : .5) + Math.max(-.7, Math.min(.7, Math.sin(performance.now() / 2100 + m.id) * .5)) }; drawUccello(c, X, Y, r.s, b, { k: co ? 1.35 : 1, geti: !co });
 }
 // cavalli scappati, liberi nei campi e nei prati dal secondo giorno. I tuoi e quelli chiusi nelle stalle non contano
 function cavalliLiberi(e, R) {

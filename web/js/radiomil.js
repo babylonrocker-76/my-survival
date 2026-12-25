@@ -11,22 +11,22 @@ export const RETI = {
   presidi: { n: 'Rete presidi', mhz: '41,80', d: 'Comandi, posti di guardia, centri di raccolta' },
   montagna: { n: 'Rete alpina', mhz: '47,25', d: 'Reparti in quota e valichi: si prende bene solo dall\'alto' },
 };
-// min: il segnale che serve per capire le parole. {casa}: il paese del giocatore
+// min: il segnale che serve per capire le parole. I militari chiamano i paesi per settore: quello del giocatore è il dodici
 // fam: è il pezzo numero fam della pista (come FAMILY in people.js). diario: quello che ti resta in mano dopo averla ascoltata
 export const PISTA = [
   { id: 'fam0', fam: 0, rete: 'trasporti', giorno: 0, min: .3, righe: [
-    ['Airone 2', 'Centrale, qui Airone 2. Siamo sulla piazza di {casa}. I carabinieri hanno finito il giro delle case.'],
+    ['Airone 2', 'Centrale, qui Airone 2. Settore dodici, siamo in piazza, davanti alla chiesa. I carabinieri hanno finito il giro delle case.'],
     ['Centrale', 'Ricevuto. Quanti ne hai?'],
     ['Airone 2', 'Due pullman di linea, pieni. Donne, ragazzi, qualche anziano. L\'elenco dei nomi ce l\'ha il maresciallo.'],
     ['Centrale', 'Chi non era in casa?'],
     ['Airone 2', 'Non si aspetta nessuno. Hanno lasciato dei biglietti sui tavoli.']],
-    diario: 'I militari parlavano di due pullman di linea sulla piazza di {casa}: ci hanno fatto salire le famiglie, con l\'elenco dei nomi in mano a un maresciallo. Chi non era in casa non è stato aspettato.' },
+    diario: 'I militari parlavano del «settore dodici». La piazza, la chiesa, i biglietti lasciati sui tavoli: è il mio paese. C\'erano due pullman di linea: ci hanno fatto salire le famiglie, con l\'elenco dei nomi in mano a un maresciallo. Chi non era in casa non è stato aspettato.' },
   { id: 'fam1', fam: 1, rete: 'trasporti', giorno: 1, min: .3, righe: [
-    ['Airone 2', 'Airone 2 a Centrale. I pullman da {casa} sono in movimento, camionetta in testa.'],
+    ['Airone 2', 'Airone 2 a Centrale. I pullman del settore dodici sono in movimento, camionetta in testa.'],
     ['Centrale', 'Non scendete verso la città. Ripeto: niente città, lì non c\'è più niente. Provinciale verso nord, fino alle colline.'],
     ['Airone 2', 'Ricevuto, verso nord. A bordo chiedono dove li portiamo.'],
     ['Centrale', 'Dite che è un posto sicuro.']],
-    diario: 'I pullman partiti da {casa} non sono andati verso la città: l\'ordine era di prendere la provinciale verso nord, fino alle colline, con una camionetta in testa.' },
+    diario: 'I pullman partiti dal mio paese, il «settore dodici», non sono andati verso la città: l\'ordine era di prendere la provinciale verso nord, fino alle colline, con una camionetta in testa.' },
   { id: 'fam2', fam: 2, rete: 'presidi', giorno: 2, min: .35, righe: [
     ['Betulla', 'Qui Betulla, centro di accoglienza. Siamo pieni: il capannone, le tende, tutto. Ho gente che dorme sul cemento.'],
     ['Comando', 'Betulla, vi arrivano altri due pullman.'],
@@ -36,44 +36,44 @@ export const PISTA = [
   { id: 'fam3', fam: 3, rete: 'montagna', giorno: 4, min: .5, righe: [
     ['Betulla', 'Vetta, qui Betulla. Stiamo chiudendo il centro. Le famiglie salgono da voi.'],
     ['Vetta', 'Quante?'],
-    ['Betulla', 'Sei pullman. Passano da Sondrio e poi su, verso il confine svizzero.'],
+    ['Betulla', 'Sei pullman. Risalgono la valle grande e poi su, dove non abita più nessuno.'],
     ['Vetta', 'La strada è ghiacciata, ma si passa. Il bunker regge: aria filtrata, viveri, brande. Dentro la roccia non arriva niente.'],
     ['Betulla', 'Allora prendetevene cura. Qui spengo la radio.']],
-    diario: 'Il centro di accoglienza ha chiuso. Le famiglie sono state portate più a nord, oltre Sondrio, verso il confine svizzero: lassù c\'è un bunker antiatomico scavato nella roccia.' },
+    diario: 'Il centro di accoglienza ha chiuso. Le famiglie sono state portate più a nord, fra le montagne: lassù c\'è un bunker antiatomico scavato nella roccia.' },
   { id: 'fam4', fam: 4, rete: 'montagna', giorno: 5, min: .5, righe: [
-    ['Vetta', 'Fureria, prendi nota: sono arrivati i pullman. Leggo i nuclei familiari, paese per paese.'],
+    ['Vetta', 'Fureria, prendi nota: sono arrivati i pullman. Leggo i nuclei familiari, settore per settore.'],
     ['Fureria', 'Vai.'],
-    ['Vetta', '...e da {casa}, una donna con dei ragazzi. Stanno bene. Lei chiede una cosa: se qualcuno passa da casa loro, il biglietto è ancora valido. Lo aspettano.'],
+    ['Vetta', '...e dal settore dodici, una donna con dei ragazzi. Stanno bene. Lei chiede una cosa: se qualcuno passa da casa loro, il biglietto è ancora valido. Lo aspettano.'],
     ['Fureria', 'Non possiamo mandare messaggi personali, lo sai.'],
     ['Vetta', 'Lo so. Infatti lo sto solo dicendo alla radio.']],
-    diario: 'Da {casa} è arrivata al bunker una donna con dei ragazzi. Stanno bene. Ha chiesto di far sapere che il biglietto lasciato a casa è ancora valido: ti aspettano.' },
+    diario: 'Dal settore dodici, il nostro paese, è arrivata al bunker una donna con dei ragazzi. Stanno bene. Ha chiesto di far sapere che il biglietto lasciato a casa è ancora valido: ti aspettano.' },
   { id: 'bunker', rete: 'montagna', giorno: 5, min: .55, quando: s => (s.fam || 0) >= 4 && !s.bunker1, posto: 'bunker', righe: [
     ['Slitta 1', 'Vetta, qui Slitta 1, siamo col gasolio. Non trovo l\'ingresso, è tutto bianco.'],
-    ['Vetta', 'Lascia Sondrio alle spalle e sali verso il confine finché la strada finisce. Il piazzale lo teniamo sgombro dalla neve.'],
+    ['Vetta', 'Lascia il fondovalle e prendi la valle stretta. Sali finché la strada finisce. Il piazzale lo teniamo sgombro dalla neve.'],
     ['Slitta 1', 'Vedo una parete di roccia e delle telecamere.'],
     ['Vetta', 'È la porta. Avvicinati piano, con le mani in vista. Vale per tutti.']],
-    diario: 'Il bunker è sopra Sondrio, verso il confine, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
+    diario: 'Il bunker è in fondo a una valle stretta, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
   // dopo il bunker: la famiglia è stata trasferita di nuovo
   { id: 'dopo1', rete: 'trasporti', giorno: 5, min: .5, quando: s => s.bunker1, righe: [
     ['Posto 9', 'Fondovalle, ho tre mezzi senza insegne che scendono dal bunker. A bordo ci sono dei civili. Li fermo?'],
     ['Fondovalle', 'No. Fateli passare e non scrivetelo.'],
-    ['Posto 9', 'Hanno girato a ovest, verso il lago e poi Chiavenna.'],
+    ['Posto 9', 'Hanno girato a ovest, e poi hanno ripreso a salire per un\'altra valle.'],
     ['Fondovalle', 'Posto 9, ho detto che non li avete visti.']],
-    diario: 'I mezzi senza insegne che hanno portato via le famiglie dal bunker sono scesi a valle e hanno girato a ovest, verso Chiavenna. L\'ordine è di non scriverlo da nessuna parte.' },
+    diario: 'I mezzi senza insegne che hanno portato via le famiglie dal bunker sono scesi a valle e hanno girato a ovest, verso un\'altra valle. L\'ordine è di non scriverlo da nessuna parte.' },
   { id: 'dopo2', rete: 'presidi', giorno: 6, min: .5, quando: s => s.radioMil?.ok.dopo1, righe: [
-    ['Fondovalle', 'Per chi me lo chiede: la struttura si chiama «Quarzo». È privata. Una vecchia galleria in Valchiavenna, comprata e sistemata anni fa.'],
+    ['Fondovalle', 'Per chi me lo chiede: la struttura si chiama «Quarzo». È privata. Una vecchia galleria, qualche valle più a ovest, comprata e sistemata anni fa.'],
     ['Vetta', 'E perché i nostri civili stanno da un privato?'],
     ['Fondovalle', 'Perché lui ha viveri per anni e noi per tre settimane. Posti letto in cambio di uomini alla porta.'],
     ['Vetta', 'E chi lo dice ai parenti?'],
     ['Fondovalle', 'Nessuno.']],
-    diario: 'Il posto si chiama «Quarzo»: un bunker privato in una vecchia galleria della Valchiavenna. Il proprietario ospita una parte delle famiglie in cambio di soldati alla porta.' },
+    diario: 'Il posto si chiama «Quarzo»: un bunker privato in una vecchia galleria, qualche valle più a ovest. Il proprietario ospita una parte delle famiglie in cambio di soldati alla porta.' },
   { id: 'dopo3', rete: 'montagna', giorno: 7, min: .6, quando: s => s.radioMil?.ok.dopo2, righe: [
     ['Quarzo', 'Vetta, qui Quarzo, controllo della sera. Tutti presenti.'],
-    ['Vetta', 'Dammi quelli della Brianza, che qui me li chiedono.'],
-    ['Quarzo', '...da {casa}: una donna, dei ragazzi. Mangiano, dormono. Il più piccolo ha chiesto se fuori nevica.'],
+    ['Vetta', 'Dammi quelli del settore dodici, che qui me li chiedono.'],
+    ['Quarzo', '...una donna, dei ragazzi. Mangiano, dormono. Il più piccolo ha chiesto se fuori nevica.'],
     ['Vetta', 'Dove siete di preciso?'],
     ['Quarzo', 'Non per radio. Chi deve saperlo lo sa.']],
-    diario: 'I tuoi sono vivi. Sono a «Quarzo», in Valchiavenna: mangiano, dormono, stanno bene. Il punto preciso, però, alla radio non lo dicono.' },
+    diario: 'I tuoi sono vivi. Sono a «Quarzo»: mangiano, dormono, stanno bene. Il punto preciso, però, alla radio non lo dicono.' },
 ];
 // giorni: [dal, al]. nota: la notizia che finisce nel diario
 export const CONTORNO = [
@@ -132,7 +132,6 @@ export const CONTORNO = [
     ['Centrale', 'Non c\'è più nessuno a cui consegnarle. Tienile.']], nota: 'I trasporti militari sono quasi fermi: chi guidava i convogli sta lasciando il servizio.' },
 ];
 
-const testo = (s, casa) => s.replaceAll('{casa}', casa);
 // quanto bene si sente, da 0 a 1. z: quota in metri; dentro: sei al chiuso; notte: 0-1; tempesta: 0-1; abil: livello di Elettricità
 export const segnale = ({ z, dentro, notte, tempesta, abil }) =>
   Math.max(.05, Math.min(1, .4 + Math.max(0, Math.min(1, (z - 250) / 900)) * .42 + (dentro ? -.05 : .08) + notte * .06 + abil * .03 - tempesta * .22));
@@ -150,12 +149,12 @@ export function inOnda(s, rete, giorno, t) {
 // un pezzo della pista ascoltato giorni dopo i fatti: non parlano adesso, è una registrazione rimandata in onda
 export const registrata = (c, giorno) => c.fam !== undefined && giorno > c.giorno + 2;
 export const diPista = c => PISTA.includes(c);
-export const notaDi = (c, casa) => testo(c.diario || c.nota, casa);
+export const notaDi = c => c.diario || c.nota;
 // le battute come le senti: sotto il segnale che serve, più è debole e più parole si perdono nel fruscio
-export function ascolta(c, sig, casa) {
+export function ascolta(c, sig) {
   const perse = sig >= c.min ? 0 : Math.min(.85, .45 + (c.min - sig) * 1.6);
   return c.righe.map(([chi, r], i) => [perse && hash(i, 7, 91) < perse ? '???' : chi,
-    testo(r, casa).split(' ').map((w, j) => hash(i * 31 + j, w.length, 92) < perse ? '…' : w).join(' ').replace(/…( …)+/g, '…')]);
+    r.split(' ').map((w, j) => hash(i * 31 + j, w.length, 92) < perse ? '…' : w).join(' ').replace(/…( …)+/g, '…')]);
 }
 
 // il suono in cuffia: lo scatto del pulsante, il fruscio, e una voce lontana di cui si sente solo il ritmo

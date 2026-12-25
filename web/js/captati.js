@@ -28,7 +28,7 @@ const NOTIZIE = [
 // dicerie: nessuno sa se sono vere
 const VOCI = [
   { id: 'v_aiuti', g: [3, 9], t: '...mi hanno detto che dal mare arrivano navi con gli aiuti... cibo, medici... ve lo ripeto come l\'ho sentito, non so altro...' },
-  { id: 'v_confine', g: [4, 25], t: '...dicono che al confine con la Svizzera di notte fanno passare chi ha bambini... altri dicono che sparano... io non so a chi credere...' },
+  { id: 'v_confine', g: [4, 25], t: '...dicono che al confine, di notte, fanno passare chi ha bambini... altri dicono che sparano... io non so a chi credere...' },
   { id: 'v_urlo', g: [6, 99], t: '...ridete pure... lassù, sopra il bosco, c\'è qualcosa che urla di notte, e non è un lupo... mio cognato ha visto le impronte... io non ci torno...' },
   { id: 'v_bunker', g: [6, 60], t: '...certi bunker privati aprono, se porti medicine o se sai fare un mestiere... me l\'ha giurato uno che ne veniva...' },
   { id: 'v_luce', g: [9, 60], t: '...qualcuno giura che in una valle è tornata la corrente... le case illuminate, come prima... se è vero, perché non lo dice nessuno per radio?...' },
@@ -44,16 +44,16 @@ const TERESA = [
   { g: 23, t: '...qui Marco... la maestra Teresa è morta nel sonno... il quaderno adesso ce l\'ho io... i nomi sono ottocentosei, i cancellati quarantuno... quando posso, li leggo...' },
 ];
 const NEGOZI = {
-  farmacia: ['La farmacia di cui parlavano', 'Farmaci e bende, se è rimasto qualcosa.', d => `...cercavo l'insulina per mia madre... la farmacia dalle parti di ${d} ha la serranda piegata, ma nei cassetti qualcosa c'era ancora... non so quanto dura...`],
-  ospedale: ['L\'ospedale di cui parlavano', 'Farmaci e materiale medico, se è rimasto qualcosa.', d => `...lavoravo all'ospedale dalle parti di ${d}... ce ne siamo andati e abbiamo lasciato lì i carrelli... se avete un ferito, provate...`],
-  supermercato: ['Il supermercato di cui parlavano', 'Cibo e acqua, se è rimasto qualcosa.', d => `...il supermercato dalle parti di ${d}... davanti l'hanno svuotato, ma chi ha fretta non guarda mai in basso... noi abbiamo trovato delle scatolette...`],
-  ferramenta: ['La ferramenta di cui parlavano', 'Attrezzi, chiodi, corde.', d => `...se vi servono chiodi e assi per le porte... c'è una ferramenta dalle parti di ${d}... tutti cercano cibo, lì non ci va nessuno...`],
-  distributore: ['Il distributore di cui parlavano', 'Forse c\'è ancora benzina.', d => `...il distributore dalle parti di ${d}... le pompe sono morte, ma la cisterna non era vuota... se qualcuno ha la corrente per farla girare...`],
-  officina: ['L\'officina di cui parlavano', 'Attrezzi e pezzi di ricambio.', d => `...ero meccanico dalle parti di ${d}... l'officina è ancora lì con i miei attrezzi... tanto io non ci torno, prendeteli...`],
+  farmacia: ['La farmacia di cui parlavano', 'Farmaci e bende, se è rimasto qualcosa.', d => `...cercavo l'insulina per mia madre... la farmacia vicino a ${d} ha la serranda piegata, ma nei cassetti qualcosa c'era ancora... non so quanto dura...`],
+  ospedale: ['L\'ospedale di cui parlavano', 'Farmaci e materiale medico, se è rimasto qualcosa.', d => `...lavoravo all'ospedale vicino a ${d}... ce ne siamo andati e abbiamo lasciato lì i carrelli... se avete un ferito, provate...`],
+  supermercato: ['Il supermercato di cui parlavano', 'Cibo e acqua, se è rimasto qualcosa.', d => `...il supermercato vicino a ${d}... davanti l'hanno svuotato, ma chi ha fretta non guarda mai in basso... noi abbiamo trovato delle scatolette...`],
+  ferramenta: ['La ferramenta di cui parlavano', 'Attrezzi, chiodi, corde.', d => `...se vi servono chiodi e assi per le porte... c'è una ferramenta vicino a ${d}... tutti cercano cibo, lì non ci va nessuno...`],
+  distributore: ['Il distributore di cui parlavano', 'Forse c\'è ancora benzina.', d => `...il distributore vicino a ${d}... le pompe sono morte, ma la cisterna non era vuota... se qualcuno ha la corrente per farla girare...`],
+  officina: ['L\'officina di cui parlavano', 'Attrezzi e pezzi di ricambio.', d => `...ero meccanico vicino a ${d}... l'officina è ancora lì con i miei attrezzi... tanto io non ci torno, prendeteli...`],
 };
 const ARMI = {
-  armeria: d => `...non dico chi sono... dalle parti di ${d} c'è un'armeria... la porta è chiusa e nessuno l'ha ancora aperta, che io sappia... meglio voi di quegli altri...`,
-  carabinieri: d => `...ero in servizio dalle parti di ${d}... la caserma l'abbiamo chiusa a chiave, ma negli armadi è rimasta della roba... fatene buon uso...`,
+  armeria: d => `...non dico chi sono... vicino a ${d} c'è un'armeria... la porta è chiusa e nessuno l'ha ancora aperta, che io sappia... meglio voi di quegli altri...`,
+  carabinieri: d => `...ero in servizio vicino a ${d}... la caserma l'abbiamo chiusa a chiave, ma negli armadi è rimasta della roba... fatene buon uso...`,
 };
 export const TEMPO = { sereno: 'il cielo si apre, e di notte gelerà forte', nuvoloso: 'si chiude tutto, nuvole basse', vento: 'arriva vento forte da nord', nebbia: 'in pianura sale la nebbia, fitta', gelo: 'arriva un freddo cattivo, di quelli che spaccano i tubi', perturbazione: 'arriva una perturbazione, pioggia o neve secondo la quota', bufera: 'arriva una bufera di neve, brutta', cenere: 'cielo nero di fumo' };
 
@@ -63,17 +63,17 @@ export function scegliVoce(c, ok, R = Math.random) {
   const L = [], add = (peso, v) => { if (v && !ok[v.id]) L.push([peso, v]); }, nel = q => c.g >= q.g[0] && c.g <= q.g[1];
   const b = c.bande[0]; // la più vicina che non conosci
   if (b) {
-    const d = b.paese, dove = d ? ` dalle parti di ${d}` : '';
+    const d = b.paese, dove = d ? ` vicino a ${d}` : '';
     add(4, { id: 'b' + b.id, tipo: 'banda', banda: b.id, t: b.modo === 'pedaggio' ? uno([`...ascoltate bene... la zona${dove} adesso è nostra... chi vuole passare paga... il nome lo trovate sui muri: ${b.n}...`, `...ci hanno fermato${dove}... hanno voluto un terzo del cibo e poi ci hanno lasciati andare... si fanno chiamare così: ${b.n}...`], R)
       : uno([`...state lontani${dove}... vanno casa per casa e prendono tutto... si fanno chiamare così: ${b.n}...`, `...sono qui fuori... stanno svuotando la casa di fronte... siamo${dove || ' in mezzo ai campi'}... sul muro hanno scritto il nome: ${b.n}... non venite da questa parte...`], R) });
-    if (d && c.g >= 9 && b.modo === 'razzia') add(2, { id: 'esca', tipo: 'voce', incerta: 1, t: `...distribuiamo viveri, gratis, dalle parti di ${d}... c'è posto per tutti... venite di giorno, uno alla volta, e senza armi... ripeto, senza armi...`, luogo: { n: 'Viveri gratis, dicono', why: 'L\'hai sentito alla radio. Perché senza armi? Non sai se fidarti.', x: b.px, y: b.py, banda: b.id } });
+    if (d && c.g >= 9 && b.modo === 'razzia') add(2, { id: 'esca', tipo: 'voce', incerta: 1, t: `...distribuiamo viveri, gratis, vicino a ${d}... c'è posto per tutti... venite di giorno, uno alla volta, e senza armi... ripeto, senza armi...`, luogo: { n: 'Viveri gratis, dicono', why: 'L\'hai sentito alla radio. Perché senza armi? Non sai se fidarti.', x: b.px, y: b.py, banda: b.id } });
   }
   for (const a of c.armi) add(2, { id: `a${a.k}${a.x},${a.y}`, tipo: 'luogo', arma: a, t: ARMI[a.k](a.paese) });
-  for (const n of c.negozi) { const N = NEGOZI[n.k]; add(1, { id: `n${n.x},${n.y}`, tipo: 'luogo', t: N[2](n.paese), luogo: { n: `${N[0]} (${n.paese})`, why: `Te ne ha parlato una voce alla radio. ${N[1]}`, x: n.x, y: n.y, k: n.k } }); }
-  if (c.rif) { const r = c.rif, q = r.biv ? 'bivacco' : 'rifugio'; add(2, { id: 'r' + r.id, tipo: 'luogo', t: uno([p => `...se siete in montagna segnatevi questo nome: ${p}... noi ci siamo passati e siamo ancora vivi...`, p => `...per chi sale a piedi... c'è un posto dove dormire al coperto: ${p}... andateci prima della neve alta...`, p => `...volevo dirlo a qualcuno, finché la batteria regge... ${p}... è lì che pensavamo di andare anche noi...`], R)(`${r.n}, a ${r.z} metri${r.paese ? `, sopra ${r.paese}` : ''}, un ${q}${r.fire ? ' con la stufa' : ''}${r.lock === false ? ' che non chiudono mai a chiave' : ''}`), luogo: { n: `${r.n} (${r.z} m)`, why: `Un ${q} di cui hai sentito parlare alla radio.`, x: r.x, y: r.y, rif: r.id } }); }
-  if (c.presidio) { const p = c.presidio, resta = p.fine - c.g; add(4, { id: 'p' + p.id, tipo: 'luogo', t: `...qui presidio dell'esercito, all'incrocio${p.paese ? ` dalle parti di ${p.paese}` : ''}... acqua, razioni e medicazioni finché ce n'è... ${resta > 0 ? `possiamo restare ancora ${resta === 1 ? 'un giorno' : resta + ' giorni'}, non di più` : 'ce ne andiamo entro stanotte'}...`, luogo: { n: 'Il presidio dei militari', why: 'L\'hai sentito alla radio: acqua, razioni e cure finché ce n\'è.', x: p.x, y: p.y, fine: p.fine } }); }
-  if (c.blocco) add(2, { id: 'k' + c.blocco.id, tipo: 'notizia', t: `...lampeggianti all'incrocio dalle parti di ${c.blocco.paese}... fermano chiunque... almeno fino al prossimo cambio turno passate per i campi...` });
-  if (c.fuoco) add(2, { id: 'f' + c.fuoco.id, tipo: 'notizia', t: `...brucia tutto dalle parti di ${c.fuoco.paese}... le fiamme passano da un tetto all'altro e non c'è nessuno che le spegne... se siete lì, uscite subito...` });
+  for (const n of c.negozi) { const N = NEGOZI[n.k]; add(1, { id: `n${n.x},${n.y}`, tipo: 'luogo', t: N[2](n.paese), luogo: { n: N[0], why: `Te ne ha parlato una voce alla radio. ${N[1]}`, x: n.x, y: n.y, k: n.k } }); }
+  if (c.rif) { const r = c.rif, q = r.biv ? 'bivacco' : 'rifugio'; add(2, { id: 'r' + r.id, tipo: 'luogo', t: uno([p => `...se siete in montagna, cercatelo: ${p}... noi ci siamo passati e siamo ancora vivi...`, p => `...per chi sale a piedi... c'è un posto dove dormire al coperto: ${p}... andateci prima della neve alta...`, p => `...volevo dirlo a qualcuno, finché la batteria regge... ${p}... è lì che pensavamo di andare anche noi...`], R)(`un ${q} a ${r.z} metri${r.fire ? ', con la stufa' : ''}${r.lock === false ? ', che non chiudono mai a chiave' : ''}`), luogo: { n: `Il ${q} di cui parlavano (${r.z} m)`, why: `Un ${q} di cui hai sentito parlare alla radio.`, x: r.x, y: r.y, rif: r.id } }); }
+  if (c.presidio) { const p = c.presidio, resta = p.fine - c.g; add(4, { id: 'p' + p.id, tipo: 'luogo', t: `...qui presidio dell'esercito, all'incrocio${p.paese ? ` vicino a ${p.paese}` : ''}... acqua, razioni e medicazioni finché ce n'è... ${resta > 0 ? `possiamo restare ancora ${resta === 1 ? 'un giorno' : resta + ' giorni'}, non di più` : 'ce ne andiamo entro stanotte'}...`, luogo: { n: 'Il presidio dei militari', why: 'L\'hai sentito alla radio: acqua, razioni e cure finché ce n\'è.', x: p.x, y: p.y, fine: p.fine } }); }
+  if (c.blocco) add(2, { id: 'k' + c.blocco.id, tipo: 'notizia', t: `...lampeggianti all'incrocio vicino a ${c.blocco.paese}... fermano chiunque... almeno fino al prossimo cambio turno passate per i campi...` });
+  if (c.fuoco) add(2, { id: 'f' + c.fuoco.id, tipo: 'notizia', t: `...brucia tutto vicino a ${c.fuoco.paese}... le fiamme passano da un tetto all'altro e non c'è nessuno che le spegne... se siete lì, uscite subito...` });
   if (c.meteo && TEMPO[c.meteo.type]) add(c.g >= 7 ? 2 : .7, { id: 'm' + c.meteo.i, tipo: 'notizia', t: `...parlo da quassù, il tempo lo vedo arrivare... ${c.meteo.ore <= 2 ? 'fra un paio d\'ore' : `fra circa ${c.meteo.ore} ore`} cambia: ${TEMPO[c.meteo.type]}... regolatevi...` });
   if (c.fam) add(2, { id: 'fam' + c.fam.i, tipo: 'famiglia', fam: c.fam.i, t: c.fam.t });
   if (c.staff) add(3, { id: 'staffetta', tipo: 'luogo', staff: 1, t: '...non so di chi sia questa voce... sulla provinciale, a nord del paese, c\'è un soldato morto con la radio ancora in spalla... e la radio parla... dentro ci sono i militari... io non ho avuto il coraggio di prenderla...' });

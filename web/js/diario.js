@@ -96,6 +96,7 @@ function punto(s, C) {
   P.push(g >= BANDE_FINE ? 'Lo Stato non c\'è più. In pianura ogni zona ha un padrone.' : g >= CROLLO ? 'Carabinieri e polizia hanno lasciato le strade. Le bande si stanno spartendo il territorio.' : 'C\'è il coprifuoco: se mi trovano per strada mi portano via.');
   const con = Object.keys(s.racconto?.con || {}); if (con.length) P.push(`Con me: ${con.join(', ')}.`);
   const nR = Object.keys(s.rifugi || {}).length; if (nR) P.push(`Rifugi di montagna trovati: ${nR}.`);
+  if (s.viaNord?.k && !s.bunker1) P.push(s.viaNord.k === 'acqua' ? 'A nord ci vado per acqua, lontano dalle strade.' : 'A nord ci vado per terra.');
   if (s.goal?.n) P.push(`Adesso vado verso: ${s.goal.n}.`);
   return `<h4>A che punto sono</h4>${P.map(p => `<p>${esc(p)}</p>`).join('')}`;
 }

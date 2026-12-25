@@ -26,7 +26,7 @@ const ICONE = {
   missione: 'M12 4v10M12 19v.8',
   punto: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
 };
-const ICONA_DI = { miss: 'missione', casa: 'casa', barconi: 'barca', isola: 'casa', kayak: 'barca', animali: 'cavallo', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', confine: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
+const ICONA_DI = { miss: 'missione', casa: 'casa', barconi: 'barca', lago: 'barca', lagonord: 'barca', isola: 'casa', kayak: 'barca', animali: 'cavallo', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', confine: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
 export const iconaDi = id => ICONA_DI[String(id).split(':')[0]] || (/^armi:/.test(id || '') ? /carabinieri/.test(id) ? 'scudo' : 'armi' : '') || (/^capt:/.test(id || '') ? 'radio' : /^al/.test(id || '') ? 'albero' : 'punto');
 export const iconaSvg = (ic, col = COL.elenco) => `<svg class="ico" viewBox="0 0 24 24" style="background:${col}" aria-hidden="true"><path d="${ICONE[ic]}"/></svg>`;
 const tracciati = {};

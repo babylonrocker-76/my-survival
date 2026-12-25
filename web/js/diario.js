@@ -4,6 +4,7 @@
 // Nel racconto entrano anche le voci di st.diary di tipo 'famiglia' e 'cronaca'; le altre restano nella scheda «Voci e notizie».
 import { CRONACA, CROLLO, BANDE_FINE } from './societa.js';
 import { rifById, quota } from './rifugi.js';
+import { NUOVO_PAESE, certo } from './indizi.js';
 
 const G = 1440, INIZIO = 16 * 60 + 15, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ora = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -18,7 +19,7 @@ const POSTI = {
   panetteria: 'Una panetteria', macelleria: 'Una macelleria', vivaio: 'Un vivaio', agrario: 'Un consorzio agrario', cantiere: 'Un cantiere', posta: 'Un ufficio postale', banca: 'Una banca', baita: 'Una baita',
 };
 const COSE = {
-  carta_topografica: 'Una carta topografica della zona', carta_stradale: 'Un atlante stradale del Nord Italia', cartina_sentieri: 'Una carta dei sentieri', guida_rifugi: 'La guida ai rifugi della Lombardia',
+  carta_topografica: 'Una carta topografica della zona', carta_stradale: 'Un atlante stradale', cartina_sentieri: 'Una carta dei sentieri', guida_rifugi: 'Una guida ai rifugi',
   geiger: 'Un contatore Geiger', binocolo: 'Un binocolo', drone: 'Un drone che vola ancora',
 };
 
@@ -38,12 +39,12 @@ const FATTI = [
   ['barconi', s => s.bargeTold, 'Al largo del lungolago ci sono tre barconi enormi, incatenati alle boe. Lì sopra non ti raggiunge nessuno.'],
   ['pesca', s => s.pesca?.tot, 'Ho pescato qualcosa. Il galleggiante è andato giù e per un minuto non ho pensato ad altro. Stasera si mangia pesce.'],
   ['pescaGrossa', s => s.pesca?.max >= 6, 'Ho tirato su un pesce enorme, di quelli che poi si raccontano. Le braccia mi tremano ancora. Mi manca qualcuno a cui dirlo.'],
-  ['isola', s => s.isola?.vista, 'Davanti a Pescarenico c\'è un\'isola, in mezzo all\'Adda. Una casa vuota, alberi giganteschi, nessun ponte. Da ragazzo mi chiedevo chi ci vivesse. Adesso nessuno.'],
+  ['isola', s => s.isola?.vista, 'C\'è un\'isola, in mezzo al fiume. Una casa vuota, alberi giganteschi, nessun ponte. Da ragazzo mi chiedevo chi ci vivesse. Adesso nessuno.'],
   ['isolaCamino', s => s.isola?.up.camino, 'Ho rifatto il camino della casa sull\'isola, mattone su mattone. Stasera dal fiume si vedrà un filo di fumo, ma chi lo vede non può arrivare.'],
   ['isolaFinita', s => s.isola?.finita, 'La casa sull\'isola è finita: luce, acqua, letti, un orto, i cavalli al coperto. Quando li troverò, è qui che li porterò.'],
   ['centroSeen', s => s.centroSeen, 'Ho trovato il centro di accoglienza, sulla collina. È abbandonato: tende afflosciate, casse dell\'esercito ancora piene, nessuno.'],
   ['centro', s => s.centro, 'In uno scatolone c\'erano i registri del centro. I loro nomi, uno sotto l\'altro, con la nostra via. Accanto, a penna, una parola sola: «trasferiti», e una freccia verso nord.'],
-  ['bunker', s => s.bunker1, 'Sono arrivato al bunker sopra Sondrio. Esiste davvero, scavato nella roccia. Ma loro non ci sono più.'],
+  ['bunker', s => s.bunker1, 'Sono arrivato al bunker. Esiste davvero, scavato nella roccia. Ma loro non ci sono più.'],
 ];
 
 const nuovo = () => ({ v: [], con: {} });
@@ -74,7 +75,7 @@ export function raccontoStep(s, C) {
   for (const a of s.armiViste || []) metti('posto' + a.x0 + ',' + a.y0, POSTI[a.k] || a.k, 1, C.luogo(a.x, a.y));
   if (C.dentro && POSTI[C.dentro.kind]) metti('posto' + C.dentro.id, POSTI[C.dentro.kind], 1, C.luogo(C.dentro.x, C.dentro.y));
   for (const k in COSE) if (s.inv[k] > 0) metti('cosa' + k, COSE[k], 1);
-  if (C.paese && C.paese !== C.casa) metti('paese' + C.paese, `Per la prima volta a ${C.paese}`, 1, '');
+  if (C.paese && C.paese !== C.casa) metti('paese' + C.paese, NUOVO_PAESE, 1, C.luogo());
   if (C.mezzo) metti('mezzo', `Ho rimesso in moto un mezzo: ${C.mezzo}. Dopo tutto questo silenzio, il rumore del motore fa quasi paura.`);
   if (C.barca) metti('barca', 'Ho preso una barca. Dall\'acqua la riva sembra quella di sempre.');
 }
@@ -85,8 +86,8 @@ const ALBERO = 'Ho finito la piattaforma tra i rami. Quassù non mi raggiunge ne
 function punto(s, C) {
   const f = s.fam || 0, P = [];
   P.push(!s.home && !s.fam ? 'Non so niente dei miei. Prima cosa: arrivare a casa e mettermi al chiuso.'
-    : s.bunker1 ? 'I miei erano nel bunker sopra Sondrio, poi li hanno portati via di notte. Forse in un bunker privato. Devo trovare chi ne sa qualcosa.'
-    : f >= 4 || s.centro ? 'I miei sono stati portati a nord, in un bunker sulle montagne sopra Sondrio, verso il confine. È lì che devo andare.'
+    : s.bunker1 ? 'I miei erano nel bunker, poi li hanno portati via di notte. Forse in un bunker privato. Devo trovare chi ne sa qualcosa.'
+    : f >= 4 || s.centro ? certo(s, 'bunker') ? 'Ho trovato la strada del bunker. È lassù che li hanno portati, ed è lì che devo andare.' : 'I miei sono stati portati a nord, in un bunker fra le montagne. Nessuno sa dirmi dove: devo mettere insieme gli indizi e stringere la zona.'
     : f >= 3 || s.centroSeen ? 'I miei sono passati da un centro di accoglienza, in collina verso nord. Lì tengono i registri con i nomi.'
     : f >= 2 ? 'I pullman con le famiglie sono andati a nord, verso le colline. Non so ancora dove si sono fermati.'
     : f >= 1 ? 'Hanno caricato la gente sui pullman, in piazza. Devo capire da che parte sono andati.'

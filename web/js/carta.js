@@ -77,6 +77,11 @@ export function drawMete(c, W, H, o) {
     if (m) simbolo(c, m, x, y, r * 1.25, fill === COL.goal ? COL.scuro : '#fff');
   };
   c.save(); c.setLineDash([]);
+  for (const m of new Set([...o.mete, goal, sel])) if (m?.r) { // un posto che non sai dov'è: il cerchio in cui cercarlo
+    const [x, y] = P(m), r = Math.abs(o.X(m.x + m.r) - x), g = m === goal; if (r < 8) continue;
+    c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fillStyle = g ? 'rgba(255,122,26,.16)' : 'rgba(34,49,63,.1)'; c.fill();
+    c.lineWidth = 5; c.strokeStyle = 'rgba(255,248,230,.75)'; c.stroke(); c.setLineDash([12, 8]); c.lineWidth = 2.5; c.strokeStyle = g ? COL.goal : COL.meta; c.stroke(); c.setLineDash([]);
+  }
   if (goal) { // la linea da te all'obiettivo, col bordo chiaro per staccarsi da strade e sentieri
     const [x, y] = P(goal); c.lineCap = 'round'; c.beginPath(); c.moveTo(...me); c.lineTo(x, y);
     c.strokeStyle = 'rgba(20,24,28,.75)'; c.lineWidth = 7; c.stroke(); c.strokeStyle = COL.goal; c.lineWidth = 4; c.stroke();

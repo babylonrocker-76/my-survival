@@ -257,23 +257,23 @@ export const LOOT = {
 // Trasmissioni radio (si sbloccano coi giorni)
 // le trasmissioni radio in ordine di tempo: [giorno, ora, testo]. Si sentono solo dopo che sono andate in onda.
 export const RADIO = [
-  [0, '16:20', '...allarme nazionale... esplosioni nucleari su Roma, Milano, Napoli, Torino, Genova, Bologna... e su tutte le maggiori città... colpite le basi di Aviano, Ghedi, Vicenza, Sigonella... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
-  [0, '17:05', '...qui Protezione Civile, Lecco... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
+  [0, '16:20', '...allarme nazionale... esplosioni nucleari sulla capitale... sulle città più grandi, una dopo l\'altra... colpite anche le basi militari... è in vigore il coprifuoco... chiunque sia all\'aperto cerchi subito riparo... le forze armate hanno ordine di fermare chiunque circoli...'],
+  [0, '17:05', '...qui Protezione Civile... restate al chiuso... non uscite per almeno quarantotto ore... chiudete porte e finestre...'],
   [0, '18:40', '...comunicato del ministero della Difesa... insieme alle testate sono stati fatti esplodere ordigni speciali a impulso elettromagnetico... entro circa quaranta chilometri dai punti colpiti veicoli, telefoni e apparecchi elettronici sono fuori uso... non tentate di avviare i veicoli... i mezzi militari schermati restano operativi...'],
-  [0, '21:30', '...il servizio meteorologico dell\'Aeronautica... un fronte di pioggia raggiungerà la Lombardia nella notte... la pioggia porterà a terra la ricaduta della nube... non trovatevi all\'aperto per nessun motivo... nei giorni successivi non bevete acqua di fiumi, laghi e pozzi aperti...'],
-  [1, '08:00', '...le prime stime parlano di milioni di vittime... Roma, Milano, Napoli... non ci sono più comunicazioni con le prefetture di venti province... gli ospedali ancora in funzione sono pochissimi...'],
+  [0, '21:30', '...il servizio meteorologico dell\'Aeronautica... un fronte di pioggia arriverà nella notte... la pioggia porterà a terra la ricaduta della nube... non trovatevi all\'aperto per nessun motivo... nei giorni successivi non bevete acqua di fiumi, laghi e pozzi aperti...'],
+  [1, '08:00', '...le prime stime parlano di milioni di vittime... delle città più grandi non si hanno notizie... non ci sono più comunicazioni con le prefetture di venti province... gli ospedali ancora in funzione sono pochissimi...'],
   [1, '12:30', '...lo Stato maggiore comunica... gran parte dei reparti e delle installazioni militari è andata distrutta... le unità superstiti presidiano i capoluoghi... nei centri minori i cittadini si organizzino da soli...'],
   [1, '19:00', '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
-  [2, '09:15', '...la nube si sposta verso est... Bergamo, Brescia... evitare di bere acqua di superficie...'],
-  [2, '16:00', '...qui Varese... del comando NATO di Solbiate Olona non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
-  [3, '10:00', '...qui Prefettura di Lecco... per i civili rimasti nelle case apre un centro di raccolta in Valsassina... ripeto... centro di raccolta... portate solo l\'essenziale...'],
-  [5, '11:00', '...chiunque riceva questo messaggio... il ponte di Brivio è ancora in piedi... l\'Adda si può attraversare...'],
-  [8, '14:00', '...siamo un gruppo di sopravvissuti a Erba... abbiamo medicine... cerchiamo carburante e semi...'],
+  [2, '09:15', '...la nube si sposta verso est... evitare di bere acqua di superficie...'],
+  [2, '16:00', '...del comando alleato qui vicino non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
+  [3, '10:00', '...qui Prefettura... per i civili rimasti nelle case è aperto un centro di raccolta, sulle colline a nord... la strada è segnata sull\'asfalto, seguite le frecce bianche... ripeto... frecce bianche... portate solo l\'essenziale...'],
+  [5, '11:00', '...chiunque riceva questo messaggio... il ponte grande sul fiume è ancora in piedi... si può attraversare...'],
+  [8, '14:00', '...siamo un gruppo di sopravvissuti, in un paese vicino a un lago... abbiamo medicine... cerchiamo carburante e semi...'],
   // il collasso (nuove voci sempre in fondo: i salvataggi ricordano la posizione di quelle già sentite)
-  [5, '20:00', '...qui Prefettura di Lecco... del personale di polizia e carabinieri si è presentato in servizio meno di un terzo... chi ha lasciato il proprio posto è pregato di rientrare... non saranno presi provvedimenti...'],
+  [5, '20:00', '...qui Prefettura... del personale di polizia e carabinieri si è presentato in servizio meno di un terzo... chi ha lasciato il proprio posto è pregato di rientrare... non saranno presi provvedimenti...'],
   [6, '18:30', '...a tutti i comandi stazione... i viveri per il personale finiscono domani... non abbiamo più carburante, né ordini da darvi... decidete secondo coscienza...'],
-  [7, '06:10', '...ultimo messaggio della Prefettura di Lecco... da stamattina le forze dell\'ordine civili non sono più operative... il coprifuoco non può più essere garantito... che ognuno protegga i suoi... chiudiamo le trasmissioni...'],
-  [7, '12:00', '...Esercito Italiano, comando provvisorio... i reparti superstiti in Lombardia sono poche centinaia di uomini... apriamo presìdi di soccorso ad alcuni incroci principali... acqua, razioni e primo soccorso, fino a esaurimento... servono bende e medicinali, chiunque ne abbia...'],
+  [7, '06:10', '...ultimo messaggio della Prefettura... da stamattina le forze dell\'ordine civili non sono più operative... il coprifuoco non può più essere garantito... che ognuno protegga i suoi... chiudiamo le trasmissioni...'],
+  [7, '12:00', '...Esercito Italiano, comando provvisorio... i reparti superstiti nella regione sono poche centinaia di uomini... apriamo presìdi di soccorso ad alcuni incroci principali... acqua, razioni e primo soccorso, fino a esaurimento... servono bende e medicinali, chiunque ne abbia...'],
   [9, '19:00', '...qui presidio... quattromila persone in coda e viveri per trecento... ripeto, viveri per trecento... se qualcuno al comando ci sente, rispondete... rispondete...'],
   [10, '21:15', '...questo canale adesso è nostro... e anche la strada, dal ponte fino alla cava... chi vuole passare paga... chi non paga lo sa già...'],
   [12, '08:00', '...a tutti i presìdi... le scorte sono finite... chi è circondato dalle bande si ritiri di notte, a piedi... lasciate i mezzi...'],
@@ -449,7 +449,7 @@ LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri =
 // dimensioni [wMin,wMax,hMin,hMax,margine], pavimento, disposizione e bottino per contenitore.
 // loot: { contenitore: [tabella, nome mostrato] }  — contenitori: scaffale, armadio, bancale, attrezzi, cassetto, scrivania, frigo, dispensa
 export const BUILDINGS = {
-  isola: { n: 'La casa sull\'isola', d: 'Una casa dell\'Ottocento, lunga e bassa, su un\'isola privata nell\'Adda davanti a Pescarenico. Abbandonata da sessant\'anni: si rimette a posto un lavoro alla volta.', sh: 0.25, roof: '#8f4e37', dims: [28, 29, 17, 18, 0], floor: 'WOOD', layout: 'rooms', rooms: [], loot: {} },
+  isola: { n: 'La casa sull\'isola', d: 'Una casa dell\'Ottocento, lunga e bassa, su un\'isola privata in mezzo al fiume. Abbandonata da sessant\'anni: si rimette a posto un lavoro alla volta.', sh: 0.25, roof: '#8f4e37', dims: [28, 29, 17, 18, 0], floor: 'WOOD', layout: 'rooms', rooms: [], loot: {} },
   faro: { n: 'Il Faro', d: 'La torretta sulla punta sud dell\'isola, tonda come la prua di una nave, con una cantina sotto.', sh: 0.2, roof: '#7d4a38', dims: [7, 8, 7, 8, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
     loot: { bancale: ['faro_materiali', 'Bancale coperto da un telo'], scaffale: ['faro_scaffale', 'Scaffale della cantina'], attrezzi: ['faro_attrezzi', 'Banco del giardiniere'], scrivania: ['faro_scrivania', 'Scrittoio'] } },
   barcone: { n: 'Barcone', d: 'Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.', sh: 0.4, roof: '#7a5a3c', dims: [30, 31, 11, 12, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
@@ -637,7 +637,7 @@ Object.assign(BUILDINGS, {
 RECIPES.push({ out: { polenta: 2 }, in: { farina_mais: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', skill: ['cucina', 0], cat: 'Cibo e acqua', ret: { bottiglia: 1 }, label: 'Polenta' });
 // ---------- carte del territorio ----------
 Object.assign(ITEMS, {
-  carta_stradale: { n: 'Atlante stradale del Nord Italia', cat: 'attrezzo', w: 0.4, v: 0.5, d: 'Strade, paesi e confini. Sulla mappa principale vedi tutto il Nord Italia e in quella dell\'esagono le strade e i paesi, ma non cosa c\'è dentro.' },
+  carta_stradale: { n: 'Atlante stradale', cat: 'attrezzo', w: 0.4, v: 0.5, d: 'Strade, paesi e confini. Sulla mappa principale vedi tutta la regione e in quella dell\'esagono le strade e i paesi, ma non cosa c\'è dentro.' },
   carta_topografica: { n: 'Carta topografica 1:25.000', cat: 'attrezzo', w: 0.05, v: 0.1, d: 'Ogni casa, ogni sentiero, ogni fontana della zona in cui l\'hai trovata: conosci in dettaglio il suo esagono e quelli intorno.' },
 });
 for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'carta_stradale', .05], ['posta', 'carta_stradale', .2], ['posta', 'carta_topografica', .15],
@@ -645,7 +645,7 @@ for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'c
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
 
 // ---------- la guida ai rifugi: la mappa con tutti i rifugi e i bivacchi veri della regione (rifugi.js) ----------
-ITEMS.guida_rifugi = { n: 'Guida ai rifugi della Lombardia', cat: 'attrezzo', w: 0.35, v: 0.5, d: 'Un libretto sgualcito con la mappa pieghevole di tutti i rifugi e i bivacchi della regione. Consultala per trovare quelli più comodi da raggiungere da dove sei.' };
+ITEMS.guida_rifugi = { n: 'Guida ai rifugi', cat: 'attrezzo', w: 0.35, v: 0.5, d: 'Un libretto sgualcito con la mappa pieghevole di tutti i rifugi e i bivacchi della regione. Consultala per trovare quelli più comodi da raggiungere da dove sei.' };
 for (const [t, p] of [['cassetto', .012], ['scrivania', .04], ['posta', .2], ['sport', .45], ['cassa_auto', .04], ['rifugio_cassetto', .5], ['bivacco', .15], ['baita', .1]]) LOOT[t].push(['guida_rifugi', p, 1, 1]);
 
 // ---------- veicoli ----------

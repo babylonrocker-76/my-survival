@@ -154,7 +154,7 @@ export function signOf(h, night) {
 // notizie che girano tra i sopravvissuti
 export const NEWS = [
   'Il bunker dello Stato non è l\'unico. Chi aveva soldi se n\'è fatto costruire uno privato, sotto la villa o in montagna: ricchi, industriali, gente importante. Si sono chiusi dentro la sera stessa.',
-  'Dicono che in Valtellina ci siano più bunker che chiese: vecchie gallerie militari, rifugi privati scavati nella roccia, porte d\'acciaio nei boschi. Ognuno coi suoi guardiani.',
+  'Dicono che in certe valli ci siano più bunker che chiese: vecchie gallerie militari, rifugi privati scavati nella roccia, porte d\'acciaio nei boschi. Ognuno coi suoi guardiani.',
   'Un mio cliente aveva un rifugio antiatomico sotto il giardino, con la porta blindata e l\'aria filtrata. Non ha aperto a nessuno, nemmeno ai vicini.',
   'I carabinieri non entrano nelle case vuote: cercano gente per strada, soprattutto dopo il tramonto.',
   'L\'acqua del rubinetto è finita il secondo giorno. Quella dei pozzi e dei fossi è piena di cenere: va filtrata e bollita.',
@@ -194,7 +194,7 @@ export const FAMILY = [
   'La sera dell\'attacco i carabinieri sono passati casa per casa. Caricavano la gente sui pullman di linea, in piazza, con l\'elenco in mano.',
   'Quei pullman non sono andati verso la città. Hanno preso la provinciale verso nord, verso le colline, con una camionetta davanti.',
   'Un vigile del fuoco diceva che li hanno portati in un centro di accoglienza della protezione civile, su in collina verso nord: un capannone grande, le tende nel piazzale, i generatori. All\'ingresso scrivono i nomi di tutti su dei registri.',
-  'Al centro non restano: dopo qualche giorno li ricaricano sui pullman e li portano ancora più a nord, in Valtellina, sulle montagne sopra Sondrio verso il confine con la Svizzera. Dicono che lassù, da qualche parte, c\'è un bunker antiatomico scavato nella roccia, per le famiglie.',
+  'Al centro non restano: dopo qualche giorno li ricaricano sui pullman e li portano ancora più a nord, fra le montagne, in una valle dove non passa quasi nessuno. Dicono che lassù, da qualche parte, c\'è un bunker antiatomico scavato nella roccia, per le famiglie.',
   'Sui pullman che salivano verso le montagne c\'era una donna con dei ragazzi: somigliavano tanto alla foto che hai nel portafoglio. Stavano bene. Mi hanno chiesto di dirlo a chiunque li cercasse.',
 ];
 // le richieste: in cambio, aiuto e fiducia

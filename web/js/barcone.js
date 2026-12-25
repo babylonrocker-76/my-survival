@@ -5,8 +5,8 @@ import { landAt, toKm, TILE } from './world.js';
 export const BARGE_DUP = 9; // il piano degli interni riservato ai barconi (interiors.js): non stanno in nessun edificio della mappa
 // ormeggi al largo (lat, lon), nome e com'è messo ognuno. eng: 1 parte, -1 guasto
 export const BARGES = [
-  { n: 'Resegone', lat: 45.85527, lon: 9.38750, ang: .45, c: '#27465c', eng: 1, fuel: 90, batt: 55, cond: 88 },
-  { n: 'Grigna', lat: 45.85475, lon: 9.38825, ang: .95, c: '#6b2f2a', eng: -1, fuel: 210, batt: 30, cond: 80 },
+  { n: 'Aurora', lat: 45.85527, lon: 9.38750, ang: .45, c: '#27465c', eng: 1, fuel: 90, batt: 55, cond: 88 },
+  { n: 'Fortuna', lat: 45.85475, lon: 9.38825, ang: .95, c: '#6b2f2a', eng: -1, fuel: 210, batt: 30, cond: 80 },
   { n: 'San Martino', lat: 45.85560, lon: 9.38600, ang: .5, c: '#2f5a44', eng: 1, fuel: 25, batt: 15, cond: 84 },
 ];
 export const LECCO = [45.8552, 9.3876];

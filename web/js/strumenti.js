@@ -41,7 +41,7 @@ export const MELODIES = {
     'Em|B4:2 E5:1', 'Em|G5:2 F#5:1', 'Am|E5:2 C5:1', 'Am|A4:3', 'D|F#5:2 A5:1', 'D|F#5:1 E5:1 D5:1', 'G|B4:1 D5:1 G5:1', 'G|G5:3',
     'C|E5:2 G5:1', 'C|C5:3', 'Am|C5:1 E5:1 A5:1', 'B7|F#5:2 D#5:1', 'E|E5:2 G#5:1', 'E|B5:3', 'A|A5:2 E5:1', 'E|E5:3'] },
 
-  vento: { ins: 'armonica', n: 'Vento dell\'Adda', bpm: 88, beats: 3, d: 'Un\'aria di fiume, lenta e larga. Sembra vecchia di cent\'anni.', bars: [
+  vento: { ins: 'armonica', n: 'Vento del fiume', bpm: 88, beats: 3, d: 'Un\'aria di fiume, lenta e larga. Sembra vecchia di cent\'anni.', bars: [
     'D5:2 B4:1', 'G4:3', 'A4:1 B4:1 C5:1', 'B4:3', 'D5:2 E5:1', 'D5:1 B4:2', 'A4:1 B4:1 A4:1', 'D4+F#4:3',
     'G4:1 A4:1 B4:1', 'D5:2 G5:1', 'E5~:2 D5:1', 'B4:3', 'C5:1 B4:1 A4:1', 'B4:1 G4:1 E4:1', 'A4:2 F#4:1', 'D4+G4:3'] },
   binario: { ins: 'armonica', n: 'Binario morto', bpm: 112, beats: 4, d: 'Il treno fatto con il fiato: parte, fischia, si allontana. Qui non ne passano più.', bars: [

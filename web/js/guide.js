@@ -17,7 +17,7 @@ export const GUIDE = [
     <li><b>Mangiare:</b> apri lo zaino (<b>I</b>) e usa il cibo. Il cibo fresco o trovato all'aperto può essere contaminato: guarda la descrizione.</li>
     <li><b>Raccogliere:</b> in prati, campi e boschi premi <b>G</b> per cercare erbe, castagne, funghi, bacche. Non funziona due volte nello stesso punto a breve.</li>
     <li><b>Carne:</b> dagli animali (cacciandoli, o con lacci e trappole: Crea, scheda Trappole). <b>La carne cruda va cotta</b> sul fuoco (vedi Cucinare).</li>
-    <li><b>Uova:</b> nei pollai delle cascine, e dalle papere del lago di Lecco: lanciagli del cibo (clic destro) e diventano tue, ti seguono e fanno uova.</li>
+    <li><b>Uova:</b> nei pollai delle cascine, e dalle papere del lago: lanciagli del cibo (clic destro) e diventano tue, ti seguono e fanno uova.</li>
     <li>Pasta, riso e farina vanno cucinati: servono acqua in bottiglia o bollita, una pentola e il fuoco.</li></ul>` },
   { id: 'acqua', steps: [['Trova una bottiglia d\'acqua', g => g.inv.acqua || g.inv.acqua_bollita], ['Bevi dallo zaino (I)', g => g.ev.drank], ['Tieni da parte una bottiglia vuota', g => g.inv.bottiglia], ['Riempi la bottiglia a un fiume, un lago o una fontana (E)', g => g.inv.acqua_sporca || g.inv.acqua_radioattiva || g.ev.filled]],
     t: 'Acqua', when: g => g.water < 55,
@@ -155,7 +155,7 @@ export const GUIDE = [
     <li>In acqua clicca dove vuoi andare. <b>Clicca sulla riva</b> per arrivarci e scendere, oppure premi <b>E</b> quando sei vicino a terra.</li>
     <li>Uno scafo crepato fa acqua: <b>svuotala</b>, o riparala prima con nastro e plastica. Se si riempie affonda.</li>
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
-    <li>Al lago ci sono i <b>moli</b>, segnati sulla mappa: ci cammini anche coi cavalli e ci attracchi da ogni lato. Un <b>kayak con la pagaia</b> è tirato in secco sul lungolago di Lecco e un altro a Malgrate.</li>
+    <li>Al lago ci sono i <b>moli</b>, segnati sulla mappa: ci cammini anche coi cavalli e ci attracchi da ogni lato. Un <b>kayak con la pagaia</b> è tirato in secco sul lungolago e un altro sulla riva di fronte.</li>
     <li>In kayak gli animali non salgono: dal pannello della barca scegli <b>Lascia qui… e sali</b>. Restano legati con la corda lunga, segnati sulla mappa e fra gli obiettivi (<b>L</b>). Lasciali vicino all'acqua, così bevono, e metti a terra <b>fieno o carne</b> per i giorni che stai via.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
   { id: 'albero', steps: [['Trova un martello, 6 assi e 12 chiodi', g => g.ev.b_casetta || g.inv.martello && g.inv.asse >= 6 && g.inv.chiodi >= 12], ['Costruisci la piattaforma su un grande albero', g => g.ev.b_casetta]],
@@ -166,8 +166,8 @@ export const GUIDE = [
     <li>Dallo stesso pannello la <b>amplii</b> due volte e aggiungi parapetto, tetto, pareti, letto, baule, stufetta e gronda per l'acqua.</li>
     <li>Senza tetto piove, e la ricaduta passa quasi tutta: nei <b>primi giorni</b> resta al chiuso in un edificio.</li>
     <li><b>E</b> per scendere.</li></ul>` },
-  { id: 'barconi', t: 'I barconi di Lecco', when: g => g.nearBarge,
-    b: `<ul><li>Al largo del <b>lungolago di Lecco</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
+  { id: 'barconi', t: 'I barconi sul lago', when: g => g.nearBarge,
+    b: `<ul><li>Al largo del <b>lungolago</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
     <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
     <li><b>Kayak e canoa</b> si issano a bordo: scegli <b>Issa a bordo</b> dal pannello del barcone. Viaggiano con te, anche in rotta lunga, e li ricali in acqua quando vuoi.</li>
     <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
@@ -176,7 +176,7 @@ export const GUIDE = [
     <li><b>Acqua</b> dal lago: col potabilizzatore, o a mano. <b>Gasolio</b> con un tubo, da ormeggiato: dalla cisterna dei porti, da un mezzo diesel vicino o da un altro barcone.</li>
     <li>Per muoverti: libera l'ormeggio, avvia il diesel, clicca sull'acqua. Fa 5 km/h, ma con <b>Rotta lunga</b> arriva da solo a ogni porto del lago, mentre riposi.</li></ul>` },
   { id: 'isola', t: 'La casa sull\'isola', when: g => g.nearIsola,
-    b: `<ul><li>L'<b>isola di Pescarenico</b> è nell'Adda, appena sotto Lecco. Non c'è ponte: ci si arriva <b>in kayak, in barca o a nuoto</b>. Approdi in qualunque punto della riva.</li>
+    b: `<ul><li>L'<b>isola</b> è in mezzo al fiume, appena sotto il lago. Non c'è ponte: ci si arriva <b>in kayak, in barca o a nuoto</b>. Approdi in qualunque punto della riva.</li>
     <li>La casa è una rovina. Sull'isola, fra le azioni a destra, <b>Isola: lavori</b> dice cosa puoi fare e cosa serve. Si comincia sgomberando le macerie, poi il tetto.</li>
     <li>Non devi portare tutto addosso: valgono i materiali e gli attrezzi <b>a terra, nelle casse e nei mobili dell'isola</b>, e quelli sulla <b>barca accostata</b>. Nella cantina del Faro ci sono i primi attrezzi.</li>
     <li>Un lavoro alla volta arrivano camino, camere, cucina, acqua corrente, bagno con doccia, corrente, lavatrice, magazzino, officina, salotto e grammofono.</li>
@@ -194,7 +194,7 @@ export const GUIDE = [
     <li>Si stancano e hanno fame. Un corvo si arrangia; un rapace a digiuno per un giorno se ne va. Col <b>punto</b> (fischio) li richiami.</li></ul>` },
   { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],
     t: 'Rifugi di montagna', when: g => g.inv.guida_rifugi,
-    b: `<p>In Lombardia ci sono più di 500 rifugi e bivacchi veri, e nel gioco sono al loro posto. Lontani dai posti di blocco e dai predoni, e spesso anche dalla ricaduta: il posto giusto dove passare l'inverno.</p>
+    b: `<p>Fra queste montagne ci sono più di 500 rifugi e bivacchi veri, e nel gioco sono al loro posto. Lontani dai posti di blocco e dai predoni, e spesso anche dalla ricaduta: il posto giusto dove passare l'inverno.</p>
     <ul><li>La <b>guida ai rifugi</b> è fra le tue cose, in un cassetto o in un armadio di casa. Se l'hai persa: cassetti e scrivanie, uffici postali, negozi di sport, cruscotti delle auto.</li>
     <li>Aprila dallo zaino (<b>I</b>), dagli obiettivi (<b>L</b>) o dalla mappa (<b>M</b>). Li mette in ordine da dove sei <b>adesso</b>: ore di cammino, salita, neve, laghi in mezzo e ricaduta.</li>
     <li><b>Bivacchi</b> (arancioni): piccoli, di solito sempre aperti. <b>Rifugi</b> (rossi): stufa, cuccette e dispensa, ma possono essere chiusi a chiave.</li>

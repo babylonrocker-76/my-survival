@@ -155,3 +155,36 @@ Lupi selvatici registrati nel parco di Yellowstone, dalla [sound library](https:
 | `lupo-solo-2.mp3` | YELLWolfvCar (11 gennaio 2016), prima che arrivi l'auto | 3.2–7.3 s |
 
 I brani in `nastri/` sono originali, scritti per questo gioco (`tools/brani.mjs`): gruppi e titoli sono inventati.
+
+## Chitarra e armonica
+
+In `strumenti/` ci sono i brani che il giocatore suona, registrati da musicisti veri. Le musiche sono tradizionali, di autori morti da più di cento anni, oppure improvvisate o scritte da chi le suona. Le licenze delle registrazioni sono CC0 oppure [Creative Commons Attribuzione](https://creativecommons.org/licenses/by/4.0/deed.it) ([2.5 Canada](https://creativecommons.org/licenses/by/2.5/ca/), [3.0](https://creativecommons.org/licenses/by/3.0/), [4.0](https://creativecommons.org/licenses/by/4.0/)), che chiede di citare l'autore. Tutti i file sono stati modificati: resi mono, tagliati, portati allo stesso volume, qualcuno ripulito dal fruscio.
+
+| File | Brano | Registrazione | Autore | Licenza |
+|---|---|---|---|---|
+| `prime-note.mp3` | «Qualche nota», armonica | [Harmonica.wav](https://freesound.org/s/391886/) | laizgomes | CC0 |
+| `stellina.mp3` | «Brilla brilla la stellina» (aria francese del Settecento), armonica | [Twinkle twinkle little star Harmonica.wav](https://freesound.org/s/371903/) | JD_Brick_Productions | CC0 |
+| `duello.mp3` | improvvisazione, armonica | [The Only Harmonica in The West](https://freesound.org/s/172951/) | IrishCinema | CC0 |
+| `grace.mp3` | «Amazing Grace» (tradizionale), armonica | [Amazing grace on harmonica](https://freesound.org/s/570796/) | JD_Brick_Productions | CC0 |
+| `prateria.mp3` | tema originale dell'autore, armonica | [Short Harmonica Theme.wav](https://freesound.org/s/566337/) | colossalchrist97 | CC BY 3.0 |
+| `lamento.mp3` | improvvisazione, armonica | [Harmonica.wav](https://freesound.org/s/384228/) | kaydinhamby | CC0 |
+| `blues.mp3` | improvvisazione, armonica | [Harmonica blues.wav](https://freesound.org/s/403104/) | Vibratair | CC0 |
+| `sera.mp3` | improvvisazione, armonica | [G harmonica.wav](https://freesound.org/s/245091/) | NeilSeggar | CC BY 4.0 |
+| `jam.mp3` | improvvisazione, armonica | [Harmonica Jammin.wav](https://freesound.org/s/403113/) | Vibratair | CC0 |
+| `carulli.mp3` | valzer di Ferdinando Carulli (1770-1841), chitarra | [WALTZ-CARULLI(partial).mp3](https://freesound.org/s/180640/) | tubbers | CC0 |
+| `spagnola.mp3` | melodia originale dell'autore, chitarra | [Classical guitar sweet español melody](https://freesound.org/s/568316/) | ValentinSosnitskiy | CC BY 4.0 |
+| `sor.mp3` | studio in si minore di Fernando Sor (1778-1839), chitarra | [STUDY IN B MINOR.mp3](https://freesound.org/s/184607/) | tubbers | CC0 |
+| `green.mp3` | «Greensleeves» (tradizionale), chitarra | [What Child Is This?/Greensleeves](https://archive.org/details/WhatChildIsThisgreensleeves) | Derek K. Miller | CC BY 2.5 CA |
+| `scarborough.mp3` | «Scarborough Fair» (tradizionale), chitarra | [Classical Guitar Works](https://archive.org/details/jamendo-170782) (Jamendo) | Mark Bodino | CC BY 3.0 |
+| `vacas.mp3` | «Guárdame las vacas» (Spagna, XVI secolo), chitarra | [Classical Guitar Works](https://archive.org/details/jamendo-170782) (Jamendo) | Mark Bodino | CC BY 3.0 |
+| `lagrima.mp3` | «Lágrima» di Francisco Tárrega (1852-1909), chitarra | [Classical Guitar Works](https://archive.org/details/jamendo-170782) (Jamendo) | Mark Bodino | CC BY 3.0 |
+| `canarios.mp3` | «Canarios» (danza barocca), chitarra | [Classical Guitar Works](https://archive.org/details/jamendo-170782) (Jamendo) | Mark Bodino | CC BY 3.0 |
+
+Le melodie originali del gioco sono suonate con note vere, registrate una per una:
+
+| File | Note | Autore | Licenza |
+|---|---|---|---|
+| `note-chitarra.mp3` | 20 note di una chitarra classica Raimundo 118, dai [Musical Instrument Samples](https://theremin.music.uiowa.edu/MISguitar.html) | University of Iowa Electronic Music Studios (Lawrence Fritts; suona Brian Penkrot) | uso libero, senza restrizioni |
+| `note-armonica.mp3` | sette note: [A4](https://freesound.org/s/214300/), [B4](https://freesound.org/s/214298/), [D5](https://freesound.org/s/214304/), [F5](https://freesound.org/s/214302/), [A5](https://freesound.org/s/214299/), [B5](https://freesound.org/s/214297/), [D6](https://freesound.org/s/214303/) | utente cancellato | CC0 |
+| | fa e sol: [F](https://freesound.org/s/763243/), [G](https://freesound.org/s/763245/) | Soparnik | CC0 |
+| | do: [Diatonic Harmonica Sample, key of C](https://freesound.org/s/32292/) | gurdonark | CC BY 3.0 |

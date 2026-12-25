@@ -121,6 +121,8 @@ export function updateNpcs(dt, api) {
     if (n.held > 0) { n.moving = false; continue; } // preso in una trappola (game.js: trapStep)
     // i tuoi animali legati restano fermi; il cavallo che porti per le redini ti segue
     if (n.call && api.callStep?.(n, dt)) continue; // hai fischiato: sta arrivando
+    if (n.hname && api.pascoloStep?.(n, dt)) continue; // al pascolo: bruca e beve nei paraggi
+    { const G = api.guardiaDi?.(n); if (G) { guardStep(n, dt, api, G, dist); continue; } } // il compagno di guardia in un posto
     if (n.lead && api.leadStep?.(n, dt)) continue; // il cavallo da trasporto, alla corda del principale
     if (n.tied) { n.moving = false; continue; }
     if (n.fila) { filaStep(n, dt, api, dist, d); continue; } // le tue papere, in fila dietro di te
@@ -319,11 +321,33 @@ function freedStep(n, dt, api, d) {
   if (dd < 0.2) { n.route.shift(); return; }
   const sp = Math.min(dd, d.speed * 1.1 * dt); n.dir = Math.atan2(wy - n.y, wx - n.x); n.x += Math.cos(n.dir) * sp; n.y += Math.sin(n.dir) * sp; n.moving = true; n.speedNow = d.speed * 1.1;
 }
+const pal = m => m.pass || m.person?.kind === 'militare' || m.sbandato || m.follow || m.tied || m.tame || m.freed || m.hname || NPC_DEF[m.type].dom || m.type === 'cavallo' || m.type === 'gatto' && m.state !== 'chase' || PIANI.has(m.state); // né chi si è arreso, tratta o se ne va
+// di guardia: gira attorno al suo posto. Avverte di chiunque arrivi entro 26 m; affronta solo chi è pericoloso, senza allontanarsi
+const GIRO = 7, SENTE = 26, INSEGUE = 14;
+function guardStep(n, dt, api, G, dist) {
+  const { mods } = api, d = NPC_DEF[n.type], dG = m => Math.hypot(m.x - G.x, m.y - G.y), dN = m => Math.hypot(m.x - n.x, m.y - n.y); n.moving = false; n.tied = true; n.foe = 0;
+  if (dist > 110) return; // sei lontano: resta lì
+  n.cd = Math.max(0, n.cd - dt); const cattivo = m => m.type !== 'agente' && (m.state === 'chase' || m.hostile || m.type !== 'civile');
+  const L = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.state !== 'flee' && !pal(m) && !m.chiuso && !isPocket(m.x) && dG(m) < (cattivo(m) ? SENTE : 12)).sort((a, b) => dN(a) - dN(b));
+  const via = L.find(m => m.group !== n.warned); if (via) { n.warned = via.group; api.onGuardia?.(n, via); }
+  const foe = n.hp > n.max * .25 && L.find(m => cattivo(m) && m.state !== 'flee' && dG(m) < INSEGUE);
+  if (foe) {
+    n.foe = foe.id; foe.lx = n.x; foe.ly = n.y; move(n, foe.x, foe.y, d.run, dt, mods);
+    if (dN(foe) < 1.1 && n.cd <= 0) { n.cd = 1.1; n.swingT = performance.now(); api.friendBite(n, foe, d.dmg[0] + Math.random() * (d.dmg[1] - d.dmg[0]) + 4); }
+    return;
+  }
+  if (L[0]) { n.dir = Math.atan2(L[0].y - n.y, L[0].x - n.x); if (dG(n) < GIRO + 2) return; } // fermo, lo punta
+  const g = n.giro ||= { t: 0 };
+  if (dG(n) > GIRO + 1) { move(n, G.x, G.y, d.speed * 1.6, dt, mods); if ((g.fuori = (g.fuori || 0) + dt) > 12) { n.x = G.x; n.y = G.y; g.fuori = 0; } g.x = null; return; } // torna al posto, comunque
+  g.fuori = 0;
+  if (g.x == null) { if ((g.t -= dt) > 0) return; const a = Math.random() * 6.283, r = Math.random() * GIRO; g.x = G.x + Math.cos(a) * r; g.y = G.y + Math.sin(a) * r; g.t = 8; }
+  move(n, g.x, g.y, d.speed * .6, dt, mods);
+  if (n.bump || !n.moving || (g.t -= dt) <= 0) { g.x = null; g.t = 3 + Math.random() * 9; } // si ferma ad ascoltare
+}
 function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];
   // cerca un nemico vicino. Non sono nemici il tuo cavallo, gli animali che hai addomesticato o liberato,
   // né gli animali da cortile e da stalla: il cane li conosce e li lascia stare (e non ringhia contro di loro)
-  const pal = m => m.pass || m.person?.kind === 'militare' || m.sbandato || m.follow || m.tied || m.tame || m.freed || m.hname || NPC_DEF[m.type].dom || m.type === 'cavallo' || m.type === 'gatto' && m.state !== 'chase' || PIANI.has(m.state); // né chi si è arreso, tratta o se ne va
   const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && !pal(m) && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
   if (n.heel) n.heel = Math.max(0, n.heel - dt); // richiamato: per qualche secondo ti sta accanto e lascia perdere i nemici
@@ -442,6 +466,10 @@ export function drawDomestic(c, x, y, s, n, swing) {
     for (const sd of [-1, 1]) E(-u * .08, sd * u * h * .75, u * w * .85, u * .08, '#57523c');
     E(-u * .08, 0, u * w * .95, u * .12, '#6e6a4e');
     c.strokeStyle = '#c8a86a'; c.lineWidth = u * .02; for (const lx of [-.5, .5]) { c.beginPath(); c.moveTo(u * (w * lx - .08), -u * (h * .75 + .07)); c.lineTo(u * (w * lx - .08), u * (h * .75 + .07)); c.stroke(); }
+  }
+  if (n.giu > 0 && t === 'cavallo') { // a testa bassa: il collo si accorcia e il muso va da un ciuffo all'altro; nell'acqua fa i cerchi
+    const T = performance.now(), k = n.giu; if (n.beve) for (let i = 0; i < 2; i++) { const q = (T / 1400 + i / 2) % 1; c.strokeStyle = `rgba(205,228,240,${(1 - q) * .7 * k})`; c.lineWidth = u * .025; c.beginPath(); c.arc(u * .72, 0, u * (.08 + q * .26), 0, 6.283); c.stroke(); }
+    c.translate(u * .4, 0); c.rotate((n.beve ? .04 : .3) * Math.sin(T / 520 + n.id) * k); c.scale(1 - .3 * k, 1 - .1 * k); c.translate(-u * .4 + Math.sin(T / 130) * u * .012 * k, 0);
   }
   const hx = u * (t === 'cavallo' ? .62 : t === 'mucca' ? .58 : t === 'maiale' ? .5 : t === 'gatto' ? .38 : .46);
   const hr = t === 'cavallo' ? [.2, .1] : t === 'mucca' ? [.16, .14] : t === 'maiale' ? [.15, .16] : t === 'gatto' ? [.12, .12] : [.13, .1];

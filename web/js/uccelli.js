@@ -166,7 +166,7 @@ export function passo(U, dt, M) {
       } else if (f.st === 'danza') { // la nuvola: ognuno insegue il proprio posto in una forma che si stira e si torce
         const t = f.t * .55, cx = f.cx + Math.sin(t * .9) * 20 + Math.sin(t * .37) * 9, cy = f.cy + Math.sin(t * 1.27 + 1) * 13, u = b.ph + t * .8, st2 = 1 + .7 * Math.sin(t * 1.7), g = t * .6, ex = Math.cos(u) * b.q * 11 * st2, ey = Math.sin(u) * b.q * 7 / st2 + Math.sin(ex * .25 + t * 2) * 3;
         vola(b, dt, cx + ex * Math.cos(g) - ey * Math.sin(g), cy + ex * Math.sin(g) + ey * Math.cos(g), b.h + Math.sin(t * 2 + ex * .1) * 5, { v: S.v });
-      } else if (f.st === 'assalto') { const g = f.bersaglio, o = g.uc[0]; vola(b, dt, o.x + Math.cos(b.id * 2.1 + f.t * 2) * 2.2, o.y + Math.sin(b.id * 2.1 + f.t * 2) * 2.2, o.z + Math.sin(f.t * 3 + b.id) * 2, { v: S.v * 1.25 }); }
+      } else if (f.st === 'assalto') { const g = f.bersaglio, o = g.uc[0]; if (o) vola(b, dt, o.x + Math.cos(b.id * 2.1 + f.t * 2) * 2.2, o.y + Math.sin(b.id * 2.1 + f.t * 2) * 2.2, o.z + Math.sin(f.t * 3 + b.id) * 2, { v: S.v * 1.25 }); }
       else vola(b, dt, ...b.meta);
     }
     if (f.st === 'assalto') { if (f.t > f.dura - .1) { if (f.bersaglio.st !== 'via') assegna(f.bersaglio, 'via', M); assegna(f, 'terra', M); } if (!U.stormi.includes(f.bersaglio)) assegna(f, 'terra', M); }

@@ -18,6 +18,7 @@ import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, hotOdds, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
 import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
+import { PASCOLO_R, ACQUA_R, cercaIntorno, pascoloStep as pascoloPasso } from './pascolo.js';
 import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
@@ -908,7 +909,7 @@ function raidStart(b, sleeping, count) {
   if (tr.n <= 0) { st.raidT = st.t + 18 * 60; return; }
   st.siege = { k: b.x0 + ',' + b.y0, n: tr.n, tier, left: P.patience * (.8 + Math.random() * .5), cd: 1, door: (sleeping && !st.dog && !tr.alarm ? 6 : 16) + tr.alarm + (isShut(b) ? SHUT_RAID : 0) };
   if (tr.hurt) st.siege.left *= .6; // con un ferito a terra hanno meno voglia di insistere
-  { const d = dogNpc(); st.siege.cane = d && !d.tied && isPocket(d.x) && Math.random() < ({ 1: .4, 2: .15 }[tier] || 0) ? 1 : 0; if (st.siege.cane) st.siege.left = 4; } // il cane abbaia: i meno decisi lasciano perdere
+  { const d = dogNpc(), o = outer(b)?.door, fuori = !!o && guardiaVicino(o[0], o[1]); st.siege.cane = d && (fuori || !d.tied && isPocket(d.x)) && Math.random() < ({ 1: .4, 2: .15 }[tier] || 0) + (fuori ? .15 : 0) ? 1 : 0; if (fuori) st.siege.door = Math.max(st.siege.door, 16); if (st.siege.cane) st.siege.left = 4; } // il cane abbaia: i meno decisi lasciano perdere
   if (netHere()?.loads.some(l => l.id === 'allarme' && l.s.lit)) { st.siege.sirena = 1; st.siege.door = Math.max(st.siege.door, 16); if (!st.siege.cane && Math.random() < { 1: .6, 2: .35, 3: .15 }[tier]) { st.siege.via = 1; st.siege.left = 4; } noise(45, 'La sirena'); }
   st.raidT = st.t + 18 * 60; sting('danger'); racconta(st, '', `Qualcuno ha provato a forzare la porta mentre ero dentro. ${st.siege.n > 1 ? `Erano in ${['', '', 'due', 'tre', 'quattro', 'cinque'][st.siege.n] || st.siege.n}.` : 'Era da solo.'}`, luogo());
   if (!sleeping && !modalOpen) log(siegeTxt(), '#d04a3a'); else st.siege.quiet = sleeping ? 0 : 1; // dormendo lo dice il risveglio
@@ -1407,7 +1408,7 @@ const icon = k => `<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"
 const CMDS = [
   ['Movimento', [['walk', 'Vai in un punto', 'Il percorso aggira muri e ostacoli e apre le porte', 'Clic sx'], ['run', 'Corri', 'Più veloce, consuma fiato', 'Doppio clic'],
     ['keys', 'Muoviti da tastiera', 'Maiusc per correre', 'WASD'], ['horse', 'Monta / smonta da cavallo', 'Passo, trotto (Z), galoppo (Maiusc o doppio clic). Negli edifici si entra a piedi', 'V', 'v', () => !!st.horse],
-    ['whistle', 'Fischia: richiama i tuoi animali', 'Il cavallo legato, il cane o il lupo che ti aspetta, l\'uccello in volo. Lo sente anche chi è vicino', 'Punto', '.']]],
+    ['whistle', 'Fischia: richiama i tuoi animali', 'Il cavallo legato o al pascolo, il cane o il lupo che ti aspetta, l\'uccello in volo. Lo sente anche chi è vicino', 'Punto', '.']]],
   ['Andatura e furtività', [['sneak', 'Furtivo', 'Metà velocità, ti vedono molto meno', 'Z', 'z', () => !!st.sneak && !st.hidden], ['hide', 'Nasconditi', 'Da fermo, vicino a un riparo', 'X', 'x', () => !!st.hidden],
     ['light', 'Accendi / spegni la luce', 'Al buio la luce ti fa vedere da lontano', 'T', 't', () => lightOn()]]],
   ['Azioni', [['hand', 'Interagisci', 'Mobili, auto, porte, animali e persone', 'Clic dx'], ['use', 'Usa ciò che hai davanti', 'Apri, raccogli, accendi, dormi', 'E', 'e'],
@@ -1505,12 +1506,14 @@ function contextActions() {
   else if (equippedIn('schiena') && !st.horse && weight() > comfortKg()) A.push(['pack', 'Posa lo zaino per un momento', 'Più leggero per frugare o prendere qualcosa di pesante', '', packDown]);
   if (homeChapter()) { const got = HOME_GEAR.filter(([id]) => st.inv[id] > 0).length; if (got < HOME_GEAR.length) A.push(['pack', `La tua roba di casa: ${got} su ${HOME_GEAR.length}`, 'Cosa hai preso e cosa manca, e dove cercarlo', '', openHomeList]); }
   if (st.horse) { const r = petFix(st.horse, 'cavallo'); A.push(['horse', `${r.name}: cure, sella e borse`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(null), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
-  else if (st.parkedHorse) { const r = petFix(st.parkedHorse, 'cavallo'), n = horseNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: cure, sella e borse`, r.ab ? 'A bordo, sulla paglia' : r.tied ? 'Legato qui' : 'Ti segue', '', () => horsePanel(n), r.food < 20 || r.drink < 20]); }
+  else if (st.parkedHorse) { const r = petFix(st.parkedHorse, 'cavallo'), n = horseNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: cure, sella e borse`, r.ab ? 'A bordo, sulla paglia' : alPascolo(r) ? 'Al pascolo qui' : r.tied ? 'Legato qui' : 'Ti segue', '', () => horsePanel(n), r.food < 20 || r.drink < 20]); }
   if (st.cargoHorse) { const r = petFix(st.cargoHorse, 'cavallo'), n = cargoNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: carico e cure`, `Da trasporto · ${Math.round(cargoKg(r))} kg · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(n), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
+  if (!foe && !moving && !st.boat && !st.below && !st.drive && !st.su && !isPocket(st.x) && (st.horse || st.parkedHorse && !st.parkedHorse.tied && horseNpc() && distTo(horseNpc().x, horseNpc().y) < 6) && grazeAt(st.x, st.y)) { // un prato: lasciali brucare
+    const L2 = daPascolo().map(([r]) => r), cane = petLvl() && conTe().some(([r]) => r === st.dog); if (st.horse) L2.unshift(st.horse); A.push(['horse', `${st.horse ? 'Smonta e lascia' : 'Lascia'} al pascolo ${nomi(L2)}${cane ? `, ${st.dog.name} di guardia` : ''}`, `${L2.length > 1 ? 'Brucano e bevono' : 'Bruca e beve'} nei paraggi finché non fischi`, '', lasciaTutti]); }
   { const w = myPets().filter(([r, n]) => (r === st.dog ? r.loose : r.tied && !r.rim && (!r.ab || r.ab !== bargeOn()?.id)) && petAt(r, n) && distTo(...petAt(r, n)) > 8 && distTo(...petAt(r, n)) <= whistleR() * (r === st.dog ? dogEar() : 1)); if (w.length) A.push(['whistle', `Fischia: richiama ${w.map(([r]) => r.name).join(' e ')}`, 'Ti raggiunge da solo. Lo sente anche chi è vicino', 'Punto', '.']); }
-  if (st.dog) { const r = petFix(st.dog, petKind()), n = dogNpc(); A.push(['dog', `${st.dog.name}${r.loose ? ' ti aspetta' : r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
+  if (st.dog) { const r = petFix(st.dog, petKind()), n = dogNpc(); A.push(['dog', `${st.dog.name}${diGuardia(r) ? ' è di guardia' : r.loose ? ' ti aspetta' : r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
   if (!foe && !st.boat && !st.below && !st.drive && !st.su && !isPocket(st.x)) { const qui = lasciati().filter(([r, n]) => n && distTo(n.x, n.y) < 12), io = conTe(); // lasciarli e riprenderli tutti insieme
-    if (qui.length > 1 || qui.length && alCampo(...petAt(qui[0][0], qui[0][1]))) A.unshift(['horse', `${nomi(qui.map(([r]) => r))}: ti ${qui.length > 1 ? 'aspettano' : 'aspetta'} qui`, 'Lascia da mangiare, o riprendili con te', '', campoPanel]);
+    if (qui.length > 1 || qui.length && alCampo(...petAt(qui[0][0], qui[0][1]))) A.unshift(['horse', `${nomi(qui.map(([r]) => r))}: ${qui.every(([r]) => alPascolo(r)) ? 'al pascolo' : qui.every(([r]) => postoDi(r)) ? 'al pascolo e di guardia' : `ti ${qui.length > 1 ? 'aspettano' : 'aspetta'}`} qui`, 'Lascia da mangiare, o riprendili con te', '', campoPanel]);
     if (io.length && nearBoat(20)) A.unshift(['horse', `Lascia qui ${nomi(io.map(([r]) => r))}`, `${petWaterNear(st.x, st.y, CORDA) ? 'Arrivano all\'acqua da soli' : 'Qui non c\'è acqua'}. Poi torni a prenderli`, '', () => { if (lasciaAnimali()) campoPanel(); }]); }
   if (!moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
   return A.map((a, i) => [a, i]).sort((p, q) => (q[0][5] ? 1 : 0) - (p[0][5] ? 1 : 0) || p[1] - q[1]).map(p => p[0]).slice(0, 6); // prima le urgenti
@@ -2149,7 +2152,7 @@ function goalsList() {
   { const [x, y] = toKm(LECCO[1], LECCO[0]), mio = barges().find(b => b.moor) || barges().find(b => b.vis), on = !!mio; if (Math.hypot(x / TILE - gx(), y / TILE - gy()) < 6e4) add2('barconi', mio?.moor ? `Il tuo barcone «${mio.name}»` : 'I barconi sul lago', on ? 'La tua casa galleggiante, lontana da tutti.' : 'Te li ricordi: barche enormi, ormeggiate al largo del lungolago. Un letto, una stufa, un motore diesel, e l\'acqua tutt\'intorno. Ci si arriva a nuoto, in kayak o con un\'altra barca: lascia gli animali a riva, con acqua e fieno, e torna a prenderli.', mio ? [mio.x, mio.y] : [x / TILE, y / TILE]); }
   const ky = !barges().some(b => b.vis) && [0, 1].map(i => boatOf('kayak_riva' + i)).filter(b => b && !b.gone && b.id !== st.boat).sort((a, b) => distTo(a.x, a.y) - distTo(b.x, b.y))[0];
   if (ky) add2('kayak', 'Un kayak tirato in secco', 'Sulla riva, con la sua pagaia: per arrivare ai barconi senza nuotare. Poi lo issi a bordo.', [ky.x, ky.y]);
-  gruppiLasciati().forEach((g, i) => add2(i ? 'animali:' + i : 'animali', `I tuoi animali: ${nomi(g.map(([r]) => r))}`, `Ti aspettano dove li hai lasciati. ${campoTxt(g)}`, petAt(g[0][0], g[0][1])));
+  gruppiLasciati().forEach((g, i) => add2(i ? 'animali:' + i : 'animali', `I tuoi animali: ${nomi(g.map(([r]) => r))}`, `${g.every(([r]) => alPascolo(r)) ? 'Al pascolo' : g.some(([r]) => diGuardia(r)) ? `${st.dog.name} fa la guardia` : 'Ti aspettano'} dove li hai lasciati. ${campoTxt(g)}`, petAt(g[0][0], g[0][1])));
   if (distIsola(gx(), gy()) < 6e4) { const c = centro(), k = st.isola ? Object.keys(st.isola.up).length : 0; add2('isola', k ? 'La tua casa sull\'isola' : 'L\'isola sul fiume', k ? `${k} lavori fatti su ${Object.keys(OPERE).length}. Intorno, solo acqua.` : 'Un\'isola privata in mezzo al fiume, appena sotto il lago: una casa abbandonata, un giardino di alberi enormi, nessun ponte. Rimessa a posto sarebbe la base più sicura che ci sia. Ci si arriva solo dall\'acqua: la riva è a cinquanta metri.', [c[0], c[1]]); }
   const m = st.stableAt || nearestBld(['maneggio'])?.[0];
   if (m) add2('maneggio', 'Il maneggio', st.horse || st.parkedHorse ? 'Fieno, biada e l\'abbeveratoio per il cavallo.' : 'I cavalli chiusi nei box: un cavallo è il modo più veloce per spostarti. Nella selleria ci sono selle e borse.', m);
@@ -2711,11 +2714,12 @@ function mountHorse(n) {
   animalGone(n);
   const mine = st.parkedHorse && n.hname === st.parkedHorse.name ? st.parkedHorse : null;
   st.horse = mine ? { ...mine, hp: n.hp } : horseSheet(n);
-  delete st.horse.x; delete st.horse.y; st.horse.tied = false;
+  delete st.horse.x; delete st.horse.y; st.horse.tied = false; const erba = !!st.horse.pasc; delete st.horse.pasc;
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   st.x = n.x; st.y = n.y; st.hidden = false; st.sneak = false; st.parkedHorse = null;
   if (!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) && collide(st.x, st.y)) { const sp = horseSpot(st.x, st.y); if (sp) [st.x, st.y] = sp; } // mai in sella dentro un muro
   log(`Monti in sella a ${st.horse.name}${st.horse.saddle ? '' : ', a pelo'}. Va al passo; Z per il trotto, Maiusc o doppio clic per il galoppo. Non si entra negli edifici a cavallo: smonta con V.`, '#8fb36a');
+  if (erba) somaRientra();
   if (!mine && saidOnce('horseNeeds')) log(`${st.horse.name} ha fame e sete: un cavallo mangia fieno o biada più volte al giorno e beve tanto. Clic destro su di lui (o il pannello a destra) per nutrirlo, farlo bere e curarlo.`, '#e8d27a');
 }
 function toggleHorse() {
@@ -2731,7 +2735,7 @@ function toggleHorse() {
     st.parkedHorse = { ...h, x: sp[0], y: sp[1], tied: false };
     st.horse = null; st.running = false; path = null;
     spawnMyHorse();
-    return log(`Smonti. ${h.name} ti segue tenuto per le redini e ti aspetta fuori dagli edifici. Per lasciarlo in un posto, clic destro su di lui: Legalo qui.`);
+    return log(`Smonti. ${h.name} ti segue tenuto per le redini e ti aspetta fuori dagli edifici. Per lasciarlo in un posto, clic destro su di lui: legalo qui, o lascialo al pascolo.`);
   }
   const own = m => st.parkedHorse && m.hname === st.parkedHorse.name ? 0 : 1; // prima il tuo
   const n = npcs.filter(m => canRide(m) && Math.hypot(m.x - st.x, m.y - st.y) < 3).sort((a, b) => own(a) - own(b) || Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
@@ -2841,7 +2845,7 @@ function loseCargoHorse() { // muore: il carico resta a terra, in un sacco, e te
   if (Object.keys(all).length) log(`Il carico di ${p.name} è rimasto a terra${distTo(x, y) < 3 ? ', qui' : `, a ${fmtD(distTo(x, y))} verso ${dirOf(...relTo(x, y))}`}.`, '#e8d27a');
 }
 // ---------- il fischio: richiama i tuoi animali ----------
-// Il compagno che ti aspetta seduto (loose) e il cavallo legato arrivano da soli per la strada più breve: il cavallo è legato
+// Il compagno che ti aspetta seduto (loose), il cavallo al pascolo e quello legato arrivano da soli per la strada più breve: il cavallo è legato
 // con un nodo a sgancio rapido, che si scioglie con uno strattone. Il cane o il lupo legato può solo rispondere.
 // Si sente più lontano se sai trattare gli animali, meno con vento e pioggia o da dentro un edificio. E lo sentono tutti.
 const WHISTLE_NOISE = 30;
@@ -2879,9 +2883,9 @@ function whistle() {
     if (!n) { dog ? ensureDog(1e9) : soma ? ensureCargo(1e9) : ensureHorse(1e9); n = dog ? dogNpc() : soma ? cargoNpc() : horseNpc(); if (!n) continue; }
     let route = null;
     if (isPocket(n.x) && !sameRoom(n)) { route = exitRoute(n); if (!route) { out.push(`${nm} ti risponde da dentro un edificio, ${where}: la porta è chiusa e non può uscire.`); continue; } }
-    const knot = !dog && r.tied; r.tied = dog ? null : false; if (dog) r.loose = false; n.tied = false; n.heel = 0; if (!dog) n.follow = true; n.trail = null;
+    const guardia = dog && diGuardia(r), erba = !dog && alPascolo(r), knot = !dog && r.tied && !erba; if (!dog) finePascolo(r, n); r.tied = dog ? null : false; if (dog) r.loose = false; n.tied = false; n.heel = 0; if (!dog) n.follow = true; n.trail = null;
     n.call = { t: 0, retry: 0, route, d };
-    out.push(d < 5 ? `${nm} viene da te.` : `${nm} ti ha sentito: ${knot ? 'strattona la corda, il nodo si scioglie e ' : ''}arriva ${dog ? 'di corsa' : 'al galoppo'} da ${dirOf(dx, dy)}, ${Math.round(d)} m.`);
+    out.push(d < 5 ? `${nm} viene da te.` : `${nm} ti ha sentito: ${guardia ? 'lascia la guardia e ' : erba ? 'alza la testa dall\'erba e ' : knot ? 'strattona la corda, il nodo si scioglie e ' : ''}arriva ${dog ? 'di corsa' : 'al galoppo'} da ${dirOf(dx, dy)}, ${Math.round(d)} m.`);
   }
   if (voice?.[0]) { const [k, pan, d] = voice; setTimeout(() => sfxPlay(k, pan, Math.min(.8, d / 120)), 900); }
   log(`Fischi con due dita. ${out.length ? out.join(' ') : P.length || st.horse ? 'Nessun altro dei tuoi animali è in giro.' : 'Non risponde nessuno: non hai ancora un animale tuo.'}`, out.length ? '#8fb36a' : undefined);
@@ -2953,9 +2957,12 @@ function petStatus(r, kind) {
   const hp = Math.round(r.hp), wound = r.hp < r.max * 0.5 ? (st.t - (r.treated ?? -1e9) < 1440 ? 'ferito, medicato' : 'ferito: senza cure non guarisce') : r.hp < r.max * 0.9 ? 'qualche graffio, guarisce da solo se mangia e beve' : 'in forma';
   return `<p class="need">Salute ${hp}/${r.max} (${wound}) · Sazietà ${pct(r.food)}% · Acqua ${pct(r.drink)}%${kind === 'cavallo' ? ` · Fiato ${pct(r.stam ?? 100)}%` : ''}</p>`;
 }
-// acqua per gli animali: fiumi, fossi, laghi, o l'abbeveratoio di stalle e maneggi
+// acqua per gli animali: fiumi, fossi, laghi, l'abbeveratoio di stalle e maneggi, o il raccoglitore di pioggia che hai costruito tu
+const RACCOLTA = O.STRUCT + STRUCT_IDS.indexOf('raccoglitore');
+const sorgente = (tx, ty) => { const t = tileAt(tx, ty, st.mods); return t.o === O.TROUGH || t.o === RACCOLTA || t.g === G.WATER; };
 function petWaterNear(x, y, R = 3) {
   if (isolaUp('stalla') && suIsola(x, y)) return 'l\'abbeveratoio';
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const o = tileAt(Math.floor(x) + dx, Math.floor(y) + dy, st.mods).o; if (o === O.TROUGH) return 'l\'abbeveratoio'; if (o === RACCOLTA) return 'il raccoglitore di pioggia'; }
   const q = R > 5 ? 2 : 1; for (let dy = -R; dy <= R; dy += q) for (let dx = -R; dx <= R; dx += q) if (tileAt(Math.floor(x) + dx, Math.floor(y) + dy, st.mods).g === G.WATER) return 'il fosso';
   for (let dy = -14; dy <= 14; dy += 2) for (let dx = -14; dx <= 14; dx += 2) { const b = buildingAt(Math.floor(x) + dx, Math.floor(y) + dy, st.mods); if (b && STABLES.includes(b.kind)) return 'l\'abbeveratoio'; }
   return null;
@@ -2973,6 +2980,8 @@ function grazeAt(x, y) {
   const ash = day() <= 3 ? 0.6 : 1, sn = sd > 8 ? 0.4 : 1; return { rate: g[0] * ash * sn, cap: g[1], what: sn < 1 ? g[2] + ', scavando nella neve' : g[2] };
 }
 function petsTick() {
+  if (st.dog?.guardia && !diGuardia(st.dog)) delete st.dog.guardia;
+  for (const r of [st.horse, st.parkedHorse, st.cargoHorse]) if (r?.pasc && !alPascolo(r)) delete r.pasc; // montato, slegato, caricato: il pascolo è finito
   const last = st.petT ?? st.t, hrs = (st.t - last) / 60; st.petT = st.t;
   if (hrs <= 0 || hrs > 24 * 20) return;
   const list = [];
@@ -2982,13 +2991,13 @@ function petsTick() {
   for (const [kind, r, n] of list) {
     if (n) r.hp = Math.min(r.hp, n.hp);
     const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
-    const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), at = giu && petAt(r, n), px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
+    const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), pas = postoDi(r), at = pas ? [pas.x, pas.y] : giu && petAt(r, n), px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
     r.food -= hrs * (horse ? 2.8 : 2); r.drink -= hrs * (horse ? 4 : 3.5);
     if (horse && !tr && !rainK() && (n || giu || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n || giu ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
     if (horse && isolaUp('stalla') && suIsola(px, py)) while (st.isola.hay > 0 && r.food < 65) { st.isola.hay--; r.food += 30; } // sull'isola: la mangiatoia sotto la tettoia
     { const b = horse && r.ab && boatOf(r.ab); while (b && b.hay > 0 && r.food < 65) { b.hay--; r.food += 30; } } // a bordo: il fieno nella mangiatoia
     if (giu && alCampo(px, py)) while (r.food < 65 && !list.some(([k, q]) => q !== r && k === kind && fermo(q) && q.hp > 0 && q.food < r.food)) { const v = mangiaCampo(r, kind); if (!v) break; r.food += v; } // quello che gli hai lasciato a terra: prima chi ha più fame
-    const sete = r.drink < 95, wn = sete && (giu && !n && r.h2o || (n || r.ab || giu) && petWaterNear(px, py, giu ? CORDA : 3)); if (n && sete) r.h2o = giu && wn ? 1 : 0; if (wn && (!horse || cargo || giu || !st.horse)) r.drink = 100; // da solo beve se c'è acqua lì accanto
+    const sete = r.drink < (horse && pas?.acqua && n ? 55 : 95), wn = sete && (pas ? acquaPascolo(pas) : giu && !n && r.h2o || (n || r.ab || giu) && petWaterNear(px, py, giu ? CORDA : 3)); if (n && sete && !pas) r.h2o = giu && wn ? 1 : 0; if (wn && (!horse || cargo || giu || !st.horse)) r.drink = 100; // da solo beve se c'è acqua lì accanto (al pascolo, se sei nei paraggi, lo vedi andarci: qui solo se passano ore)
     r.food = Math.max(0, Math.min(100, r.food)); r.drink = Math.max(0, Math.min(100, r.drink));
     const treated = st.t - (r.treated ?? -1e9) < 1440;
     if (r.food <= 0 || r.drink <= 0) r.hp -= hrs * r.max * 0.015;
@@ -3029,8 +3038,8 @@ function mangiaCampo(r, kind) { // il prossimo boccone dal mucchio: quanto sazia
   return F[k];
 }
 function campoOre([r, n, kind]) { // [ore prima che patisca la fame, ore prima che patisca la sete] (Infinity: se la cava da solo)
-  petFix(r, kind); const [x, y] = petAt(r, n) || [st.x, st.y], box = alCampo(x, y) ? mucchio() : {}, F = cibiDi(kind), gz = kind === 'cavallo' && grazeAt(x, y);
-  return [gz && gz.cap > 30 && gz.rate > 3 ? Infinity : (r.food + Object.entries(box).reduce((a, [k, q]) => a + (F[k] || 0) * q, 0)) / (kind === 'cavallo' ? 2.8 : 2), petWaterNear(x, y, CORDA) || !n && r.h2o ? Infinity : r.drink / (kind === 'cavallo' ? 4 : 3.5)];
+  petFix(r, kind); const pas = postoDi(r), [x, y] = pas ? [pas.x, pas.y] : petAt(r, n) || [st.x, st.y], box = alCampo(x, y) ? mucchio() : {}, F = cibiDi(kind), gz = kind === 'cavallo' && grazeAt(x, y);
+  return [gz && gz.cap > 30 && gz.rate > 3 ? Infinity : (r.food + Object.entries(box).reduce((a, [k, q]) => a + (F[k] || 0) * q, 0)) / (kind === 'cavallo' ? 2.8 : 2), (pas ? acquaPascolo(pas) : petWaterNear(x, y, CORDA) || !n && r.h2o) ? Infinity : r.drink / (kind === 'cavallo' ? 4 : 3.5)];
 }
 const giorniTxt = h => h < 1 ? 'meno di un\'ora' : h < 1.5 ? 'un\'ora' : h < 36 ? `circa ${Math.round(h)} ore` : `circa ${Math.round(h / 24)} giorni`;
 function campoTxt(g) { // come se la cavano senza di te
@@ -3055,16 +3064,17 @@ function lasciaAnimali() { // tutti insieme, qui. true: fatto
 }
 function riprendiAnimali() {
   const G2 = lasciati().filter(([r, n]) => n && distTo(n.x, n.y) < 40); if (!G2.length) return;
-  for (const [r, n, kind] of G2) { n.call = null; n.tied = false; n.trail = null; if (kind === 'cavallo') { r.tied = false; n.follow = true; } else { r.tied = null; r.loose = false; } }
+  const legati = G2.some(([r]) => !postoDi(r));
+  for (const [r, n, kind] of G2) { finePascolo(r, n); n.call = null; n.tied = false; n.trail = null; if (kind === 'cavallo') { r.tied = false; n.follow = true; } else { r.tied = null; r.loose = false; } }
   ensureCargo(); const box = mucchio(), resta = alCampo(...petAt(G2[0][0], G2[0][1])) && Object.keys(box).length;
-  log(`Sciogli le corde: ${nomi(G2.map(([r]) => r))} ${G2.length > 1 ? 'vengono' : 'viene'} con te.${resta ? ' A terra è rimasto del cibo: riprendilo, se ti serve.' : ''}`, '#8fb36a'); if (!lasciati().length && !resta) st.campo = null; save();
+  log(`${legati ? 'Sciogli le corde' : 'Li chiami a te'}: ${nomi(G2.map(([r]) => r))} ${G2.length > 1 ? 'vengono' : 'viene'} con te.${resta ? ' A terra è rimasto del cibo: riprendilo, se ti serve.' : ''}`, '#8fb36a'); if (!lasciati().length && !resta) st.campo = null; save();
 }
 function campoPanel() {
   const near = lasciati().filter(([r, n]) => n && distTo(n.x, n.y) < 15); if (!near.length) return;
   const [cx, cy] = petAt(near[0][0], near[0][1]); if (!alCampo(cx, cy)) st.campo = { x: cx, y: cy, k: null };
   const box = mucchio(), quali = new Set(near.flatMap(([, , k]) => Object.keys(cibiDi(k)))), mio = [...quali].filter(k => ITEMS[k] && spareOf(k) > 0), giu = Object.entries(box).filter(([k, q]) => q > 0 && quali.has(k));
   const chi = near.map(p => { const [r, n, kind] = p, [f, w] = campoOre(p); return `<div class="it"><div>${esc(r.name)}<small>Sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}% · ${f === Infinity ? 'trova da brucare' : `cibo per ${giorniTxt(f)}`} · ${w === Infinity ? 'arriva all\'acqua' : `acqua per ${giorniTxt(w)}`}</small></div><div class="row"><button data-chi="${kind === 'cavallo' ? n.id : 'dog'}">Cure</button></div></div>`; }).join('');
-  openModal('I tuoi animali', `<p>Ti aspettano qui, legati con la corda lunga. Mangiano quello che gli lasci a terra, un po' per volta, e se c'è acqua entro ${CORDA} metri bevono da soli.</p><div class="list">${chi}</div>
+  openModal('I tuoi animali', `<p>${near.every(([r]) => postoDi(r)) ? `${near.some(([r]) => alPascolo(r)) ? 'I cavalli sono al pascolo. ' : ''}${near.some(([r]) => diGuardia(r)) ? `${esc(st.dog.name)} è di guardia. ` : ''}Restano nei paraggi finché non li richiami, e mangiano anche quello che lasci a terra.` : `Ti aspettano qui, legati con la corda lunga. Mangiano quello che gli lasci a terra, un po' per volta, e se c'è acqua entro ${CORDA} metri bevono da soli.`}</p><div class="list">${chi}</div>
     <h4>Da mangiare, a terra</h4><p class="need">${giu.length ? giu.map(([k, q]) => `${esc(ITEMS[k].n)} ×${q}`).join(', ') : 'Niente.'}</p>
     <div class="list">${mio.map(k => `<div class="it"><div>${esc(ITEMS[k].n)}<small>ne hai ${spareOf(k)}</small></div><div class="row"><button data-giu="${k}">Lascia</button>${spareOf(k) > 1 ? `<button data-tutti="${k}">Tutti</button>` : ''}</div></div>`).join('') || '<p class="k">Con te non hai niente che mangino: fieno, biada, mele o pane per i cavalli; carne, pesce, scatolette per il cane.</p>'}</div>
     <div class="row" style="margin-top:10px"><button class="pri" id="cVia">Riprendili con te</button><button id="cChiudi">Chiudi</button></div>`, b => {
@@ -3073,6 +3083,73 @@ function campoPanel() {
     b.querySelectorAll('[data-chi]').forEach(e => e.onclick = () => e.dataset.chi === 'dog' ? myDogPanel(dogNpc()) : horsePanel(npcs.find(n => n.id === +e.dataset.chi)));
     b.querySelector('#cVia').onclick = () => { closeModal(); riprendiAnimali(); }; b.querySelector('#cChiudi').onclick = () => closeModal();
   });
+}
+// ---------- al pascolo: sciolti, brucano e bevono nei paraggi fino a nuovo ordine o al fischio (movimenti: pascolo.js) ----------
+// r.pasc: { x, y, acqua: [x, y, verso] o null }. Per tutto il resto contano come lasciati qui (r.tied): non ti seguono, sono fra le mete
+const alPascolo = r => !!(r?.pasc && r.tied && !r.ab && !r.rim);
+const diGuardia = r => !!(r?.guardia && r.tied && r.loose), postoDi = r => alPascolo(r) ? r.pasc : diGuardia(r) ? r.guardia : null;
+const acquaPascolo = p => p.acqua ? 'l\'acqua' : petWaterNear(p.x, p.y, CORDA);
+const cavalloOk = (x, y) => horseTileOk(x, y) && petFree(x, y, st.mods);
+const cavalloDritto = (x0, y0, x1, y1) => { const k = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / .4); for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, y = y0 + (y1 - y0) * i / k; if (!horseFits(x, y) || !cavalloOk(Math.floor(x), Math.floor(y))) return false; } return true; };
+const cavalloStrada = (x0, y0, x1, y1) => findPath(Math.floor(x0), Math.floor(y0), Math.floor(x1), Math.floor(y1), false, 0, cavalloOk)?.map(([x, y]) => [x + .5, y + .5]) || null;
+function acquaVicina(x, y) { // l'acqua più vicina (fosso, fiume, abbeveratoio, raccoglitore) a cui un cavallo arriva davvero, e da che parte ha l'acqua
+  let prove = 0, out = null; const visti = new Set();
+  cercaIntorno(Math.floor(x) + .5, Math.floor(y) + .5, ACQUA_R, (a, b) => {
+    const tx = Math.floor(a), ty = Math.floor(b), k = tx + ',' + ty; if (prove > 3) return true; if (visti.has(k)) return false; visti.add(k); if (!cavalloOk(tx, ty)) return false;
+    const d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([i, j]) => sorgente(tx + i, ty + j)); if (!d) return false;
+    prove++; const P = tx === Math.floor(x) && ty === Math.floor(y) ? [] : cavalloStrada(x, y, tx, ty); if (!P || P.length > ACQUA_R * 2) return false;
+    out = [tx + .5, ty + .5, Math.atan2(d[1], d[0])]; return true;
+  });
+  return out;
+}
+function finePascolo(r, n) { delete r.pasc; if (n) { n.pas = null; n.giu = 0; n.beve = false; } }
+const daPascolo = chi => myPets().filter(([r, n, k]) => k === 'cavallo' && n && !r.ab && !r.rim && !isPocket(n.x) && (r === chi || !r.tied) && distTo(n.x, n.y) < 40);
+function mandaAlPascolo(chi) { // tutti i cavalli che hai con te; chi: anche questo, se era legato
+  if (st.boat || st.below) { log('Prima scendete a riva.'); return false; }
+  if (st.horse) { toggleHorse(); if (st.horse) return false; ensureCargo(); }
+  const L2 = daPascolo(chi); if (!L2.length) return false;
+  const [, n0] = L2[0], da = horseSpot(n0.x, n0.y) || [n0.x, n0.y];
+  const c = cercaIntorno(da[0], da[1], PASCOLO_R, (x, y) => horseFits(x, y) && !!grazeAt(x, y) && (Math.hypot(x - da[0], y - da[1]) < 1 || cavalloDritto(da[0], da[1], x, y))) || da, gz = grazeAt(...c), acqua = acquaVicina(...c);
+  for (const [r, n] of L2) {
+    if (!horseFits(n.x, n.y)) [n.x, n.y] = horseSpot(n.x, n.y) || da;
+    finePascolo(r, n); n.call = null; n.trail = null; n.follow = false; n.tied = r.tied = true; n.home = [n.x, n.y];
+    delete r.h2o; r.x = n.x; r.y = n.y; r.pasc = { x: c[0], y: c[1], acqua };
+  }
+  const p = L2[0][0].pasc, piu = L2.length > 1, w = acquaPascolo(p), S = L2.map(p => [campoOre(p)[1], p[0].name]).sort((a, b) => a[0] - b[0])[0];
+  log(`Lasci ${nomi(L2.map(([r]) => r))} al pascolo: ${piu ? 'restano' : 'resta'} nei paraggi. ${gz ? `Qui ${piu ? 'brucano' : 'bruca'} ${gz.what}.` : 'Ma qui non c\'è niente da brucare: meglio un prato, un campo o un bosco.'} ${acqua ? `Per bere c'è l'acqua a ${Math.max(1, Math.round(Math.hypot(acqua[0] - c[0], acqua[1] - c[1])))} m.` : w ? `Per bere c'è ${w}.` : `Acqua qui vicino non ce n'è: ${piu ? `a ${S[1]} ` : ''}basta per ${giorniTxt(S[0])}. Un raccoglitore di pioggia (C) qui accanto risolve.`} Quando vuoi, fischia (.).`, gz && w ? '#8fb36a' : '#e8d27a');
+  save(); return true;
+}
+function pascoloStep(n, dt) { // false: questo cavallo non è al pascolo
+  const r = n.lead ? st.cargoHorse : n === horseNpc() ? st.parkedHorse : null; if (!alPascolo(r)) return false;
+  n.tied = true; n.follow = false;
+  if ((n.acquaT = (n.acquaT ?? 10) - dt) <= 0) { n.acquaT = 20; const p = r.pasc, a = p.acqua; if (!(a && sorgente(Math.floor(a[0] + Math.cos(a[2])), Math.floor(a[1] + Math.sin(a[2]))))) p.acqua = acquaVicina(p.x, p.y); } // un raccoglitore costruito dopo, o smontato
+  pascoloPasso(n, r.pasc, dt, { sete: r.drink, bevuto: () => { r.drink = 100; r.wd = 0; }, piove: !!rainK(), erba: (x, y) => !!grazeAt(x, y) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - x, m.y - y) < 1.8) && distTo(x, y) > 1.5, dritto: cavalloDritto, strada: cavalloStrada });
+  r.x = n.x; r.y = n.y; return true;
+}
+// ---------- il cane (o lupo, o orso) di guardia: sciolto, gira attorno al posto, abbaia a chi si avvicina e lo affronta ----------
+// st.dog.guardia: { x, y, acqua }. Come «Resta qui» (tied + loose), ma non sta seduto. I passi: guardStep in npc.js
+function mettiGuardia() {
+  const r = st.dog, n = dogNpc(); if (!r || !n || isPocket(n.x) || !petLvl()) return false;
+  if (st.boat || st.below) { log('Prima scendete a riva.'); return false; }
+  if (!horseFits(n.x, n.y)) [n.x, n.y] = horseSpot(n.x, n.y) || [gx(), gy()]; // non in mezzo a un cespuglio o nell'acqua
+  r.tied = [n.x, n.y]; r.loose = n.tied = true; n.call = null; n.heel = 0; n.warned = null; r.guardia = { x: n.x, y: n.y, acqua: acquaVicina(n.x, n.y) };
+  const [f, w] = campoOre([r, n, petKind()]);
+  log(`«Fai la guardia!» ${r.name} gira attorno al posto e abbaia a chi si avvicina. ${w === Infinity ? 'L\'acqua la trova da solo' : `Acqua qui vicino non ce n'è: gli basta per ${giorniTxt(w)}`}; ${f < 1 ? 'non ha niente da mangiare: lasciagli del cibo a terra' : `cibo per ${giorniTxt(f)}`}. Quando vuoi, fischia (.).`, w === Infinity && f > 12 ? '#8fb36a' : '#e8d27a'); save(); return true;
+}
+function onGuardia(n, m) { // ha sentito qualcuno
+  const nm = st.dog?.name || 'Il cane', d = distTo(n.x, n.y); if (d < 100) {
+    if (PET_VOICE[n.type]) sfxPlay(PET_VOICE[n.type], (n.x - st.x) / (d || 1), Math.min(.8, d / 120));
+    log(`${nm} ${n.type === 'cane' ? 'abbaia' : 'ringhia'}${d > 12 ? `, a ${Math.round(d)} m verso ${dirOf(...relTo(n.x, n.y))}` : ''}: ${ndef(m).n.toLowerCase()} vicino al posto di guardia.`, '#e8d27a'); }
+  if (NPC_DEF[m.type].animal && m.type !== 'orso' && m.state !== 'chase' && Math.random() < .3 + .1 * petLvl()) { m.state = 'flee'; if (d < 60) log(`${ndef(m).n} ci ripensa e se ne va.`, '#8fb36a'); }
+}
+const guardiaVicino = (x, y, R = 25) => diGuardia(st.dog) && Math.hypot(st.dog.guardia.x - x, st.dog.guardia.y - y) < R;
+function lasciaTutti() { // cavalli al pascolo e cane di guardia, poi il pannello per lasciare da mangiare
+  const cane = conTe().some(([r]) => r === st.dog) && petLvl() && !isPocket(dogNpc().x); if (!mandaAlPascolo()) return;
+  if (cane) { mettiGuardia(); const [x, y] = petAt(st.dog, dogNpc()); if (!alCampo(x, y)) st.campo = { x, y, k: null }; campoPanel(); }
+}
+function somaRientra() { // riprendi il principale: quello da trasporto, se era al pascolo con lui, torna alla corda
+  const c = st.cargoHorse, n = cargoNpc(); if (!alPascolo(c) || !n || distTo(n.x, n.y) > 40) return;
+  finePascolo(c, n); c.tied = c.wait = n.tied = false; n.follow = true; n.trail = null; n.call = { t: 0, retry: 0, route: null, d: 0 }; log(`${c.name} smette di brucare e viene con voi.`, '#8fb36a');
 }
 // da mangiare, da bere, medicine: pulsanti comuni ai pannelli del cavallo e del cane
 function petCareHtml(kind, r, src) {
@@ -3116,7 +3193,7 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
   const soma = r === st.cargoHorse, main = st.horse || st.parkedHorse, up = r === st.horse, M = LOAD_MAIN, feedBox = soma ? r.back ??= {} : r.bags ? r.bagsIn : null;
   if (!soma) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; }
   const near = tr ? rimNear(tr) : horseHere(n);
-  let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : tr ? `${esc(r.name)} è nel rimorchio, al riparo sulla paglia. Mangia da solo il fieno e la biada che metti nel gavone; l'acqua devi dargliela tu.` : r.ab ? `${esc(r.name)} è a bordo del barcone, all'asciutto sulla paglia.` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni, o finché non fischi (.).` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${soma ? `Porta fino a ${CARGO_KG} kg, legati sulla schiena.` : r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
+  let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : tr ? `${esc(r.name)} è nel rimorchio, al riparo sulla paglia. Mangia da solo il fieno e la biada che metti nel gavone; l'acqua devi dargliela tu.` : r.ab ? `${esc(r.name)} è a bordo del barcone, all'asciutto sulla paglia.` : alPascolo(r) ? `${esc(r.name)} è al pascolo: bruca nei paraggi${acquaPascolo(r.pasc) ? ', beve da solo' : '. Qui vicino però non c\'è acqua: costruisci un raccoglitore di pioggia, o portalo a bere'}. Ci resta finché non lo riprendi o non fischi (.).` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni, o finché non fischi (.).` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${soma ? `Porta fino a ${CARGO_KG} kg, legati sulla schiena.` : r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
   html += `<h4>Cure</h4>` + petCareHtml('cavallo', r, near ? feedBox : null);
   if (!tr) { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
     html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.'}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button></div></div></div>`; }
@@ -3129,7 +3206,9 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
   html += '</div><div class="row" style="margin-top:10px">';
   const dis = near ? '' : 'disabled';
   if (conTe().length > 1 && !r.tied) html += '<button data-h="campo">Lasciali tutti qui</button>';
-  if (n && !up) html += `${soma && main ? '' : `<button class="pri" data-h="monta" ${dis}>Monta</button>`}<button data-h="${r.tied ? 'slega' : 'lega'}" ${dis}>${!r.tied ? 'Legalo qui' : soma && main ? `Legalo dietro a ${esc(main.name)}` : 'Slegalo: seguimi'}</button><button data-h="libera" ${near && !r.saddle && !(soma && cargoN(r)) ? '' : 'disabled'} title="Prima togli il carico${soma ? '' : ' e la sella'}">Lascialo andare</button>`;
+  if (up || n && !tr && !r.ab && !alPascolo(r)) html += `<button data-h="pasc" ${dis} title="Restano nei paraggi, brucano e bevono finché non li richiami o fischi (.)">${up ? 'Smonta e lascia' : 'Lascia'} ${daPascolo(r).length + (up ? 1 : 0) > 1 ? 'i cavalli' : 'il cavallo'} al pascolo</button>`;
+  if (alPascolo(r)) html += `<button data-h="lega" ${dis}>Legalo qui</button>`;
+  if (n && !up) html += `${soma && main ? '' : `<button class="pri" data-h="monta" ${dis}>Monta</button>`}<button data-h="${r.tied ? 'slega' : 'lega'}" ${dis}>${!r.tied ? 'Legalo qui' : soma && main ? `Legalo dietro a ${esc(main.name)}` : alPascolo(r) ? 'Basta pascolo: seguimi' : 'Slegalo: seguimi'}</button><button data-h="libera" ${near && !r.saddle && !(soma && cargoN(r)) ? '' : 'disabled'} title="Prima togli il carico${soma ? '' : ' e la sella'}">Lascialo andare</button>`;
   html += '<button data-h="chiudi">Chiudi</button></div>';
   openModal(r.name, html, b => {
     const again = () => horsePanel(n, rec);
@@ -3143,14 +3222,15 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
         const g = movePlaces().find(p => p.id === 'gnd'); g.put('sella', 1); if (r.bags) g.put('borse_sella', 1); r.saddle = r.bags = false; passTime(5); log(`Togli la sella a ${r.name} e la posi a terra.`); return again(); }
       if (a === 'carico') return openInventory(false, r);
       if (a === 'pascola') { const f0 = r.food; petsTick(); passTime(60); petsTick(); log(`${r.name} bruca a testa bassa, strappando ${grazeAt(n ? n.x : st.x, n ? n.y : st.y)?.what || 'quello che trova'}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); return again(); }
+      if (a === 'pasc') { closeModal(); mandaAlPascolo(r); return; }
       if (a === 'campo') { closeModal(); if (lasciaAnimali()) campoPanel(); return; }
       if (a === 'monta') return mountHorse(n);
       if (a === 'libera') { closeModal(); addio(st, r.name, `Ho lasciato libero ${r.name}. È rimasto un momento a guardarmi, poi se n'è andato.`, luogo()); if (soma) st.cargoHorse = null; else st.parkedHorse = null; Object.assign(n, { lead: false, follow: false, tied: false, hname: null, state: 'wander', t: 0 }); return log(`Togli la cavezza a ${r.name}. Resta un momento a guardarti, poi si allontana.`); }
-      if (a === 'lega') { if (n) n.call = null; r.tied = true; if (n) { n.tied = true; n.follow = false; n.home = [n.x, n.y]; r.x = n.x; r.y = n.y; } log(`Leghi ${r.name} ${has('corda') ? 'con la corda ' : 'per le redini '}a un palo, con un nodo a sgancio rapido. Ti aspetta qui: se fischi (.) ti raggiunge.`, '#8fb36a'); return again(); }
+      if (a === 'lega') { finePascolo(r, n); if (n) n.call = null; r.tied = true; if (n) { n.tied = true; n.follow = false; n.home = [n.x, n.y]; r.x = n.x; r.y = n.y; } log(`Leghi ${r.name} ${has('corda') ? 'con la corda ' : 'per le redini '}a un palo, con un nodo a sgancio rapido. Ti aspetta qui: se fischi (.) ti raggiunge.`, '#8fb36a'); return again(); }
       if (a === 'slega' && soma && main) { const at = leadAnchor();
         if (!at || Math.hypot(at[0] - n.x, at[1] - n.y) > 25) { log(`${main.name} è troppo lontano: portalo qui vicino.`); return again(); }
-        r.tied = n.tied = false; n.follow = true; n.trail = null; log(`Leghi ${r.name} dietro a ${main.name}: lo segue.`, '#8fb36a'); return again(); }
-      if (a === 'slega') { r.tied = false; if (n) { n.tied = false; n.follow = true; } log(`Sleghi ${r.name}: ti segue.`, '#8fb36a'); return again(); }
+        finePascolo(r, n); r.tied = n.tied = false; n.follow = true; n.trail = null; log(`Leghi ${r.name} dietro a ${main.name}: lo segue.`, '#8fb36a'); return again(); }
+      if (a === 'slega') { const erba = alPascolo(r); finePascolo(r, n); r.tied = false; if (n) { n.tied = false; n.follow = true; } log(erba ? `${r.name} alza la testa dall'erba e ti segue.` : `Sleghi ${r.name}: ti segue.`, '#8fb36a'); if (erba) somaRientra(); return again(); }
       closeModal();
     });
   });
@@ -3200,9 +3280,9 @@ function petTrain(r, n) {
 function myDogPanel(n) {
   const r = petFix(st.dog, petKind()); if (n) r.hp = n.hp;
   const near = n && Math.hypot(n.x - st.x, n.y - st.y) < 4;
-  const html = `<p>${esc(r.name)} ${r.loose ? 'è seduto qui e ti aspetta: se fischi (.) ti raggiunge.' : r.tied ? 'è legato qui e ti aspetta. Finché è legato non può difenderti.' : 'ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro carabinieri e polizia ringhia soltanto, a meno che tu non gli ordini di attaccare: ma allora sparano.'}</p>` + petStatus(r, 'cane') +
+  const html = `<p>${esc(r.name)} ${diGuardia(r) ? 'è di guardia: gira qui attorno, abbaia a chi si avvicina e affronta animali e predoni. Resta anche quando te ne vai, finché non fischi (.).' : r.loose ? 'è seduto qui e ti aspetta: se fischi (.) ti raggiunge.' : r.tied ? 'è legato qui e ti aspetta. Finché è legato non può difenderti.' : 'ti segue, ringhia quando sente qualcuno avvicinarsi e ti difende da animali e predoni. Contro carabinieri e polizia ringhia soltanto, a meno che tu non gli ordini di attaccare: ma allora sparano.'}</p>` + petStatus(r, 'cane') +
     '<h4>Cure</h4>' + petCareHtml(petKind(), r, null) + petEspHtml(r) + petTrainHtml(r, near) +
-    `<div class="row" style="margin-top:10px"><button id="dPet" class="pri" ${near ? '' : 'disabled'}>Accarezzalo</button><button id="dTie" ${near ? '' : 'disabled'}>${r.loose ? 'Vieni' : r.tied ? 'Slegalo: vieni' : 'Legalo qui'}</button>${r.tied ? '' : `<button id="dStay" ${near && petLvl() ? '' : 'disabled'} title="${petLvl() ? 'Resta qui sciolto. Quando ti serve, fischia (.) e ti raggiunge' : 'Prima insegnagli «seduto e resta»: addestramento, livello 1'}">Resta qui</button>`}<button id="dFree">Lascialo andare</button></div>`;
+    `<div class="row" style="margin-top:10px"><button id="dPet" class="pri" ${near ? '' : 'disabled'}>Accarezzalo</button><button id="dTie" ${near ? '' : 'disabled'}>${r.loose ? 'Vieni' : r.tied ? 'Slegalo: vieni' : 'Legalo qui'}</button>${r.tied ? '' : `<button id="dStay" ${near && petLvl() ? '' : 'disabled'} title="${petLvl() ? 'Resta qui sciolto. Quando ti serve, fischia (.) e ti raggiunge' : 'Prima insegnagli «seduto e resta»: addestramento, livello 1'}">Resta qui</button>`}${diGuardia(r) || r.tied && !r.loose || n && isPocket(n.x) ? '' : `<button id="dGuard" ${near && petLvl() ? '' : 'disabled'} title="${petLvl() ? 'Resta in questo posto anche se te ne vai: gira, abbaia, difende' : 'Prima insegnagli «seduto e resta»: addestramento, livello 1'}">Di guardia qui</button>`}<button id="dFree">Lascialo andare</button></div>`;
   openModal(r.name, html, b => {
     petCareBind(b, petKind(), r, null, () => myDogPanel(n));
     const tb = b.querySelector('#dTrain'); if (tb) tb.onclick = () => petTrain(r, n);
@@ -3213,6 +3293,7 @@ function myDogPanel(n) {
       else { r.tied = [n.x, n.y]; n.tied = true; n.call = null; log(`Leghi ${r.name} ${has('corda') ? 'con un pezzo di corda' : 'con la cintura'}. Si siede e ti guarda andare via.`, '#8fb36a'); }
       myDogPanel(n);
     };
+    const gb = b.querySelector('#dGuard'); if (gb) gb.onclick = () => { mettiGuardia(); myDogPanel(n); };
     const sb = b.querySelector('#dStay'); if (sb) sb.onclick = () => { r.tied = [n.x, n.y]; r.loose = n.tied = true; n.call = null; log(`«Resta!» ${r.name} si siede e ti guarda andare via. Quando ti serve, fischia (.) e ti raggiunge.`, '#8fb36a'); myDogPanel(n); };
     b.querySelector('#dFree').onclick = () => { closeModal(); addio(st, r.name, `Ho lasciato andare ${r.name}. Si è voltato due volte.`, luogo()); st.dog = null; if (n) { n.state = 'wander'; n.calm = 600; n.tied = false; } log('Lo lasci andare. Si volta due volte, poi sparisce tra le case.'); };
   });
@@ -4528,7 +4609,7 @@ function openHelp() {
   <tr><td>Maiusc+N</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE_ST} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
   <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
   <tr><td>Maiusc+K</td><td>Falconeria: addomestica un corvo (e poi gheppio, poiana, allocco, falco, aquila) dandogli da mangiare, insegnagli i compiti e mandalo in volo. Il più utile: sale in alto, gira largo e ti segnala tutto quello che vede.</td></tr>
-  <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane, lupo o l'uccello in volo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. A cane e lupo puoi dire «Resta qui» dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
+  <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane, lupo o l'uccello in volo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. Se è <strong>al pascolo</strong> (clic destro su di lui: «Lascia al pascolo») bruca e beve sciolto nei paraggi finché non fischi. A cane e lupo puoi dire «Resta qui», o «Di guardia qui», dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
   <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
   <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
   <tr><td>T</td><td>Accendi o spegni la luce. Di notte la luce ti rende visibile da lontano.</td></tr>
@@ -4757,7 +4838,7 @@ const compagni = n => npcs.filter(m => m.hp > 0 && m.group === n.group && uomo(m
 function tuVisto() { // quello che vedono di te
   const w = wielded(), gun = rangedOf(w), d = dogNpc();
   return { hp: st.hp, arma: gun ? QUIET.has(w) ? 'tiro' : 'fuoco' : w === 'pugni' ? 'pugni' : 'lama', dmg: wInfo(w).dmg, mira: !!aim, armor: armor(),
-    pet: d && !d.tied && d.hp > d.max * .25 && Math.hypot(d.x - st.x, d.y - st.y) < 12 ? { type: d.type, lvl: petLvl(), forza: petForza() } : null };
+    pet: d && (!d.tied || diGuardia(st.dog)) && d.hp > d.max * .25 && Math.hypot(d.x - st.x, d.y - st.y) < 12 ? { type: d.type, lvl: petLvl(), forza: petForza() } : null };
 }
 function menteDi(n) { // la testa del gruppo, una per tutti
   const g = npcs.filter(m => m.group === n.group && uomo(m)), M = g.find(m => m.mente)?.mente || { indole: indoleDi(n.tier || 0), n0: g.length, sig: '', piano: '', att: 0 };
@@ -6510,7 +6591,7 @@ function npcStep(dt) {
   updateNpcs(dt, {
     tameFollow: skl('allevamento') >= 5, lagoMeta,
     px: gx(), py: gy(), viaRoute, viaOut, onAngolo, openDoor: (x, y) => { x = Math.floor(x); y = Math.floor(y); if (tileAt(x, y, st.mods).o === O.DOOR) setTile(x, y, null, O.DOOR_OPEN); },
-    st, mods: st.mods, leadStep, callStep, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - gx(), n.y - gy()) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseFits: (x, y) => horseFits(x, y),
+    st, mods: st.mods, leadStep, callStep, pascoloStep, guardiaDi: n => n.state === 'friend' && diGuardia(st.dog) ? st.dog.guardia : null, onGuardia, visibility, exitRoute: n => exitRoute(n), onFreedOut: n => { animalGone(n); if (Math.hypot(n.x - gx(), n.y - gy()) < 40 && saidOnce('freedOut' + (n.id % 50))) log(n.type === 'gatto' ? 'Il gatto sguscia fuori e sparisce tra le siepi.' : n.type === 'cane' ? 'Il cane esce di corsa, si ferma un attimo a guardarti, poi se ne va.' : 'L\'animale esce all\'aperto e si allontana.', '#8fb36a'); }, horseFits: (x, y) => horseFits(x, y),
     onRejoin: n => { if (performance.now() - rejoinT < 60000) return; rejoinT = performance.now(); log(`${n.state === 'friend' ? st.dog?.name || 'Il cane' : n.hname || 'Il cavallo'} era rimasto indietro: ha trovato un'altra strada ed è di nuovo accanto a te.`, '#8fb36a'); },
     raining: st.t >= RAIN0 - 25 && st.t <= RAIN1 + 10, rainDeadly: st.t > RAIN0 + 5 && st.t < RAIN1, t: st.t, rain0: RAIN0, rain1: RAIN1, su: !!st.su, hiddenFrom: n => !!st.su || hiddenFrom(n), findShelter, // sull'albero non ti può prendere nessuno
 
@@ -6553,7 +6634,7 @@ function npcStep(dt) {
       const D = NPC_DEF[n.type];
       // il tuo cane si mette in mezzo
       if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); st.horse = null; st.running = false; } return; }
-      const dog = npcs.find(m => m.state === 'friend' && !m.tied && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
+      const dog = npcs.find(m => m.state === 'friend' && (!m.tied || diGuardia(st.dog)) && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
       if (dog && (D.animal || TAME[dog.type]) && Math.random() < ({ lupo: 0.55, orso: 0.65 }[dog.type] || 0.3) + 0.05 * petLvl()) { dog.hp -= dog.type === 'orso' ? 4 : 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); if (st.dog) addio(st, st.dog.name, `${st.dog.name} è morto per difendere me.`, luogo()); st.dog = null; } return; }
       const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1)) * DF().dmg;
       st.hp = Math.max(0, st.hp - dmg);
@@ -7569,7 +7650,7 @@ function trapHours() { // le ore passate dall'ultimo conto, una per una
     const crowd = all.filter(([j, o]) => { if (j === k || !!TRAPS[o.id].game !== !!T.game || !trapReady(o)) return false; const [a, b] = trapXY(j); return Math.hypot(a - x, b - y) < 25; }).length;
     const near = distTo(x, y) < 15; let h = Math.min(96, Math.floor((st.t - s.chk) / 60)); if (h > 0) s.chk = st.t - (st.t - s.chk) % 60;
     for (; h > 0; h--) {
-      if (s.prey) { if (st.t - h * 60 - s.prey.t > 720 && Math.random() < .04) { s.prey = null; s.rubata = true; } continue; } // dopo mezza giornata la preda fa gola alle volpi
+      if (s.prey) { if (st.t - h * 60 - s.prey.t > 720 && !guardiaVicino(x, y) && Math.random() < .04) { s.prey = null; s.rubata = true; } continue; } // dopo mezza giornata la preda fa gola alle volpi
       if (!trapReady(s) || isPocket(x) || T.big && (near || distTo(x, y) < 60)) continue;
       const p = trapHour(s.id, { cls: s.cls, skill: skl('trappole'), bait: s.esca, crowd, near });
       if (p) { s.prey = { ...p, t: st.t - (h - 1) * 60 }; s.on = false; s.esca = null; }
@@ -8306,7 +8387,7 @@ function startCombat(trigger, who) {
   if (trigger.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso. La voce girerà.', '#d04a3a'); }
   const lati = grp.filter(n => n.fianco && Math.hypot(n.x - st.x, n.y - st.y) < 7).length;
   for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; armFoe(n); n.state = 'chase'; }
-  const pn = npcs.find(m => m.state === 'friend' && m.hp > 0 && !m.tied && Math.hypot(m.x - st.x, m.y - st.y) < 12); // legato non può difenderti
+  const pn = npcs.find(m => m.state === 'friend' && m.hp > 0 && (!m.tied || diGuardia(st.dog)) && Math.hypot(m.x - st.x, m.y - st.y) < 12); // legato non può difenderti
   const hurt = pn && pn.hp < pn.max * .25, pet = pn ? { n: pn, name: st.dog?.name || 'Il cane', order: hurt ? 'stay' : 'guard', hurt, target: null, on: null, at: 1 } : null;
   combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, pet, provoked: who === 'player' || grp.some(n => n.shotAt), fx: {}, lati: who !== 'player' && lati > 0, prove: 0 };
   const D = ndef(trigger);
@@ -9606,7 +9687,7 @@ Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uc
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
-Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
+Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });

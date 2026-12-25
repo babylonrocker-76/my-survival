@@ -15,7 +15,7 @@ import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
 import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA, inquadra, segno, disegnaGuida, rifugioSotto } from './rifugi.js';
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
-import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, vmax, roadsFor, TRACKS } from './vehicles.js';
+import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, hotOdds, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
 import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
@@ -3363,11 +3363,6 @@ function lootFor(k, type, kind, opt = {}) {
     // nella tua casa non ci sono zaini o giacche "di troppo"
     if (type === 'armadio' && !out.zaino) for (const i of ['zaino', 'giacca']) delete out[i];
   }
-  if (type === 'cassetto' && /^-?\d+,-?\d+$/.test(k)) { // le chiavi del mezzo parcheggiato qui fuori, nello svuotatasche
-    const [tx, ty] = k.split(',').map(Number), b = outer(buildingAt(tx, ty, st.mods)), hk = b && b.x0 + ',' + b.y0;
-    const v = hk && [...vlive.values()].find(v => v.home === hk && v.keys === 'home' && !st.vkeys?.[v.id]);
-    if (v && R() < .75) { (st.vkeys || (st.vkeys = {}))[v.id] = 1; vTouch(v); out.chiavi_auto = (out.chiavi_auto || 0) + 1; log(`Un mazzo di chiavi con il telecomando: sono del${v.type === 'roulotte' ? 'la' : ''} ${vehName(v).toLowerCase()} parcheggiat${['utilitaria', 'berlina', 'roulotte'].includes(v.type) ? 'a' : 'o'} qui fuori.`, '#e8d27a'); }
-  }
   // la guida ai rifugi prima o poi salta fuori: se in casa tua non c'è (partite già iniziate), è al massimo nel sesto cassetto che apri
   if (out.guida_rifugi) st.rifG = 1;
   else if (!st.rifG && !Object.values(st.homeStash || {}).some(s => s.guida_rifugi) && ['cassetto', 'scrivania', 'posta'].includes(type) && (st.rifN = (st.rifN || 0) + 1) >= 6) { out.guida_rifugi = 1; st.rifG = 1; }
@@ -3497,6 +3492,7 @@ function interact(target, opt = {}) {
     if (fresh && kind === 'casa_tua') { const m = 4 + (Math.random() * 6 | 0); passTime(m); log(`Rovisti ${name.toLowerCase()} al buio, tra cose buttate all'aria (${m} min).`); } else passTime(2);
     const sealed = bld && (bld.locked || bld.innerLocked);
     const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed, destr, sealed });
+    chiaviQui(bld, t.o, items);
     if (fresh && kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
     return openContainer(k, name, items, true);
   }
@@ -5456,6 +5452,19 @@ function vehOccUpdate() { vehOcc.clear(); for (const v of vlive.values()) { if (
 const vehAtTile = (tx, ty) => { const id = vehOcc.get(tx + ',' + ty); return id ? vehOf(id) : null; };
 const vehName = v => (v.old && VEH[v.type].old) || VEH[v.type].n;
 function vehKeysOk(v) { return v.keys === 'in' || v.keys === 'yours' || v.hot || st.vkeys?.[v.id]; }
+// le chiavi di un mezzo parcheggiato (keys 'home') stanno nel suo edificio: in un cassetto o, se non ce ne sono, nel primo mobile che apri.
+// Vale anche per i mobili già frugati: prima non sapevi che cosa cercare
+const CASSETTO = 23, conCassetti = b => !!innerOf(b, st.mods)?.o.includes(CASSETTO);
+function chiaviQui(b, o, items) {
+  b = outer(b); if (!b || o !== CASSETTO && conCassetti(b)) return;
+  const hk = b.x0 + ',' + b.y0, v = [...vlive.values()].find(q => q.home === hk && q.keys === 'home' && !st.vkeys?.[q.id]); if (!v) return;
+  (st.vkeys || (st.vkeys = {}))[v.id] = 1; vTouch(v); items.chiavi_auto = (items.chiavi_auto || 0) + 1;
+  log(`Un mazzo di chiavi: ${vehName(v).toLowerCase()}, il mezzo parcheggiato qui fuori.`, '#e8d27a');
+}
+function doveChiavi(v) {
+  const [x, y] = (v.home || '').split(',').map(Number), b = v.home && realBldsIn(x - 1, y - 1, x + 1, y + 1).find(q => q.x0 === x && q.y0 === y); if (!b) return 'nell\'edificio dov\'era parcheggiato';
+  return `${conCassetti(b) ? 'nei cassetti' : 'nei mobili'} dell'edificio dov'era parcheggiato (${(b.n || 'edificio').toLowerCase()})`;
+}
 // il pannello del mezzo
 function vehPanel(v) {
   if (!v) return;
@@ -5466,7 +5475,7 @@ function vehPanel(v) {
     `Batteria: <strong>${v.batt ? 'buona' : 'a terra'}</strong> · motorino d'avviamento: <strong>${v.starter ? 'buono' : 'guasto'}</strong>`,
     `Centralina: <strong>${v.ecu === 2 ? 'nessuna (meccanica d\'altri tempi)' : v.ecu ? 'buona' : 'bruciata dall\'impulso'}</strong>`,
     `Gomme: <strong>${v.flat ? v.flat + ' a terra' : 'buone'}</strong>${d.x4 ? ` · catene: <strong>${v.chains ? 'montate' : 'no'}</strong>` : ''}`,
-    `Chiavi: <strong>${vehKeysOk(v) ? (v.hot ? 'avviato coi fili' : 'ci sono') : v.keys === 'home' ? 'non ci sono: forse in casa, qui vicino' : 'non ci sono'}</strong>`,
+    `Chiavi: <strong>${vehKeysOk(v) ? (v.hot ? 'avviato coi fili' : 'ci sono') : v.keys === 'home' ? `non ci sono: cercale ${doveChiavi(v)}` : 'non ci sono'}</strong>`,
     `Stato: <strong>${v.cond > 70 ? 'buono' : v.cond > 35 ? 'ammaccato' : v.cond > 0 ? 'malridotto' : 'distrutto'}</strong>`].join('<br>');
   const A = [];
   if (inside) {
@@ -5479,6 +5488,10 @@ function vehPanel(v) {
     if (d.moto) A.push(['enter', 'Monta in sella', why ? 'Non partirà: ' + why.split('.')[0].toLowerCase() : 'Sembra a posto', near && !st.horse]);
     if (d.sleep) A.push(['in', d.trailer ? 'Entra nella roulotte' : 'Siediti dentro, al riparo', 'Per dormire o aspettare', near && !st.horse]);
   }
+  if (!d.trailer && v.old && !vehKeysOk(v)) { // senza chiavi: i fili dell'accensione
+    const no = v.cond <= 0 ? 'Il motore è distrutto' : !v.batt ? 'Prima serve una batteria carica' : '';
+    A.unshift(['hot', 'Collega i cavi', no || `Per avviarlo senza chiavi: 10 min, riesce ${Math.round(hotOdds(v, sk) * 100)} volte su 100. ${v.hotN ? 'Ogni tentativo ti avvicina' : 'Più sai di meccanica, meglio va'}`, near && !st.horse && !no]);
+  }
   if (d.horses) rimActs(v, A);
   if (!d.moto && !d.horses) A.push(['search', v.searched ? 'Abitacolo: già perquisito' : 'Perquisisci l\'abitacolo', 'Cassetto, portiere, sotto i sedili', near && !v.searched]);
   A.push(['cargo', d.horses ? 'Gavone dei finimenti' : d.trailer ? 'Gavoni e armadietti' : 'Bagagliaio', `${d.cargo[0]} l, fino a ${d.cargo[1]} kg${d.horses ? `. Il fieno che c'è qui i cavalli a bordo lo mangiano da soli (${v.cargo.fieno || 0})` : ''}`, near]);
@@ -5486,7 +5499,6 @@ function vehPanel(v) {
     const fuelHave = st.inv[v.fuelType] || 0;
     A.push(['refuel', `Rifornisci (${v.fuelType})`, fuelHave ? `Hai ${fuelHave} l` : `Non hai ${v.fuelType}`, near && fuelHave > 0 && v.fuel < d.tank]);
     A.push(['siphon', `Travasa il ${v.fuelType}`, has('tubo') ? `${Math.floor(v.fuel)} l nel serbatoio` : 'Serve un tubo di gomma', near && has('tubo') && v.fuel >= 1]);
-    if (!vehKeysOk(v) && v.old) A.push(['hot', 'Avvia senza chiavi', `Meccanica 2${sk < 2 ? ': non sai come fare' : ''}`, near && sk >= 2]);
     if (!v.batt) A.push(['fbatt', 'Monta una batteria', has('batt_auto') ? 'Hai una batteria d\'auto' : 'Ti serve una batteria d\'auto (smontala da un\'altra)', near && has('batt_auto')]);
     if (!v.starter) A.push(['fstart', 'Cambia il motorino d\'avviamento', `Ti servono un motorino e una chiave inglese${sk < 1 ? '; Meccanica 1' : ''}`, near && has('motore') && has('chiave_inglese') && sk >= 1]);
     if (v.ecu === 0) A.push(['fecu', 'Monta una centralina buona', `Meccanica 3. ${has('centralina') ? 'Ne hai una' : 'Si trova solo fuori dal raggio dell\'impulso'}`, near && has('centralina') && sk >= 3]);
@@ -5532,7 +5544,12 @@ function vehAct(v, a) {
   if (a === 'cargo') { closeModal(); return openContainer('vc' + v.id, (d.horses ? 'Gavone del rimorchio' : d.trailer ? 'Roulotte' : 'Bagagliaio') + ` (${d.cargo[1]} kg)`, v.cargo, true); }
   if (a === 'refuel') { const n = Math.min(st.inv[v.fuelType] || 0, Math.floor(d.tank - v.fuel)); add(v.fuelType, -n); v.fuel += n; return done(3 + n / 4 | 0, `Versi ${n} l di ${v.fuelType} nel serbatoio: ${Math.round(v.fuel)} l.`); }
   if (a === 'siphon') { const n = Math.floor(v.fuel); add(v.fuelType, n); v.fuel -= n; train('meccanica', 2); return done(8 + n / 3 | 0, `Hai travasato ${n} l di ${v.fuelType}.`); }
-  if (a === 'hot') { const ok = Math.random() < .55 + .1 * skl('meccanica'); train('meccanica', 3); if (ok) v.hot = 1; return done(10, ok ? 'Smonti il carter sotto il volante, trovi i fili giusti: il quadro si accende. Adesso parte anche senza chiavi.' : 'Fili, scintille, niente. Riprova.', ok ? '#8fb36a' : '#d0643a'); }
+  if (a === 'hot') {
+    const ok = Math.random() < hotOdds(v, skl('meccanica')); train('meccanica', 3);
+    if (ok) { v.hot = 1; delete v.hotN; } else v.hotN = (v.hotN || 0) + 1;
+    done(10, ok ? `${d.moto ? 'Smonti il blocchetto sotto il manubrio' : 'Smonti il carter sotto il volante'} e unisci i cavi giusti: il quadro si accende. Adesso parte anche senza chiavi.` : 'Fili, scintille, niente. Però adesso sai quali cavi scartare: riprova.', ok ? '#8fb36a' : '#d0643a');
+    if (!modalOpen && !combat && view === 'local') vehPanel(v); return; // di nuovo il pannello: per avviarlo, o per riprovare
+  }
   if (a === 'fbatt') { add('batt_auto', -1); v.batt = 1; delete v.nobatt; train('meccanica', 2); return done(15, 'Batteria montata e serrata.'); }
   if (a === 'fstart') { add('motore', -1); v.starter = 1; train('meccanica', 5); return done(skl('meccanica') >= 3 ? 30 : 60, 'Motorino d\'avviamento cambiato.'); }
   if (a === 'fecu') { add('centralina', -1); const ok = Math.random() < .5 + .1 * skl('meccanica'); train('meccanica', 6); if (ok) v.ecu = 1; else { log('La centralina non dialoga con questo mezzo. Ci perdi un\'ora e un pezzo: forse ne serve una più adatta.', '#d0643a'); } return done(60, ok ? 'Colleghi connettori, riprogrammi alla meglio: sul cruscotto si accendono le spie. È viva.' : null, '#8fb36a'); }

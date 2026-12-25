@@ -138,7 +138,7 @@ export const SKILLS = {
     tip: 'Per smontare batteria e motorino serve una chiave inglese, per i rottami un piede di porco.',
     how: [['Monti una centralina', '6'], ['Smonti batteria e motorino da un\'auto', '5'], ['Provi a riparare un fuoribordo', '4'], ['Recuperi benzina o rottami, o avvii coi fili', '3']],
     fx: ['Sai smontare le auto abbandonate', 'Un litro di benzina in più da ogni auto; coi fili riesci più spesso', 'Un cavo in più da ogni auto', 'Smonti batteria e motorino in metà tempo; un altro litro di benzina in più', 'Recuperi la batteria anche dalle auto bruciate', 'Il doppio dei rottami e un altro litro di benzina da ogni auto'],
-    st: [['Benzina da un serbatoio', ['1-4 l', '2-5 l', '2-5 l', '3-6 l', '3-6 l', '4-7 l']], ['Avviare un mezzo coi fili', ['55%', '65%', '75%', '85%', '95%', '100%']], ['Tempo per batteria e motorino', ['30 min', '30 min', '30 min', '15 min', '15 min', '15 min']], ['Rottami per auto', ['3', '3', '3', '3', '3', '6']]],
+    st: [['Benzina da un serbatoio', ['1-4 l', '2-5 l', '2-5 l', '3-6 l', '3-6 l', '4-7 l']], ['Collegare i cavi di un mezzo vecchio', ['55%', '65%', '75%', '85%', '95%', '100%']], ['Tempo per batteria e motorino', ['30 min', '30 min', '30 min', '15 min', '15 min', '15 min']], ['Rottami per auto', ['3', '3', '3', '3', '3', '6']]],
     ic: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.5"/><path d="M12 2.500v3M12 18.500v3M2.5 12h3M18.5 12h3M5.3 5.300l2.1 2.100M16.6 16.600l2.1 2.100M18.7 5.300l-2.1 2.100M7.4 16.600l-2.1 2.1"/>' },
   elettricita: { n: 'Collegamenti elettrici', b: 'tecnica', at: [2, 0], req: [['meccanica', 1], ['bricolage', 2]],
     d: 'Riporti la corrente con pannelli, generatori e batterie, e riaccendi le luci di un edificio intero.',

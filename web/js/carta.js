@@ -87,8 +87,8 @@ export function drawMete(c, W, H, o) {
     c.strokeStyle = 'rgba(20,24,28,.75)'; c.lineWidth = 7; c.stroke(); c.strokeStyle = COL.goal; c.lineWidth = 4; c.stroke();
   }
   if (sel && sel !== goal) { const [x, y] = P(sel); c.setLineDash([3, 8]); c.lineCap = 'round'; c.beginPath(); c.moveTo(...me); c.lineTo(x, y); c.strokeStyle = COL.carta; c.lineWidth = 6; c.stroke(); c.strokeStyle = COL.meta; c.lineWidth = 3; c.stroke(); c.setLineDash([]); }
-  // prima si prende il posto l'obiettivo, poi la scelta, poi le mete dalla più vicina: chi non ci sta diventa un puntino
-  const altre = o.mete.filter(m => m !== goal && m !== sel).sort((a, b) => a.km - b.km), fila = [goal, sel !== goal && sel, ...altre].filter(Boolean), pieni = [], punti = [], fuori = [];
+  // prima si prende il posto l'obiettivo, poi la scelta, poi le mete dalla più vicina (quelle già visitate per ultime): chi non ci sta diventa un puntino
+  const altre = o.mete.filter(m => m !== goal && m !== sel).sort((a, b) => !!a.visto - !!b.visto || a.km - b.km), fila = [goal, sel !== goal && sel, ...altre].filter(Boolean), pieni = [], punti = [], fuori = [];
   for (const m of fila) {
     const [x, y] = P(m), r = m === goal ? 17 : m === sel ? 14 : 11, top = m === goal || m === sel;
     if (!vede(x, y)) { if (top || o.frecce) fuori.push([m, x, y]); continue; }

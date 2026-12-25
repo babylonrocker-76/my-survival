@@ -9,7 +9,7 @@ import { freno, landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elev
 import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, setConStalla, lotKind, setSite, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage, sfxShot, sfxImpact, sfxMelee, sfxBomb, sfxTool } from './sfx.js';
-import { PLAY, MELODIES, melodiesOf, player, score } from './strumenti.js';
+import { PLAY, MELODIES, melodiesOf, player, lenOf } from './strumenti.js';
 import { CASSETTE, MC, MC_RADIO, TROVA, PILE as PILE_ST, PILE_ORE, VOLUMI, embedUrl, mangianastri, drawStereo } from './stereo.js';
 import { deal, table, won } from './solitario.js';
 import { GUIDE, guideById } from './guide.js';
@@ -3959,7 +3959,9 @@ function waitBreak(p, more) {
 let perf = null;
 const tuaArmonica = () => !has('armonica') && (add('armonica'), true); // ce l'hai sempre: se manca (una partita di prima) torna in tasca. true: l'ha appena ritrovata
 const myInstr = () => Object.keys(PLAY).filter(k => has(k));
-const knows = m => skl('musica') >= (m.lev || 0); // le prime cinque per strumento le sai da subito, i brani western si imparano
+// minuti passati a suonare, strumento per strumento: { armonica: 90 }. Nelle partite di prima si ricava dall'abilità Musica (10 punti l'ora)
+const pratica = () => (st.play ||= {}).pr ||= Object.fromEntries(myInstr().map(k => [k, (st.skills?.musica || 0) * 6]));
+const knows = m => m.ore * 60 <= (pratica()[m.ins] || 0) + .01; // all'inizio solo qualche nota, poi una canzone, poi sempre di più
 function playSel() { // l'ultima scelta fatta, se vale ancora
   const S = st.play ||= {}, own = myInstr(); if (!own.includes(S.ins)) S.ins = own[0];
   const M = MELODIES[(S.mel ||= {})[S.ins]]; if (S.mel[S.ins] !== 'tutte' && !(M?.ins === S.ins && knows(M))) S.mel[S.ins] = S.ins && melodiesOf(S.ins)[0].id;
@@ -3970,13 +3972,15 @@ function openPlay(ins) {
   if (perf) endPerf();
   const S = playSel(); if (own.includes(ins)) S.ins = ins; playSel();
   const I = PLAY[S.ins], L2 = melodiesOf(S.ins), cur = S.mel[S.ins], e = env || computeEnv(), lv = skl('musica');
-  const row = (id, n, d, lev) => `<div class="it"${lev ? ' style="opacity:.55"' : ''}><div>${esc(n)}<small>${esc(d)}</small></div><div class="row">${lev ? `<span class="need">Musica ${lev}</span>` : `<button data-mel="${id}" aria-pressed="${id === cur}"${id === cur ? ' class="pri"' : ''}>${id === cur ? 'Scelta' : 'Scegli'}</button>`}</div></div>`;
+  const nuovi = L2.filter(m => !knows(m)), manca = nuovi[0] && Math.max(1, Math.ceil(nuovi[0].ore * 60 - (pratica()[S.ins] || 0)));
+  const row = (id, n, d) => `<div class="it"><div>${esc(n)}<small>${esc(d)}</small></div><div class="row"><button data-mel="${id}" aria-pressed="${id === cur}"${id === cur ? ' class="pri"' : ''}>${id === cur ? 'Scelta' : 'Scegli'}</button></div></div>`;
   const opts = [['15 min', 15], ['30 min', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['Fino all\'alba', untilHour(7.5)], ['Fino al tramonto', untilHour(16.75)]];
   const html = `${own.length > 1 ? `<div class="tabs">${own.map(k => `<button data-ins="${k}"${k === S.ins ? ' class="on"' : ''}>${PLAY[k].n}</button>`).join('')}</div>` : ''}
     <p>Sono le ${fmtTime()}. Suoni finché vuoi: il tempo passa e ti stanchi meno. Smetti quando ti muovi o premi un tasto.</p>
-    <h4>Cosa suoni</h4><div class="list">${L2.filter(knows).map(m => row(m.id, m.n, m.d)).join('')}${row('tutte', 'Una dopo l\'altra', 'Tutto quello che sai suonare, a giro.')}${L2.filter(m => !knows(m)).map(m => row(m.id, m.n, m.d, m.lev)).join('')}</div>
+    <h4>Cosa suoni</h4><div class="list">${L2.filter(knows).map(m => row(m.id, m.n, m.d)).join('')}${L2.filter(knows).length > 1 ? row('tutte', 'Una dopo l\'altra', 'Tutto quello che sai suonare, a giro.') : ''}</div>
+    ${manca ? `<p class="need">Prossimo brano: «${esc(nuovi[0].n)}», fra ${manca < 60 ? `${manca} min` : fmtH(manca / 60)} di pratica con ${I.art}.${nuovi.length > 1 ? ` Dopo ce ne ${nuovi.length > 2 ? `sono altri ${nuovi.length - 1}` : 'è un altro'} da imparare.` : ''}</p>` : `<p class="need">Sai suonare tutti i brani per ${I.art.replace(/^la |^l'/, '')}.</p>`}
     <h4>Per quanto</h4><div class="row">${opts.map(([l, m]) => `<button data-pl="${m}" title="Fino ${clockAt(st.t + m)}">${l}</button>`).join('')}</div>
-    <p class="need">Abilità Musica: ${LEVEL_NAMES[lv].toLowerCase()} (livello ${lv}). ${L2.every(knows) ? '' : 'Suonando impari brani nuovi. '}${e.b ? `Ti sente chi è qui dentro; da fuori, chi passa a meno di ${Math.round(I.r / 2)} m.` : `Ti sente chi è a meno di ${I.r} m.`}${raidHint(e)}</p>
+    <p class="need">Abilità Musica: ${LEVEL_NAMES[lv].toLowerCase()} (livello ${lv}). ${e.b ? `Ti sente chi è qui dentro; da fuori, chi passa a meno di ${Math.round(I.r / 2)} m.` : `Ti sente chi è a meno di ${I.r} m.`}${raidHint(e)}</p>
     <div class="row"><button id="plNo">Annulla</button></div>`;
   openModal(`Suona ${I.art}`, html, b => {
     b.querySelectorAll('[data-ins]').forEach(x => x.onclick = () => openPlay(x.dataset.ins));
@@ -3990,21 +3994,20 @@ function startPerf(ins, mel, mins) {
   const list = mel === 'tutte' ? melodiesOf(ins).filter(knows).map(m => m.id) : [mel], s = sfxStage(isPocket(st.x));
   path = null; action = null; moving = false; st.hidden = false; if (!st.horse && !st.boat && !st.drive) st.dir = Math.PI / 2; // si gira verso di te
   // almeno una melodia intera; per le attese lunghe l'orologio corre di più
-  perf = { ins, list, mins, done: 0, el: 0, real: Math.min(100, Math.max(score(list[0]).len + 1, 20 + mins * .4)), pl: s && player(s.A, s.dest, ins, list), t0: st.t, dose: st.dose, bpm: MELODIES[list[0]].bpm, warned: new Set() };
+  perf = { ins, list, mins, done: 0, el: 0, real: Math.max(lenOf(list[0]) + 2, Math.min(100, 20 + mins * .4)), pl: s && player(s.A, s.dest, ins, list), t0: st.t, dose: st.dose, bpm: MELODIES[list[0]].bpm || 80, warned: new Set(), tutte: mel === 'tutte' };
   duckMusic(.12); $('perf').innerHTML = `<div><b></b><small></small><i><u></u></i></div><button id="pfSkip">Vai alla fine</button><button id="pfStop">Smetti</button>`; show('perf', true);
   $('pfSkip').onclick = perfSkip;
   $('pfStop').onclick = () => endPerf();
-  log(`${ins === 'chitarra' ? 'Ti siedi, accordi la chitarra a orecchio e cominci a suonare' : 'Batti l\'armonica sul palmo, la porti alla bocca e cominci a suonare'}${list.length > 1 ? '' : ` «${MELODIES[list[0]].n}»`}.`, '#e8d27a');
+  log(`${ins === 'chitarra' ? 'Ti siedi, accordi la chitarra a orecchio e cominci a suonare' : 'Batti l\'armonica sul palmo, la porti alla bocca e cominci a suonare'}${list.length > 1 ? '' : list[0] === 'note' || list[0] === 'corde' ? ' qualche nota' : ` «${MELODIES[list[0]].n}»`}.`, '#e8d27a');
 }
 // passano n minuti suonando
 function perfGo(n) {
   const P = perf, t = st.t; let news = false;
   passTime(n, 0); const d = st.t - t; P.done += n;
   st.energy = Math.min(100, st.energy + d * 2.6 / 60 * [.4, .5, .6, .7, .9, .9][skl('musica')]); // ti riposa
-  P.xp = (P.xp || 0) + d / 6; if (P.xp >= 1) {
-    const l0 = skl('musica'); train('musica', Math.floor(P.xp)); P.xp %= 1;
-    const nw = Object.values(MELODIES).filter(m => m.lev > l0 && knows(m) && has(m.ins)); if (nw.length) log(`A forza di provare hai imparato ${nw.length > 1 ? 'dei brani nuovi' : 'un brano nuovo'}: ${nw.map(m => `«${m.n}»`).join(' e ')}.`, '#e8d27a');
-  }
+  P.xp = (P.xp || 0) + d / 6; if (P.xp >= 1) { train('musica', Math.floor(P.xp)); P.xp %= 1; }
+  const no = melodiesOf(P.ins).filter(m => !knows(m)); pratica()[P.ins] = (pratica()[P.ins] || 0) + d; const nw = no.filter(knows);
+  if (nw.length) { log(no.length + 1 === melodiesOf(P.ins).length ? `Le note cominciano a stare insieme: sai suonare la tua prima canzone, «${nw[0].n}»${nw.length > 1 ? `, e poi ${nw.slice(1).map(m => `«${m.n}»`).join(', ')}` : ''}.` : `A forza di provare hai imparato ${nw.length > 1 ? 'dei brani nuovi' : 'un brano nuovo'}: ${nw.map(m => `«${m.n}»`).join(', ')}.`, '#e8d27a'); if (P.tutte) P.list.push(...nw.map(m => m.id)); const mel = st.play.mel ||= {}; if (['note', 'corde'].includes(mel[P.ins])) mel[P.ins] = nw.at(-1).id; } // la prossima volta parti dalla canzone
   if (st.hp <= 0) return endPerf();
   // quello che succede intorno te lo dice, una volta sola: se smettere lo decidi tu
   for (const w of [heardBy(PLAY[P.ins].r), waitBreak(0, false)?.replace('Smetti di aspettare e ti alzi di scatto.', 'Qualcuno sta cercando di entrare.')]) if (w && !P.warned.has(w)) { P.warned.add(w); news = true; log(w, '#d0643a'); }
@@ -4049,7 +4052,7 @@ function playThought(P) {
 function endPerf() {
   const P = perf; if (!P) return; perf = null; P.pl?.stop(1.2); duckMusic(1); show('perf', false);
   if (st.hp <= 0) return;
-  const d = st.t - P.t0, n = P.list.length > 1 ? 'tutto quello che sai' : `«${MELODIES[P.list[0]].n}»`;
+  const d = st.t - P.t0, n = P.list.length > 1 ? 'tutto quello che sai' : P.list[0] === 'note' || P.list[0] === 'corde' ? 'qualche nota' : `«${MELODIES[P.list[0]].n}»`;
   if (d < 1) return log('Smetti quasi subito.');
   gev('played'); log(`Hai suonato ${n} ${PLAY[P.ins].con} per ${fmtH(d / 60)}${doseTxt(P.dose)}. Sono le ${fmtTime()}.`);
 }
@@ -4058,7 +4061,7 @@ function perfTick(dt) { // a ogni fotogramma, finché suoni
   const P = perf; P.el += dt; P.pl?.pump();
   const due = Math.min(P.mins, Math.floor(P.mins * P.el / P.real)); if (due > P.done) perfGo(due - P.done);
   if (perf !== P) return; if (P.done >= P.mins) return endPerf();
-  const m = MELODIES[P.pl?.mel || P.list[0]], el = $('perf'), t = `${m.n} · ${PLAY[P.ins].n.toLowerCase()}`, s = `${fmtTime()} · fino ${clockAt(P.t0 + P.mins)}`; P.bpm = m.bpm;
+  const m = MELODIES[P.pl?.mel || P.list[0]], el = $('perf'), t = `${m.n} · ${PLAY[P.ins].n.toLowerCase()}`, s = `${fmtTime()} · fino ${clockAt(P.t0 + P.mins)}`; P.bpm = m.bpm || 80;
   const b = el.querySelector('b'), sm = el.querySelector('small'); if (b.textContent !== t) b.textContent = t; if (sm.textContent !== s) sm.textContent = s;
   el.querySelector('u').style.width = P.el / P.real * 100 + '%';
 }
@@ -4668,7 +4671,7 @@ function openHelp() {
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Pesca</td><td>Maiusc+E vicino all'acqua, su un molo, in barca o sul ponte di un barcone. Servono una canna (anche un ramo con lenza e amo) e un'esca: vermi, pane, polenta, carne, pesce o un cucchiaino. Quando il galleggiante va giù premi Spazio o clicca per ferrare; poi tieni premuto per tirare e molla quando il pesce scappa, prima che la barra arrivi al rosso. Clic destro sull'acqua: lanci lì. Muoviti o premi Esc per smettere.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
-  <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi, e suonando impari brani western. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
+  <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi. All'inizio esce solo qualche nota; più ti eserciti con uno strumento, più canzoni impari. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
   <tr><td>Maiusc+N</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE_ST} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
   <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
   <tr><td>Maiusc+K</td><td>Falconeria: addomestica un corvo (e poi gheppio, poiana, allocco, falco, aquila) dandogli da mangiare, insegnagli i compiti e mandalo in volo. Il più utile: sale in alto, gira largo e ti segnala tutto quello che vede.</td></tr>
@@ -6308,15 +6311,16 @@ function isolaEnv(e) { // com'è vivere qui, per computeEnv
 // quanto è difficile arrivarci: chi vuole entrare deve avere una barca, e volerlo davvero
 const isolaRaid = () => suIsola(gx(), gy()) && !st.below ? isolaUp('difesa') ? .01 : .04 : 1;
 // ---------- il grammofono ----------
+const DISCHI = ['green', 'scarborough', 'lagrima', 'canarios']; // registrazioni vere di chitarra
 function isolaDischi() {
-  const L2 = melodiesOf('chitarra').slice(0, 4);
+  const L2 = DISCHI.map(id => ({ id, ...MELODIES[id] }));
   openModal('Grammofono', `<p>Quattro dischi pesanti, nella carta marrone. Ci vuole una manovella, non la corrente.</p><div class="list">${L2.map(m => `<div class="it"><div>${esc(m.n)}<small>${esc(m.d)}</small></div><div class="row"><button data-gr="${m.id}"${gram?.mel === m.id ? ' class="pri"' : ''}>${gram?.mel === m.id ? 'Sta suonando' : 'Metti su'}</button></div></div>`).join('')}</div><p class="need">La musica va avanti mentre fai altro in casa. Dopo un po' ti rilassa.</p><div class="row">${gram ? '<button id="grOff">Alza la puntina</button>' : ''}<button id="grNo">Chiudi</button></div>`, b => {
     b.querySelectorAll('[data-gr]').forEach(x => x.onclick = () => { closeModal(); isolaSuona(x.dataset.gr); });
     b.querySelector('#grNo').onclick = () => closeModal(); const o = b.querySelector('#grOff'); if (o) o.onclick = () => { isolaZitto(); isolaDischi(); }; });
 }
 function isolaSuona(mel) {
   isolaZitto(); sterStop(); if (perf) endPerf(); const s = sfxStage(true); let pl = null;
-  if (s) { const A = s.A, hp = A.createBiquadFilter(), lp = A.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 2600; hp.connect(lp).connect(s.dest); pl = player(A, hp, 'chitarra', [mel, ...melodiesOf('chitarra').slice(0, 4).map(m => m.id).filter(k => k !== mel)]); } // la voce stretta della tromba
+  if (s) { const A = s.A, hp = A.createBiquadFilter(), lp = A.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320; lp.type = 'lowpass'; lp.frequency.value = 2600; hp.connect(lp).connect(s.dest); pl = player(A, hp, 'chitarra', [mel, ...DISCHI.filter(k => k !== mel)]); } // la voce stretta della tromba
   gram = { mel, pl, mins: 0 }; duckMusic(.1); log('Giri la manovella, appoggi la puntina. Un fruscio, poi la musica riempie la casa.', '#e8d27a');
 }
 function isolaZitto() { if (!gram) return; gram.pl?.stop(.6); gram = null; if (!ster) duckMusic(1); }

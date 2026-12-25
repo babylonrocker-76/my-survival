@@ -1576,21 +1576,22 @@ $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeMo
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- equipaggiamento: il personaggio e cosa indossa, zona per zona ----------
-function openEquip() {
+function openEquip(msg) {
   const L2 = [['testa', 'viso', 'mani'], ['intimo', 'vestiti', 'esterno', 'corazza'], ['piedi', 'schiena']];
   const slotBox = sl => {
     const name = EQ_SLOTS.find(x => x[0] === sl)[1], cur = equippedIn(sl);
     const opts = Object.keys(st.inv).filter(k => SLOT_OF[k] === sl);
     const stat = k => { const it = ITEMS[k], p = []; if (it.warm) p.push(`calore +${it.warm}`); if (it.prot) p.push(`radiazioni −${Math.round(it.prot * 100)}%`); if (it.armor) p.push(`corazza ${Math.round(it.armor * 100)}%`); if (k === 'zaino') p.push(`+${ITEMS.zaino.vol} L, comodo fino a ${comfortKg()} kg`); return p.join(' · '); };
-    return `<div class="slot2"><h6>${name}</h6>${opts.length ? `<div class="opts">${opts.map(k => `<button class="${k === cur ? 'on' : ''}" data-eq="${sl}:${k}" title="${esc(stat(k))}">${esc(ITEMS[k].n)}</button>`).join('')}${cur ? `<button data-eq="${sl}:" title="Togli">Togli</button>` : ''}</div>${cur ? `<div class="none">${esc(stat(cur)) || '&nbsp;'}</div>` : ''}` : '<div class="none">niente da indossare qui</div>'}</div>`;
+    return `<div class="slot2"><h6>${name}</h6>${opts.length ? `<div class="opts">${opts.map(k => `<button class="${k === cur ? 'on' : ''}" data-eq="${sl}:${k}" title="${esc(stat(k))}">${esc(ITEMS[k].n)}</button>`).join('')}${cur ? `<button data-eq="${sl}:" title="Togli">Togli</button>` : ''}</div>${cur ? `<div class="none">${esc(stat(cur)) || '&nbsp;'}</div>` : ''}` : sl === 'schiena' && st.packAt ? packNear() ? '<div class="opts"><button data-packup="1">Rimetti lo zaino in spalla</button></div>' : '<div class="none">lo zaino è posato a terra, più in là</div>' : '<div class="none">niente da indossare qui</div>'}</div>`;
   };
-  const html = `<div class="eqwrap"><div class="eqcol">${L2[0].map(slotBox).join('')}${L2[2].map(slotBox).join('')}</div>
+  const html = `${msg ? `<p class="mvmsg" role="status">${esc(msg)}</p>` : ''}<div class="eqwrap"><div class="eqcol">${L2[0].map(slotBox).join('')}${L2[2].map(slotBox).join('')}</div>
     <div class="eqfig"><canvas id="eqcv" width="400" height="520" aria-label="Il tuo personaggio"></canvas></div><div class="eqcol">${L2[1].map(slotBox).join('')}</div></div>
     <div class="eqstats"><span>Calore dei vestiti <b>${warmGear()}</b></span><span>Protezione dalle radiazioni <b>${Math.round(protGear() * 100)}%</b> all'aperto</span><span>Corazza <b>${Math.round(armor() * 100)}%</b></span><span>Peso comodo <b>${comfortKg()} kg</b> · spazio <b>${volCap()} L</b></span></div>
     <p class="k">Ciò che indossi pesa ma non occupa spazio nello zaino. Gli oggetti nuovi si indossano da soli se quella zona è libera.</p>`;
   openModal('Equipaggiamento', html, b => {
     b.closest('.mbox').classList.add('wide');
-    b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (k) st.eq[sl] = k; else delete st.eq[sl]; passTime(1); openEquip(); });
+    b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (!k && sl === 'schiena') return openEquip(packDown() || 'Hai posato lo zaino a terra, con tutto dentro.'); if (k) st.eq[sl] = k; else delete st.eq[sl]; passTime(1); openEquip(); });
+    { const u = b.querySelector('[data-packup]'); if (u) u.onclick = () => { packUp(); openEquip('Ti sei rimesso lo zaino in spalla.'); }; }
     const c = b.querySelector('#eqcv').getContext('2d'); c.clearRect(0, 0, 400, 520);
     drawFront(c, 400, 520);
   });
@@ -1652,7 +1653,7 @@ function movePlaces() {
       if (!Object.keys(c).length) { const [x, y] = p.split(',').map(Number); setTile(x, y, null, 0); delete st.cont[p]; } if (!q) break; } },
     put: (k, q) => { const p = dropSpot(st.x, st.y, inReach); putAt(p, k, q); } });
   const box = (id, h, btn, o, x = {}) => P.push({ id, h, btn, ok: () => true, room: (k, q) => q, full: () => '', empty: 'Niente.', o, all: () => o, take: (k, q) => boxTake(o, k, q), put: (k, q) => { o[k] = (o[k] || 0) + q; }, ...x });
-  if (st.packAt && inReach(...st.packAt.split(',').map(Number))) { const o = st.cont[st.packAt] ||= {};
+  if (packNear()) { const o = st.cont[st.packAt] ||= {};
     box('pack', 'Il tuo zaino, posato a terra', 'Nello zaino', o, { empty: 'Vuoto.', all: () => Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'zaino')) }); }
   for (const [k, v] of Object.entries(st.structs || {})) if (v.id === 'cassa' && inReach(...k.split(',').map(Number))) box('c' + k, 'Cassa', 'Nella cassa', st.cont[k] ||= {}, { empty: 'Vuota.' });
   { const h = miaCasa(); if (h?.up.baule) { const id = 'al' + st.su; // il baule del rifugio sull'albero
@@ -1800,7 +1801,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
   const tops = keep ? [...document.querySelectorAll('.ivl')].map(x => x.scrollTop) : [], P = movePlaces(), by = id => P.find(p => p.id === id), { worn: W, held } = onMe();
   const horses = ['h1', 'h2'].map(by).filter(Boolean), pack = by('pack'), packOn = equippedIn('schiena');
   const acts = (c, k) => { const B = [], mv = (to, t) => B.push(`<button data-to="${to}">${t}</button>`), hold = c === 'me' && !isWorn(k);
-    if (c === 'me' && k === packOn) return st.horse || st.packAt ? '<span class="need">In spalla</span>' : '<button data-packdown="1">Posalo a terra con tutto dentro</button>';
+    if (c === 'me' && k === packOn) return '<button data-packdown="1">Posalo a terra con tutto dentro</button>';
     if (canUse(k) || k === 'pasta' && c !== 'h1' && c !== 'h2') B.push(`<button data-use="1">${useLbl(k)}</button>`);
     if (c === 'me' && k === 'armonica') return B.join('') + '<span class="need">Sempre in tasca</span>';
     if (c === 'me') { if (!hold || k === st.wield) mv('inv', hold ? 'Riponi' : 'Togli'); }
@@ -1824,7 +1825,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
   const Q = [[1, '1'], [5, '5'], [0, 'Tutti']].map(([v, t]) => `<button data-qty="${v}" class="${mvQty === v ? 'on' : ''}" aria-pressed="${mvQty === v}">${t}</button>`).join('');
   const html = `<div class="ivbar"><div class="tabs"><span>Quanti per volta</span>${Q}</div><p class="mvmsg" role="status">${esc(mvMsg) || '<span class="k">Trascina una cosa da una colonna all\'altra, o cliccala per vedere cosa puoi farci.</span>'}</p></div>
     <div class="iv4">${col('me', 'Addosso', `${worn().length} capi · corazza ${Math.round(armor() * 100)}%`, me, '<button data-equip="1">Cambia vestiti</button>')}
-    ${col('inv', packOn ? 'Nello zaino' : 'Nelle tasche', `<span title="${esc(loadTxt())}">${fmtN(weight())} kg${weight() > comfortKg() ? ', sei carico' : ''} (comodo fino a ${comfortKg()}, massimo ${capacity()}) · ${Math.round(volume())}/${volCap()} L</span>`, bag, pack ? '<button data-packup="1">Rimetti lo zaino in spalla</button>' : '')}
+    ${col('inv', packOn ? 'Nello zaino' : 'Nelle tasche', `<span title="${esc(loadTxt())}">${fmtN(weight())} kg${weight() > comfortKg() ? ', sei carico' : ''} (comodo fino a ${comfortKg()}, massimo ${capacity()}) · ${Math.round(volume())}/${volCap()} L</span>`, bag, pack ? '<button data-packup="1">Rimetti lo zaino in spalla</button>' : packOn ? '<button data-packdown="1" title="A terra, con tutto dentro: poi lo rimetti in spalla da qui">Posa lo zaino</button>' : '')}
     ${hcol('h1', 'Sul cavallo principale', main, npc(main), 'Non hai un cavallo.')}
     ${hcol('h2', 'Sul cavallo secondario', st.cargoHorse, npc(st.cargoHorse), 'Non hai un secondo cavallo: puoi legarne un altro dietro al primo, per il trasporto.')}</div>
     <div class="ivfoot"><div class="ivgnd" data-col="gnd">Trascina qui per posare a terra</div>${miss ? `<span class="need">Della tua roba di casa ti ${miss === 1 ? 'manca ancora una cosa' : `mancano ancora ${miss} cose`}: fruga negli armadi, in bagno, in dispensa e nel ripostiglio.</span>` : ''}
@@ -1842,7 +1843,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
     all('[data-bulk]', x => { const [f, t] = x.dataset.bulk.split('|').map(by); let sum = 0, no = '';
       for (const k of Object.keys(f.all())) { const [n, why] = moveStuff(f, t, k, Infinity); sum += n; no ||= why; }
       say([sum ? `${t.id === 'gnd' ? 'Posi a terra' : 'Prendi'} ${sum === 1 ? 'una cosa' : `${sum} cose`}.` : '', no].filter(Boolean).join(' ')); });
-    all('[data-packdown]', () => { const no = groundNo(); if (!no) packDown(); mvSel = ''; again(no || 'Hai posato lo zaino a terra.'); });
+    const lay = () => { mvSel = ''; again(packDown() || 'Hai posato lo zaino a terra, con tutto dentro.'); }; all('[data-packdown]', lay);
     all('[data-packup]', () => { packUp(); again('Ti sei rimesso lo zaino in spalla.'); });
     all('[data-equip]', () => openEquip());
     all('[data-back]', () => horsePanel(back === st.horse ? null : back === st.cargoHorse ? cargoNpc() : horseNpc(), back));
@@ -1851,7 +1852,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
     b.querySelectorAll('.ivr').forEach(x => { x.ondragstart = e => { drag = [x.dataset.c, x.dataset.k]; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', x.dataset.k); b.classList.add('drag'); }; x.ondragend = () => { drag = null; b.classList.remove('drag'); b.querySelectorAll('.over').forEach(o => o.classList.remove('over')); }; });
     b.querySelectorAll('[data-col]').forEach(x => { const to = x.dataset.col; if (!to) return;
       x.ondragover = e => { if (drag && drag[0] !== to) { e.preventDefault(); x.classList.add('over'); } }; x.ondragleave = e => { if (!x.contains(e.relatedTarget)) x.classList.remove('over'); };
-      x.ondrop = e => { e.preventDefault(); b.classList.remove('drag'); if (!drag) return; const [c, k] = drag; drag = null; if (c === 'me' && k === equippedIn('schiena') && to === 'gnd') { const no = groundNo(); if (!no) packDown(); return again(no || 'Hai posato lo zaino a terra.'); } move(c, to, k); }; });
+      x.ondrop = e => { e.preventDefault(); b.classList.remove('drag'); if (!drag) return; const [c, k] = drag; drag = null; if (c === 'me' && k === equippedIn('schiena') && to === 'gnd') return lay(); move(c, to, k); }; });
   });
 }
 function buildAbar() {
@@ -7608,17 +7609,20 @@ function attack(target) {
   hitNpc(tgt, dmg * (0.8 + Math.random() * 0.4) * (1 + 0.1 * skl('mischia')), w === 'pugni' ? 'i pugni' : ITEMS[w].n);
 }
 // posare lo zaino per un momento (per prendere una sella, per frugare più leggero) e rimetterselo in spalla
-function packDown() {
-  if (!equippedIn('schiena') || st.horse || st.boat || st.su || st.packAt) return;
+const packNo = () => !equippedIn('schiena') ? 'Non hai uno zaino in spalla.' : st.horse ? 'Sei in sella: per posare lo zaino prima smonta (V).' : st.boat ? 'Sei in barca: lo zaino posalo a riva.' : st.packAt ? 'Hai già uno zaino posato a terra: prima riprendi quello.' : groundNo() || (dropSpot(st.x, st.y, inReach, true) ? '' : 'Qui attorno non c\'è posto per posare lo zaino.');
+const packNear = () => !!st.packAt && inReach(...st.packAt.split(',').map(Number)); // lo zaino posato è a portata di mano
+function packDown() { // ritorna perché non si può, o ''
+  const no = packNo(); if (no) { log(no); return no; }
   const keep = new Set(worn().filter(k => k !== 'zaino')), w = wielded(), h = handFree() ? null : st.hand; keep.add('armonica'); // sta in tasca
-  const k = dropSpot(st.x, st.y, inReach, true); if (!k) return log('Qui attorno non c\'è posto per posare lo zaino.'); // su una casella tutta sua
+  const k = dropSpot(st.x, st.y, inReach, true); // su una casella tutta sua
   for (const [id, n] of Object.entries(st.inv)) { const q = id === 'zaino' ? n : n - (keep.has(id) ? 1 : 0) - (id === w ? 1 : 0) - (id === h && !keep.has(id) ? 1 : 0); if (q > 0) { add(id, -q); putAt(k, id, q); } }
   st.packAt = k; passTime(1);
   log('Posi lo zaino a terra. Ti senti leggero: addosso hai solo i vestiti e quello che hai in mano. Rimettilo in spalla quando vuoi (clic destro sullo zaino).', '#8fb36a');
+  return '';
 }
 function packUp() {
   const k = st.packAt; if (!k) return; const items = st.cont[k] || {}, [x, y] = k.split(',').map(Number);
-  if (Math.hypot(x + .5 - st.x, y + .5 - st.y) > 2.5) return log('Lo zaino è più in là.');
+  if (Math.hypot(x + .5 - st.x, y + .5 - st.y) > ARM_M) return log('Lo zaino è più in là.');
   for (const [id, n] of Object.entries(items)) if (n > 0) add(id, n);
   delete st.cont[k]; if (tileAt(x, y, st.mods).o === O.BAG) setTile(x, y, null, 0);
   st.eq = st.eq || {}; if (has('zaino')) st.eq.schiena = 'zaino'; st.packAt = null; passTime(1); closeModal();

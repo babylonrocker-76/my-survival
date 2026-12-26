@@ -29,3 +29,17 @@ export const VIA_DIARIO = {
   terra: 'Ho deciso: vado a nord per terra. È la strada più dura, ma è quella che conosco.',
   acqua: 'Ho deciso: vado a nord per acqua. Sulla strada ci sono troppi occhi. Il lago va dalla parte giusta, e sull\'acqua non ci sono sbarre.',
 };
+
+// L'isola sul fiume: un ricordo che diventa un'idea. perche: 'fiume' (sei lì vicino), 'porta' (hanno provato a entrare), 'acqua' (vai per acqua), 'stanco' (troppi giorni a nascondersi)
+export const ISOLA_IDEA = {
+  testo: perche => `<p>${{
+    fiume: 'Guardi verso il fiume, l\'acqua scura e lenta che esce dal lago. L\'hai già visto, questo posto. Eri un ragazzo.',
+    porta: 'Ripensi ai colpi sulla porta. Assi, chiodi, chiavistelli: chi vuole entrare, prima o poi entra. Ci vorrebbe un posto dove alla porta non ci arrivano nemmeno.',
+    acqua: 'Continui a pensare all\'acqua. Chi sta a riva non può seguirti. Ma allora perché usarla solo per andare via?',
+    stanco: 'Sono giorni che ti nascondi in case che non sono tue, con un orecchio sempre alla strada. Ovunque arrivi una strada, arriva anche qualcun altro.' }[perche]}</p>
+    <p>E ti torna in mente una cosa. Un\'isola, in mezzo al fiume, appena sotto il lago. La vedevi dalla riva, da ragazzo: alberi giganteschi, una casa sempre chiusa, e <strong>nessun ponte</strong>. Ti chiedevi chi ci vivesse.</p>
+    <p>Magari è crollata. Magari ci ha già pensato qualcun altro. Ma intorno ha solo acqua.</p>
+    <p class="need">Non ricordi il punto preciso: è una zona da cercare lungo il fiume. La ritrovi fra gli obiettivi (L).</p>
+    <div class="row"><button class="pri" id="iVai">Voglio cercarla</button><button id="iDopo">La tengo a mente</button></div>`,
+  diario: 'Mi è tornata in mente l\'isola sul fiume, quella che guardavo da ragazzo. Una casa chiusa, nessun ponte. Se è ancora in piedi, lì nessuno arriva a piedi.',
+};

@@ -1,5 +1,5 @@
 // The Last Winter: logica principale.
-import './compat.js';
+import { ctxPannello } from './compat.js';
 import { drawFigure } from './figure.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
@@ -1596,14 +1596,15 @@ function openEquip(msg) {
     b.closest('.mbox').classList.add('wide');
     b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (!k && sl === 'schiena') return openEquip(packDown() || 'Hai posato lo zaino a terra, con tutto dentro.'); if (k) st.eq[sl] = k; else delete st.eq[sl]; fai(1); openEquip(); });
     { const u = b.querySelector('[data-packup]'); if (u) u.onclick = () => { packUp(); openEquip('Ti sei rimesso lo zaino in spalla.'); }; }
-    const c = b.querySelector('#eqcv').getContext('2d'); c.clearRect(0, 0, 400, 520);
+    const c = ctxPannello(b.querySelector('#eqcv')); c.clearRect(0, 0, 400, 520);
     drawFront(c, 400, 520);
   });
 }
 // figura del personaggio vista di fronte, con ciò che indossa zona per zona
 function drawFront(c, W, H) {
   const eq = {}; for (const [sl] of EQ_SLOTS) eq[sl] = equippedIn(sl);
-  drawFigure(c, W, H, eq, wielded());
+  c.save(); c.translate(W * .015, H * .025); c.scale(.97, .97); // un po' d'aria sopra la testa: elmetto e berretto uscivano dal riquadro
+  drawFigure(c, W, H, eq, wielded()); c.restore();
 }
 // ---------- armi: quella in mano e quelle a disposizione ----------
 function openWeapons() {
@@ -2014,7 +2015,7 @@ function openScout() {
     html += `<h4 style="color:${col};margin:12px 0 4px">${t} (${tot})</h4>` + (L2.length ? `<div class="list">${L2.map(m => `<div class="it"><div>${esc(m.n)}${more[m.k] > 1 ? ` <span class="k">il più vicino di ${more[m.k]}</span>` : ''}<small>${scoutWhere(m)}${c === 'place' ? '' : ` · visto alle ${hhmm(m.t)}`}</small></div>${c === 'place' || c === 'people' ? `<div class="row"><button data-s="${go.push(m) - 1}">Vai qui</button></div>` : ''}</div>`).join('')}</div>` : `<p class="k">${D && D.a < DRONE_LAP ? 'Ancora niente.' : `Niente nel raggio di ${kmTxt(scoutR(S))}.`}</p>`);
   }
   openModal('La ripresa del drone', html, b => {
-    const c = b.querySelector('#scv').getContext('2d'); c.scale(2, 2);
+    const c = ctxPannello(b.querySelector('#scv')); c.scale(2, 2);
     drawScan(c, 310, 310, 300, S, realMapData(), all, [gx(), gy()], { labels: true, swept: D ? D.a : DRONE_LAP, beam: D && D.h >= DRONE.alt ? START_A + D.a : null });
     b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { const m = go[+x.dataset.s]; st.route = []; st.goal = { x: m.x, y: m.y, n: m.n }; save(); closeModal(); log(`Obiettivo: ${m.n}, ${scoutWhere(m)}. Segui la freccia.`, '#e8d27a'); });
   });
@@ -3460,7 +3461,7 @@ function openCraft() {
   html += '</div>';
   openModal('Crea e costruisci', html, b => {
     b.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { craftTab = x.dataset.tab; openCraft(); });
-    b.querySelectorAll('[data-trap]').forEach(x => drawTrap(x.getContext('2d'), x.dataset.trap, ...(TRAPS[x.dataset.trap].gun ? [10, 18, 52] : [4, 4, 64])));
+    b.querySelectorAll('[data-trap]').forEach(x => drawTrap(ctxPannello(x), x.dataset.trap, ...(TRAPS[x.dataset.trap].gun ? [10, 18, 52] : [4, 4, 64])));
     b.querySelectorAll('[data-craft]').forEach(x => x.onclick = () => craft(RECIPES[+x.dataset.craft]));
   });
 }
@@ -4161,7 +4162,7 @@ function openPesca() {
     ${quad.length ? `<h4>I tuoi pesci: ${P.tot}, ${fmtN(Math.round(P.kg * 10) / 10)} kg in tutto</h4><div class="list pesci">${quad.map(([id, [n, kg]]) => `<div class="it"><canvas width="180" height="64" data-pesce="${id}"></canvas><div>${esc(PESCI[id].n)} × ${n}<small>Il più grosso: ${kgTxt(kg)}</small></div></div>`).join('')}</div>` : ''}`, b => {
     b.querySelectorAll('[data-canna]').forEach(x => x.onclick = () => { P.canna = x.dataset.canna; openPesca(); });
     b.querySelectorAll('[data-esca]').forEach(x => x.onclick = () => { P.esca = x.dataset.esca; openPesca(); });
-    b.querySelectorAll('[data-pesce]').forEach(x => drawPesce(x.getContext('2d'), x.dataset.pesce, 92, 32, 150));
+    b.querySelectorAll('[data-pesce]').forEach(x => drawPesce(ctxPannello(x), x.dataset.pesce, 92, 32, 150));
     b.querySelectorAll('[data-ore]').forEach(x => x.onclick = () => pescaOre(+x.dataset.ore));
     const on = (id, f) => { const e = b.querySelector(id); if (e) e.onclick = f; };
     on('#pcVia', () => startPesca()); on('#pcNo', () => closeModal()); on('#pcCrea', () => { craftTab = 'Attrezzi'; openCraft(); }); on('#pcVermi', () => { closeModal(); cercaVermi(); if (st.hp > 0 && !pescaNo()) openPesca(); });
@@ -7514,8 +7515,8 @@ function openFalco(id, rapporto) { // rapporto: si apre su quello che ha visto
     html += no ? `<p class="need">${no}</p>` : P.length ? `<div class="list">${P.map(k => { const U = UCCELLI[k], c = ciboPer(k)[0], T = F.fid[k], n = lv < U.min ? `Serve Falconeria a livello ${LIV(U.min)}.` : U.guanto && !colGuanto() ? 'Servono i guanti.' : !c ? `Serve cibo: ${U.cibo.slice(0, 3).map(i => ITEMS[i].n.toLowerCase()).join(', ')}.` : T && T.t + U.ogni > st.t ? `Ha appena mangiato: tra ${Math.ceil(T.t + U.ogni - st.t)} minuti.` : null; return row(SPECIE[k].n + (T?.f ? ` <span class="k">fiducia ${T.f}/${pastiPer(k, lv)}</span>` : ''), n || `Esca: ${ITEMS[c].n.toLowerCase()}. Scende ${Math.round(uArriva(k, lv) * 100)} volte su 100.`, `<button data-e="${k}" ${n ? 'disabled' : ''}>Lascia l'esca</button>`); }).join('')}</div>` : `<p class="need">${alBuio() ? 'Di notte dormono quasi tutti: riprova col giorno.' : 'Qui non vive nessuno di quelli che potresti addestrare.'}</p>`; }
   openModal('Falconeria', html, q => {
     const cl = (s, fn) => q.querySelectorAll(`[data-${s}]`).forEach(x => x.onclick = () => fn(x.dataset[s], x));
-    const rit = q.querySelector('#uRit'); if (rit) { const c = rit.getContext('2d'), b = Object.assign(uNuovo(m.k, 0, 0, 9), { dir: -Math.PI / 2, ali: 1, sc: 1, fase: .3 }); delete b.eta; c.translate(120, 88); drawUccello(c, 0, 0, 215 / SPECIE[m.k].ap / (SPECIE[m.k].l < .4 ? 1.2 : 1.06), b, { k: 1 }); }
-    const sch = q.querySelector('#uSch'); if (sch) { const c = sch.getContext('2d'); c.scale(2, 2); drawSchizzo(c, 440, F.ult, MARK); if (rapporto) q.querySelector('#uVis').scrollIntoView(); }
+    const rit = q.querySelector('#uRit'); if (rit) { const c = ctxPannello(rit), b = Object.assign(uNuovo(m.k, 0, 0, 9), { dir: -Math.PI / 2, ali: 1, sc: 1, fase: .3 }); delete b.eta; c.translate(120, 88); drawUccello(c, 0, 0, 215 / SPECIE[m.k].ap / (SPECIE[m.k].l < .4 ? 1.2 : 1.06), b, { k: 1 }); }
+    const sch = q.querySelector('#uSch'); if (sch) { const c = ctxPannello(sch); c.scale(2, 2); drawSchizzo(c, 440, F.ult, MARK); if (rapporto) q.querySelector('#uVis').scrollIntoView(); }
     cl('chi', k => openFalco(+k)); cl('c', c => manda(m, c, c === 'distrai' ? { n: distraibili()[0] } : null)); cl('via', () => { closeModal(); richiama(); log(`Richiami ${m.name}.`); });
     cl('l', c => lezione(m, c, ciboPer(m.k)[0])); cl('m', k => { add(k, -1); m.cibo = Math.min(100, m.cibo + PASTO); fai(1); train('falconeria', 1); log(`${m.name} mangia di gusto.`, '#8fb36a'); if (st.hp > 0) openFalco(m.id); });
     cl('lib', (_, x) => { if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Confermi?'; return; } F.mie = F.mie.filter(o => o !== m); volatili.delete(m.id); closeModal(); log(`${m.name} ti guarda un momento, poi apre le ali e se ne va.`); save(); });
@@ -8773,7 +8774,7 @@ function renderCombat() {
   box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => cbAct(b.dataset.a));
   box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { if (b.dataset.w !== wielded()) cbAct('equip', b.dataset.w); });
   box.querySelectorAll('[data-foe]').forEach(b => b.onclick = () => { combat.target = combat.foes.find(f => String(f.id) === b.dataset.foe); renderCombat(); });
-  box.querySelectorAll('[data-port]').forEach(cv => { const c = cv.getContext('2d'); c.clearRect(0, 0, 120, 120); const id = cv.dataset.port;
+  box.querySelectorAll('[data-port]').forEach(cv => { const c = ctxPannello(cv); c.clearRect(0, 0, 120, 120); const id = cv.dataset.port;
     if (id === 'me') { const bw = bestWeapon(true); drawCharacter(c, 60, 62, 64, Math.PI / 2, playerLook(lookInv(), w.id === 'pugni' ? null : w.id, false), { swing: now - swingT < 250 ? 1 : 0 }); }
     else { const f = id === 'pet' ? combat.pet.n : combat.foes.find(x => String(x.id) === id); if (f) drawNpcPortrait(c, f, 60, 62, f.type === 'orso' ? 36 : ndef(f).animal ? 52 : 64, f.swingT && now - f.swingT < 300 ? 1 : 0); } });
   box.querySelectorAll('[data-ord]').forEach(b => b.onclick = () => petOrder(b.dataset.ord));

@@ -36,8 +36,8 @@ import { playerLook, drawCharacter, npcLook } from './character.js';
 import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande, drawChioma, drawCasetta } from './casetta.js';
 import { innevato } from './neve.js';
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
-import { SPECIE, nomeUccelli, chiCe, versiLontani, nuovo as uNuovo, vola as uVola, fermo as uFermo, cielo as uCielo, uccelliIn, nasce as uNasce, spaventa as uSpaventa, passo as uPasso, drawOmbra, drawUccello } from './uccelli.js';
-import { UCCELLI, COMPITI, puo as uPuo, quanti as uQuanti, raggioVolo, raggioGuardia, pastiPer, spavento as uSpavento, arriva as uArriva, pTrova, pCaccia, pDistrai, costo as uCosto, RIPOSO, FAME, PASTO, VIA_DOPO, trova as uTrova, UMORE, DIARIO as DIARIO_FALCO, durata as uDurata, spirale as uSpirale, inVista as uInVista, drawSchizzo } from './falconeria.js';
+import { SPECIE, nomeUccelli, chiCe, versiLontani, presenze, nuovo as uNuovo, vola as uVola, fermo as uFermo, cielo as uCielo, uccelliIn, nasce as uNasce, spaventa as uSpaventa, passo as uPasso, drawOmbra, drawUccello } from './uccelli.js';
+import { ANIMALI_MIN, UCCELLI, COMPITI, puo as uPuo, quanti as uQuanti, raggioVolo, raggioGuardia, pastiPer, spavento as uSpavento, arriva as uArriva, pTrova, pCaccia, pDistrai, costo as uCosto, RIPOSO, FAME, PASTO, VIA_DOPO, trova as uTrova, UMORE, DIARIO as DIARIO_FALCO, durata as uDurata, spirale as uSpirale, inVista as uInVista, drawSchizzo } from './falconeria.js';
 import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
@@ -4617,7 +4617,7 @@ function guideState() {
     hasFood: Object.keys(inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food), food: st.food, water: st.water, warm: st.warm, energy: st.energy, hp: st.hp, dose: st.dose, bleed: st.bleed,
     coat: (worn('esterno')?.warm || 0) >= 15, headHands: !!(worn('testa') && worn('mani')), light: has('torcia') || has('lampada') || has('torcia_impro'),
     night: dayLight() < .3, chased: npcs.some(n => n.state === 'chase' && n.hp > 0), precip: wx().precip > .05, heavy: weight() > comfortKg(), day: day(), power: Object.keys(st.structs).length > 0 && nets().length > 0 || ['generatore_p', 'pannello_p', 'accumulo'].some(k => has(k)),
-    nearFire: !!e.nearFire, nearBoat: !!st.boat || !!nearBoat(20), nearIsola: !!st.isola?.vista, nearBarge: !!bargeOn() || !!st.bargeTold, nearVeh: [...vlive.values()].some(v => Math.hypot(v.x - gx(), v.y - gy()) < 8) };
+    nearFire: !!e.nearFire, nearBoat: !!st.boat || !!nearBoat(20), nearIsola: !!st.isola?.vista, nearBarge: !!bargeOn() || !!st.bargeTold, nearVeh: [...vlive.values()].some(v => Math.hypot(v.x - gx(), v.y - gy()) < 8), animali: skl('allevamento') };
 }
 const stepDone = (c, i) => !!st.gdone?.[c.id + i];
 const nextStep = c => (c.steps || []).find((_, i) => !stepDone(c, i))?.[0];
@@ -7226,7 +7226,8 @@ function uccAmb() { // com'è il posto, per loro: ricontrollato ogni paio di sec
   const [x, y] = isPocket(st.x) ? [gx(), gy()] : uccCtr(), l = getLot(Math.floor(x / L), Math.floor(y / L), st.mods), w = wx(), d = dayLight(); let acqua = 0;
   for (let i = 0; i < 26 && acqua < 2; i++) { const a = i * 2.4, r = 5 + i * 1.5; if (tileAt(Math.floor(x + Math.cos(a) * r), Math.floor(y + Math.sin(a) * r), st.mods).g === G.WATER) acqua++; }
   const h = st.t / 60 % 24, zitti = stormOff() || w.precip > .45;
-  return { cls: l.cls, z: elevAt(x * TILE, y * TILE), notte: d < .3, sera: h > 12 && d < .95 && d >= .3, acqua: acqua > 1, zitti, max: stormOff() ? 0 : w.precip > .45 ? 1 : d < .3 ? 1 : (l.cls === 50 ? 3 : 4) - (w.precip > .1 || w.fog > .6 || w.wind > .75 ? 1 : 0) };
+  const A = { cls: l.cls, z: elevAt(x * TILE, y * TILE), notte: d < .3, sera: h > 12 && d < .95 && d >= .3, acqua: acqua > 1, zitti, fermi: stormOff(), brutto: w.precip > .1 || w.fog > .6 || w.wind > .75, corpi: null };
+  A.corpi = bodiesNear(45).map(b => [b.x, b.y]); A.max = presenze({ ...A, corpi: A.corpi.length }, hash(Math.floor(x / 260), Math.floor(y / 260), 900 + Math.floor(st.t / 180))); return A;
 }
 const uccSuolo = (x, y, S) => { const X = Math.floor(x), Y = Math.floor(y), t = tileAt(X, Y, st.mods); if (S?.acqua && t.g === G.WATER) return S.k === 'gabbiano'; return !t.o && !groundBlocks(t.g) && !buildingAt(X, Y, st.mods) && (S?.k !== 'airone' || t.g === G.MARSH || [[3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => tileAt(X + a, Y + b, st.mods).g === G.WATER)); };
 function posatoio(x, y, r) { // un ramo, un tetto, una staccionata
@@ -7240,7 +7241,7 @@ function uccPaure() { // chi li fa scappare: tu (meno se vai furtivo), le person
   return P;
 }
 const uccVerso = (k, b, tono) => { if (view !== 'local' || combat) return; const d = dove(b.x, b.y); sfxPlay(k, d.pan, d.dist, tono); };
-const uccMondo = () => { const [x, y] = uccCtr(); return { x, y, amb: uccA, max: uccA.max, suolo: uccSuolo, posatoio, paure: uccPaure(), corpi: uccA.corpi ||= bodiesNear(45).map(b => [b.x, b.y]), verso: uccVerso }; };
+const uccMondo = () => { const [x, y] = uccCtr(); return { x, y, amb: uccA, max: uccA.max, suolo: uccSuolo, posatoio, paure: uccPaure(), corpi: uccA.corpi, verso: uccVerso }; };
 function uccelliStep(dt) {
   if ((uccAT -= dt) < 0 || !uccA) { uccAT = 2.5; uccA = uccAmb(); sfxUpdate({ uccelli: versiLontani(uccA) }); }
   if (Math.abs(st.t - uccT) > 20) cieloQ = uCielo(); uccT = st.t; // è passato del tempo: non sono più gli stessi
@@ -7260,6 +7261,9 @@ const uccelloA = (x, y) => isPocket(st.x) ? null : [...mieiInGiro(), ...uccelliI
 // ---------- la falconeria ----------
 const falcoS = () => { const F = st.falco ||= { mie: [], fid: {}, n: 0 }; return F; };
 const miei = () => st.falco?.mie || [];
+const nonDomi = () => skl('allevamento') >= ANIMALI_MIN ? null : `Per addomesticare un uccello serve l'abilità Animali a livello ${LIV(ANIMALI_MIN)}: adesso sei ${LIV(skl('allevamento'))}. Cresce nutrendo e mungendo gli animali, raccogliendo le uova e addestrando il tuo compagno.`;
+// salvataggi di prima della regola: chi aveva già un uccello, o l'esperienza, se li tiene; e chi era già bravo con gli animali parte sbloccato
+function falcoVecchia() { if (st.falco?.mie.length || st.skills?.falconeria || skl('allevamento') >= ANIMALI_MIN) (st.learned ||= {}).falconeria = true; }
 let volatili = new Map(); // dove sono adesso i tuoi: id → { b: l'uccello che si vede, V: cosa sta facendo }. Non si salva: al caricamento sono con te
 const volatile = m => { let v = volatili.get(m.id); if (!v) volatili.set(m.id, v = { b: Object.assign(uNuovo(m.k, gx(), gy()), { mio: m }), V: null, posto: null, t: 0 }); v.b.mio = m; return v; };
 const mieiInGiro = () => miei().map(m => volatile(m)).filter(v => !v.addosso).map(v => v.b);
@@ -7405,7 +7409,7 @@ function selvaticoPanel(b) {
   if (!f) return; const fa = b.giu ? b.z > 1 ? 'posato in alto' : 'a terra' : 'in volo';
   if (!U) return log(`${f.uc.length > 1 ? nomeUccelli(b.k, f.uc.length) : S.n}, ${fa}, a ${d} m. Non è un uccello che si addestra.`);
   const need = pastiPer(b.k, lv), food = ciboPer(b.k), att = Math.ceil(T.t + U.ogni - st.t), lontano = d > 24 || !b.giu, pieno = F.mie.length >= uQuanti(lv), nm = S.n.toLowerCase();
-  const no = lv < U.min ? `Per avvicinare ${/^[aeiou]/.test(nm) ? "un'" : 'un '}${nm} serve Falconeria a livello ${LIV(U.min)}: adesso sei ${LIV(lv)}. Si comincia dai corvi.`.replace("un'allocco", 'un allocco') : pieno ? `Hai già ${F.mie.length === 1 ? 'un uccello' : F.mie.length + ' uccelli'}: a questo livello non riesci a seguirne altri.` : U.guanto && !colGuanto() ? 'Ti serve un paio di guanti spessi: gli artigli ti aprirebbero la mano. Si trovano nei negozi e nelle case, o si fanno col cuoio.' : lontano ? `È ${fa}, a ${d} m: aspetta che si posi, e avvicinati piano, in furtivo (Z).` : att > 0 ? `Ha appena mangiato. Riprova tra ${att} minuti.` : null;
+  const no = nonDomi() || (lv < U.min ? `Per avvicinare ${/^[aeiou]/.test(nm) ? "un'" : 'un '}${nm} serve Falconeria a livello ${LIV(U.min)}: adesso sei ${LIV(lv)}. Si comincia dai corvi.`.replace("un'allocco", 'un allocco') : pieno ? `Hai già ${F.mie.length === 1 ? 'un uccello' : F.mie.length + ' uccelli'}: a questo livello non riesci a seguirne altri.` : U.guanto && !colGuanto() ? 'Ti serve un paio di guanti spessi: gli artigli ti aprirebbero la mano. Si trovano nei negozi e nelle case, o si fanno col cuoio.' : lontano ? `È ${fa}, a ${d} m: aspetta che si posi, e avvicinati piano, in furtivo (Z).` : att > 0 ? `Ha appena mangiato. Riprova tra ${att} minuti.` : null);
   const um = UMORE[corvide(b.k) ? 'corvi' : 'rapaci'];
   openModal(S.n, `<p>${um[Math.min(um.length - 1, Math.floor(T.f / need * um.length))]}</p><p class="need">Fiducia ${Math.min(T.f, need)}/${need}. ${no || `Mangia: ${U.cibo.slice(0, 5).map(k => ITEMS[k].n.toLowerCase()).join(', ')}.`}</p>${no ? '' : food.length ? `<div class="list">${food.map(k => `<div class="it"><div>${U.guanto ? 'Offrigli' : 'Lanciagli'} ${esc(ITEMS[k].n.toLowerCase())}<small>ne hai ${st.inv[k]}</small></div><div class="row"><button data-f="${k}">${U.guanto ? 'Offri' : 'Lancia'}</button></div></div>`).join('')}</div>` : '<p class="need">Non hai niente che gli piaccia.</p>'}<div class="row" style="margin-top:10px"><button id="uGo">Lascialo stare</button></div>`, q => {
     q.querySelector('#uGo').onclick = () => closeModal();
@@ -7424,7 +7428,7 @@ function nutri(f, b, need) {
 // l'esca: cibo in un posto aperto, e pazienza. Scende chi vive lì
 function escaPossibili() { const A = uccAmb(); return chiCe(A).map(l => l[0]).filter(k => UCCELLI[k]).sort((a, b) => UCCELLI[a].min - UCCELLI[b].min); }
 function esca(k, cibo) {
-  if (falcoNo2()) return; const lv = skl('falconeria'); closeModal(); add(cibo, -1); fai(k === 'corvo' || k === 'cornacchia' ? 25 : 45); if (st.hp <= 0 || view !== 'local') return; uccT = st.t; uccA = uccAmb();
+  if (falcoNo2() || nonDomi()) return; const lv = skl('falconeria'); closeModal(); add(cibo, -1); fai(k === 'corvo' || k === 'cornacchia' ? 25 : 45); if (st.hp <= 0 || view !== 'local') return; uccT = st.t; uccA = uccAmb();
   if (npcs.some(n => PERICOLI(n) && distTo(n.x, n.y) < 25)) return log('Qualcuno si avvicina: non scende nessun uccello.', '#d0643a');
   if (!escaPossibili().includes(k) || Math.random() > uArriva(k, lv)) { train('falconeria', 1); return log(`Aspetti immobile. ${SPECIE[k].n}: lo vedi girare alto, ma non si fida a scendere. L'esca se la prende una gazza.`); }
   const M = uccMondo(); M.paure = []; let s = null; for (let i = 0; i < 40 && !s; i++) { const a = Math.random() * 6.283, r = 5 + Math.random() * 4 + i * .15, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r; if (uccSuolo(x, y)) s = [x, y]; }
@@ -7455,8 +7459,8 @@ function openFalco(id, rapporto) { // rapporto: si apre su quello che ha visto
   }
   if (F.ult) { const G2 = F.ult, ord = ['danger', 'people', 'animal', 'place'], L2 = [...G2.L].sort((a, b) => ord.indexOf(a.c) - ord.indexOf(b.c) || Math.hypot(a.x - gx(), a.y - gy()) - Math.hypot(b.x - gx(), b.y - gy())), pi = {};
     html += `<h4 id="uVis">Cosa ha visto ${esc(G2.nome)}, alle ${hhmm(G2.t)}</h4><p class="k">${rapportoTxt(G2)}. Tu eri al centro; persone e animali nel frattempo si spostano.</p><canvas id="uSch" width="880" height="880" style="width:100%;max-width:440px;display:block;margin:0 auto 8px"></canvas><div class="list">${L2.filter(o => o.c !== 'place' || (pi[o.k] = (pi[o.k] || 0) + 1) === 1).slice(0, 40).map(o => `<div class="it"><div><span style="color:${MARK[o.c][1]}">●</span> ${esc(o.n)}<small>${scoutWhere(o)}</small></div>${o.c === 'place' || o.c === 'people' ? `<div class="row"><button data-g="${G2.L.indexOf(o)}">Vai qui</button></div>` : ''}</div>`).join('')}</div>`; }
-  if (F.mie.length < uQuanti(lv)) { const no = falcoNo2(), P = no ? [] : escaPossibili();
-    html += `<h4>${m ? 'Cercarne un altro' : 'Il tuo primo uccello'}</h4><p class="k">${m ? '' : 'Un corvo è il posto giusto per cominciare: è curioso, mangia di tutto e impara in fretta. '}Avvicinati piano a uno posato a terra e clicca col destro, oppure lascia un'esca in uno spazio aperto e aspetta. I corvi scendono in 25 minuti, i rapaci in 45.</p>`;
+  if (F.mie.length < uQuanti(lv)) { const chiuso = nonDomi(), no = chiuso || falcoNo2(), P = no ? [] : escaPossibili();
+    html += `<h4>${m ? 'Cercarne un altro' : 'Il tuo primo uccello'}</h4><p class="k">${m ? '' : 'Un corvo è il posto giusto per cominciare: è curioso, mangia di tutto e impara in fretta. '}${chiuso ? '' : 'Avvicinati piano a uno posato a terra e clicca col destro, oppure lascia un\'esca in uno spazio aperto e aspetta. I corvi scendono in 25 minuti, i rapaci in 45.'}</p>`;
     html += no ? `<p class="need">${no}</p>` : P.length ? `<div class="list">${P.map(k => { const U = UCCELLI[k], c = ciboPer(k)[0], T = F.fid[k], n = lv < U.min ? `Serve Falconeria a livello ${LIV(U.min)}.` : U.guanto && !colGuanto() ? 'Servono i guanti.' : !c ? `Serve cibo: ${U.cibo.slice(0, 3).map(i => ITEMS[i].n.toLowerCase()).join(', ')}.` : T && T.t + U.ogni > st.t ? `Ha appena mangiato: tra ${Math.ceil(T.t + U.ogni - st.t)} minuti.` : null; return row(SPECIE[k].n + (T?.f ? ` <span class="k">fiducia ${T.f}/${pastiPer(k, lv)}</span>` : ''), n || `Esca: ${ITEMS[c].n.toLowerCase()}. Scende ${Math.round(uArriva(k, lv) * 100)} volte su 100.`, `<button data-e="${k}" ${n ? 'disabled' : ''}>Lascia l'esca</button>`); }).join('')}</div>` : `<p class="need">${alBuio() ? 'Di notte dormono quasi tutti: riprova col giorno.' : 'Qui non vive nessuno di quelli che potresti addestrare.'}</p>`; }
   openModal('Falconeria', html, q => {
     const cl = (s, fn) => q.querySelectorAll(`[data-${s}]`).forEach(x => x.onclick = () => fn(x.dataset[s], x));
@@ -9687,7 +9691,7 @@ function loadGame(data) {
   if (combat) { combat = null; show('combat', false); }
   if (pesca) { pesca = null; show('pesca', false); }
   sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null; lagoC.clear(); cieloQ = uCielo(); uccA = null; volatili.clear();
-  st = JSON.parse(JSON.stringify(data)); delete st.depo; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); pezziCaricati().forEach(armiPezzo);
+  st = JSON.parse(JSON.stringify(data)); delete st.depo; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); pezziCaricati().forEach(armiPezzo); falcoVecchia();
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
     const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }

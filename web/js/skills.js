@@ -62,10 +62,10 @@ export const SKILLS = {
     d: 'Nutri, mungi e addestri gli animali. A livelli alti puoi farti amico un lupo, e perfino un orso.',
     tip: 'Al tuo compagno non puoi insegnare più di quello che sai: il suo addestramento si ferma al tuo livello.',
     how: [['Fai un\'ora di addestramento al tuo compagno', '4'], ['Mungi, o lanci cibo a un lupo o a un orso', '3'], ['Nutri un animale, o raccogli le uova', '2'], ['Dai da mangiare al tuo cane o al tuo cavallo', '1'], ['Cavalchi (ogni tanto)', '1']],
-    fx: ['Sai nutrire, mungere e raccogliere uova', 'Più uova nel pollaio; puoi cominciare ad addestrare il tuo compagno', 'Un cane si affeziona al primo pasto, se non ne hai già uno; puoi addomesticare un lupo solitario', 'Al galoppo il cavallo si stanca il 30% in meno', 'Doppio latte, se hai due bottiglie; puoi addomesticare un orso', 'Gatti e animali da cortile che hai nutrito ti seguono nei dintorni; puoi addestrare il tuo compagno fino a guardia del corpo'],
+    fx: ['Sai nutrire, mungere e raccogliere uova', 'Più uova nel pollaio; puoi cominciare ad addestrare il tuo compagno', 'Un cane si affeziona al primo pasto, se non ne hai già uno; puoi addomesticare un lupo solitario', 'Al galoppo il cavallo si stanca il 30% in meno; puoi addomesticare corvi e rapaci (Falconeria)', 'Doppio latte, se hai due bottiglie; puoi addomesticare un orso', 'Gatti e animali da cortile che hai nutrito ti seguono nei dintorni; puoi addestrare il tuo compagno fino a guardia del corpo'],
     st: [['Uova in più, in media', ['0', '+0,3', '+0,6', '+0,9', '+1,2', '+1,5']], ['Addestramento massimo', ['0', '1', '2', '3', '4', '5']], ['Il fischio si sente fino a', ['90 m', '100 m', '110 m', '120 m', '130 m', '140 m']]],
     ic: '<circle cx="6.5" cy="11" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14.5" cy="6.5" r="2"/><circle cx="18" cy="11" r="2"/><path d="M12.2 11.500c-3 0-5.2 3-5.2 5.5 0 3 3 2.5 5.2 2.500s5.3.5 5.3-2.500c0-2.5-2.3-5.5-5.3-5.500z"/>' },
-  falconeria: { n: 'Falconeria', b: 'cibo', at: [2, 1],
+  falconeria: { n: 'Falconeria', b: 'cibo', at: [2, 1], req: [['allevamento', 3]],
     d: 'Addomestichi corvi, falchi e aquile, e gli insegni dei compiti. Il più prezioso: volano in alto e ti segnalano tutto quello che vedono.',
     tip: 'Comincia da un corvo o da una cornacchia: mangiano di tutto. Avvicinati in furtivo, oppure lascia un\'esca con Maiusc+K. Per i rapaci servono i guanti e la carne cruda.',
     how: [['Addomestichi un uccello', '6'], ['Fai volare alto un uccello in un posto nuovo', '5'], ['Gli dai una lezione', '4'], ['Nutri un uccello selvatico', '3'], ['Lo mandi a caccia, a cercare o contro un nemico', '3'], ['Lo fai volare dove ha già guardato', '2'], ['Nutri il tuo, o mezz\'ora di guardia', '1']],
@@ -200,7 +200,7 @@ export const SKILLS = {
     ic: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>' },
 };
 export const MANUALS = {
-  manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione', 'pesca', 'falconeria'],
+  manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione', 'pesca'],
   manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'],
 };
 

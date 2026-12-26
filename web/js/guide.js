@@ -185,9 +185,10 @@ export const GUIDE = [
     <li>Con gli <b>infissi</b> a posto un fuoco scalda tutta la casa. Con il fuoco o la corrente la doccia è calda. Quando nevica, pulisci i <b>pannelli solari</b>.</li>
     <li>Qui non arrivano animali né gente di passaggio. Dei predoni con una barca possono ancora provarci, ma di rado: le <b>difese sulla riva</b> li scoraggiano quasi del tutto.</li></ul>` },
   { id: 'falconeria', steps: [['Apri la Falconeria (Maiusc+K) e lascia un\'esca per un corvo', g => g.ev.uccello], ['Insegnagli «Vola in alto e segnala»: due lezioni', g => g.ev.volo], ['Mandalo in volo e leggi cosa ha visto', g => g.ev.volo]],
-    t: 'Corvi, falchi e aquile', when: g => g.day >= 2 && (g.inv.pane || g.inv.carne || g.inv.cracker),
+    t: 'Corvi, falchi e aquile', when: g => g.animali >= 3 && (g.inv.pane || g.inv.carne || g.inv.cracker),
     b: `<p>Un uccello che si fida di te vede quello che tu non puoi vedere. Si comincia da un <b>corvo</b> o da una <b>cornacchia</b>.</p>
-    <ul><li><b>Trovarlo:</b> di giorno, nei campi e in paese. Avvicinati piano, in furtivo (<b>Z</b>), e clicca col destro quando è a terra. Oppure <b>Maiusc+K</b> e lascia un'esca in uno spazio aperto.</li>
+    <ul><li><b>Quando:</b> dopo aver portato l'abilità <b>Animali al livello 3</b>. Cresce nutrendo e mungendo gli animali, raccogliendo le uova e addestrando il tuo compagno.</li>
+    <li><b>Trovarlo:</b> di giorno, nei campi e in paese. Avvicinati piano, in furtivo (<b>Z</b>), e clicca col destro quando è a terra. Oppure <b>Maiusc+K</b> e lascia un'esca in uno spazio aperto.</li>
     <li><b>Farselo amico:</b> tre pasti, uno ogni quaranta minuti almeno. Mangia di tutto: carne, pane, cracker, castagne. Se ne ricorda, anche se vola via.</li>
     <li><b>Volare in alto:</b> il primo compito, due lezioni. Sale, gira sempre più largo e ti <b>segnala tutto quello che vede</b>: persone, pericoli, animali, luoghi. Trovi tutto sulla carta e nel suo rapporto.</li>
     <li><b>Gli altri compiti</b> arrivano con l'abilità Falconeria: fare la guardia mentre cammini, cercare e portarti oggetti, cacciare, distrarre chi ti insegue.</li>

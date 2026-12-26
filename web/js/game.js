@@ -166,7 +166,7 @@ function mapFound(id) {
   if (id === 'carta_stradale' && !st.maps.stradale) { st.maps.stradale = 1; log('Un atlante stradale: ora sulla mappa (M) vedi tutta la regione, paesi e strade.', '#e8d27a'); }
   if (id === 'carta_topografica') { const nw = area.filter(h => !st.maps['t' + key(...h)]); nw.forEach(h => st.maps['t' + key(...h)] = 1); if (nw.length) log('Una carta topografica di questa zona: ogni casa, sentiero e fontana per 30 km intorno. Guardala con M.', '#e8d27a'); }
   if (id === 'cartina_sentieri') { area.forEach(h => st.maps['s' + key(...h)] = 1); log('Una carta dei sentieri: rifugi, bivacchi e baite della zona sono segnati. Guardala con M.', '#e8d27a'); }
-  if (id === 'guida_rifugi' && !st.maps.rifugi) { st.maps.rifugi = 1; log('Una guida ai rifugi, con la mappa: consultala dallo zaino (I), dalla mappa (M) o dagli obiettivi (L) per trovare quelli più comodi da qui.', '#e8d27a'); }
+  if (id === 'guida_rifugi' && !st.maps.rifugi) { st.maps.rifugi = 1; log('Una guida ai rifugi, con la mappa: consultala con il pulsante qui sotto, dalla mappa (M) o dagli obiettivi (L) per trovare quelli più comodi da qui.', '#e8d27a'); }
 }
 function subKnow(q, r, cx, cy) {
   const k = key(q, r), mp = st.maps || {};
@@ -1863,6 +1863,7 @@ function buildAbar() {
   const bar = $('abar'); if (bar.childElementCount) return;
   const B = [['i', 'pack', 'Inventario'], ['u', 'shirt', 'Equipaggiamento'], ['b', 'sword', 'Armi'], [' ', 'target', 'Mira'], ['j', 'book', 'Diario'], null, ['c', 'hammer', 'Crea']];
   bar.innerHTML = B.map(x => x ? `<button data-ab="${x[0]}" title="${x[2]} (${x[0] === ' ' ? 'Spazio' : x[0].toUpperCase()})"><kbd>${x[0] === ' ' ? 'Spazio' : x[0].toUpperCase()}</kbd><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[x[1]]}</svg>${x[2] === 'Equipaggiamento' ? 'Indossi' : x[2]}<small></small></button>` : '<span class="sep"></span>').join('');
+  bar.querySelector('[data-ab="j"]').insertAdjacentHTML('afterend', `<button data-ab="guida_rifugi" title="Consulta la guida dei rifugi" hidden><svg viewBox="0 0 24 24" aria-hidden="true">${ICO.map}</svg>Consulta<small>guida dei rifugi</small></button>`); // solo se la guida è con te
   bar.querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { if (modalOpen) closeModal(); pressKey(b.dataset.ab); });
   bar.querySelector('[data-ab="c"] small').textContent = 'e costruisci';
   updateAbar();
@@ -1873,6 +1874,7 @@ function updateAbar() {
   { const a = aimW(); bar.querySelector('[data-ab=" "] small').textContent = a ? `${fmtM(a.reach)} · ${a.left}` : 'arma da tiro'; bar.querySelector('[data-ab=" "]').classList.toggle('on', !!aim); }
   bar.querySelector('[data-ab="i"] small').textContent = `${weight().toFixed(1).replace('.', ',')} kg`;
   bar.querySelector('[data-ab="u"] small').textContent = `${worn().length} capi`;
+  bar.querySelector('[data-ab="guida_rifugi"]').hidden = !has('guida_rifugi');
 }
 // gli apparecchi elettrici si piazzano anche dallo zaino
 const MOUNT = Object.fromEntries(['generatore_p', 'pannello_p', 'accumulo', 'stufetta', 'piastra', 'cb'].map(k => [k, RECIPES.find(r => r.struct === k)]));
@@ -4692,7 +4694,7 @@ function openHelp() {
   <tr><td>I · C · M · R</td><td>Zaino · Crea e costruisci · Mappa · Radio.</td></tr>
   <tr><td>Voci alla radio</td><td>Dal secondo giorno, se hai con te la radio a manovella, può capitarti di captare per caso qualcuno: posti, bande, notizie, dicerie. Dal pannello (R) puoi anche cercare tu, mezz'ora per volta. Ogni giorno le voci sono più rare e più deboli: si sentono meglio in alto, all'aperto e di notte. Finiscono nel diario (J), e i posti fra gli obiettivi (L). Non tutti dicono il vero.</td></tr>
   <tr><td>Maiusc+R</td><td>La radio militare, se ne hai una: ascolti i militari su tre reti, e ogni tanto parlano delle famiglie portate via. Va a pile. Si sente meglio in alto, all'aperto e di notte; se il segnale è debole perdi le parole. Ce l'ha addosso un soldato morto sulla provinciale a nord di casa; si trova anche nelle caserme dei carabinieri, al centro di accoglienza e, di rado, addosso agli agenti.</td></tr>
-  <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Si apre dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della regione, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
+  <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Quando ce l'hai con te si apre con il pulsante «Consulta guida dei rifugi» in basso, oppure dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della regione, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
   <tr><td>Maiusc+L</td><td>Aspetta: fai passare il tempo, da un quarto d'ora fino all'alba o al tramonto.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
@@ -9492,6 +9494,7 @@ addEventListener('keydown', e => {
   if (k === 'r') e.shiftKey ? openMil() : openRadio();
   if (k === 'h' || k === '?') { if (st.diff === 'semplice') openGuide(); else openHelp(); }
   if (k === 'guida') openGuide();
+  if (k === 'guida_rifugi') openRifugi();
   if (k === '+' || k === '=') setZoom(zoom + 4);
   if (k === '-') setZoom(zoom - 4);
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();

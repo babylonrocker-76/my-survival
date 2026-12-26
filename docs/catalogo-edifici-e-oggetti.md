@@ -9,6 +9,7 @@ Generato dai dati del gioco (`web/js/data.js`). Le percentuali sono la probabili
 - Ogni contenitore varia del ±25% e ha il 20% di probabilità di contenere un oggetto "fuori posto" preso da un'altra tabella.
 - Il 2,5% dei contenitori nasconde una rarità (contatore Geiger, radio, pistola, sacco a pelo, ioduro...).
 - Lo stereo a pile e le musicassette si aggiungono a parte (stereo, cassetta): armadio 2%, 3% · cassetto 0%, 3% · scrivania 0%, 2.5% · scaffale 0.4%, 1% · attrezzi 2%, 2% · elettronica 3%, 5% · sacrestia 3%, 5% · cassa_auto 0%, 6% · baita 3%, 5% · rifugio_armadio 4%, 6% · posta 1%, 2%.
+- Casa tua fa eccezione: niente oggetti fuori posto, rarità, strumenti musicali, stereo o cassette. C'è la tua roba e quello che si tiene in una casa normale.
 
 ## Edifici speciali
 

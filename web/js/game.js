@@ -3528,15 +3528,15 @@ const LOOT_KEYS = Object.keys(LOOT).filter(k => k !== 'raro');
 function lootFor(k, type, kind, opt = {}) {
   if (st.cont[k]) return st.cont[k];
   const R = rng(Math.floor(hash(...k.split(',').map(Number), 99) * 4294967295));
-  const out = {};
+  const out = {}, mia = kind === 'casa_tua'; // a casa tua sai cosa avevi: niente armi da fuoco, chitarra o stereo spuntati dal nulla, si trovano più avanti
   // caratteristico ma non scontato: già saccheggiato, danni, oggetti fuori posto, rarità
   const mult = DF().loot * (opt.looted ? 0.3 : 1) * (opt.sealed ? 1.3 : 1) * (opt.destr > 0.6 ? 0.6 : 1) * (0.75 + R() * 0.5);
-  for (const [id, p, a, b] of LOOT[type] || []) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
-  if (R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
-  if (R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
+  for (const [id, p, a, b] of LOOT[type] || []) if (!(mia && PLAY[id]) && R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
+  if (!mia && R() < 0.2) { const t = LOOT[LOOT_KEYS[R() * LOOT_KEYS.length | 0]], [id, , a] = t[R() * t.length | 0]; out[id] = (out[id] || 0) + Math.max(1, a); }
+  if (!mia && R() < (opt.sealed ? 0.06 : 0.025)) { const [id, , a, b] = LOOT.raro[R() * LOOT.raro.length | 0]; out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1)); }
   if (type === 'scaffale' && kind === 'supermercato') for (const [id, p, a, b] of LOOT.supermercato_extra) if (R() < p * mult) out[id] = (out[id] || 0) + a + Math.floor(R() * (b - a + 1));
   if (kind === 'bar' && R() < .2) out.carte_gioco = 1; // il mazzo dei pomeriggi, sotto il bancone
-  { const [ps, pm] = TROVA[type] || [0, 0]; // il vecchio stereo (con dentro una cassetta registrata dalla radio) e le musicassette
+  if (!mia) { const [ps, pm] = TROVA[type] || [0, 0]; // il vecchio stereo (con dentro una cassetta registrata dalla radio) e le musicassette
     if (R() < ps * mult) { out.stereo = 1; out[MC_RADIO[R() * MC_RADIO.length | 0]] = 1; }
     if (R() < pm * mult) out[MC[R() * MC.length | 0]] = 1; }
   if (kind === 'maneggio') { // la selleria: finimenti, selle, borse, biada

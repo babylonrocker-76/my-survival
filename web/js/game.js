@@ -28,6 +28,7 @@ import { drawNitrito } from './stalla.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount, drawDomestic } from './npc.js';
 import { SKILLS, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
+import { durata, minuti } from './tempo.js';
 import { skillsHtml, skillDetail, skillLinks, skillStart } from './abilita.js';
 import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, gridoPorta } from './cervello.js';
 import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, setAlto, NPC_DEF, DROPS, ZOPPO, drawNpcPortrait } from './npc.js';
@@ -250,8 +251,8 @@ const loadSlow = () => { const w = weight(), c = comfortKg(), hv = heavyKg(), m 
 const WALK = 3.8, RUN = 6.5;
 // Velocita' reale: il passo (WALK) e' un buon passo da 7 km/h senza pesi, la corsa circa 12 km/h, il furtivo 3,5.
 // Sullo schermo il personaggio si muove di WALK caselle (metri) al secondo, quindi mentre cammini l'orologio
-// avanza di quanto ci vorrebbe davvero a percorrere quei metri (circa 2 secondi di gioco per secondo reale),
-// invece che di un minuto di gioco al secondo come da fermo. Prima 1 km a piedi costava piu' di 4 ore.
+// avanza di quanto ci vorrebbe davvero a percorrere quei metri (circa 2 secondi di gioco per secondo reale).
+// Da fermo va allo stesso passo: le ore volano solo se lo chiedi (aspettare, dormire, suonare, pescare, viaggiare).
 const PACE_KMH = 7, MOVE_CLOCK = WALK / (PACE_KMH / 3.6); // secondi di gioco per secondo reale, in movimento
 const maxStam = () => Math.min(100, 30 + st.energy * 0.7) + 6 * skl('resistenza');
 function terrainK(g) { return g === G.MARSH ? 0.6 : g === G.SNOW ? (has('ciaspole') ? 0.88 : 0.6) : g === G.GRAVEL && slopeHere().m > .4 ? 0.75 : g === G.FIELD ? 0.85 : 1; }
@@ -718,7 +719,7 @@ function goIn(b) {
   stallaRifai(b);
   const n = innerOf(b, st.mods); if (!n) return;
   moveOldStuff(b, n); isolaEntra(b, n);
-  if (exitBarr(n)) { unbarr(exitBarr(n)); passTime(10); log('Avevi lasciato la porta barricata: infili un braccio nella fessura e stacchi i pezzi uno a uno (10 min).'); }
+  if (exitBarr(n)) { unbarr(exitBarr(n)); fai(10); log(`Avevi lasciato la porta barricata: infili un braccio nella fessura e stacchi i pezzi uno a uno (${durata(10)} min).`); }
   const from = [st.x, st.y], px = Math.floor(st.x), py = Math.floor(st.y);
   st.door = (b.fronts || []).filter((_, i) => i % 2 === 0).sort((p, q) => Math.hypot(p[0] - px, p[1] - py) - Math.hypot(q[0] - px, q[1] - py))[0] || b.front;
   [st.x, st.y] = inSpot(n); st.dir = -Math.PI / 2; crossed(from); keyHold.add('s').add('arrowdown'); sfxDoor(true);
@@ -807,7 +808,7 @@ const exitBarr = n => st.barr?.[n.door[0] + ',' + n.door[1]] || null;
 const barrable = (x, y) => isPocket(x) && !st.below && [O.USCITA, O.DOOR, O.DOOR_OPEN, O.DOOR_BROKEN, O.SBARRATA].includes(tileAt(x, y, st.mods).o);
 const canBarr = m => has('martello') && Object.entries(BARR[m].in).every(([k, n]) => has(k, n));
 const barrReady = () => canBarr('a') || canBarr('l');
-const barrMins = m => Math.round(BARR[m].mins * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')]));
+const barrMins = m => durata(BARR[m].mins * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')]));
 const raiders = () => npcs.filter(n => n.raid && n.hp > 0);
 const inAssalto = () => !!st.siege || raiders().length > 0;
 // chi è già addosso non lascia il tempo di piantare chiodi
@@ -847,7 +848,7 @@ function barricade(x, y, m) {
 }
 function barrFix(r, m) {
   if (!has('martello') || !has(BARR[m].id) || !has('chiodi', 3)) return log('Ti mancano i materiali.');
-  add(BARR[m].id, -1); add('chiodi', -3); r.hp = Math.min(r.max, r.hp + BARR[m].fix); sfxHammer(3); train('ripari', 1); passTime(3);
+  add(BARR[m].id, -1); add('chiodi', -3); r.hp = Math.min(r.max, r.hp + BARR[m].fix); sfxHammer(3); train('ripari', 1); fai(3);
   if (st.barr?.[r.ks[0]] === r) log(`Inchiodi ${m === 'l' ? 'un\'altra lamiera' : 'un\'altra asse'}: la barricata tiene al ${barrPct(r)}%.`, '#8fb36a');
 }
 // toglie la barricata e rimette la porta com'era. broken: l'hanno sfondata, non si recupera niente
@@ -869,15 +870,15 @@ function barrPanel(x, y) {
     else if (exitBroken(inn)) list.push('<div class="it"><div>La porta è sfondata<small>Il chiavistello non tiene più: puoi solo barricarla.</small></div></div>'); }
   if (!r && !ex) row('shut', tileAt(x, y, st.mods).o === O.DOOR_OPEN ? 'Chiudi soltanto la porta' : 'Lascia stare', 'Una porta chiusa ferma gli animali, non le persone.', true, 'Va bene');
   for (const m of ['a', 'l']) if (!r?.[m]) row(m, `${r ? 'Aggiungi' : 'Barrica con'} ${BARR[m].n} (${barrMins(m)} min)`, `${BARR[m].d} Resistenza +${barrMax({ [m]: 1 }, skl('ripari'))}.<br>${need(BARR[m].in)}`, canBarr(m), r ? 'Rinforza' : 'Inchioda', canBarr(m));
-  if (r && r.hp < r.max - 1) for (const m of ['a', 'l']) { const req = { [BARR[m].id]: 1, chiodi: 3 }; if (r[m]) row('f' + m, `Ripara con ${m === 'a' ? 'un\'asse' : 'una lamiera'} (3 min)`, `Resistenza +${BARR[m].fix}.<br>${need(req)}`, has('martello') && has(BARR[m].id) && has('chiodi', 3), 'Ripara', true); }
-  if (r) row('off', 'Togli la barricata (5 min)', `Recuperi ${skl('ripari') >= 3 ? 'tutto quello che è ancora intero' : 'buona parte del materiale, se è ancora intero'}.${st.siege && r.ex ? ' <strong style="color:#e07a5a">Là fuori c\'è qualcuno: entrerebbero subito.</strong>' : ''}`, true, 'Togli');
+  if (r && r.hp < r.max - 1) for (const m of ['a', 'l']) { const req = { [BARR[m].id]: 1, chiodi: 3 }; if (r[m]) row('f' + m, `Ripara con ${m === 'a' ? 'un\'asse' : 'una lamiera'} (${durata(3)} min)`, `Resistenza +${BARR[m].fix}.<br>${need(req)}`, has('martello') && has(BARR[m].id) && has('chiodi', 3), 'Ripara', true); }
+  if (r) row('off', `Togli la barricata (${durata(5)} min)`, `Recuperi ${skl('ripari') >= 3 ? 'tutto quello che è ancora intero' : 'buona parte del materiale, se è ancora intero'}.${st.siege && r.ex ? ' <strong style="color:#e07a5a">Là fuori c\'è qualcuno: entrerebbero subito.</strong>' : ''}`, true, 'Togli');
   const html = `<p>${r ? `La barricata tiene al <strong>${barrPct(r)}%</strong> (${Math.ceil(r.hp)} su ${r.max}), fatta di ${['a', 'l'].filter(m => r[m]).map(m => BARR[m].n).join(' e ')}.` : ex ? 'È l\'unica entrata: se la blocchi, chi vuole entrare deve sfondarla, e tu lo senti in tempo.' : 'Puoi chiuderti in questa parte dell\'edificio: chi è già dentro dovrà sfondare la porta.'}</p>
     <div class="list">${list.join('')}</div><p class="need">Le assi si segano dai ciocchi o si trovano sui bancali. Le lamiere sono nei cantieri, nei negozi di bricolage, sui bancali e sulle auto (piede di porco).${ex ? ' Finché è barricata non esci nemmeno tu.' : ''}</p>`;
   openModal(inn ? 'Chiudi o barrica l\'ingresso' : ex ? 'Barrica l\'ingresso' : r ? 'Porta barricata' : 'Chiudi o barrica la porta', html, b => b.querySelectorAll('[data-b]').forEach(e => e.onclick = () => {
     const a = e.dataset.b; closeModal();
     if (a === 'a' || a === 'l') barricade(x, y, a);
     else if (a === 'fa' || a === 'fl') { if (barrAt(x, y) === r) barrFix(r, a[1]); }
-    else if (a === 'off') { if (barrAt(x, y) !== r) return; const got = unbarr(r); passTime(5); log(`Hai tolto la barricata${got ? `. Recuperi: ${got}` : ''}.`); }
+    else if (a === 'off') { if (barrAt(x, y) !== r) return; const got = unbarr(r); fai(5); log(`Hai tolto la barricata${got ? `. Recuperi: ${got}` : ''}.`); }
     else if (a === 'lock') shutExit(inn);
     else if (tileAt(x, y, st.mods).o === O.DOOR_OPEN) shutDoor(x, y);
   }));
@@ -1125,7 +1126,7 @@ function openPower(k) {
     else html += row(STRUCTS[s.id].n, `Carica al ${Math.round((s.wh || 0) / d.store * 100)}%: ${fmtWh(s.wh || 0)} di ${fmtWh(d.store)}${far}`); });
   html += '</div><h4>Cosa alimenti</h4><div class="list">';
   let any = 0;
-  if (inside && !st.quadri?.[bkH]?.wired) { const n = sk('elettricita') >= 2 ? 2 : 4; any++; html += row('Allaccia il quadro elettrico', `Tutte le lampade dell'edificio tornano a funzionare. ${n} cavi (ne hai ${st.inv.cavi || 0}), ${sk('elettricita') >= 2 ? '30 minuti' : '1 ora e mezza'}`, [['wire', 'Allaccia', has('cavi', n), 1]]); }
+  if (inside && !st.quadri?.[bkH]?.wired) { const n = sk('elettricita') >= 2 ? 2 : 4; any++; html += row('Allaccia il quadro elettrico', `Tutte le lampade dell'edificio tornano a funzionare. ${n} cavi (ne hai ${st.inv.cavi || 0}), ${sk('elettricita') >= 2 ? `${durata(30)} minuti` : `${durata(90)} minuti`}`, [['wire', 'Allaccia', has('cavi', n), 1]]); }
   net.loads.forEach((l, i) => { if (l.id === 'generatore' || l.id === 'solare') return; any++; const q = net.nodes.find(q => q.k === l.k), can = inside || q && nodeNear(q), s = l.s, w = l.s.led || LOAD[l.id].w, stt = l.id === 'piastra' ? '' : s.lit ? '<strong style="color:#8fb36a">in funzione</strong> · ' : s.on ? '<strong style="color:#e07a5a">senza corrente</strong> · ' : 'spento · ';
     const extra = { casa: 'luce in tutte le stanze; di notte da fuori si vede', luci: 'luce tutto intorno', stufetta: 'ti scalda se le stai vicino', piastra: canGive(net, LOAD.piastra.cook) ? 'pronta: cucina da Crea (C), stando vicino' : 'non c\'è corrente per cucinare', pompa: `${Math.floor(s.l || 0)} litri pronti su ${POMPA.tank}`, cb: 'ascolti chi trasmette', allarme: 'se forzano la porta, urla' }[l.id];
     html += row(l.id === 'casa' ? `Luci di: ${esc(s.n || 'questo edificio')}` : STRUCTS[l.id].n, `${stt}${w ? w + ' W · ' : `${LOAD.piastra.cook} Wh a pentola · `}${extra}`, [
@@ -1154,7 +1155,7 @@ function powerAct(net, act, k, me) {
   if (a === 'tog') { s.on = !s.on; return done(0); }
   if (a === 'ltog') { l.s.on = !l.s.on; l.s.lit = false; delete l.s.giu; return done(0); }
   if (a === 'wire') { const bk = bkAt(Math.floor(st.x), Math.floor(st.y)), good = sk('elettricita') >= 2, b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), o = outer(b), q = quadro(bk, { n: o.n, door: [o.door[0] + .5, o.door[1] + .5] });
-    add('cavi', good ? -2 : -4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(good ? 30 : 90); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
+    add('cavi', good ? -2 : -4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(durata(good ? 30 : 90)); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
   if (a === 'water') { const n = Math.min(st.inv.bottiglia || 0, Math.floor(l.s.l / BOTT_L)); if (n < 1) return; l.s.l -= n * BOTT_L; add('bottiglia', -n); add('acqua_filtrata', n); return done(2, `Riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'} alla pompa: acqua di falda, filtrata. Prima di berla va bollita.`, '#8fb36a'); }
   if (a === 'cb') return listenCb(l.s, done);
   if (a === 'rdrone') return charge(RIC.drone, () => { st.droneCh = pilota().voli; }, `Drone carico: ${pilota().voli === 3 ? 'tre' : 'due'} voli.`);
@@ -1177,7 +1178,7 @@ function takePower(q, k) { // smontare: gli apparecchi tornano interi, nei cavi 
   for (const [i, n] of Object.entries(back)) add(i, n);
   if (weight() > capacity() + 1e-6 || volume() > volCap() + 1e-6) { for (const [i, n] of Object.entries(back)) add(i, -n); log('Adesso non riesci a portarlo: libera peso e spazio, poi riprova.', '#d0643a'); return; }
   if (s.id === 'accumulo') (st.accWh ||= []).push(s.wh || 0);
-  const [x, y] = k.split(',').map(Number); setTile(x, y, null, 0); delete st.structs[k]; netsC = null; env = null; closeModal(); passTime(5);
+  const [x, y] = k.split(',').map(Number); setTile(x, y, null, 0); delete st.structs[k]; netsC = null; env = null; closeModal(); fai(5);
   log(`Smontato: ${STRUCTS[s.id].n.toLowerCase()}. Hai ripreso ${Object.entries(back).map(([i, n]) => (n > 1 ? n + '× ' : '') + ITEMS[i].n.toLowerCase()).join(', ')}.`); return 'close';
 }
 function placePower(s, tx, ty) { // appena piazzato
@@ -1207,7 +1208,7 @@ function pumpFuel(k) { // il distributore, con la corrente: la pompa torna a fun
   if (P[k] <= 0) { log('La pompa gira a vuoto: la cisterna è asciutta.'); return true; }
   const n = Math.min(P[k], 20, Math.floor((capacity() - weight()) / ITEMS.benzina.w), Math.floor((volCap() - volume()) / volOf('benzina')));
   if (n < 1) { log('La pompa va, ma non riesci a portare altra benzina.'); return true; }
-  give(net, 100, eco()); P[k] -= n; add('benzina', n); passTime(6); noise(20, 'La pompa'); netsTouch();
+  give(net, 100, eco()); P[k] -= n; add('benzina', n); fai(6); noise(20, 'La pompa'); netsTouch();
   log(`Attacchi la corrente alla colonnina: il motore ronza e la benzina scende. ${n} litri.${P[k] > 0 ? ' Ce n\'è ancora.' : ' Era l\'ultima.'}`, '#8fb36a'); return true;
 }
 function genHeard() { // il generatore acceso più vicino, e quanto forte lo senti
@@ -1350,6 +1351,9 @@ function passTime(n, sleeping = 0, envFn) {
   if (besieged && st.siege) siegeTick(Math.min(40, (st.t - t0) * 1.5)); // mentre fai altro, là fuori continuano a picchiare
 }
 
+// un'azione fatta con le mani: costa la metà dei minuti scritti qui (tempo.js). Per il tempo che scegli tu, o che il racconto dice, c'è passTime
+function fai(n) { passTime(minuti(n)); }
+
 // ================= INTERFACCIA =================
 function show(id, on) { $(id).hidden = !on; }
 let panelFolded = innerWidth < 760;
@@ -1418,7 +1422,7 @@ const CMDS = [
   ['Zaino, abilità e costruzione', [['pack', 'Inventario', 'Addosso, nello zaino e sui cavalli: usa, sposta, posa a terra', 'I', 'i'], ['shirt', 'Equipaggiamento', 'Cosa indossi, zona per zona', 'U', 'u'], ['sword', 'Armi', 'L\'arma in mano e quelle a disposizione', 'B', 'b'], ['book', 'Diario', 'La pista della tua famiglia, le voci, le persone conosciute', 'J', 'j'], ['hammer', 'Crea e costruisci', 'Ricette, fuoco, strutture', 'C', 'c'],
     ['skill', 'Abilità', 'L\'albero delle abilità e dei progressi', 'K', 'k', () => performance.now() - skillFlash < 8000], ['bird', 'Falconeria', 'Addomestica corvi e rapaci, insegnagli i compiti, mandali in alto a guardare', '⇧K', () => openFalco(), () => inVolo().length > 0], ['leaf', 'Cerca cibo ed erbe', 'Erbe, bacche, castagne, funghi, frutti', 'G', 'g']]],
   ['Mondo', [['map', 'Mappa', 'Obiettivo e mete sulla carta della zona. Poi esagono e Nord Italia', 'M', 'm'], ['target', 'Obiettivi', 'Dove andare: una freccia ti indica la direzione', 'L', 'l'], ['radio', 'Radio', 'Trasmissioni del governo', 'R', 'r'], ['radio', 'Radio militare', 'Se ne hai una: ascolta i militari, forse sanno dov\'è la tua famiglia', '⇧R', () => openMil()], ['music', 'Stereo', 'Se ne trovi uno: ascolta le musicassette, dal rock anni 70 agli anni 90', '⇧N', () => sterKey(), () => !!ster], ['bino', 'Osserva con il binocolo', 'Se ne hai uno: guarda fino a 400 m, riconosci chi c\'è e segnalo sulla carta', '⇧B', () => bino ? endBino() : startBino(), () => !!bino], ['zoom', 'Zoom', 'Avvicina o allontana la vista', '+ / −'],
-    ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
+    ['sleep', 'Aspetta', 'Fai passare il tempo: da un quarto d\'ora fino all\'alba o al tramonto', '⇧L', () => openWait()], ['pause', 'Pausa e salvataggi', 'Salva, carica, esci al menu, anche senza salvare', 'P', 'p'], ['music', 'Suona uno strumento', 'L\'armonica che hai in tasca, o una chitarra: il tempo passa', 'Virgola', ','], ['music', 'Musica', 'Colonna sonora on / off', 'N', 'n', () => musicOn()], ['music', 'Effetti sonori', 'Passi, porte, pioggia, i rumori della notte', 'Y', 'y', () => sfxOn()], ['music', 'Volume', 'Musica ed effetti sonori, ciascuno per conto suo', '', () => openAudio()], ['book', 'Guida di sopravvivenza', 'Cibo, acqua, fuoco, cucina, vestiti: passo per passo', '', 'guida'], ['help', 'Aiuto', 'Regole e consigli', 'H', 'h'], ['panel', 'Nascondi il pannello', 'Più spazio per la mappa', 'Tab', 'tab']]],
 ];
 function buildCmds() {
   $('cmds').innerHTML = CMDS.map(([sec, rows], i) => `<details data-k="c${i}" ${pdet['c' + i] ? 'open' : ''}><summary>${sec}</summary>${rows.map(([ic, l, d, key, k], j) =>
@@ -1466,7 +1470,7 @@ function contextActions() {
   { const g = bargeOn(); if (g) {
     A.push(['boat', st.below ? 'Quadro di bordo' : `Al timone del «${g.name}»`, `${g.on ? 'Motore acceso' : 'Motore spento'} · gasolio ${Math.round(g.fuel)} l · batterie ${fmtN(g.batt * .05)} kWh`, st.below ? '' : 'Clic dx', () => bargePanel(g)]);
     if (!st.below) { A.push(['door', 'Scendi sotto coperta', 'Cabine, salone, cucina, bagno', 'E', 'e']); if (bargeShore(g)) A.push(['walk', 'Scendi a riva', 'Con la passerella', '', () => leaveBarge('riva')]);
-      const t = issabile(g), k = deckOf(g); if (t) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, 'Col paranco, 10 min', '', () => bargeAct(g, 'issa')]); else if (k && !g.on) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, 'Per andare a riva, 5 min', '', () => bargeAct(g, 'kayak')]); } }
+      const t = issabile(g), k = deckOf(g); if (t) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(10)} min`, '', () => bargeAct(g, 'issa')]); else if (k && !g.on) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva, ${durata(5)} min`, '', () => bargeAct(g, 'kayak')]); } }
     const b = g ? null : myBoat(); if (b) {
     if (b.fill > 25) A.push(['drop', 'Svuota la barca', `Acqua dentro: ${Math.round(b.fill)}%`, '', () => boatAct(b, 'bail'), true]);
     A.push(['boat', `${boatN(b)}: comandi e carico`, b.on ? `Motore acceso · ${fmtN(b.fuel)} l` : boatOars(b) ? 'Clic sulla riva per approdare' : 'Senza remi: vai con le mani', 'Clic dx', () => boatPanel(b)]);
@@ -1590,7 +1594,7 @@ function openEquip(msg) {
     <p class="k">Ciò che indossi pesa ma non occupa spazio nello zaino. Gli oggetti nuovi si indossano da soli se quella zona è libera.</p>`;
   openModal('Equipaggiamento', html, b => {
     b.closest('.mbox').classList.add('wide');
-    b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (!k && sl === 'schiena') return openEquip(packDown() || 'Hai posato lo zaino a terra, con tutto dentro.'); if (k) st.eq[sl] = k; else delete st.eq[sl]; passTime(1); openEquip(); });
+    b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (!k && sl === 'schiena') return openEquip(packDown() || 'Hai posato lo zaino a terra, con tutto dentro.'); if (k) st.eq[sl] = k; else delete st.eq[sl]; fai(1); openEquip(); });
     { const u = b.querySelector('[data-packup]'); if (u) u.onclick = () => { packUp(); openEquip('Ti sei rimesso lo zaino in spalla.'); }; }
     const c = b.querySelector('#eqcv').getContext('2d'); c.clearRect(0, 0, 400, 520);
     drawFront(c, 400, 520);
@@ -1763,7 +1767,7 @@ function onMe() { wielded(); const held = Object.keys(st.inv).filter(k => inHand
 function wearIt(k) {
   const sl = SLOT_OF[k], o = sl ? st.eq : st, i = sl || 'wield', old = o[i], over = overLoad();
   o[i] = k; if (overLoad() && !over) { if (old) o[i] = old; else delete o[i]; return `${ITEMS[old]?.n || 'Quello che hai addosso'} nello zaino non ci sta.`; }
-  if (sl) passTime(1); return '';
+  if (sl) fai(1); return '';
 }
 // togli un capo o riponi l'arma: finisce nello zaino, se ci sta
 function stowIt(k) {
@@ -1772,7 +1776,7 @@ function stowIt(k) {
   if (!isWorn(k) && k === st.hand) return 'Lo zaino è pieno: lo tieni in mano finché non fai posto.';
   const sl = isWorn(k) && SLOT_OF[k]; if (sl) delete st.eq[sl]; else st.wield = 'pugni';
   if (overLoad()) { if (sl) st.eq[sl] = k; else st.wield = k; return 'Nello zaino non ci sta.'; }
-  if (sl) passTime(1); return '';
+  if (sl) fai(1); return '';
 }
 // una cosa passa da una colonna all'altra (me, inv, h1, h2, più pack: lo zaino posato, e gnd: a terra). Ritorna che cosa è successo, o null se si è aperto l'elenco di cosa lasciare
 function invMove(from, to, k, again) {
@@ -1888,7 +1892,7 @@ function useItem(k) {
     return log(['Accendi una sigaretta con le mani che tremano. Per cinque minuti il mondo è solo il fumo.', 'Una sigaretta. Ti calma, e ti toglie un po\' la fame.', 'Fumi al riparo, la brace nascosta nel palmo: di notte si vede da lontano.'][Math.random() * 3 | 0], '#a79f90'); }
   if (k === 'telefono') {
     const M = ['Tieni premuto il tasto di accensione. Niente: lo schermo resta nero. L\'impulso l\'ha bruciato.', 'Lo giri fra le mani. Le foto dei tuoi sono lì dentro, e non puoi vederle.', 'Provi a caricarlo con la power bank, per scrupolo. Niente: il chip è andato.', 'Lo schermo nero ti restituisce la tua faccia. Lo rimetti in tasca.'];
-    passTime(2); return log(M[(st.t / 7 | 0) % M.length], '#a79f90');
+    fai(2); return log(M[(st.t / 7 | 0) % M.length], '#a79f90');
   }
   if (BOMB[k]) return throwBomb(k);
   if (k === 'fumogeno') return popSmoke();
@@ -1915,7 +1919,7 @@ function useItem(k) {
   if ((k === 'bende' || k === 'kit_medico') && st.bleed) { st.bleed = 0; log('Hai fasciato la ferita: l\'emorragia si è fermata.', '#8fb36a'); }
   if (it.rad) st.dose += it.rad * (it.cat === 'acqua' ? 1 - 0.12 * skl('acqua') : /cott|arr|trifol|zuppa/.test(k) && skl('cucina') >= 3 ? 0.7 : 1);
   if (it.empty) add(it.empty, 1);
-  passTime(it.cat === 'medicina' ? 5 : 3);
+  fai(it.cat === 'medicina' ? 5 : 3);
   log(`${it.cat === 'acqua' ? 'Hai bevuto' : it.cat === 'cibo' ? 'Hai mangiato' : 'Hai usato'}: ${it.n}.${it.rad ? ' (contaminato)' : ''}`);
 }
 
@@ -1926,7 +1930,7 @@ function flyDrone() {
   if (st.drone) { closeModal(); return log('Il drone è già in volo.'); }
   st.droneCh = st.droneCh ?? 2;
   if (st.droneCh <= 0) return log('La batteria del drone è a terra. Ricaricala con la battery bank.');
-  st.droneCh--; closeModal(); passTime(2); if (st.hp <= 0) return;
+  st.droneCh--; closeModal(); fai(2); if (st.hp <= 0) return;
   const P = pilota(); farPopulate(gx(), gy(), P.R);
   st.drone = { x: gx(), y: gy(), h: 0, a: 0, until: st.t + P.batt, R: P.R, lap: P.lap, case: P.case };
   const old = st.scout?.places || [];
@@ -2665,7 +2669,7 @@ function dogPanel(n) {
     const dw = b.querySelector('#dWat'); if (dw) dw.onclick = () => { giveWater(n, waterOpts()[0]); n.aggr = Math.max(0, n.aggr - 0.3); dogPanel(n); };
     const df = b.querySelector('#dFree'); if (df) df.onclick = () => { closeModal(); freeAnimal(n); };
     b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
-      add(x.dataset.feed, -1); closeModal(); passTime(2);
+      add(x.dataset.feed, -1); closeModal(); fai(2);
       const pFriend = skl('allevamento') >= 2 ? (st.dog ? 0 : 1) : (n.chiuso ? 0.75 : 0.35) * (n.watered ? 1.25 : 1) * (st.dog ? 0 : 1) * (['carne', 'carne_cotta', 'carne_salata', 'tonno', 'carne_scatola'].includes(x.dataset.feed) ? 1.2 : 0.8);
       if (Math.random() < pFriend) {
         const name = DOG_NAMES[n.id % DOG_NAMES.length];
@@ -2702,7 +2706,7 @@ function tamePanel(n) {
     `<div class="row" style="margin-top:10px"><button id="wAtk">Attacca</button><button id="wGo">Allontanati piano</button></div>`;
   openModal(NPC_DEF[n.type].n, html, b => {
     b.querySelectorAll('[data-wfeed]').forEach(x => x.onclick = () => {
-      const k = x.dataset.wfeed; add(k, -1); passTime(10); closeModal(); train('allevamento', 3);
+      const k = x.dataset.wfeed; add(k, -1); fai(10); closeModal(); train('allevamento', 3);
       // la carne cruda gli piace di più; di notte è più nervoso; ogni tanto si spaventa e scappa
       const spook = Math.max(0.02, T.spook - 0.025 * (lv - T.min)) + (dayLight() < .3 ? 0.08 : 0) - (k === 'carne' ? 0.04 : 0);
       if (Math.random() < spook) { n.state = 'leave'; n.calm = 600; n.trust = Math.max(0, tr - 1); return log(`Afferra il cibo e se ne va tra gli alberi. Forse tornerà, forse no.`); }
@@ -2738,7 +2742,7 @@ function animalPanel(n) {
   html += `</div><div class="row" style="margin-top:10px"><button id="aAtk">Abbattilo (carne)</button><button id="aGo">Lascialo stare</button></div>`;
   openModal(D.n, html, b => {
     b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
-      add(x.dataset.feed, -1); if (ITEMS[x.dataset.feed].empty) add(ITEMS[x.dataset.feed].empty, 1); passTime(2);
+      add(x.dataset.feed, -1); if (ITEMS[x.dataset.feed].empty) add(ITEMS[x.dataset.feed].empty, 1); fai(2);
       train('allevamento', 2);
       if (t === 'cavallo') n.fedFood = (n.fedFood || 0) + (HORSE_FOOD[x.dataset.feed] || 5);
       n.tame = true; n.state = 'wander'; const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.tame = true;
@@ -2748,11 +2752,11 @@ function animalPanel(n) {
     });
     b.querySelectorAll('[data-act]').forEach(x => x.onclick = () => {
       const a = x.dataset.act;
-      if (a === 'uova') { const hens = npcs.filter(m => m.type === 'gallina' && m.bldKey === n.bldKey && m.hp > 0).length || 1, fed = st.farm[fk + 'f'] || 0; const q = Math.max(0, Math.round(hens * (fed ? 0.6 : 0.25) + Math.random() * 1.5 - 0.5 + 0.3 * skl('allevamento'))); train('allevamento', 2); st.farm[fk + 'u'] = 1; passTime(5); if (q) { add('uova', q); log(`Trovi ${q} uova tra la paglia.`, '#8fb36a'); } else log('Niente uova oggi. Sono troppo stressate e affamate.'); }
-      if (a === 'mungi') { train('allevamento', 3); add('bottiglia', -1); add('latte', 1); if (skl('allevamento') >= 4 && has('bottiglia')) { add('bottiglia', -1); add('latte', 1); } st.farm[fk + 'm'] = 1; passTime(10); log('Mungi a fatica, ma il latte esce. Una bottiglia piena, ancora tiepida.', '#8fb36a'); }
+      if (a === 'uova') { const hens = npcs.filter(m => m.type === 'gallina' && m.bldKey === n.bldKey && m.hp > 0).length || 1, fed = st.farm[fk + 'f'] || 0; const q = Math.max(0, Math.round(hens * (fed ? 0.6 : 0.25) + Math.random() * 1.5 - 0.5 + 0.3 * skl('allevamento'))); train('allevamento', 2); st.farm[fk + 'u'] = 1; fai(5); if (q) { add('uova', q); log(`Trovi ${q} uova tra la paglia.`, '#8fb36a'); } else log('Niente uova oggi. Sono troppo stressate e affamate.'); }
+      if (a === 'mungi') { train('allevamento', 3); add('bottiglia', -1); add('latte', 1); if (skl('allevamento') >= 4 && has('bottiglia')) { add('bottiglia', -1); add('latte', 1); } st.farm[fk + 'm'] = 1; fai(10); log('Mungi a fatica, ma il latte esce. Una bottiglia piena, ancora tiepida.', '#8fb36a'); }
       if (a === 'monta') return mountHorse(n);
       if (a === 'trasporto') return tieCargoHorse(n);
-      if (a === 'abbevera') { n.drank = 90; passTime(5); log('Lo porti all\'acqua: beve a lungo, senza fermarsi.', '#8fb36a'); }
+      if (a === 'abbevera') { n.drank = 90; fai(5); log('Lo porti all\'acqua: beve a lungo, senza fermarsi.', '#8fb36a'); }
       if (a === 'libera') { closeModal(); freeAnimal(n); return; }
       if (a === 'acqua') giveWater(n, waterOpts()[0]);
       animalPanel(n);
@@ -2840,7 +2844,7 @@ function tieCargoHorse(n) {
   const h = st.horse || st.parkedHorse;
   st.cargoHorse = { ...horseSheet(n), tied: false };
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
-  const inside = isPocket(n.x); ensureCargo(); passTime(5);
+  const inside = isPocket(n.x); ensureCargo(); fai(5);
   log(`${inside ? 'Lo porti fuori per la cavezza e leghi' : 'Leghi'} ${st.cargoHorse.name} dietro a ${h.name}: da adesso lo segue ovunque. Per caricarlo, clic destro su di lui: si lega tutto sulla schiena.`, '#8fb36a');
 }
 function leadAnchor() { // a cosa è legata la corda: il cavallo su cui sei, o quello che tieni per le redini
@@ -3124,7 +3128,7 @@ function lasciaAnimali() { // tutti insieme, qui. true: fatto
   }
   ensureCargo(); const c = st.cargoHorse, cn = cargoNpc(); if (c && cn && c.wait) { if (tileAt(Math.floor(cn.x), Math.floor(cn.y), st.mods).g === G.WATER) [cn.x, cn.y] = horseSpot(cx - 2, cy - 1) || [cx, cy]; c.x = cn.x; c.y = cn.y; cn.trail = null; }
   const L2 = lasciati(), [x, y] = petAt(L2[0][0], L2[0][1]); if (!alCampo(x, y)) st.campo = { x, y, k: null };
-  passTime(5); log(`Lasci qui ${nomi(G2.map(([r]) => r))}, con la corda lunga. ${campoTxt(G2)} Il posto è segnato fra gli obiettivi (L) e sulla carta.`, '#8fb36a'); save(); return true;
+  fai(5); log(`Lasci qui ${nomi(G2.map(([r]) => r))}, con la corda lunga. ${campoTxt(G2)} Il posto è segnato fra gli obiettivi (L) e sulla carta.`, '#8fb36a'); save(); return true;
 }
 function riprendiAnimali() {
   const G2 = lasciati().filter(([r, n]) => n && distTo(n.x, n.y) < 40); if (!G2.length) return;
@@ -3235,17 +3239,17 @@ function petCareBind(b, kind, r, src, again) {
   b.querySelectorAll('[data-pfeed]').forEach(x => x.onclick = () => {
     const k = x.dataset.pfeed, v = (kind === 'cavallo' ? HORSE_FOOD : DOG_FEED)[k];
     if (src?.[k] > 0) { src[k]--; if (!src[k]) delete src[k]; } else add(k, -1);
-    r.food = Math.min(100, r.food + v); passTime(2); train('allevamento', 1);
+    r.food = Math.min(100, r.food + v); fai(2); train('allevamento', 1);
     log(r.food >= 95 ? `${nm} mangia tutto, poi si volta: è sazio.` : `${nm} mangia con avidità.`, '#8fb36a'); again();
   });
   b.querySelectorAll('[data-pdrink]').forEach(x => x.onclick = () => {
     const wn = petWaterNear(...petPos(kind, r));
-    if (wn) { r.drink = 100; passTime(5); log(`${nm} beve a lungo da ${wn}.`, '#8fb36a'); }
-    else { const k = PET_WATER.find(w => has(w)); add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); r.drink = Math.min(100, r.drink + (kind === 'cavallo' ? 8 : 35)); passTime(1); log(`${nm} beve ${kind === 'cavallo' ? 'la bottiglia in due sorsi. Ne vorrebbe ancora.' : 'tutto e si lecca il muso.'}`, '#8fb36a'); }
+    if (wn) { r.drink = 100; fai(5); log(`${nm} beve a lungo da ${wn}.`, '#8fb36a'); }
+    else { const k = PET_WATER.find(w => has(w)); add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); r.drink = Math.min(100, r.drink + (kind === 'cavallo' ? 8 : 35)); fai(1); log(`${nm} beve ${kind === 'cavallo' ? 'la bottiglia in due sorsi. Ne vorrebbe ancora.' : 'tutto e si lecca il muso.'}`, '#8fb36a'); }
     again();
   });
   b.querySelectorAll('[data-pmed]').forEach(x => x.onclick = () => {
-    const k = x.dataset.pmed; add(k, -1); passTime(10); train('soccorso', 2);
+    const k = x.dataset.pmed; add(k, -1); fai(10); train('soccorso', 2);
     r.hp = Math.min(r.max, r.hp + PET_MED[k] * (kind === 'cavallo' ? 1.5 : 0.6)); r.treated = st.t;
     const n = petNpc(kind, r); if (n) n.hp = r.hp;
     log(`Pulisci e fasci le ferite di ${nm}. ${kind === 'cavallo' ? 'Scalcia una volta, poi si lascia fare.' : 'Guaisce, ma ti lascia fare.'} Medicato: nei prossimi giorni guarisce più in fretta.`, '#8fb36a'); again();
@@ -3279,11 +3283,11 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
     petCareBind(b, 'cavallo', r, near ? feedBox : null, again);
     b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => {
       const a = x.dataset.h; if (r.ab && ['monta', 'slega', 'libera'].includes(a)) { closeModal(); return log(`${r.name} è sul barcone: scende con te quando sbarchi a riva, o se lo chiami da terra col fischio.`, '#e8d27a'); }
-      if (a === 'sella') { add('sella', -1); r.saddle = true; passTime(5); log(`Selli ${r.name}: sottosella, sella, sottopancia tirato.`, '#8fb36a'); return again(); }
-      if (a === 'borse') { add('borse_sella', -1); r.bags = true; passTime(2); log('Appendi le borse ai lati della sella e le fissi alle cinghie.', '#8fb36a'); return again(); }
-      if (a === 'togli') { add('sella', 1); if (r.bags) add('borse_sella', 1); r.saddle = r.bags = false; passTime(5); log(`Togli la sella a ${r.name}.`); return again(); }
+      if (a === 'sella') { add('sella', -1); r.saddle = true; fai(5); log(`Selli ${r.name}: sottosella, sella, sottopancia tirato.`, '#8fb36a'); return again(); }
+      if (a === 'borse') { add('borse_sella', -1); r.bags = true; fai(2); log('Appendi le borse ai lati della sella e le fissi alle cinghie.', '#8fb36a'); return again(); }
+      if (a === 'togli') { add('sella', 1); if (r.bags) add('borse_sella', 1); r.saddle = r.bags = false; fai(5); log(`Togli la sella a ${r.name}.`); return again(); }
       if (a === 'posa') { const no = groundNo(); if (no) { log(no); return again(); }
-        const g = movePlaces().find(p => p.id === 'gnd'); g.put('sella', 1); if (r.bags) g.put('borse_sella', 1); r.saddle = r.bags = false; passTime(5); log(`Togli la sella a ${r.name} e la posi a terra.`); return again(); }
+        const g = movePlaces().find(p => p.id === 'gnd'); g.put('sella', 1); if (r.bags) g.put('borse_sella', 1); r.saddle = r.bags = false; fai(5); log(`Togli la sella a ${r.name} e la posi a terra.`); return again(); }
       if (a === 'carico') return openInventory(false, r);
       if (a === 'pascola') { const f0 = r.food; petsTick(); passTime(60); petsTick(); log(`${r.name} bruca a testa bassa, strappando ${grazeAt(n ? n.x : st.x, n ? n.y : st.y)?.what || 'quello che trova'}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); return again(); }
       if (a === 'pasc') { closeModal(); mandaAlPascolo(r); return; }
@@ -3372,8 +3376,8 @@ function forage() {
   if (cls === 50 && !e.lot.green) { if (!coverHere()) return log('Asfalto e cemento: cerca un giardino, un prato o un bosco.'); }
   const R = Math.random, L = skl('raccolta'), area = Math.floor(st.x / 12) + ',' + Math.floor(st.y / 12);
   st.forage = st.forage || {};
-  if (st.forage[area] && st.t - st.forage[area] < 2 * 1440) { passTime(10); return log('Qui hai già cercato: ci vorrà qualche giorno prima di trovare altro.'); }
-  st.forage[area] = st.t; gev('forage'); passTime(25 - L * 2); train('raccolta', 3);
+  if (st.forage[area] && st.t - st.forage[area] < 2 * 1440) { fai(10); return log('Qui hai già cercato: ci vorrà qualche giorno prima di trovare altro.'); }
+  st.forage[area] = st.t; gev('forage'); fai(25 - L * 2); train('raccolta', 3);
   const wood = cls === 10, field = cls === 30 || cls === 40 || cls === 20, more = L >= 4 ? 2 : L >= 2 ? 1 : 0, got = [];
   const g = (id, p, n) => { if (R() < p) { const q = n + (R() < 0.5 ? more : 0); add(id, q); got.push(`${q} ${ITEMS[id].n.toLowerCase()}`); } };
   // dicembre: poco o niente di fresco, ma chi conosce le piante trova sempre qualcosa
@@ -3481,7 +3485,7 @@ function craft(r) {
   else if (r.near === 'fuoco' || (r.tools || []).includes('fornello')) train('cucina', 4);
   else if (outK === 'kit_medico' || outK === 'bende') train('soccorso', 2);
   else if (r.tools?.length || r.near === 'banco') train('bricolage', 3);
-  passTime(Math.round(15 * (r.near === 'banco' ? [1, 1, .8, .8, .6, .4][skl('bricolage')] : /^acqua/.test(outK) && skl('acqua') >= 4 ? .5 : 1)));
+  fai(Math.round(15 * (r.near === 'banco' ? [1, 1, .8, .8, .6, .4][skl('bricolage')] : /^acqua/.test(outK) && skl('acqua') >= 4 ? .5 : 1)));
   log(`Hai creato: ${recipeName(r)}.`, '#8fb36a');
   openCraft();
 }
@@ -3494,7 +3498,7 @@ function placeStruct(tx, ty) {
   if (r.struct === 'zattera' && !st.boat) { // non è una struttura: è una barca, e finisce in acqua
     if (!launchRaft(tx, ty)) return;
     payIn(r);
-    place = null; train('bricolage', 6); passTime(90); return log('Leghi i tronchi uno all\'altro, provi i nodi, la spingi in acqua: galleggia. Ti serve una pagaia per andare più svelto.', '#8fb36a');
+    place = null; train('bricolage', 6); fai(90); return log('Leghi i tronchi uno all\'altro, provi i nodi, la spingi in acqua: galleggia. Ti serve una pagaia per andare più svelto.', '#8fb36a');
   }
   if (t.o || groundBlocks(t.g) || (Math.floor(st.x) === tx && Math.floor(st.y) === ty)) return log('Non puoi costruire lì.');
   { const no = TRAPS[r.struct] && trapNo(r.struct, tx, ty); if (no) return log(no); }
@@ -3514,7 +3518,7 @@ function placeStruct(tx, ty) {
   st.structs[tx + ',' + ty] = s;
   st.stats.built++; gev('b_' + r.struct);
   const pw = isEnergy(r.struct) ? placePower(s, tx, ty) : '';
-  passTime(r.struct === 'fuoco' || MOUNT[r.struct] || r.struct === 'accu_auto' ? 10 : TRAPS[r.struct] ? Math.round(15 + (TRAPS[r.struct].mins || 5) * (1 - .1 * skl('trappole'))) : Math.round(40 * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')])));
+  fai(r.struct === 'fuoco' || MOUNT[r.struct] || r.struct === 'accu_auto' ? 10 : TRAPS[r.struct] ? Math.round(15 + (TRAPS[r.struct].mins || 5) * (1 - .1 * skl('trappole'))) : Math.round(40 * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')])));
   log(`${MOUNT[r.struct] ? 'Hai piazzato' : 'Hai costruito'}: ${STRUCTS[r.struct].n}.${pw}`, '#8fb36a');
   place = null;
 }
@@ -3682,21 +3686,21 @@ function interact(target, opt = {}) {
     const [table, name] = containerInfo(t.o, kind);
     const R2 = hash(bld ? outer(bld).x0 : fx, bld ? outer(bld).y0 : fy, 55), destr = tileAt(fx, fy, st.mods).lot.destr;
     const fresh = !st.cont[k];
-    if (fresh && kind === 'casa_tua') { const m = 4 + (Math.random() * 6 | 0); passTime(m); log(`Rovisti ${name.toLowerCase()} al buio, tra cose buttate all'aria (${m} min).`); } else passTime(2);
+    if (fresh && kind === 'casa_tua') { const m = durata(4 + (Math.random() * 6 | 0)); passTime(m); log(`Rovisti ${name.toLowerCase()} al buio, tra cose buttate all'aria (${m} min).`); } else if (fresh) fai(2); // riaprire quello che hai già rovistato non costa niente
     const sealed = bld && (bld.locked || bld.innerLocked);
     const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed, destr, sealed });
     chiaviQui(bld, t.o, items);
     if (fresh && kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
     return openContainer(k, name, items, true);
   }
-  const gain = (list, mins, msg) => { const got = []; for (const [id, n] of list) if (n > 0) { add(id, n); got.push(`${n} ${ITEMS[id].n.toLowerCase()}`); } passTime(mins); log(`${msg}: ${got.join(', ') || 'niente'}.`); };
+  const gain = (list, mins, msg) => { const got = []; for (const [id, n] of list) if (n > 0) { add(id, n); got.push(`${n} ${ITEMS[id].n.toLowerCase()}`); } fai(mins); log(`${msg}: ${got.join(', ') || 'niente'}.`); };
   const R = Math.random;
   switch (t.o) {
     case O.TREE:
       if (grande(fx, fy) && !opt.branches && !opt.chop) return casettaPanel(fx, fy);
       if (grande(fx, fy) && opt.chop) { if (!hasAxe() || casettaA(fx, fy)) return; setTile(fx, fy, null, O.STUMP); train('legna', 8); return gain([['legno', 6 + (R() * 3 | 0) + skl('legna')], ['ramo', 5]], Math.round(75 * (1 - [0, .1, .1, .25, .25, .3][skl('legna')])), 'Il gigante si piega, geme e viene giù con uno schianto'); }
       if (hasAxe() && !opt.branches && !opt.chop) {
-        return openModal('Albero', `<p>${(st.picked[k] || 0) >= 2 ? 'I rami bassi li hai già presi.' : 'Puoi spezzare i rami bassi, oppure abbatterlo con l\'ascia per avere legna da ardere e da costruzione.'}</p><div class="row"><button id="tBr" ${(st.picked[k] || 0) >= 2 ? 'disabled' : ''}>Raccogli rami (6 min)</button><button id="tCut" class="pri">Abbatti l'albero</button></div>`, b => {
+        return openModal('Albero', `<p>${(st.picked[k] || 0) >= 2 ? 'I rami bassi li hai già presi.' : 'Puoi spezzare i rami bassi, oppure abbatterlo con l\'ascia per avere legna da ardere e da costruzione.'}</p><div class="row"><button id="tBr" ${(st.picked[k] || 0) >= 2 ? 'disabled' : ''}>Raccogli rami (${durata(6)} min)</button><button id="tCut" class="pri">Abbatti l'albero</button></div>`, b => {
           b.querySelector('#tBr').onclick = () => { closeModal(); interact([fx, fy], { branches: true }); };
           b.querySelector('#tCut').onclick = () => { closeModal(); interact([fx, fy], { chop: true }); };
         });
@@ -3724,15 +3728,15 @@ function interact(target, opt = {}) {
       if (!has('bottiglia')) return log('Nella cassetta c\'è ancora acqua pulita. Ti serve una bottiglia vuota.');
       st.picked[k] = 1; add('bottiglia', -1); return gain([['acqua_filtrata', 1]], 3, 'Acqua dalla cassetta del water');
     case O.TROUGH: { const by = [[st.parkedHorse, horseNpc()], [st.cargoHorse, cargoNpc()]].filter(([r, n]) => r && n && Math.hypot(n.x - st.x, n.y - st.y) < 6);
-      if (by.length) { for (const [r] of by) petFix(r, 'cavallo').drink = 100; passTime(5); return log(`${by.map(([r]) => r.name).join(' e ')} ${by.length > 1 ? 'bevono' : 'beve'} a lungo dall'abbeveratoio.`, '#8fb36a'); }
-      if (has('bottiglia')) { add('bottiglia', -1); add('acqua_sporca', 1); passTime(1); return log('Riempi una bottiglia dall\'abbeveratoio. Acqua ferma, con la cenere sopra: per te va filtrata e bollita.'); }
+      if (by.length) { for (const [r] of by) petFix(r, 'cavallo').drink = 100; fai(5); return log(`${by.map(([r]) => r.name).join(' e ')} ${by.length > 1 ? 'bevono' : 'beve'} a lungo dall'abbeveratoio.`, '#8fb36a'); }
+      if (has('bottiglia')) { add('bottiglia', -1); add('acqua_sporca', 1); fai(1); return log('Riempi una bottiglia dall\'abbeveratoio. Acqua ferma, con la cenere sopra: per te va filtrata e bollita.'); }
       return log('Un abbeveratoio di pietra, mezzo pieno d\'acqua ferma. Ci beve il cavallo; per te servirebbe una bottiglia, e poi va filtrata e bollita.'); }
-    case O.HAY: { const inside = buildingAt(fx, fy, st.mods); add('fieno', 1); passTime(2); return log(inside ? 'Prendi una bracciata di fieno asciutto.' : 'Prendi del fieno dalla balla. Fuori è coperto di cenere: va bene per gli animali, non per dormirci.'); }
+    case O.HAY: { const inside = buildingAt(fx, fy, st.mods); add('fieno', 1); fai(2); return log(inside ? 'Prendi una bracciata di fieno asciutto.' : 'Prendi del fieno dalla balla. Fuori è coperto di cenere: va bene per gli animali, non per dormirci.'); }
     case O.STOVE: return log('Niente gas. La cucina è inutile.');
   }
   if (nearWater()) {
     if (!has('bottiglia')) return log('Ti serve una bottiglia vuota per raccogliere l\'acqua. (Q per bere direttamente)');
-    add('bottiglia', -1); passTime(3);
+    add('bottiglia', -1); fai(3);
     if (waterK() > 0.15) { add('acqua_radioattiva', 1); return log('Hai riempito una bottiglia, ma dopo la pioggia l\'acqua di superficie è radioattiva. Bollirla non basta: va filtrata due volte, oppure aspetta che i fiumi si puliscano.', '#e0a060'); }
     add('acqua_sporca', 1); return log('Hai riempito una bottiglia: acqua contaminata. Filtrala e bollila.');
   }
@@ -3752,7 +3756,7 @@ function stepPuddle() {
 function drinkSource() {
   if (!nearWater()) return;
   const wk = waterK();
-  st.water = Math.min(100, st.water + 25); st.dose += (30 + 230 * wk) * (1 - 0.12 * skl('acqua')) * DF().rad; st.hp = Math.max(0, st.hp - 6 - 10 * wk); passTime(3);
+  st.water = Math.min(100, st.water + 25); st.dose += (30 + 230 * wk) * (1 - 0.12 * skl('acqua')) * DF().rad; st.hp = Math.max(0, st.hp - 6 - 10 * wk); fai(3);
   if (wk > 0.15) { st.energy = Math.max(0, st.energy - 10 * wk); log('Hai bevuto l\'acqua del fiume dopo la pioggia radioattiva: è carica di ricaduta. Ti si chiude lo stomaco, il sapore di metallo non va più via.', '#d04a3a'); }
   else log('Hai bevuto acqua contaminata. Sapore di terra e metallo.', '#d0643a');
 }
@@ -3777,12 +3781,12 @@ function noise(radius, what) {
 function doorPanel(tx, ty) {
   const k = tx + ',' + ty;
   const opts = [
-    ['pick', 'Scassina la serratura con il grimaldello', 'grimaldello', '65%, 10 min, silenzioso. La porta resta integra e si può richiudere.'],
-    ['screw', 'Forza la serratura con il cacciavite', 'cacciavite', '35%, 10 min, poco rumore.'],
-    ['bar', 'Fai leva con il piede di porco', 'piede_porco', '85%, 5 min, rumoroso. La porta resta rotta.'],
-    ['axe', 'Sfonda con l\'ascia', 'ascia', '70%, 8 min, molto rumoroso. La porta resta rotta.'],
+    ['pick', 'Scassina la serratura con il grimaldello', 'grimaldello', `65%, ${durata(10)} min, silenzioso. La porta resta integra e si può richiudere.`],
+    ['screw', 'Forza la serratura con il cacciavite', 'cacciavite', `35%, ${durata(10)} min, poco rumore.`],
+    ['bar', 'Fai leva con il piede di porco', 'piede_porco', `85%, ${durata(5)} min, rumoroso. La porta resta rotta.`],
+    ['axe', 'Sfonda con l\'ascia', 'ascia', `70%, ${durata(8)} min, molto rumoroso. La porta resta rotta.`],
     ['kick', 'Prendi la porta a spallate', null, '20%, stanca e fa male, molto rumoroso.'],
-    ['blast', 'Fai saltare la porta con una carica', 'carica', 'Sicuro, 3 min. Si sente a chilometri: arriveranno.'],
+    ['blast', 'Fai saltare la porta con una carica', 'carica', `Sicuro, ${durata(3)} min. Si sente a chilometri: arriveranno.`],
   ];
   const bk = buildingAt(tx, ty, st.mods);
   if (bk?.kind === 'casa_tua') opts.unshift(['key', 'Apri con la chiave del ripostiglio', 'chiave_rip', 'Sicuro, silenzioso. La chiave è nello svuotatasche dell\'ingresso.']);
@@ -3793,7 +3797,7 @@ function doorPanel(tx, ty) {
     const SC = skl('scasso'), P = a === 'blast' ? 1 : Math.min(0.97, { key: 1, pick: .65, screw: .35, bar: .85, axe: .7, kick: .2 }[a] + (a === 'key' ? 0 : 0.06 * SC)), mins = a === 'blast' ? 3 : Math.max(1, { key: 1, pick: 10, screw: 10, bar: 5, axe: 8, kick: 2 }[a] - (a === 'key' ? 0 : SC));
     if (a === 'blast') { add('carica', -1); sfxBomb('carica'); noise(150, 'L\'esplosione'); train('chimica', 3); }
     else if (a !== 'key') train('scasso', 2);
-    passTime(mins);
+    fai(mins);
     if (a === 'kick') { st.energy = Math.max(0, st.energy - 8); st.hp = Math.max(0, st.hp - 2); }
     const qt = SC >= 3 ? .6 : 1; if (a === 'bar') noise(22 * qt, 'Il rumore del legno che cede'); if (a === 'axe') noise(35 * qt, 'Il rumore dei colpi d\'ascia'); if (a === 'kick') noise(30 * qt, 'Il rumore delle spallate'); if (a === 'screw') noise(8 * qt, 'Il rumore');
     if (R < P) {
@@ -3819,11 +3823,11 @@ function carPanel(car) {
     acts.map(([id, d, ok, b]) => `<div class="it"><div>${d}</div><div class="row"><button data-a="${id}" ${!ok || done[id] ? 'disabled' : ''}>${done[id] ? 'Fatto' : b}</button></div></div>`).join('') + '</div>';
   openModal(mil ? 'Camion militare' : 'Auto abbandonata', html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a; done[a] = 1; st.picked['car' + k] = done;
-    if (a === 'search') { closeModal(); passTime(4); return openContainer('car' + k, mil ? 'Cassone del camion' : 'Auto abbandonata', lootFor(k, mil ? 'centro_camion' : 'cassa_auto', mil ? 'centro' : undefined), true); }
+    if (a === 'search') { closeModal(); fai(4); return openContainer('car' + k, mil ? 'Cassone del camion' : 'Auto abbandonata', lootFor(k, mil ? 'centro_camion' : 'cassa_auto', mil ? 'centro' : undefined), true); }
     const R = rng(Math.floor(hash(k.length, k.charCodeAt(1), 7) * 4e9) + st.t);
-    if (a === 'fuel') { train('meccanica', 3); const n = car.burnt ? 0 : 1 + (R() * 4 | 0) + Math.ceil(skl('meccanica') / 2); add('benzina', n); passTime(10); log(n ? `Hai recuperato ${n} l di benzina.` : 'Il serbatoio è bruciato.'); }
-    if (a === 'parts') { train('meccanica', 5); if (!car.burnt || skl('meccanica') >= 4) { add('batt_auto', 1); add('cavi', 2 + (skl('meccanica') >= 2 ? 1 : 0)); } add('motore', 1); passTime(skl('meccanica') >= 3 ? 15 : 30); log('Hai smontato i pezzi utili.'); }
-    if (a === 'scrap') { train('meccanica', 3); add('rottame', 3 + (skl('meccanica') >= 5 ? 3 : 0)); add('viti', 3 + skl('meccanica')); add('lamiera', car.burnt ? 1 : 2); passTime(25); log(`Hai ricavato rottami, bulloni e ${car.burnt ? 'una lamiera' : 'due lamiere'} dalle portiere: buone per barricare una porta.`); }
+    if (a === 'fuel') { train('meccanica', 3); const n = car.burnt ? 0 : 1 + (R() * 4 | 0) + Math.ceil(skl('meccanica') / 2); add('benzina', n); fai(10); log(n ? `Hai recuperato ${n} l di benzina.` : 'Il serbatoio è bruciato.'); }
+    if (a === 'parts') { train('meccanica', 5); if (!car.burnt || skl('meccanica') >= 4) { add('batt_auto', 1); add('cavi', 2 + (skl('meccanica') >= 2 ? 1 : 0)); } add('motore', 1); fai(skl('meccanica') >= 3 ? 15 : 30); log('Hai smontato i pezzi utili.'); }
+    if (a === 'scrap') { train('meccanica', 3); add('rottame', 3 + (skl('meccanica') >= 5 ? 3 : 0)); add('viti', 3 + skl('meccanica')); add('lamiera', car.burnt ? 1 : 2); fai(25); log(`Hai ricavato rottami, bulloni e ${car.burnt ? 'una lamiera' : 'due lamiere'} dalle portiere: buone per barricare una porta.`); }
     carPanel(car);
   }));
 }
@@ -3919,6 +3923,8 @@ function sleep(q, where = '') {
 function untilHour(h) { const cur = st.t % 1440, tgt = h * 60; return (tgt - cur + 1440) % 1440 || 1440; }
 function openWait() {
   if (inAssalto()) return log('Non è il momento di aspettare: vogliono entrare, o sono già dentro.', '#d0643a');
+  if (npcs.some(n => n.hp > 0 && n.state === 'chase' && !(n.held > 0) && Math.hypot(n.x - st.x, n.y - st.y) < 40)) return log('Non è il momento di aspettare: qualcuno ti sta addosso.', '#d0643a');
+  if (Math.abs(driving()?.spd || 0) > 1) return log('Prima fermati.');
   const e = env || computeEnv(), dawn = untilHour(7.5), dusk = untilHour(16.75);
   const opts = [['15 minuti', 15], ['30 minuti', 30], ['1 ora', 60], ['2 ore', 120], ['4 ore', 240], ['8 ore', 480], ['Fino all\'alba', dawn], ['Fino al tramonto', dusk]];
   const rain = !e.b && st.t < RAIN0 && st.t >= RAIN0 - 600;
@@ -4128,7 +4134,7 @@ function terraVermi() {
 }
 function cercaVermi() {
   const k = terraVermi(), P = pescaS(); if (!k) return;
-  const pala = has('pala') || has('zappa'), gelo = snowDepth() > 8 || wx().T < -4; passTime(pala ? 10 : 25); if (st.hp <= 0) return;
+  const pala = has('pala') || has('zappa'), gelo = snowDepth() > 8 || wx().T < -4; fai(pala ? 10 : 25); if (st.hp <= 0) return;
   for (const q of Object.keys(P.verm)) if (st.t - P.verm[q] > 1440) delete P.verm[q];
   if (P.verm[k]) return log('Qui hai già rivoltato la terra: per oggi non c\'è più niente. Spostati un po\'.');
   P.verm[k] = st.t; const n = Math.round((2 + Math.random() * 4) * (skl('pesca') >= 2 ? 2 : 1) * (gelo ? .4 : 1));
@@ -4147,7 +4153,7 @@ function openPesca() {
   const quad = Object.entries(P.sp).sort((a, b) => b[1][1] - a[1][1]);
   openModal('Pesca', `<p class="k">${ACQUE[C.acqua]} · <strong>${P.esca ? giudizio(abbocco(C)) : 'ti manca l\'esca'}</strong>${consigli ? `<br>${esc(consigli)}` : ''}</p>
     <h4>Canna</h4><div class="list">${own.length ? own.map(c => it(ITEMS[c].n, `Lanci fino a ${CANNE[c].reach} m, regge pesci fino a ${fmtN(Math.round(reggeKg(c, skl('pesca')) * 10) / 10)} kg${CANNE[c].reel ? ', e coi più grossi puoi dare filo' : ''}${P.rotta[c] ? has('lenza') && has('ami') ? '. Senza lenza: la rimonti con quella che hai' : '. La lenza si è spezzata: servono una lenza e un amo' : ''}`, sel('canna', c, c === P.canna))).join('') : it('Non hai una canna', 'Si fa con un ramo, una lenza, un amo e un coltello. Si trovano anche nei garage, sulle barche, nei negozi di sport', '<button id="pcCrea">Crea</button>')}</div>
-    <h4>Esca</h4><div class="list">${L2.map(e => it(`${ITEMS[e].n}${st.inv[e] ? ` × ${st.inv[e]}` : ' (un avanzo)'}`, `${ESCHE[e].d}. Qui: ${giudizio(rate(e)).split(':')[0].toLowerCase()}`, sel('esca', e, e === P.esca))).join('')}${k ? it('Cerca vermi nella terra', `${pala ? 'Con la pala, 10 min' : 'Con le mani, 25 min'}${P.verm[k] && st.t - P.verm[k] < 1440 ? '. Qui hai già cercato' : ''}`, `<button id="pcVermi"${P.verm[k] && st.t - P.verm[k] < 1440 ? ' disabled' : ''}>Cerca</button>`) : L2.length ? '' : it('Non hai esche', 'Vermi, pane, polenta, un pezzo di carne o di pesce, un cucchiaino', '')}</div>
+    <h4>Esca</h4><div class="list">${L2.map(e => it(`${ITEMS[e].n}${st.inv[e] ? ` × ${st.inv[e]}` : ' (un avanzo)'}`, `${ESCHE[e].d}. Qui: ${giudizio(rate(e)).split(':')[0].toLowerCase()}`, sel('esca', e, e === P.esca))).join('')}${k ? it('Cerca vermi nella terra', `${pala ? `Con la pala, ${durata(10)} min` : `Con le mani, ${durata(25)} min`}${P.verm[k] && st.t - P.verm[k] < 1440 ? '. Qui hai già cercato' : ''}`, `<button id="pcVermi"${P.verm[k] && st.t - P.verm[k] < 1440 ? ' disabled' : ''}>Cerca</button>`) : L2.length ? '' : it('Non hai esche', 'Vermi, pane, polenta, un pezzo di carne o di pesce, un cucchiaino', '')}</div>
     <div class="row" style="margin-top:12px"><button class="pri" id="pcVia"${ok ? '' : ' disabled'}>Lancia la lenza</button><button id="pcNo">Chiudi</button></div>
     <h4>Lascia passare le ore</h4><p class="need">Peschi con calma mentre il tempo corre: prendi meno pesci di quando stai attento alla lenza.</p><div class="row">${[[60, '1 ora'], [120, '2 ore'], [240, '4 ore']].map(([m, l]) => `<button data-ore="${m}" title="Fino ${clockAt(st.t + m)}"${ok ? '' : ' disabled'}>${l}</button>`).join('')}</div>
     ${quad.length ? `<h4>I tuoi pesci: ${P.tot}, ${fmtN(Math.round(P.kg * 10) / 10)} kg in tutto</h4><div class="list pesci">${quad.map(([id, [n, kg]]) => `<div class="it"><canvas width="180" height="64" data-pesce="${id}"></canvas><div>${esc(PESCI[id].n)} × ${n}<small>Il più grosso: ${kgTxt(kg)}</small></div></div>`).join('')}</div>` : ''}`, b => {
@@ -4163,7 +4169,7 @@ const kgTxt = kg => kg < 1 ? `${Math.round(kg * 100) * 10} g` : `${kg.toFixed(1)
 // rimonta la lenza se serve e controlla che ci sia l'esca
 function prontaCanna(canna, esca) {
   const P = pescaS(); if (!cannaOk(canna) || !escheDi(canna).includes(esca)) return false;
-  if (P.rotta[canna]) { add('lenza', -1); add('ami', -1); delete P.rotta[canna]; passTime(5); log('Leghi una lenza nuova e un altro amo.'); }
+  if (P.rotta[canna]) { add('lenza', -1); add('ami', -1); delete P.rotta[canna]; fai(5); log('Leghi una lenza nuova e un altro amo.'); }
   return true;
 }
 function usaEsca(e) { // un innesco consumato
@@ -4239,7 +4245,7 @@ function pescaTick(dt) { // a ogni fotogramma
     else if (r === 'slamato') persoPesce('La lenza resta molle e il pesce si slama.');
     else if (r === 'preso') {
       if (f.kg > 1.5 && !has('guadino') && lv < 4 && Math.random() < .3 - .05 * lv) return persoPesce(`${PESCI[f.id].un[0].toUpperCase() + PESCI[f.id].un.slice(1)} di ${kgTxt(f.kg)}, a un passo da te: un colpo di coda e si slama. Con un guadino l'avresti preso.`);
-      const q = pescato(f, P.cx, P.cy, 4 + (f.kg > 3 ? 2 : 0)); P.n++; P.kg += f.kg; usaEsca(P.esca); passTime(5); if (pesca !== P) return;
+      const q = pescato(f, P.cx, P.cy, 4 + (f.kg > 3 ? 2 : 0)); P.n++; P.kg += f.kg; usaEsca(P.esca); fai(5); if (pesca !== P) return;
       P.presa = { id: f.id, t1: `${PESCI[f.id].n} · ${kgTxt(f.kg)}`, t2: `${q.nuova ? 'Prima volta! ' : q.record ? 'Il tuo più grosso! ' : ''}${q.q} pesc${q.q === 1 ? 'e' : 'i'} da cuocere`, rec: q.nuova || q.record };
       log(`Hai preso ${PESCI[f.id].un} di ${kgTxt(f.kg)}.${q.nuova ? ' Non ne avevi mai pescato uno.' : q.record ? ' È il più grosso che hai preso.' : ''}`, '#8fb36a'); sfxPlay('tonfo'); fasePesca('preso', 2.6); }
   }
@@ -4687,8 +4693,10 @@ function openHelp() {
   <tr><td>Voci alla radio</td><td>Dal secondo giorno, se hai con te la radio a manovella, può capitarti di captare per caso qualcuno: posti, bande, notizie, dicerie. Dal pannello (R) puoi anche cercare tu, mezz'ora per volta. Ogni giorno le voci sono più rare e più deboli: si sentono meglio in alto, all'aperto e di notte. Finiscono nel diario (J), e i posti fra gli obiettivi (L). Non tutti dicono il vero.</td></tr>
   <tr><td>Maiusc+R</td><td>La radio militare, se ne hai una: ascolti i militari su tre reti, e ogni tanto parlano delle famiglie portate via. Va a pile. Si sente meglio in alto, all'aperto e di notte; se il segnale è debole perdi le parole. Ce l'ha addosso un soldato morto sulla provinciale a nord di casa; si trova anche nelle caserme dei carabinieri, al centro di accoglienza e, di rado, addosso agli agenti.</td></tr>
   <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Si apre dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della regione, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
+  <tr><td>Maiusc+L</td><td>Aspetta: fai passare il tempo, da un quarto d'ora fino all'alba o al tramonto.</td></tr>
   <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
+  <h4>Il tempo</h4><p>L'orologio va piano, che tu cammini o stia fermo: circa mezz'ora di gioco ogni quarto d'ora vero. Con un pannello aperto è fermo. Rovistare, mangiare, costruire e riparare costano qualche minuto in più, scritto accanto quando è tanto. Per far passare le ore aspetta (Maiusc+L), dormi, suona o pesca.</p>
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
@@ -5046,8 +5054,8 @@ function resaPanel(n) {
     ${row('att', 'Attaccalo', 'È disarmato. La voce girerà.', 'Attacca')}</div>`, b => b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => {
     const a = x.dataset.r; closeModal(); if (n.hp <= 0 || !npcs.includes(n)) return; n.resaT = 40;
     if (a === 'roba') { n.vuoto = 1; rendi(n); let q = 0; const L2 = n.person ? Object.entries(n.person.inv || {}) : DROPS[n.type].filter(([, p]) => Math.random() < p).map(([id, , a, c]) => [id, a + Math.floor(Math.random() * (c - a + 1))]);
-      for (const [id, v] of L2) if (v > 0) { dropAt(n.x, n.y, id, v); q++; } if (n.person) n.person.inv = {}; passTime(1); return log(q ? 'Si svuota le tasche: la sua roba è a terra.' : 'Rovescia le tasche: vuote.', '#8fb36a'); }
-    if (a === 'info') { n.chiesto = 1; passTime(3); const bt = bandaVoce(); if (bt) { diaryAdd('notizia', bt, `${ndef(n).n}, dopo essersi arreso`); return log(`«${bt}» (È nel diario e sulle mappe.)`, '#e8d27a'); } st.newsHeard = st.newsHeard || []; const free = freeNews(); if (!free.length) return log('«Non so altro, te lo giuro.»');
+      for (const [id, v] of L2) if (v > 0) { dropAt(n.x, n.y, id, v); q++; } if (n.person) n.person.inv = {}; fai(1); return log(q ? 'Si svuota le tasche: la sua roba è a terra.' : 'Rovescia le tasche: vuote.', '#8fb36a'); }
+    if (a === 'info') { n.chiesto = 1; fai(3); const bt = bandaVoce(); if (bt) { diaryAdd('notizia', bt, `${ndef(n).n}, dopo essersi arreso`); return log(`«${bt}» (È nel diario e sulle mappe.)`, '#e8d27a'); } st.newsHeard = st.newsHeard || []; const free = freeNews(); if (!free.length) return log('«Non so altro, te lo giuro.»');
       const i = free[Math.random() * free.length | 0]; st.newsHeard.push(i); diaryAdd('notizia', NEWS[i], `${ndef(n).n}, dopo essersi arreso`); return log(`«${NEWS[i]}» (È nel diario, J.)`, '#e8d27a'); }
     if (a === 'via') { molla(n); setVia(n); return log('«Grazie... grazie.» Si alza e corre via senza voltarsi.', '#8fb36a'); }
     startCombat(n, 'player'); }));
@@ -5117,7 +5125,7 @@ function lagoStep(dt) {
 function versoLago(n) { const [dx, dy] = relTo(n.x, n.y), d = Math.hypot(dx, dy); sfxPlay(n.type, dx / Math.max(6, d) * .7, Math.min(.85, d / 50)); }
 function uovaRaccogli(P) {
   let q = 0; for (const n of P) { const r = riga(n); q += r.u; r.u = 0; } if (!q) return;
-  add('uova', q); passTime(3); train('allevamento', 2); log(`Raccogli ${q === 1 ? 'un uovo di papera, ancora tiepido' : `${q} uova di papera`}.`, '#8fb36a'); save();
+  add('uova', q); fai(3); train('allevamento', 2); log(`Raccogli ${q === 1 ? 'un uovo di papera, ancora tiepido' : `${q} uova di papera`}.`, '#8fb36a'); save();
 }
 function paperaPanel(n) {
   const S = lagoS(), mie = papereMie().filter(m => Math.hypot(m.x - n.x, m.y - n.y) < 12), qui = mie.length, u = mie.reduce((a, m) => a + riga(m).u, 0), food = ANIMAL_FOOD.papera.filter(k => ITEMS[k] && has(k));
@@ -5131,7 +5139,7 @@ function paperaPanel(n) {
   html += '</div><div class="row" style="margin-top:10px"><button id="aAtk">Abbattila (carne)</button><button id="aGo">Lasciale stare</button></div>';
   openModal(n.mia ? 'Le tue papere' : 'Papere', html, b => {
     b.querySelectorAll('[data-feed]').forEach(x => x.onclick = () => {
-      const k = x.dataset.feed; add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); passTime(2); train('allevamento', 2); versoLago(n);
+      const k = x.dataset.feed; add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); fai(2); train('allevamento', 2); versoLago(n);
       for (const m of mie) if (riga(m)) riga(m).cibo = st.t;
       for (const m of nuove) { if (m.hp <= 0 || !m.sito) continue; S.siti[m.sito] = (S.siti[m.sito] || 0) + 1; m.sito = null; m.mia = ++S.n; m.tame = true; m.state = 'wander'; m.fila = segue; m.casa = [m.x, m.y];
         S.papere.push({ id: m.mia, coat: m.coat, x: m.x, y: m.y, casa: m.casa, segue: segue ? 1 : 0, cibo: st.t, d: day(), u: Math.random() < .6 ? 1 : 0 }); }
@@ -5234,15 +5242,15 @@ function milPanel(n) {
       if (a === 'raz') { S.raz = st.t; S.dati = dati + 1; passTime(30); add('razione', 1); add('acqua', 1); log('Ti metti in fila. Dopo mezz\'ora ti mettono in mano una razione e una bottiglia d\'acqua. «Avanti il prossimo.»', '#8fb36a'); }
       if (a === 'cura') { S.cura = st.t; passTime(20); st.bleed = 0; st.hp = Math.min(100, st.hp + 18); log('Ti siedi sul predellino del camion. Mani svelte, poche parole: la ferita è pulita e fasciata.', '#8fb36a'); }
       if (a === 'aiuta') { S.mano = day(); passTime(120); st.energy = Math.max(0, st.energy - 8); st.rep = (st.rep || 0) + 1; add('razione', 1); log('Due ore a passare casse e a calmare gente. «Se fossero tutti come te», dice il soldato, e ti allunga una razione.', '#8fb36a'); }
-      if (a === 'dona') { add(med, -1); S.doni = (S.doni || 0) + 1; st.rep = (st.rep || 0) + 1; passTime(3); log(`Prende ${ITEMS[med].n.toLowerCase()} con due mani, come fosse oro. «Con questo stanotte qualcuno non muore.»`, '#8fb36a'); }
-      if (a === 'news') { passTime(5); st.newsHeard ||= []; let t = bandaVoce(); if (!t) { const F = freeNews(); if (F.length) { const i = F[Math.random() * F.length | 0]; st.newsHeard.push(i); t = NEWS[i]; } } if (t) { diaryAdd('notizia', t, 'un militare del presidio'); log(`«${t}» (È nel diario, J.)`, '#e8d27a'); } else log('«Non so altro. Qui non arriva più nessun ordine da giorni.»'); }
+      if (a === 'dona') { add(med, -1); S.doni = (S.doni || 0) + 1; st.rep = (st.rep || 0) + 1; fai(3); log(`Prende ${ITEMS[med].n.toLowerCase()} con due mani, come fosse oro. «Con questo stanotte qualcuno non muore.»`, '#8fb36a'); }
+      if (a === 'news') { fai(5); st.newsHeard ||= []; let t = bandaVoce(); if (!t) { const F = freeNews(); if (F.length) { const i = F[Math.random() * F.length | 0]; st.newsHeard.push(i); t = NEWS[i]; } } if (t) { diaryAdd('notizia', t, 'un militare del presidio'); log(`«${t}» (È nel diario, J.)`, '#e8d27a'); } else log('«Non so altro. Qui non arriva più nessun ordine da giorni.»'); }
       save(); if (st.hp <= 0) return die(); if (n.hp > 0 && npcs.includes(n) && view === 'local' && !combat) milPanel(n); }); });
 }
 // le auto dei posti di blocco e i presidi abbandonati si possono perquisire, una volta
 const cpFinito = cp => !stormOff() && (cpMil(cp) ? !milActive(cp) : !cpActive(cp) && (crollo() || day() > cp.days));
 const cpVicino = () => isPocket(st.x) ? null : cpList(8).find(cp => !st.cpLoot?.[cp.id] && (cpMil(cp) || Math.hypot(cp.x - gx(), cp.y - gy()) < 5) && cpFinito(cp));
 function cpFruga(cp) {
-  (st.cpLoot ||= {})[cp.id] = 1; const mil = cpMil(cp), got = []; passTime(12);
+  (st.cpLoot ||= {})[cp.id] = 1; const mil = cpMil(cp), got = []; fai(12);
   for (const [k, p, a, b] of mil ? PRESIDIO_LOOT : AUTO_LOOT) if (ITEMS[k] && Math.random() < p * Math.min(1.2, DF().loot)) { const q = a + Math.floor(Math.random() * (b - a + 1)); dropAt(st.x, st.y, k, q); got.push(ITEMS[k].n.toLowerCase() + (q > 1 ? ' ×' + q : '')); }
   sfxRummage(); save();
   log(`${mil ? 'Casse rovesciate, un registro con centinaia di nomi, le brande ancora fatte.' : 'Sul sedile una giubba piegata con cura, il tesserino appoggiato sopra. Le chiavi sono nel quadro, il serbatoio è asciutto.'} ${got.length ? `Metti a terra quello che serve: ${got.join(', ')}.` : 'Qualcuno è passato prima di te.'}`, '#e8d27a');
@@ -5692,7 +5700,7 @@ function vehPanel(v) {
   }
   if (!d.trailer && v.old && !vehKeysOk(v)) { // senza chiavi: i fili dell'accensione
     const no = v.cond <= 0 ? 'Il motore è distrutto' : !v.batt ? 'Prima serve una batteria carica' : '';
-    A.unshift(['hot', 'Collega i cavi', no || `Per avviarlo senza chiavi: 10 min, riesce ${Math.round(hotOdds(v, sk) * 100)} volte su 100. ${v.hotN ? 'Ogni tentativo ti avvicina' : 'Più sai di meccanica, meglio va'}`, near && !st.horse && !no]);
+    A.unshift(['hot', 'Collega i cavi', no || `Per avviarlo senza chiavi: ${durata(10)} min, riesce ${Math.round(hotOdds(v, sk) * 100)} volte su 100. ${v.hotN ? 'Ogni tentativo ti avvicina' : 'Più sai di meccanica, meglio va'}`, near && !st.horse && !no]);
   }
   if (d.horses) rimActs(v, A);
   if (!d.moto && !d.horses) A.push(['search', v.searched ? 'Abitacolo: già perquisito' : 'Perquisisci l\'abitacolo', 'Cassetto, portiere, sotto i sedili', near && !v.searched]);
@@ -5717,14 +5725,14 @@ function vehPanel(v) {
   const tower = driving(); if (d.trailer && !inside) {
     const at = towerOf(v), by = !at && !tower && d.horses && !rimHorses(v).length ? handTower(v) : null;
     if (at) A.push(['untow', `Sgancia ${trLa(v)}`, `Da: ${vehName(at).toLowerCase()}`, near || at === tower]);
-    else if (by) A.push(['hand', `Aggancia: ${vehName(by).toLowerCase()}`, 'Lo giri a mano sul ruotino fino al gancio, 10 min di fatica', near && st.energy > 10 && !st.horse]);
+    else if (by) A.push(['hand', `Aggancia: ${vehName(by).toLowerCase()}`, `Lo giri a mano sul ruotino fino al gancio, ${durata(10)} min di fatica`, near && st.energy > 10 && !st.horse]);
     else A.push(['tow', 'Aggancia al tuo mezzo', tower && !canTow(tower, v) ? 'Troppo pesante per questo mezzo: serve un fuoristrada, un trattore o un furgone' : tower ? `Avvicina il gancio al timone ${d.horses ? 'del rimorchio' : 'della roulotte'}` : `Prima sali ${d.horses ? 'su un fuoristrada, un trattore o un furgone' : 'sul mezzo'} e portalo qui davanti`, !!tower && canTow(tower, v) && !tower.tow && hitchNear(tower, v)]);
   } else if (!d.trailer) {
     const t = v.tow && vehOf(v.tow), q = inside && !t && [...vlive.values()].find(o => VEH[o.type].trailer && !towerOf(o) && canTow(v, o) && hitchNear(v, o));
     if (t) A.push(['untow', `Sgancia ${trLa(t)}`, rimHorses(t).length ? `A bordo: ${nomi(rimHorses(t))}` : '', near && !(Math.abs(v.spd || 0) > 1)]);
     else if (q) A.push(['tow', `Aggancia ${trLa(q)} qui dietro`, 'Il gancio è a portata del timone', true]);
   }
-  if (!inside && !v.on && !d.moto && !towerOf(v) && !v.tow && !rimHorses(v).length) A.push(['push', 'Spingi via di qualche metro', `${d.mass > 1.5 ? 'Pesante: ci vuole tanta fatica' : 'Fatica'}, 10 min`, near && st.energy > 15 && !st.horse]);
+  if (!inside && !v.on && !d.moto && !towerOf(v) && !v.tow && !rimHorses(v).length) A.push(['push', 'Spingi via di qualche metro', `${d.mass > 1.5 ? 'Pesante: ci vuole tanta fatica' : 'Fatica'}, ${durata(10)} min`, near && st.energy > 15 && !st.horse]);
   const html = `<p>${esc(vehName(v))}${v.old ? ', senza un chip a bordo' : ''}.${v.ecu === 0 && !d.trailer ? ' Il cruscotto è nero: l\'impulso ha bruciato la centralina.' : ''}</p><p class="k">${parts}</p><div class="list">` +
     A.map(([id, l, sub, ok]) => `<div class="it"><div>${esc(l)}<small>${esc(sub)}</small></div><div class="row"><button data-v="${id}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(vehName(v), html, b => b.querySelectorAll('[data-v]').forEach(x => x.onclick = () => vehAct(v, x.dataset.v)));
@@ -5734,7 +5742,7 @@ function hitchNear(tw, tr) { const dt = VEH[tw.type], tt = VEH[tr.type];
   return Math.hypot(hx - fx, hy - fy) < 3.5; }
 function vehAct(v, a) {
   const d = VEH[v.type]; vTouch(v);
-  const done = (m, msg, col) => { closeModal(); if (m) passTime(m); if (msg) log(msg, col); vehOccUpdate(); };
+  const done = (m, msg, col) => { closeModal(); if (m) fai(m); if (msg) log(msg, col); vehOccUpdate(); };
   if (a === 'enter' || a === 'in') { if (st.packAt) return log('Prima riprendi lo zaino.'); st.drive = v.id; v.spd = 0; st.x = v.x; st.y = v.y; path = null; action = null; st.hidden = false; vehOccUpdate(); closeModal();
     log(a === 'in' ? `Sei dentro ${d.trailer ? 'la roulotte' : 'il mezzo'}: fuori il vento, qui un po' di riparo.` : saidOnce('drive1') ? 'Sei al posto di guida. Avvia il motore (pannello del mezzo, clic destro). Frecce o WASD: su accelera, giù frena e va in retromarcia, destra e sinistra sterzano. Oppure clic sul punto dove vuoi andare. Sulla strada il volante tiene da solo la carreggiata. E per scendere.' : 'Sei al posto di guida.', '#e8d27a'); return vehPanel(v); }
   if (a === 'exit') return exitVeh();
@@ -5742,7 +5750,7 @@ function vehAct(v, a) {
   if (a === 'off') { v.on = false; v.spd = 0; sfxEngine(null); return done(0, 'Spegni il motore. Silenzio.'); }
   if (a === 'sleep') { closeModal(); return sleep(d.sleep, d.trailer || v.type === 'camper' ? 'ti stendi nella cuccetta' : 'reclini il sedile e ti copri come puoi'); }
   if (a === 'wait') { closeModal(); return openWait(); }
-  if (a === 'search') { v.searched = 1; closeModal(); passTime(4); const lk = Math.round(v.x) + ',' + Math.round(v.y) + ',7'; return openContainer(lk, vehName(v), lootFor(lk, v.type === 'camper' || d.trailer ? 'dispensa' : v.type === 'trattore' || v.type === 'ape' ? 'attrezzi' : 'cassa_auto'), true); }
+  if (a === 'search') { v.searched = 1; closeModal(); fai(4); const lk = Math.round(v.x) + ',' + Math.round(v.y) + ',7'; return openContainer(lk, vehName(v), lootFor(lk, v.type === 'camper' || d.trailer ? 'dispensa' : v.type === 'trattore' || v.type === 'ape' ? 'attrezzi' : 'cassa_auto'), true); }
   if (a === 'cargo') { closeModal(); return openContainer('vc' + v.id, (d.horses ? 'Gavone del rimorchio' : d.trailer ? 'Roulotte' : 'Bagagliaio') + ` (${d.cargo[1]} kg)`, v.cargo, true); }
   if (a === 'refuel') { const n = Math.min(st.inv[v.fuelType] || 0, Math.floor(d.tank - v.fuel)); add(v.fuelType, -n); v.fuel += n; return done(3 + n / 4 | 0, `Versi ${n} l di ${v.fuelType} nel serbatoio: ${Math.round(v.fuel)} l.`); }
   if (a === 'siphon') { const n = Math.floor(v.fuel); add(v.fuelType, n); v.fuel -= n; train('meccanica', 2); return done(8 + n / 3 | 0, `Hai travasato ${n} l di ${v.fuelType}.`); }
@@ -5754,7 +5762,7 @@ function vehAct(v, a) {
   }
   if (a === 'fbatt') { add('batt_auto', -1); v.batt = 1; delete v.nobatt; train('meccanica', 2); return done(15, 'Batteria montata e serrata.'); }
   if (a === 'fstart') { add('motore', -1); v.starter = 1; train('meccanica', 5); return done(skl('meccanica') >= 3 ? 30 : 60, 'Motorino d\'avviamento cambiato.'); }
-  if (a === 'fecu') { add('centralina', -1); const ok = Math.random() < .5 + .1 * skl('meccanica'); train('meccanica', 6); if (ok) v.ecu = 1; else { log('La centralina non dialoga con questo mezzo. Ci perdi un\'ora e un pezzo: forse ne serve una più adatta.', '#d0643a'); } return done(60, ok ? 'Colleghi connettori, riprogrammi alla meglio: sul cruscotto si accendono le spie. È viva.' : null, '#8fb36a'); }
+  if (a === 'fecu') { add('centralina', -1); const ok = Math.random() < .5 + .1 * skl('meccanica'); train('meccanica', 6); if (ok) v.ecu = 1; else { log('La centralina non dialoga con questo mezzo. Ci perdi mezz\'ora e un pezzo: forse ne serve una più adatta.', '#d0643a'); } return done(60, ok ? 'Colleghi connettori, riprogrammi alla meglio: sul cruscotto si accendono le spie. È viva.' : null, '#8fb36a'); }
   if (a === 'ftire') { add('ruota', -1); v.flat = Math.max(0, v.flat - 1); train('meccanica', 2); return done(20, 'Gomma cambiata.'); }
   if (a === 'fcond') { add('rottame', -2); add('viti', -4); v.cond = Math.min(100, v.cond + 15 + 5 * skl('meccanica')); train('meccanica', 3); return done(45, 'Raddrizzi, rinforzi, stringi: il mezzo è un po\' meno malconcio.'); }
   if (a === 'chains') { add('catene', -1); v.chains = true; return done(15, 'Catene montate: nella neve tengono. Sull\'asfalto asciutto vai piano.'); }
@@ -5903,7 +5911,7 @@ function rimLoadable(t) {
 }
 function rimActs(t, A) {
   const H = rimHorses(t), L2 = rimLoadable(t), near = rimNear(t), foot = !st.drive, max = VEH[t.type].horses;
-  if (H.length < max) A.push(['load', L2.length ? `Fai salire ${nomi(L2)}` : 'Fai salire i cavalli', !foot ? 'Prima scendi dal mezzo' : L2.length ? `Posti: ${max}, occupati ${H.length}. 5 minuti a testa` : `Posti: ${max}, occupati ${H.length}. Porta qui un cavallo tuo, o uno che si fida di te`, near && foot && L2.length > 0]);
+  if (H.length < max) A.push(['load', L2.length ? `Fai salire ${nomi(L2)}` : 'Fai salire i cavalli', !foot ? 'Prima scendi dal mezzo' : L2.length ? `Posti: ${max}, occupati ${H.length}. ${durata(5)} minuti a testa` : `Posti: ${max}, occupati ${H.length}. Porta qui un cavallo tuo, o uno che si fida di te`, near && foot && L2.length > 0]);
   if (H.length) A.push(['unload', `Fai scendere ${nomi(H)}`, foot ? 'Dalla rampa, dietro' : 'Prima scendi dal mezzo', near && foot]);
   H.forEach((r, i) => { petFix(r, 'cavallo'); A.push(['horse' + i, `${r.name}: cure e carico`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, near]); });
 }
@@ -5915,7 +5923,7 @@ function rimLoad(t) {
     if (npcs.includes(q)) { r = horseSheet(q); animalGone(q); if (st.parkedHorse) st.cargoHorse = r; else st.parkedHorse = r; npcs.splice(npcs.indexOf(q), 1); }
     else { const n = q === st.cargoHorse ? cargoNpc() : horseNpc(); if (n) { r.hp = Math.min(r.hp ?? n.hp, n.hp); npcs.splice(npcs.indexOf(n), 1); } }
     r.rim = t.id; r.tied = true; r.wait = false; r.x = t.x; r.y = t.y; up.push(r); }
-  path = null; action = null; sfxPlay('nitrito'); passTime(5 * L2.length); train('allevamento', 2);
+  path = null; action = null; sfxPlay('nitrito'); passTime(durata(5) * L2.length); train('allevamento', 2);
   log(`Cali la rampa e ${L2.length > 1 ? 'li' : 'lo'} porti su per la cavezza. ${nomi(up)}: ${L2.length > 1 ? 'esitano, poi salgono' : 'esita, poi sale'}. Richiudi. Con ${L2.length > 1 ? 'loro' : 'lui'} dietro vai piano: gli urti li sentono anche loro.${towerOf(t) ? '' : ' Il rimorchio non è ancora agganciato a niente.'}`, '#8fb36a');
 }
 function rimUnload(t) {
@@ -5923,7 +5931,7 @@ function rimUnload(t) {
   const l = VEH[t.type].l / 2 + 1.5; H.forEach((r, i) => { const sp = freeSpot(t.x - Math.cos(t.ang) * (l + i * 2.6), t.y - Math.sin(t.ang) * (l + i * 2.6)) || [st.x, st.y];
     delete r.rim; r.tied = r.wait = false; [r.x, r.y] = sp;
     if (r === st.parkedHorse) spawnMyHorse(); else { const [n] = spawnGroup('cavallo', sp[0], sp[1], 1, Math.random, { tame: true, coat: r.coat, hname: r.name, lead: true, follow: true }); n.hp = r.hp; n.max = r.max || n.max; } });
-  passTime(3 * H.length); log(`Cali la rampa: ${nomi(H)} ${H.length > 1 ? 'scendono' : 'scende'} all'indietro, un passo alla volta, e ${H.length > 1 ? 'si scrollano. Ti seguono' : 'si scrolla. Ti segue'}.`, '#8fb36a');
+  fai(3 * H.length); log(`Cali la rampa: ${nomi(H)} ${H.length > 1 ? 'scendono' : 'scende'} all'indietro, un passo alla volta, e ${H.length > 1 ? 'si scrollano. Ti seguono' : 'si scrolla. Ti segue'}.`, '#8fb36a');
 }
 function vehNoise(v) { // il motore si sente: gli agenti vengono a vedere, i predoni pure
   const R2 = (VEH[v.type]?.x4 || VEH[v.type]?.farm ? 110 : 80) * (v.old ? 1.3 : 1) * Math.max(.5, 1 - .35 * wx().wind);
@@ -6115,23 +6123,23 @@ function boatPanel(b) {
     A.push(['fish', 'Pesca', b.on ? 'Prima spegni il motore' : mieCanne().length ? 'Al largo ci sono pesci più grossi' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on]);
     if (d.sleep) A.push(['sleep', 'Dormi in barca', leakOf(b, kg) > 0 ? 'Fa acqua: affonderesti nel sonno' : 'Scomodo e freddo, ma a terra non ti raggiungono', !b.on && leakOf(b, kg) <= 0]);
   } else {
-    if (b.lock) A.push(['free', 'Spezza la catena', tool ? `Con: ${ITEMS[tool].n.toLowerCase()}, 10 min, fa rumore` : 'Serve un piede di porco, un\'ascia o una sega', near && !!tool]);
+    if (b.lock) A.push(['free', 'Spezza la catena', tool ? `Con: ${ITEMS[tool].n.toLowerCase()}, ${durata(10)} min, fa rumore` : 'Serve un piede di porco, un\'ascia o una sega', near && !!tool]);
     A.push(['board', wet ? 'Sali' : 'Sali (è lontana dall\'acqua)', st.horse ? 'Smonti e i cavalli ti seguono a nuoto' : '', near && !b.lock && wet]);
     { const io = conTe(); if (io.length) A.push(['solo', `Lascia qui ${nomi(io.map(([r]) => r))} e sali`, 'Ti aspettano legati qui: il posto resta segnato sulla carta', near && !b.lock && wet]); }
     if (d.drag && !b.eng) A.push(st.drag === b.id ? ['undrag', 'Lasciala qui', 'Smetti di trascinarla', true] : ['drag', 'Trascinala a terra', 'Per portarla a un altro fiume o lago: vai piano e ti stanchi', near && !b.lock && !st.horse]);
   }
   if (b.fill > 3) A.push(['bail', 'Svuotala dall\'acqua', '3 min', near]);
-  if (b.cond < 90) A.push(['fix', 'Ripara lo scafo', `Nastro ${st.inv.nastro || 0}/1, telo di plastica ${st.inv.plastica || 0}/1, 20 min${on ? '. Prima torna a riva' : ''}`, near && !on && has('nastro') && has('plastica')]);
+  if (b.cond < 90) A.push(['fix', 'Ripara lo scafo', `Nastro ${st.inv.nastro || 0}/1, telo di plastica ${st.inv.plastica || 0}/1, ${durata(20)} min${on ? '. Prima torna a riva' : ''}`, near && !on && has('nastro') && has('plastica')]);
   if (d.oar) { if (b.oar) A.push(['takeoar', d.oar === 'remi' ? 'Prendi i remi' : 'Prendi la pagaia', 'Ti serve per un\'altra barca, o per non farti lasciare a piedi', near]); else if (has(d.oar)) A.push(['putoar', d.oar === 'remi' ? 'Lascia a bordo i tuoi remi' : 'Lascia a bordo la tua pagaia', 'Così non li porti in spalla', near]); }
   A.push(['cargo', 'Carico', `${fmtN(sumKg(b.cargo))} kg a bordo`, near]);
   if (b.eng) { const have = st.inv.benzina || 0; A.push(['refuel', 'Fai benzina', have ? `Hai ${have} l` : 'Non hai benzina', near && have > 0 && b.fuel <= d.tank - 1]);
-    if (b.eng < 0) A.push(['fixeng', 'Ripara il fuoribordo', `Meccanica 1, chiave inglese e un rottame, 40 min`, near && !on && sk >= 1 && has('chiave_inglese') && has('rottame')]); }
+    if (b.eng < 0) A.push(['fixeng', 'Ripara il fuoribordo', `Meccanica 1, chiave inglese e un rottame, ${durata(40)} min`, near && !on && sk >= 1 && has('chiave_inglese') && has('rottame')]); }
   openModal(boatN(b), `<p class="k">${st1}</p><div class="list">` + A.map(([id, l, sub, ok]) => `<div class="it"><div>${esc(l)}<small>${esc(sub)}</small></div><div class="row"><button data-b="${id}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>', x => x.querySelectorAll('[data-b]').forEach(e => e.onclick = () => boatAct(b, e.dataset.b)));
 }
 function boatAct(b, a) {
   if (isBarge(b)) return bargeAct(b, a);
   const d = BOATS[b.type]; bTouch(b);
-  const done = (m, msg, col) => { closeModal(); if (msg) log(msg, col); if (m) passTime(m); };
+  const done = (m, msg, col) => { closeModal(); if (msg) log(msg, col); if (m) fai(m); };
   if (a === 'board') return boardBoat(b);
   if (a === 'solo') { closeModal(); return lasciaAnimali() && boardBoat(b); }
   if (a === 'exit') { closeModal(); return leaveBoat(); }
@@ -6244,7 +6252,7 @@ function isolaPanel() {
   const row = (id, l, d, ok, btn) => `<div class="it"><div>${l}<small>${d}</small></div><div class="row"><button data-is="${id}" ${ok && on ? '' : 'disabled'}>${btn}</button></div></div>`;
   let html = `<p class="k">Lavori fatti: <strong>${fatti.length} su ${Object.keys(OPERE).length}</strong>${up.acqua ? ` · acqua: <strong>${Math.round(I.h2o)} / ${ACQUA_MAX} l</strong>` : ''}${up.stalla ? ` · fieno: <strong>${I.hay} razioni</strong>` : ''}${up.corrente ? ` · corrente: <strong>${cap ? `batterie al ${Math.round(stored(net) / cap * 100)}%` : 'nessuna'}</strong>` : ''}${isolaCaldo(n) ? ' · <strong>fuoco acceso</strong>' : ''}</p>`;
   const A = [];
-  if (up.acqua) A.push(row('secchio', 'Pompa a mano in cisterna', I.h2o >= ACQUA_MAX ? 'La cisterna è piena' : '60 litri in 20 minuti, attraverso il filtro. È fatica', I.h2o < ACQUA_MAX && st.energy > 8, 'Pompa'));
+  if (up.acqua) A.push(row('secchio', 'Pompa a mano in cisterna', I.h2o >= ACQUA_MAX ? 'La cisterna è piena' : `60 litri in ${durata(20)} minuti, attraverso il filtro. È fatica`, I.h2o < ACQUA_MAX && st.energy > 8, 'Pompa'));
   if (up.pompa) A.push(row('pompa', `Pompa elettrica: ${I.pompa ? 'accesa' : 'spenta'}`, I.h2o >= ACQUA_MAX ? 'La cisterna è piena: è ferma' : isolaBuio(net) ? 'Adesso non c\'è corrente' : 'Lavora quando le batterie hanno più di un terzo di carica', true, I.pompa ? 'Spegni' : 'Accendi'));
   const sporchi = isolaVetri(); if (sporchi.some(s => s.dirt > .12)) A.push(row('vetri', 'Pulisci i pannelli solari', `Neve e cenere ne coprono il ${Math.round(Math.max(...sporchi.map(s => s.dirt || 0)) * 100)}%: così rendono poco`, true, 'Pulisci'));
   if (up.stalla) A.push(row('fieno', 'Metti fieno nella mangiatoia', I.hay >= FIENO_MAX ? 'È piena' : `Sull'isola ne hai ${quanti(S, 'fieno')}. I cavalli lo mangiano da soli`, I.hay < FIENO_MAX && quanti(S, 'fieno') > 0, 'Riempi'));
@@ -6266,16 +6274,16 @@ function isolaRaccogli(k) {
   if (R.vuoti && !has(R.vuoti)) return log('Ti serve una bottiglia vuota dove mettere il latte.', '#d0643a');
   const q = R.vuoti ? Math.min(n, st.inv[R.vuoti]) : n; if (R.vuoti) add(R.vuoti, -q);
   I.racc[k] = n >= R.max ? st.t - (R.max - q) * R.ogni : I.racc[k] + q * R.ogni; // quello che lasci resta lì
-  add(k, q); train(R.ab, 2); passTime(8); save(); log(`${R.n}: ${isolaConta(R, q)}.`, '#8fb36a');
+  add(k, q); train(R.ab, 2); fai(8); save(); log(`${R.n}: ${isolaConta(R, q)}.`, '#8fb36a');
 }
 const isolaVetri = () => (isolaNet()?.src || []).filter(s => SRC[s.id].sun);
 function isolaAct(a) {
   const I = isolaS(); if (a.startsWith('up:')) return isolaCostruisci(a.slice(3));
-  if (a === 'secchio') { I.h2o = Math.min(ACQUA_MAX, I.h2o + 60); st.energy = Math.max(0, st.energy - 3); train('acqua', 1); passTime(20); log(`Pompi a braccia finché le spalle bruciano. In cisterna ci sono ${Math.round(I.h2o)} litri.`, '#8fb36a'); }
-  if (a === 'vetri') { for (const s of isolaVetri()) s.dirt = 0; passTime(10); netsTouch(); log('Passi un panno sui vetri dei pannelli: tornano a luccicare.', '#8fb36a'); }
+  if (a === 'secchio') { I.h2o = Math.min(ACQUA_MAX, I.h2o + 60); st.energy = Math.max(0, st.energy - 3); train('acqua', 1); fai(20); log(`Pompi a braccia finché le spalle bruciano. In cisterna ci sono ${Math.round(I.h2o)} litri.`, '#8fb36a'); }
+  if (a === 'vetri') { for (const s of isolaVetri()) s.dirt = 0; fai(10); netsTouch(); log('Passi un panno sui vetri dei pannelli: tornano a luccicare.', '#8fb36a'); }
   if (a.startsWith('rac:')) isolaRaccogli(a.slice(4));
   if (a === 'pompa') I.pompa = I.pompa ? 0 : 1;
-  if (a === 'fieno') { const S = isolaScorte(), q = Math.min(FIENO_MAX - I.hay, quanti(S, 'fieno')); spendi(S, { fieno: q }); I.hay += q; passTime(5); log(`Riempi la mangiatoia: ${I.hay} razioni.`, '#8fb36a'); }
+  if (a === 'fieno') { const S = isolaScorte(), q = Math.min(FIENO_MAX - I.hay, quanti(S, 'fieno')); spendi(S, { fieno: q }); I.hay += q; fai(5); log(`Riempi la mangiatoia: ${I.hay} razioni.`, '#8fb36a'); }
   if (a === 'quadro') { closeModal(); const net = isolaNet(); return net ? openPower() : log('Il quadro è pronto, ma non c\'è niente che dia corrente: servono i pannelli, un generatore o una batteria.'); }
   if (st.hp > 0) isolaPanel();
 }
@@ -6288,10 +6296,10 @@ function isolaUse(o) { // true: gestito qui
   if (o === O.SOFA) { if (isolaCaldo(n) && !st.siege) calma(1); openWait(); return true; }
   if (o === O.LIBRERIA) { if (!inAssalto()) { passTime(60); st.energy = Math.min(100, st.energy + 3); calma(4); const s = ['soccorso', 'coltivazione', 'elettricita', 'meccanica', 'acqua'][day() % 5]; if (I.letto !== day()) { I.letto = day(); train(s, 4); return ok(`Un'ora con un vecchio manuale: ${SKILLS[s].n.toLowerCase()}. Qualcosa ti resta in testa.`); } return ok('Un\'ora con un romanzo ingiallito. Per sessanta pagine il mondo è un altro.'); } return no('Non è il momento.'); }
   if (o === O.LAVELLO) { if (I.h2o < 1) return no('Il rubinetto gorgoglia e basta: la cisterna è vuota. Pompa a mano dal pannello dei lavori.');
-    const dr = Math.min(I.h2o, (100 - st.water) / 80); I.h2o -= dr; st.water = Math.min(100, st.water + dr * 80); const m = Math.min(st.inv.bottiglia || 0, Math.floor(I.h2o / BOTT_L)); if (m) { add('bottiglia', -m); add('acqua_filtrata', m); I.h2o -= m * BOTT_L; } passTime(3 + m);
+    const dr = Math.min(I.h2o, (100 - st.water) / 80); I.h2o -= dr; st.water = Math.min(100, st.water + dr * 80); const m = Math.min(st.inv.bottiglia || 0, Math.floor(I.h2o / BOTT_L)); if (m) { add('bottiglia', -m); add('acqua_filtrata', m); I.h2o -= m * BOTT_L; } fai(3 + m);
     return ok(`Acqua fredda e pulita: bevi finché ne hai voglia${m ? ` e riempi ${m === 1 ? 'una bottiglia' : m + ' bottiglie'}` : ''}. In cisterna: ${Math.round(I.h2o)} litri.`); }
-  if (o === O.WC) { if (I.h2o < 8) return no('In cisterna non c\'è acqua per lo scarico.'); I.h2o -= 8; passTime(8); return ok('Una porta che si chiude, uno specchio, lo scarico che funziona. Ti eri dimenticato quanto conta.'); }
-  if (o === O.DOCCIA) { if (I.h2o < 40) return no(`Per una doccia servono 40 litri, in cisterna ce ne sono ${Math.round(I.h2o)}.`); const fuoco = isolaCaldo(n), el = !fuoco && canGive(net, 300); I.h2o -= 40; if (el) give(net, 300, eq); passTime(15); st.wet = 0;
+  if (o === O.WC) { if (I.h2o < 8) return no('In cisterna non c\'è acqua per lo scarico.'); I.h2o -= 8; fai(8); return ok('Una porta che si chiude, uno specchio, lo scarico che funziona. Ti eri dimenticato quanto conta.'); }
+  if (o === O.DOCCIA) { if (I.h2o < 40) return no(`Per una doccia servono 40 litri, in cisterna ce ne sono ${Math.round(I.h2o)}.`); const fuoco = isolaCaldo(n), el = !fuoco && canGive(net, 300); I.h2o -= 40; if (el) give(net, 300, eq); fai(15); st.wet = 0;
     if (!fuoco && !el) { st.warm = Math.max(5, st.warm - 12); return ok('L\'acqua è gelida e ti toglie il fiato, ma la cenere scivola via. Con il fuoco acceso, o con la corrente, sarebbe calda.'); }
     st.warm = Math.max(st.warm, 85); calma(3); return ok('Acqua calda. Resti sotto finché il vetro non si appanna: la cenere scivola via nello scarico, e con lei un pezzo di tutto questo.'); }
   if (o === O.LAVATRICE) { if (I.h2o < 30 || !canGive(net, 250)) return no(I.h2o < 30 ? 'Servono 30 litri d\'acqua in cisterna.' : 'Non c\'è abbastanza corrente per un lavaggio.'); I.h2o -= 30; give(net, 250, eq); passTime(60); st.wet = 0; st.warm = Math.min(100, st.warm + 8); return ok('Un\'ora di lavaggio, poi li stendi davanti al fuoco. I vestiti sanno di sapone.'); }
@@ -6496,15 +6504,15 @@ function bargeUse(o) { // true: gestito qui
   if (o === O.SOFA) { openWait(); return true; }
   if (o === O.STOVE) { if (b.fuel < .2 && b.batt < 4) return no('La cucina va a gasolio, o a corrente: mancano tutti e due.'); craftTab = 'Cibo e acqua'; env = null; openCraft(); return true; }
   if (o === O.LAVELLO) { if (b.h2o < 1) return no('Dal rubinetto non esce niente: riempi il serbatoio col potabilizzatore, dal quadro di bordo.');
-    const dr = Math.min(b.h2o, (100 - st.water) / 80); b.h2o -= dr; st.water = Math.min(100, st.water + dr * 80); const n = Math.min(st.inv.bottiglia || 0, Math.floor(b.h2o / BOTT_L)); if (n) { add('bottiglia', -n); add('acqua_filtrata', n); b.h2o -= n * BOTT_L; } passTime(3 + n);
+    const dr = Math.min(b.h2o, (100 - st.water) / 80); b.h2o -= dr; st.water = Math.min(100, st.water + dr * 80); const n = Math.min(st.inv.bottiglia || 0, Math.floor(b.h2o / BOTT_L)); if (n) { add('bottiglia', -n); add('acqua_filtrata', n); b.h2o -= n * BOTT_L; } fai(3 + n);
     return ok(`Acqua fresca e pulita, dal rubinetto: bevi finché ne hai voglia${n ? ` e riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'}` : ''}. Nel serbatoio: ${Math.round(b.h2o)} litri.`); }
-  if (o === O.TROUGH) { const by = bargeHorses(b); if (!by.length) return ok('La mangiatoia e l\'abbeveratoio: qui i cavalli stanno all\'asciutto.'); if (b.h2o < 20) return no('Nel serbatoio non c\'è abbastanza acqua.'); for (const r of by) petFix(r, 'cavallo').drink = 100; b.h2o -= 20; passTime(5); return ok(`Apri il rubinetto dell'abbeveratoio: ${by.map(r => r.name).join(' e ')} ${by.length > 1 ? 'bevono' : 'beve'} a lungo.`); }
+  if (o === O.TROUGH) { const by = bargeHorses(b); if (!by.length) return ok('La mangiatoia e l\'abbeveratoio: qui i cavalli stanno all\'asciutto.'); if (b.h2o < 20) return no('Nel serbatoio non c\'è abbastanza acqua.'); for (const r of by) petFix(r, 'cavallo').drink = 100; b.h2o -= 20; fai(5); return ok(`Apri il rubinetto dell'abbeveratoio: ${by.map(r => r.name).join(' e ')} ${by.length > 1 ? 'bevono' : 'beve'} a lungo.`); }
   if (b.batt < 3) return no('Non succede niente: le batterie sono a terra. Avvia il motore, o aspetta il sole sui pannelli.');
   if (o === O.DOCCIA) { if (b.h2o < 40) return no(`Per una doccia servono 40 litri, nel serbatoio ce ne sono ${Math.round(b.h2o)}. Accendi il potabilizzatore dal quadro di bordo.`);
-    b.h2o -= 40; b.batt -= 3; passTime(15); st.wet = 0; st.warm = Math.max(st.warm, 85); st.calmUntil = Math.max(st.calmUntil || 0, st.t + 180); return ok('Acqua calda. Resti sotto finché la pelle non si arrossa: la cenere scivola via nello scarico. Un accappatoio appeso alla porta, morbido. Per un quarto d\'ora il mondo è quello di prima.'); }
+    b.h2o -= 40; b.batt -= 3; fai(15); st.wet = 0; st.warm = Math.max(st.warm, 85); st.calmUntil = Math.max(st.calmUntil || 0, st.t + 180); return ok('Acqua calda. Resti sotto finché la pelle non si arrossa: la cenere scivola via nello scarico. Un accappatoio appeso alla porta, morbido. Per un quarto d\'ora il mondo è quello di prima.'); }
   if (o === O.LAVATRICE) { if (b.h2o < 30 || b.batt < 10) return no('Servono 30 litri d\'acqua e almeno il 10% di batteria.'); b.h2o -= 30; b.batt -= 8; passTime(60); st.wet = 0; st.warm = Math.min(100, st.warm + 8); return ok('Un\'ora di lavaggio e asciugatura, in accappatoio. I vestiti escono asciutti, caldi, e sanno di sapone.'); }
   if (o === O.CAFFE) { if (!b.caffe) return no('Le cialde sono finite.'); if (b.h2o < 1) return no('Manca l\'acqua nel serbatoio.'); if (st.t - (st.cafT ?? -1e9) < 180) return no('Ne hai già bevuto uno da poco: un altro ti farebbe solo tremare le mani.');
-    st.cafT = st.t; b.caffe--; b.h2o--; b.batt -= .5; passTime(5); st.energy = Math.min(100, st.energy + 12); st.warm = Math.min(100, st.warm + 4); return ok(`Un caffè vero, con la crema. Lo bevi piano, guardando il lago dall'oblò. Cialde rimaste: ${b.caffe}.`); }
+    st.cafT = st.t; b.caffe--; b.h2o--; b.batt -= .5; fai(5); st.energy = Math.min(100, st.energy + 12); st.warm = Math.min(100, st.warm + 4); return ok(`Un caffè vero, con la crema. Lo bevi piano, guardando il lago dall'oblò. Cialde rimaste: ${b.caffe}.`); }
   if (o === O.TV) { if (inAssalto()) return no('Non è il momento.'); b.batt -= 5; passTime(100); st.energy = Math.min(100, st.energy + 5); st.calmUntil = Math.max(st.calmUntil || 0, st.t + 360); return ok('Nel cassetto c\'è una pila di dischi: scegli una vecchia commedia. Ti accorgi di ridere da solo, e non smetti.'); }
   return false;
 }
@@ -6518,15 +6526,15 @@ function bargePanel(b) {
   else {
     if (low) A.push(['sopra', 'Sali al timone', 'Sul ponte', true]); else A.push(['sotto', 'Scendi sotto coperta', 'E', true]);
     A.push(b.on ? ['off', 'Spegni il motore', 'Si sente da lontano', true] : ['start', 'Avvia il diesel', b.eng < 0 ? 'È guasto' : b.fuel <= 0 ? 'Il serbatoio è vuoto' : b.batt < 4 ? 'Batterie a terra: aspetta il sole sui pannelli' : 'Preriscaldi le candelette e giri la chiave', b.eng > 0 && b.fuel > 0 && b.batt >= 4]);
-    if (b.lock) A.push(['free', 'Libera l\'ormeggio', tool ? `Con: ${ITEMS[tool].n.toLowerCase()}, 10 min` : 'Serve una chiave inglese, un piede di porco, un\'ascia o una sega', !!tool]);
+    if (b.lock) A.push(['free', 'Libera l\'ormeggio', tool ? `Con: ${ITEMS[tool].n.toLowerCase()}, ${durata(10)} min` : 'Serve una chiave inglese, un piede di porco, un\'ascia o una sega', !!tool]);
     else if (b.moor) A.push(['molla', b.moor[2] ? 'Molla le cime' : 'Salpa l\'ancora', 'Per ripartire', true]);
     else { const sh = bargeShore(b); A.push(['ormeggia', sh ? 'Ormeggia a riva' : 'Getta l\'ancora qui', sh ? 'Cime a terra e passerella fuori: resta qui, e ci sali a piedi' : 'Il barcone resta fermo dov\'è, lontano da tutti', true]); }
     A.push(['rotta', 'Rotta lunga', moored(b) ? 'Prima molla l\'ormeggio' : b.on ? 'Scegli un porto del lago: il barcone ci va da solo a 5 km/h' : 'Prima avvia il motore', !moored(b) && b.on]);
     const sh = bargeShore(b); A.push(['riva', 'Scendi a riva', sh ? 'Con la passerella' : 'Avvicinati: clic sulla riva', !!sh]);
     if (tow) A.push(['barca', `Passa sulla barca al traino`, `${boatN(tow)}, legata a poppa`, true]);
     { const t = issabile(b), k = deckOf(b); // il kayak: su e giù
-      if (t) A.push(['issa', `Issa a bordo: ${boatLow(t)}`, 'Col paranco, 10 min. Resta legato lungo il fianco e viene con te, anche nelle rotte lunghe', true]);
-      if (k) A.push(['kayak', `Cala in acqua e sali: ${boatLow(k)}`, 'Per andare a riva o in giro, 5 min. Il barcone resta qui', !b.on], ['cala', `Cala in acqua: ${boatLow(k)}`, tow ? `A poppa c'è già: ${boatLow(tow)}` : 'Lo leghi a poppa, 5 min', !tow && !b.on], ['dcarico', `Carico: ${boatLow(k)}`, `${fmtN(sumKg(k.cargo || {}))} kg`, true]); }
+      if (t) A.push(['issa', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(10)} min. Resta legato lungo il fianco e viene con te, anche nelle rotte lunghe`, true]);
+      if (k) A.push(['kayak', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva o in giro, ${durata(5)} min. Il barcone resta qui`, !b.on], ['cala', `Cala in acqua: ${boatLow(k)}`, tow ? `A poppa c'è già: ${boatLow(tow)}` : `Lo leghi a poppa, ${durata(5)} min`, !tow && !b.on], ['dcarico', `Carico: ${boatLow(k)}`, `${fmtN(sumKg(k.cargo || {}))} kg`, true]); }
     A.push(['tuffo', 'Scendi in acqua', 'Dalla scaletta di poppa. È gelida', true]);
     if (hs.length) A.push(['stay', b.stay ? 'Cavalli: restano a bordo' : 'Cavalli: scendono con te', 'Quando sbarchi a riva', true, 'Cambia']);
     A.push(['luci', b.luci ? 'Spegni le luci' : 'Accendi le luci di bordo', b.batt > 1 ? 'Consumano poco. Di notte si vedono da riva' : 'Batterie scariche', b.luci || b.batt > 1]);
@@ -6538,7 +6546,7 @@ function bargePanel(b) {
   }
   if (on) { const T = bargeTanks(b), t = T[0], room = d.tank - b.fuel; A.push(['@', 'Gasolio, acqua, sole']);
     A.push(['pieno', t ? `Pompa il gasolio: ${t.n}` : 'Pompa il gasolio da riva', !t ? 'Ormeggia vicino a un porto, a un mezzo diesel o a un altro barcone' : !moored(b) ? `Ci sono ${Math.floor(t.l)} l: prima ormeggia` : has('tubo') ? `Ci sono ${Math.floor(t.l)} l, col tubo ne arrivano ${Math.floor(Math.min(t.l, room))}` : `Ci sono ${Math.floor(t.l)} l: serve un tubo`, !!t && moored(b) && has('tubo') && room >= 1]);
-    A.push(['secchio', 'Pompa a mano acqua dal lago', b.h2o >= H2O_MAX ? 'Il serbatoio è pieno' : '40 litri in 20 minuti, attraverso il filtro. Senza corrente, ma è fatica', b.h2o < H2O_MAX && st.energy > 8]);
+    A.push(['secchio', 'Pompa a mano acqua dal lago', b.h2o >= H2O_MAX ? 'Il serbatoio è pieno' : `40 litri in ${durata(20)} minuti, attraverso il filtro. Senza corrente, ma è fatica`, b.h2o < H2O_MAX && st.energy > 8]);
     const pk = ['pannello', 'pannello_p'].find(k => st.inv[k] > 0), ak = ['accumulo', 'batt_auto'].find(k => st.inv[k] > 0), tl = has('chiave_inglese');
     A.push(['pan', 'Monta un altro pannello solare', (b.pan || 0) >= PAN_MAX ? 'Sul tetto non c\'è più posto' : pk ? `${ITEMS[pk].n}: 100 watt in più col sole pieno${tl ? '' : '. Serve una chiave inglese'}` : `Montati da te: ${b.pan || 0} su ${PAN_MAX}. Ti serve un pannello solare`, !!pk && tl && (b.pan || 0) < PAN_MAX]);
     A.push(['acc', 'Aggiungi una batteria', (b.acc || 0) >= ACC_MAX ? 'Il vano batterie è pieno' : ak ? `${ITEMS[ak].n}: ${fmtN(ACC[ak] * .05)} kWh in più di riserva${tl ? '' : '. Serve una chiave inglese'}` : 'Batteria da accumulo o d\'auto: più riserva per la notte', !!ak && tl && (b.acc || 0) < ACC_MAX]);
@@ -6551,13 +6559,13 @@ function bargePanel(b) {
   openModal(bargeN(b), `<p class="k">${info}</p><div class="list">` + A.map(([id, l, sub, ok, lab]) => id === '@' ? `</div><h4>${l}</h4><div class="list">` : `<div class="it"><div>${esc(l)}<small>${esc(sub)}</small></div><div class="row"><button data-b="${id}" ${ok ? '' : 'disabled'}>${lab || 'OK'}</button></div></div>`).join('') + '</div>', x => x.querySelectorAll('[data-b]').forEach(e => e.onclick = () => bargeAct(b, e.dataset.b)));
 }
 function bargeAct(b, a) {
-  const d = BOATS.barcone, again = (m, msg, col = '#8fb36a') => { if (msg) log(msg, col); if (m) passTime(m); env = null; bargePanel(b); };
+  const d = BOATS.barcone, again = (m, msg, col = '#8fb36a') => { if (msg) log(msg, col); if (m) fai(m); env = null; bargePanel(b); };
   bTouch(b);
   if (a === 'board') return boardBarge(b);
   if (a === 'sotto') return goBelow(b);
   if (a === 'sopra') { closeModal(); return goUp(); }
   if (a === 'riva' || a === 'barca' || a === 'tuffo') return leaveBarge(a);
-  if (a === 'kayak') { passTime(5); return leaveBarge(a); }
+  if (a === 'kayak') { fai(5); return leaveBarge(a); }
   if (a === 'issa') { const t = issabile(b); if (!t) return again(0); issa(b, t); st.energy = Math.max(0, st.energy - 2); save(); return again(10, `Passi due cime sotto lo scafo e tiri su col paranco: ${boatLow(t)}, a bordo, legato sulle selle lungo il fianco.`); }
   if (a === 'cala') { const t = cala(b); if (!t) return again(0); b.tow = t.id; bargeStep(0); save(); return again(5, `Lo cali in acqua e lo leghi a poppa: ${boatLow(t)}.`); }
   if (a === 'dcarico') { const t = deckOf(b); if (!t) return; closeModal(); return openContainer('vb' + t.id, boatN(t), t.cargo ??= {}, true); }
@@ -6830,7 +6838,7 @@ function freeAnimal(n) {
 }
 // acqua per un animale chiuso da giorni: dalla tua bottiglia, in una ciotola
 function waterOpts() { return PET_WATER.filter(k => ITEMS[k] && has(k)); }
-function giveWater(n, k) { add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); n.drank = 90; n.watered = true; passTime(2); const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.water = st.t;
+function giveWater(n, k) { add(k, -1); if (ITEMS[k].empty) add(ITEMS[k].empty, 1); n.drank = 90; n.watered = true; fai(2); const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.water = st.t;
   log({ cane: 'Versi l\'acqua in una ciotola: la beve tutta, senza respirare.', gatto: 'Il gatto beve a piccoli colpi di lingua, senza staccarti gli occhi di dosso.' }[n.type] || 'Beve avido dalla ciotola che gli riempi.', '#8fb36a'); }
 function animalGone(n) { if (n.sito || n.mia) lagoPersa(n); const r = n.bldKey && st.animalChk?.[n.bldKey]?.[n.rid]; if (r) r.gone = true; }
 // ================= I MORTI =================
@@ -6908,7 +6916,7 @@ function bodyPanel(b) {
   openModal(animal ? 'Un animale morto' : 'Un corpo', html, el => {
     el.querySelector('#bG').onclick = () => closeModal();
     el.querySelector('#bL')?.addEventListener('click', () => {
-      st.bodyLoot[b.id] = 1; passTime(3); if (!isWorn('guanti')) st.dose += 2 * DF().rad;
+      st.bodyLoot[b.id] = 1; fai(3); if (!isWorn('guanti')) st.dose += 2 * DF().rad;
       const got = BODY_LOOT.filter(([, p]) => hash(b.pid, p * 100, 5) < p).map(([k]) => k).filter(k => ITEMS[k]);
       if (b.staff) { got.length = 0; got.push('radio_mil', 'batteria', 'batteria', 'razione'); } else if (b.type === 'agente' && hash(b.pid, 77, 5) < .15) got.push('radio_mil');
       for (const k of got) add(k, 1);
@@ -7043,20 +7051,20 @@ function personPanel(p, n, rec, door) {
 function personAct(a, p, n, rec, door, gifts) {
   const R0 = p.req != null ? REQUESTS[p.req] : null;
   if (a === 'parla') {
-    passTime(5);
+    fai(5);
     if (!p.said.parla) { p.said.parla = 1; p.trust += p.kind === 'diffidente' && wielded() !== 'pugni' ? 0 : 1; p.last = `«Mi chiamo ${esc(p.name)}.» ${esc(p.story)}`; if (p.kind === 'delinquente') p.greed = (p.greed || 0) + (weight() > 8 ? 1 : 0); }
     else { if (p.trust < 2) p.trust += .5; p.last = (door ? ['«E tu chi sei? Da dove vieni?» Gli racconti della macchina, della strada, di casa tua.', '«Hai visto qualcuno, là fuori?» Gli dici quello che hai visto.', 'Gli parli della tua famiglia. Dall\'altra parte, un lungo silenzio.'] : ['«Chissà se finisce, prima o poi.»', '«Di notte non dormo. Sento i cani.»', '«Fa freddo. Non ricordo un inverno così.»', '«Tu dove vai? Non c\'è nessun posto dove andare.»'])[Math.random() * 3 | 0]; }
     if (door && p.kind !== 'delinquente' && p.trust >= needTrust(p) + (p.kind === 'diffidente' ? 0 : .5)) return openDoorFor(rec, p);
   }
-  if (a === 'notizie') { passTime(5); p.last = p.trust < needTrust(p) ? '«Perché dovrei dirti qualcosa? Non ti conosco.»' : tellNews(p, rec); }
+  if (a === 'notizie') { fai(5); p.last = p.trust < needTrust(p) ? '«Perché dovrei dirti qualcosa? Non ti conosco.»' : tellNews(p, rec); }
   if (a === 'scambia') return tradePanel(p, n, rec);
-  if (a === 'aiuta') { const k = gifts[0]; add(k, -1); p.inv[k] = (p.inv[k] || 0) + 1; passTime(2);
+  if (a === 'aiuta') { const k = gifts[0]; add(k, -1); p.inv[k] = (p.inv[k] || 0) + 1; fai(2);
     if (!p.helped) { p.helped = 1; p.trust += 2; st.rep = (st.rep || 0) + 1; } else p.trust += .5;
     if (p.hurt && (k === 'bende')) p.hurt = false;
     p.last = p.kind === 'delinquente' ? '«Grazie, amico.» Lo intasca senza guardarlo, e guarda il resto dello zaino.' : { onesto: '«Grazie. Davvero. Non pensavo che qualcuno...» Gli tremano le mani.', diffidente: 'Lo prende, annuisce. «Me lo ricorderò.»', disperato: 'Lo divora lì davanti a te. Poi ti guarda con gli occhi lucidi.' }[p.kind];
     if (p.kind === 'delinquente') p.greed = (p.greed || 0) + 1; }
   if (a === 'richiesta' && R0) {
-    const k = [...R0.need, ...(R0.alt || [])].find(x => has(x, R0.q || 1)); add(k, -(R0.q || 1)); passTime(10);
+    const k = [...R0.need, ...(R0.alt || [])].find(x => has(x, R0.q || 1)); add(k, -(R0.q || 1)); fai(10);
     p.req = null; p.trust = Math.max(p.trust, 5); st.rep = (st.rep || 0) + 2; train('soccorso', 2);
     const gift = Object.entries(p.inv).sort((x, y) => val(y[0]) - val(x[0]))[0]; if (gift) { add(gift[0], gift[1]); delete p.inv[gift[0]]; }
     p.told = 0; p.last = `«Non so come ringraziarti.»${gift ? ` Ti mette in mano ${ITEMS[gift[0]].n.toLowerCase()}${gift[1] > 1 ? ' ×' + gift[1] : ''}.` : ''}<br>${tellNews(p, rec)}`;
@@ -7102,7 +7110,7 @@ function tradePanel(p, n, rec) {
     html += `<div class="it"><div>${esc(ITEMS[k].n)}${q > 1 ? ' ×' + q : ''}<small>${pay ? `Per 1 te lo dà in cambio di: ${ITEMS[pay].n.toLowerCase()}.` : 'Non hai niente che valga abbastanza per lui.'}</small></div><div class="row"><button data-t="${deals.length - 1}" ${pay ? '' : 'disabled'}>Scambia</button></div></div>`; }
   html += `</div><div class="row" style="margin-top:10px"><button id="tBack">Indietro</button></div>`;
   openModal('Scambio', html, b => {
-    b.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { const [k, pay] = deals[+x.dataset.t]; add(pay, -1); add(k, 1); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; p.inv[pay] = (p.inv[pay] || 0) + 1; p.trust += .5; passTime(2); log(`Scambi ${ITEMS[pay].n.toLowerCase()} con ${ITEMS[k].n.toLowerCase()}.`, '#8fb36a'); tradePanel(p, n, rec); });
+    b.querySelectorAll('[data-t]').forEach(x => x.onclick = () => { const [k, pay] = deals[+x.dataset.t]; add(pay, -1); add(k, 1); p.inv[k]--; if (!p.inv[k]) delete p.inv[k]; p.inv[pay] = (p.inv[pay] || 0) + 1; p.trust += .5; fai(2); log(`Scambi ${ITEMS[pay].n.toLowerCase()} con ${ITEMS[k].n.toLowerCase()}.`, '#8fb36a'); tradePanel(p, n, rec); });
     b.querySelector('#tBack').onclick = () => personPanel(p, n, rec);
   });
 }
@@ -7113,7 +7121,7 @@ function knockPanel(rec, fx, fy, enter) {
   const html = `<p>${rec.knock === 'no' ? 'L\'ultima volta non ti hanno aperto.' : 'Dentro c\'è qualcuno: l\'hai sentito.'} Puoi bussare e farti riconoscere, oppure entrare senza chiedere.</p>
     <div class="row" style="margin-top:10px"><button id="kK">Bussa e chiama</button><button id="kE">Entra senza bussare</button><button id="kG">Lascia stare</button></div>`;
   openModal('Una casa abitata', html, b => {
-    b.querySelector('#kK').onclick = () => { passTime(1); noise(6, 'Il bussare');
+    b.querySelector('#kK').onclick = () => { fai(1); noise(6, 'Il bussare');
       if (first.kind === 'delinquente') { rec.alert = 1; closeModal(); return log('Bussi. Nessuno risponde. Ma dentro qualcuno ha smesso di ridere, e una sedia ha strisciato sul pavimento.', '#e8d27a'); }
       first.last = { onesto: '«Chi è? Andate via, non abbiamo niente!» Una voce spaventata, vicinissima alla porta.', diffidente: '«Chi sei? Cosa vuoi?» La voce è calma. Troppo calma.', disperato: '«Hai... hai da mangiare?» Una voce debole, poi un colpo di tosse.' }[first.kind];
       personPanel(first, null, rec, true); };
@@ -7403,7 +7411,7 @@ function selvaticoPanel(b) {
   });
 }
 function nutri(f, b, need) {
-  const F = falcoS(), T = F.fid[b.k] ||= { f: 0, t: -1e9 }, lv = skl('falconeria'), S = SPECIE[b.k], nm = S.n.toLowerCase(); f.amico = 1; passTime(8); uccT = st.t; if (st.hp <= 0) return; train('falconeria', 3); T.t = st.t;
+  const F = falcoS(), T = F.fid[b.k] ||= { f: 0, t: -1e9 }, lv = skl('falconeria'), S = SPECIE[b.k], nm = S.n.toLowerCase(); f.amico = 1; fai(8); uccT = st.t; if (st.hp <= 0) return; train('falconeria', 3); T.t = st.t;
   if (Math.random() < uSpavento(b.k, lv)) { T.f = Math.max(0, T.f - 1); f.amico = 0; uSpaventa(cieloQ, b.x, b.y, 3, uccMondo()); return log('Afferra il boccone, si spaventa per niente e vola via. Forse tornerà: si ricorda di te.'); }
   T.f++; uccVerso(S.verso, b, S.tono); if (T.f < need) { f.t = 0; f.dura = 70; setTimeout(() => { f.amico = 0; }, 9000); return log(`${S.n}: ${T.f === 1 ? 'mangia, senza perderti d\'occhio' : 'mangia a due passi da te'}. Fiducia ${T.f}/${need}. Riprova tra ${UCCELLI[b.k].ogni} minuti: se se ne va, richiamalo con un'esca (Maiusc+K).`, '#e8d27a'); }
   const usati = new Set(F.mie.map(m => m.name)), nomi = UCCELLI[b.k].nomi.filter(n => !usati.has(n)), name = nomi[Math.random() * nomi.length | 0] || S.n, m = { id: ++F.n, k: b.k, name, cibo: 60, forza: 100, sa: {}, d: day() };
@@ -7414,7 +7422,7 @@ function nutri(f, b, need) {
 // l'esca: cibo in un posto aperto, e pazienza. Scende chi vive lì
 function escaPossibili() { const A = uccAmb(); return chiCe(A).map(l => l[0]).filter(k => UCCELLI[k]).sort((a, b) => UCCELLI[a].min - UCCELLI[b].min); }
 function esca(k, cibo) {
-  if (falcoNo2()) return; const lv = skl('falconeria'); closeModal(); add(cibo, -1); passTime(k === 'corvo' || k === 'cornacchia' ? 25 : 45); if (st.hp <= 0 || view !== 'local') return; uccT = st.t; uccA = uccAmb();
+  if (falcoNo2()) return; const lv = skl('falconeria'); closeModal(); add(cibo, -1); fai(k === 'corvo' || k === 'cornacchia' ? 25 : 45); if (st.hp <= 0 || view !== 'local') return; uccT = st.t; uccA = uccAmb();
   if (npcs.some(n => PERICOLI(n) && distTo(n.x, n.y) < 25)) return log('Qualcuno si avvicina: non scende nessun uccello.', '#d0643a');
   if (!escaPossibili().includes(k) || Math.random() > uArriva(k, lv)) { train('falconeria', 1); return log(`Aspetti immobile. ${SPECIE[k].n}: lo vedi girare alto, ma non si fida a scendere. L'esca se la prende una gazza.`); }
   const M = uccMondo(); M.paure = []; let s = null; for (let i = 0; i < 40 && !s; i++) { const a = Math.random() * 6.283, r = 5 + Math.random() * 4 + i * .15, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r; if (uccSuolo(x, y)) s = [x, y]; }
@@ -7426,7 +7434,7 @@ const falcoLotta = () => isPocket(st.x) || (env || computeEnv()).b ? null : miei
 const falcoNo2 = () => isPocket(st.x) || (env || computeEnv()).b ? 'Serve uno spazio aperto.' : stormOff() ? 'Con questa pioggia non vola nessuno.' : wx().precip > .45 ? 'Con questo tempo stanno tutti al riparo.' : st.drive || st.boat || st.su ? 'Prima metti i piedi a terra.' : npcs.some(n => PERICOLI(n) && distTo(n.x, n.y) < 25) ? 'C\'è qualcuno di pericoloso qui vicino.' : null;
 function lezione(m, c, cibo) {
   const C = COMPITI[c], no = falcoNo(m, c); if (no) return log(no, '#e8d27a'); closeModal(); add(cibo, -1); m.cibo = Math.min(100, m.cibo + PASTO); m.forza = Math.max(0, m.forza - 8);
-  const v = stacca(m); v.V = { tipo: 'lezione', fase: 'sale', t: 0, t0: st.t, x0: gx(), y0: gy(), a0: 0, senso: 1 }; passTime(25); if (st.hp <= 0) return; train('falconeria', 4); v.V && (v.V.fase = 'torna');
+  const v = stacca(m); v.V = { tipo: 'lezione', fase: 'sale', t: 0, t0: st.t, x0: gx(), y0: gy(), a0: 0, senso: 1 }; fai(25); if (st.hp <= 0) return; train('falconeria', 4); v.V && (v.V.fase = 'torna');
   Object.assign(v.b, { x: gx() + 7, y: gy() - 5, z: 6 }); m.sa[c] = (m.sa[c] || 0) + 1; const manca = C.lez - m.sa[c]; uccVerso(SPECIE[m.k].verso, v.b, SPECIE[m.k].tono);
   log(manca > 0 ? `${m.name} comincia a capire: «${C.n}». Lezione ${m.sa[c]} di ${C.lez}.` : `${m.name} ha imparato: «${C.n}». Lo trovi fra i suoi compiti (Maiusc+K).`, manca > 0 ? '#e8d27a' : '#8fb36a'); save();
 }
@@ -7440,7 +7448,7 @@ function openFalco(id, rapporto) { // rapporto: si apre su quello che ha visto
     for (const [c, C] of Object.entries(COMPITI)) { if (!uPuo(m.k, c)) continue; const ok = sa(m, c), no = ok || lv >= C.min ? falcoNo(m, c) : null, bers = c === 'distrai' && ok ? distraibili()[0] : null;
       const extra = c === 'vola' ? ` Raggio ${mTxt(raggioVolo(m.k, lv))}.` : c === 'guardia' ? ` Vede arrivare i pericoli da ${raggioGuardia(lv)} m.` : c === 'cerca' ? ` Trova qualcosa ${Math.round(pTrova(lv) * 100)} volte su 100.` : c === 'caccia' ? ` Prende ${UCCELLI[m.k].preda[0]} ${Math.round(pCaccia(m.k, lv) * 100)} volte su 100.` : ` Riesce ${Math.round(pDistrai(lv) * 100)} volte su 100.`;
       if (ok) html += row(C.n, C.fa + extra + (no ? ` <span class="need">${no}</span>` : c === 'distrai' && !bers ? ' Adesso nessuno ti cerca.' : ''), V?.tipo === c ? '<button data-via="1">Richiama</button>' : `<button data-c="${c}" ${c === 'vola' ? 'class="pri"' : ''} ${no || c === 'distrai' && !bers ? 'disabled' : ''}>Vai</button>`);
-      else html += row(`${C.n} <span class="k">· da insegnare</span>`, lv < C.min ? `${C.fa} Serve Falconeria a livello ${LIV(C.min)}.` : `${C.fa}${extra} Lezioni ${m.sa[c] || 0} di ${C.lez}: 25 minuti e un boccone di cibo ciascuna.${no ? ` <span class="need">${no}</span>` : food.length ? '' : ' <span class="need">Non hai cibo che gli piaccia.</span>'}`, `<button data-l="${c}" ${lv < C.min || no || !food.length ? 'disabled' : ''}>Insegna</button>`); }
+      else html += row(`${C.n} <span class="k">· da insegnare</span>`, lv < C.min ? `${C.fa} Serve Falconeria a livello ${LIV(C.min)}.` : `${C.fa}${extra} Lezioni ${m.sa[c] || 0} di ${C.lez}: ${durata(25)} minuti e un boccone di cibo ciascuna.${no ? ` <span class="need">${no}</span>` : food.length ? '' : ' <span class="need">Non hai cibo che gli piaccia.</span>'}`, `<button data-l="${c}" ${lv < C.min || no || !food.length ? 'disabled' : ''}>Insegna</button>`); }
     html += '</div><h4>Cura</h4><div class="list">' + (food.length ? food.slice(0, 4).map(k => row(`Dagli ${esc(ITEMS[k].n.toLowerCase())}`, `ne hai ${st.inv[k]}`, `<button data-m="${k}" ${m.cibo > 90 ? 'disabled' : ''}>Dai</button>`)).join('') : row('Dagli da mangiare', `Non hai niente che gli piaccia: ${UCCELLI[m.k].cibo.slice(0, 4).map(k => ITEMS[k].n.toLowerCase()).join(', ')}.${corvide(m.k) ? ' Intanto si arrangia da solo.' : ''}`, '')) + row('Lascialo libero', 'Torna alla sua vita. Non si torna indietro.', '<button data-lib="1">Libera</button>') + '</div>';
   }
   if (F.ult) { const G2 = F.ult, ord = ['danger', 'people', 'animal', 'place'], L2 = [...G2.L].sort((a, b) => ord.indexOf(a.c) - ord.indexOf(b.c) || Math.hypot(a.x - gx(), a.y - gy()) - Math.hypot(b.x - gx(), b.y - gy())), pi = {};
@@ -7453,7 +7461,7 @@ function openFalco(id, rapporto) { // rapporto: si apre su quello che ha visto
     const rit = q.querySelector('#uRit'); if (rit) { const c = rit.getContext('2d'), b = Object.assign(uNuovo(m.k, 0, 0, 9), { dir: -Math.PI / 2, ali: 1, sc: 1, fase: .3 }); delete b.eta; c.translate(120, 88); drawUccello(c, 0, 0, 215 / SPECIE[m.k].ap / (SPECIE[m.k].l < .4 ? 1.2 : 1.06), b, { k: 1 }); }
     const sch = q.querySelector('#uSch'); if (sch) { const c = sch.getContext('2d'); c.scale(2, 2); drawSchizzo(c, 440, F.ult, MARK); if (rapporto) q.querySelector('#uVis').scrollIntoView(); }
     cl('chi', k => openFalco(+k)); cl('c', c => manda(m, c, c === 'distrai' ? { n: distraibili()[0] } : null)); cl('via', () => { closeModal(); richiama(); log(`Richiami ${m.name}.`); });
-    cl('l', c => lezione(m, c, ciboPer(m.k)[0])); cl('m', k => { add(k, -1); m.cibo = Math.min(100, m.cibo + PASTO); passTime(1); train('falconeria', 1); log(`${m.name} mangia di gusto.`, '#8fb36a'); if (st.hp > 0) openFalco(m.id); });
+    cl('l', c => lezione(m, c, ciboPer(m.k)[0])); cl('m', k => { add(k, -1); m.cibo = Math.min(100, m.cibo + PASTO); fai(1); train('falconeria', 1); log(`${m.name} mangia di gusto.`, '#8fb36a'); if (st.hp > 0) openFalco(m.id); });
     cl('lib', (_, x) => { if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Confermi?'; return; } F.mie = F.mie.filter(o => o !== m); volatili.delete(m.id); closeModal(); log(`${m.name} ti guarda un momento, poi apre le ali e se ne va.`); save(); });
     cl('e', k => esca(k, ciboPer(k)[0]));
     cl('g', i => { const o = F.ult.L[+i]; st.route = []; st.goal = { x: o.x, y: o.y, n: o.n }; save(); closeModal(); log(`Obiettivo: ${o.n}, ${scoutWhere(o)}. Segui la freccia.`, '#e8d27a'); });
@@ -7616,7 +7624,7 @@ function packDown() { // ritorna perché non si può, o ''
   const keep = new Set(worn().filter(k => k !== 'zaino')), w = wielded(), h = handFree() ? null : st.hand; keep.add('armonica'); // sta in tasca
   const k = dropSpot(st.x, st.y, inReach, true); // su una casella tutta sua
   for (const [id, n] of Object.entries(st.inv)) { const q = id === 'zaino' ? n : n - (keep.has(id) ? 1 : 0) - (id === w ? 1 : 0) - (id === h && !keep.has(id) ? 1 : 0); if (q > 0) { add(id, -q); putAt(k, id, q); } }
-  st.packAt = k; passTime(1);
+  st.packAt = k; fai(1);
   log('Posi lo zaino a terra. Ti senti leggero: addosso hai solo i vestiti e quello che hai in mano. Rimettilo in spalla quando vuoi (clic destro sullo zaino).', '#8fb36a');
   return '';
 }
@@ -7625,7 +7633,7 @@ function packUp() {
   if (Math.hypot(x + .5 - st.x, y + .5 - st.y) > ARM_M) return log('Lo zaino è più in là.');
   for (const [id, n] of Object.entries(items)) if (n > 0) add(id, n);
   delete st.cont[k]; if (tileAt(x, y, st.mods).o === O.BAG) setTile(x, y, null, 0);
-  st.eq = st.eq || {}; if (has('zaino')) st.eq.schiena = 'zaino'; st.packAt = null; passTime(1); closeModal();
+  st.eq = st.eq || {}; if (has('zaino')) st.eq.schiena = 'zaino'; st.packAt = null; fai(1); closeModal();
   log(`Ti rimetti lo zaino in spalla. ${loadTxt()}.`, '#8fb36a');
 }
 function packPanel() {
@@ -7856,7 +7864,7 @@ function presoPanel(n) {
     ${row('att', 'Attaccalo', 'Non può schivare né inseguirti.', 'Attacca')}</div>`, b => b.querySelectorAll('[data-p]').forEach(x => x.onclick = () => {
     const a = x.dataset.p; closeModal(); if (n.hp <= 0 || !npcs.includes(n)) return;
     if (a === 'cibo') return n.type === 'cane' ? dogPanel(n) : animalPanel(n);
-    if (a === 'via') { molla(n); n.calm = 60; passTime(1); if (u) setVia(n, 1); else { n.state = 'flee'; if (n.person && !D.animal) n.person.trust = (n.person.trust || 0) + 1; } return log(`Apri la trappola e fai un passo indietro. ${D.n} se ne va.`, '#8fb36a'); }
+    if (a === 'via') { molla(n); n.calm = 60; fai(1); if (u) setVia(n, 1); else { n.state = 'flee'; if (n.person && !D.animal) n.person.trust = (n.person.trust || 0) + 1; } return log(`Apri la trappola e fai un passo indietro. ${D.n} se ne va.`, '#8fb36a'); }
     if (a === 'resa') { n.sfida = 1; if (Math.random() < (t.arma === 'pugni' && !t.pet ? .35 : .85)) { setResa(n); return resaPanel(n); } return log('«Vieni a prendermi, se hai il coraggio.»', '#d04a3a'); }
     isCombatant(n) ? startCombat(n, 'player') : attack(n); }));
 }
@@ -7866,28 +7874,28 @@ function trapPanel(tx, ty, id) {
   if (who && who.state === 'resa') return resaPanel(who); if (who) return presoPanel(who);
   let html = `<p>${esc(STRUCTS[id].d)}</p><p class="need">${s.prey ? `<span class="ok">Hai preso ${esc(s.prey.n)}: ${esc(outTxt(s.prey.out))}.</span>` : s.rubata ? 'È scattata, ma qualcuno è arrivato prima di te: restano pelo e sangue. Le prede vanno ritirate entro mezza giornata.' : on ? `Armata${T.shots ? `: ${s.shots ?? T.shots} colpi` : ''}${s.esca ? `, con un'esca (${esc(ITEMS[s.esca].n.toLowerCase())})` : ''}.` : s.safe ? 'Disinnescata: ci puoi passare sopra.' : 'È scattata: va riarmata.'}${T.game && !T.fish && on ? ` ${{ 10: 'Bosco: posto ottimo.', 20: 'Arbusti: posto ottimo.', 50: 'Vicino alle case passa poca selvaggina.', 60: 'Tra le rocce passa poca selvaggina.' }[s.cls] || 'Il posto è buono.'}` : ''}</p>`;
   if (s.prey) btn.push(['prendi', 'Prendi la preda e riarma la trappola', true]);
-  else if (!on) btn.push(['arma', `Riarma (${T.mins || 5} min${need.length ? `, ${armTxt(T)}` : ''})`, canArm]);
+  else if (!on) btn.push(['arma', `Riarma (${durata(armaMin(T))} min${need.length ? `, ${armTxt(T)}` : ''})`, canArm]);
   else btn.push(['safe', 'Disinnesca', true]);
   if (T.shots && on && (s.shots ?? T.shots) < T.shots) { const [i] = need[0], q = T.shots - s.shots; btn.push(['colpi', `Rimetti ${q} ${q === 1 ? 'colpo' : 'colpi'} (${ITEMS[i].n.toLowerCase()})`, (st.inv[i] || 0) >= q]); }
   if (on && !s.esca) for (const e of baitFor(T).filter(i => ITEMS[i] && has(i)).slice(0, 4)) btn.push(['esca:' + e, `Metti un'esca: ${ITEMS[e].n.toLowerCase()} (attira di più)`, true]);
   btn.push(['remove', T.gun ? 'Smonta (riprendi l\'arma e i colpi)' : 'Smonta (recuperi quasi tutto)', true]);
   html += '<div class="list">' + btn.map(([a, d, ok]) => `<div class="it"><div>${esc(d)}</div><div class="row"><button data-a="${a}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(STRUCTS[id].n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
-    const a = x.dataset.a, mins = Math.max(2, Math.round((T.mins || 5) * (1 - .1 * skl('trappole'))));
+    const a = x.dataset.a, mins = armaMin(T);
     const riarma = () => { // scattando qualcosa si può essere rotto
       if (T.brk && !s.safe && Math.random() < T.brk * (1 - .15 * skl('trappole'))) { const i = has('corda') ? 'corda' : null; if (!i) { log('La corda si è spezzata scattando: te ne serve un\'altra per riarmarla.', '#e0a060'); return false; } add(i, -1); log('La corda si era spezzata: la cambi.', '#e0a060'); }
-      for (const [i, n] of need) add(i, -n); trapSet(s, tx, ty); passTime(mins); return true; };
+      for (const [i, n] of need) add(i, -n); trapSet(s, tx, ty); fai(mins); return true; };
     if (a === 'prendi') { const p = s.prey, big = T.big ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0; if (big) p.out.carne += big; for (const [i, n] of Object.entries(p.out)) add(i, n); s.prey = null; train('trappole', 6); if (!T.fish) train('macellazione', T.big ? 5 : 2); gev('catch');
       log(`Prendi ${p.n}: ${outTxt(p.out)}.`, '#8fb36a'); if (!canArm || !riarma()) s.on = false; }
     else if (a === 'arma') { if (riarma()) log(`${STRUCTS[id].n}: di nuovo armata.`, '#8fb36a'); }
-    else if (a === 'safe') { s.on = false; s.safe = true; if (T.shots) { const [i] = need[0]; add(i, s.shots ?? T.shots); s.shots = 0; } else for (const [i, n] of need) add(i, n); passTime(2); log('La disinneschi con calma.'); }
-    else if (a === 'colpi') { const [i] = need[0]; add(i, -(T.shots - s.shots)); s.shots = T.shots; passTime(2); }
-    else if (a.startsWith('esca:')) { const e = a.slice(5); add(e, -1); s.esca = e; passTime(1); log(`Sistemi l'esca: ${ITEMS[e].n.toLowerCase()}.`); }
+    else if (a === 'safe') { s.on = false; s.safe = true; if (T.shots) { const [i] = need[0]; add(i, s.shots ?? T.shots); s.shots = 0; } else for (const [i, n] of need) add(i, n); fai(2); log('La disinneschi con calma.'); }
+    else if (a === 'colpi') { const [i] = need[0]; add(i, -(T.shots - s.shots)); s.shots = T.shots; fai(2); }
+    else if (a.startsWith('esca:')) { const e = a.slice(5); add(e, -1); s.esca = e; fai(1); log(`Sistemi l'esca: ${ITEMS[e].n.toLowerCase()}.`); }
     else if (a === 'remove') {
       const R = RECIPES.find(r => r.struct === id), loaded = i => T.shots ? on ? s.shots ?? T.shots : 0 : on ? T.arm[i] : 0;
       for (const [i, n] of Object.entries(R.in)) { const q = T.arm?.[i] ? loaded(i) : ITEMS[i].cat === 'risorsa' ? Math.ceil(n * .6) : n; if (q) add(i, q); }
       if (s.prey) for (const [i, n] of Object.entries(s.prey.out)) add(i, n); if (s.esca) add(s.esca, 1);
-      setTile(tx, ty, null, 0); delete st.structs[k]; passTime(5); closeModal(); return log('Trappola smontata.'); }
+      setTile(tx, ty, null, 0); delete st.structs[k]; fai(5); closeModal(); return log('Trappola smontata.'); }
     if (st.structs[k] && !st.siege) trapPanel(tx, ty, id); else closeModal();
   }));
 }
@@ -7999,7 +8007,7 @@ function riprendiTiri(k) { // quello che c'è lì, e quello che vedi a terra ent
   prendiTiri(k, n);
   for (const q of tiriDaPrendere()) { if (q.d > 7) break; if (!st.tiri[q.k].giu || !lineOfSight(st.x, st.y, q.x + .5, q.y + .5, st.mods)) continue;
     const m = tiriAt(q.k); prendiTiri(q.k, m); piles++; for (const [id, v] of Object.entries(m)) n[id] = (n[id] || 0) + v; }
-  passTime(1 + piles); log(`Riprendi ${tiriTxt(n)}${piles ? ', anche da terra lì attorno' : ''}.`, '#8fb36a'); updateAbar(); return true;
+  fai(1 + piles); log(`Riprendi ${tiriTxt(n)}${piles ? ', anche da terra lì attorno' : ''}.`, '#8fb36a'); updateAbar(); return true;
 }
 // passandoci accanto li raccogli da solo, senza fermarti
 let tiriT = 0;
@@ -8995,7 +9003,8 @@ function spendi(S, need) {
     for (const [o, id] of S) { const q = Math.min(left, o[k] || 0); if (!q) continue; left -= q; if (!id) { add(k, -q); continue; } boxTake(o, k, q); 
       if (!Object.keys(o).length && /^-?\d/.test(id)) { const [a, b] = id.split(',').map(Number); if (tileAt(a, b, st.mods).o === O.BAG) { setTile(a, b, null, 0); delete st.cont[id]; } } } }
 }
-const casaMins = m => Math.round(m * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')]));
+const armaMin = T => Math.max(2, Math.round((T.mins || 5) * (1 - .1 * skl('trappole')))); // riarmare una trappola, prima del ritmo
+const casaMins = m => durata(m * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')]));
 function sitoNo(x, y, lv) { // perché lì una piattaforma di quella misura non ci sta
   const M = MISURE[lv], a = (M.w - 1) / 2, b = (M.h - 1) / 2;
   for (let j = -b; j <= b; j++) for (let i = -a; i <= a; i++) if (buildingAt(x + i, y + j, st.mods)) return 'Troppo vicino a un edificio: dal tetto ci salirebbero.';
@@ -9011,7 +9020,7 @@ function casettaPanel(x, y) {
   if (!h) {
     const pk = st.picked[k] || 0;
     html = `<p>Un albero enorme: il tronco non lo abbracci, i rami bassi sono spessi come travi. Regge una piattaforma. Con la scala tirata su, lassù non ti raggiungono né uomini né animali.</p><div class="list">${cost('base', 'Costruisci il rifugio', MISURE[1], 'Costruisci', sitoNo(x, y, 1))}`
-      + row('rami', 'Raccogli rami', pk >= 2 ? 'I rami bassi li hai già presi.' : '6 min', pk < 2, 'Raccogli') + (hasAxe() ? row('taglia', 'Abbatti l\'albero', 'Molta legna, ma poi qui non potrai più costruire.', true, 'Abbatti') : '') + '</div>';
+      + row('rami', 'Raccogli rami', pk >= 2 ? 'I rami bassi li hai già presi.' : `${durata(6)} min`, pk < 2, 'Raccogli') + (hasAxe() ? row('taglia', 'Abbatti l\'albero', 'Molta legna, ma poi qui non potrai più costruire.', true, 'Abbatti') : '') + '</div>';
   } else {
     const M = misura(h), nx = MISURE[h.lv + 1], fired = h.until > st.t, fire = has('acciarino') || has('accendino') || has('fiammiferi'), full = st.t - (h.last ?? h.t) >= 360;
     html = `<p class="k">Piattaforma: <strong>${M.w} × ${M.h} m</strong> · ricaduta che arriva fin qui: <strong>${Math.round(schermo(h) * 100)}%</strong>${h.up.stufa ? ` · stufa: <strong>${fired ? `accesa, ancora ${fmtH((h.until - st.t) / 60)}` : 'spenta'}</strong>` : ''}</p><div class="list">`;
@@ -9039,7 +9048,7 @@ function casettaAct(x, y, a) {
     const back = {}, put = r => { for (const [i, n] of Object.entries(r)) back[i] = (back[i] || 0) + n; };
     for (let i = 1; i <= h.lv; i++) put(MISURE[i].in); for (const i of Object.keys(h.up)) put(MIGLIORIE[i].in);
     delete st.casette[k]; for (const [i, n] of Object.entries(back)) if (n > 1) dropAt(st.x, st.y, i, Math.floor(n / 2));
-    closeModal(); passTime(60); return log('Smonti il rifugio pezzo per pezzo. Metà del materiale è ancora buono: è a terra, qui accanto.');
+    closeModal(); fai(60); return log('Smonti il rifugio pezzo per pezzo. Metà del materiale è ancora buono: è a terra, qui accanto.');
   }
   // costruire: la base, un ampliamento o una miglioria
   const up = a.startsWith('up:') && a.slice(3), lv = a === 'base' ? 1 : a === 'amplia' ? h.lv + 1 : 0, M = up ? MIGLIORIE[up] : MISURE[lv], S = scorte(x, y);
@@ -9200,11 +9209,10 @@ function stepLocal(dt) {
   boatStep(dt); bargeStep(dt);
   if (view !== 'local') return;
   returnFire();
-  // da fermo l'orologio non corre subito a un minuto al secondo: le brevi pause (guardarsi intorno, decidere la strada,
-  // cliccare su un oggetto) scorrono come il tempo reale del cammino; solo se resti fermo più a lungo il tempo accelera
+  // da fermo l'orologio va allo stesso passo di quando cammini, per quanto resti fermo: guardarsi intorno e pensare non costa la giornata
   idleT = moving || aim || bino || pesca ? 0 : idleT + dt; // anche mentre prendi la mira
-  const idleK = idleT < 4 ? MOVE_CLOCK / 60 : Math.min(1, MOVE_CLOCK / 60 + (idleT - 4) / 8);
-  minuteAcc += perf ? 0 : pesca ? dt * (['attesa', 'tocca'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60) : moving ? dt * MOVE_CLOCK / 60 : dt * idleK; // mentre suoni il tempo lo fa passare perfTick
+  if (idleT > 25 && !st.attesaDetta && !st.drone && !perf) { st.attesaDetta = 1; log('Anche da fermo il tempo scorre piano: puoi pensarci con calma. Se invece vuoi far passare le ore, aspetta (Maiusc+L) o dormi.', '#e8d27a'); }
+  minuteAcc += perf ? 0 : dt * (pesca && ['attesa', 'tocca'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60); // mentre suoni il tempo lo fa passare perfTick
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
@@ -9480,7 +9488,7 @@ addEventListener('keydown', e => {
   if (k === 'c') openCraft();
   if (k === 'j') openDiary();
   if (k === 'm') { keys = {}; if (hasDetailMap()) openZoneMap(); else openSubMap(); }
-  if (k === 'l') openGoals();
+  if (k === 'l') { if (e.shiftKey) return openWait(); openGoals(); }
   if (k === 'r') e.shiftKey ? openMil() : openRadio();
   if (k === 'h' || k === '?') { if (st.diff === 'semplice') openGuide(); else openHelp(); }
   if (k === 'guida') openGuide();

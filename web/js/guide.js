@@ -197,7 +197,7 @@ export const GUIDE = [
     t: 'Rifugi di montagna', when: g => g.inv.guida_rifugi,
     b: `<p>Fra queste montagne ci sono più di 500 rifugi e bivacchi veri, e nel gioco sono al loro posto. Lontani dai posti di blocco e dai predoni, e spesso anche dalla ricaduta: il posto giusto dove passare l'inverno.</p>
     <ul><li>La <b>guida ai rifugi</b> è fra le tue cose, in un cassetto o in un armadio di casa. Se l'hai persa: cassetti e scrivanie, uffici postali, negozi di sport, cruscotti delle auto.</li>
-    <li>Aprila dallo zaino (<b>I</b>), dagli obiettivi (<b>L</b>) o dalla mappa (<b>M</b>). Li mette in ordine da dove sei <b>adesso</b>: ore di cammino, salita, neve, laghi in mezzo e ricaduta.</li>
+    <li>Aprila con il pulsante <b>Consulta guida dei rifugi</b> in basso, che compare quando ce l'hai con te, dallo zaino (<b>I</b>), dagli obiettivi (<b>L</b>) o dalla mappa (<b>M</b>). Li mette in ordine da dove sei <b>adesso</b>: ore di cammino, salita, neve, laghi in mezzo e ricaduta.</li>
     <li><b>Bivacchi</b> (arancioni): piccoli, di solito sempre aperti. <b>Rifugi</b> (rossi): stufa, cuccette e dispensa, ma possono essere chiusi a chiave.</li>
     <li>Sopra i 1100 m c'è neve: ciaspole, ramponi, vestiti pesanti e cibo per il viaggio.</li></ul>` },
 ];

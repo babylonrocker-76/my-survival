@@ -1,6 +1,7 @@
 // Falconeria: i corvi e i rapaci che puoi addomesticare, i compiti che impari a insegnargli, i numeri dell'abilità.
 // Il volo e il disegno sono in uccelli.js; qui niente stato del gioco: solo dati e conti. st.falco lo tiene game.js.
 
+export const ANIMALI_MIN = 3; // si comincia ad addomesticare quando con gli animali ci sai già fare: abilità Animali a questo livello (lo stesso di req in skills.js)
 const R = Math.random, tra = (a, b) => a + Math.floor(R() * (b - a + 1));
 const ONNIVORO = ['carne', 'pesce', 'uova', 'carne_cotta', 'pesce_cotto', 'pane', 'cracker', 'biscotti', 'castagne', 'bacche', 'mela', 'semi', 'tonno', 'carne_scatola'], CARNE = ['carne', 'pesce'];
 // min: livello di Falconeria; pasti: quante volte deve mangiare da te; ogni: minuti fra un pasto e l'altro; guanto: senza, gli artigli ti aprono la mano;

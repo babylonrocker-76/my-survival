@@ -38,20 +38,26 @@ export const nomeUccelli = (k, n) => n > 1 ? `${n} ${SPECIE[k].p}` : SPECIE[k].n
 export function chiCe(a) {
   const { cls, z } = a, L = [];
   if (a.notte) return cls === 10 || cls === 20 || cls === 30 || cls === 40 ? [['allocco', 1, 1, 1]] : [];
-  const alto = z > 1500, monte = z > 700;
-  if (a.acqua) L.push(['gabbiano', alto ? 0 : 5, 3, 9], ['airone', monte ? .3 : 2.4, 1, 1]);
-  if (alto) L.push(['gracchio', 4, 5, 13], ['imperiale', 3, 1, 2], ['aquila', 2, 1, 1]);
-  else if (cls === 10) L.push(['ghiandaia', 3, 1, 3], ['picchio', 2, 1, 1], ['pettirosso', 2, 1, 1], ['merlo', 2, 1, 2], ['corvo', monte ? 0 : 1.6, 2, 5], ['cornacchia', 1.4, 1, 3], ['poiana', 1.4, 1, 2], ['imperiale', monte ? 2 : 0, 1, 2], ['aquila', monte ? .8 : 0, 1, 1]);
-  else if (cls === 50) L.push(['passero', 4, 4, 11], ['piccione', 4, 4, 12], ['merlo', 1.8, 1, 2], ['pettirosso', 1.4, 1, 1], ['cornacchia', 2.2, 1, 4], ['gazza', 1.8, 1, 3], ['corvo', 1.6, 2, 5], ['storno', 1, 8, 20], ['gheppio', .6, 1, 1], ['falco', .35, 1, 1]);
-  else L.push(['corvo', monte ? 1 : 4.5, 5, 16], ['cornacchia', 2.6, 2, 5], ['gazza', 2, 1, 4], ['poiana', 1.8, 1, 2], ['gheppio', 1.9, 1, 1], ['storno', monte ? .3 : 1.6, 12, 34], ['falco', .5, 1, 1], ['piccione', 1, 3, 9], ['pettirosso', .7, 1, 1], ['imperiale', monte ? 1.6 : 0, 1, 2], ['aquila', monte ? .7 : 0, 1, 1]);
-  if (a.sera && !monte && cls !== 10) L.push(['danza', 3.5, 45, 80]); // gli storni a nuvola, prima di andare a dormire
+  const alto = z > 1500, monte = z > 700; // i pesi: i corvidi e i passeri sono comuni; un rapace è un incontro
+  if (a.acqua) L.push(['gabbiano', alto ? 0 : 3, 1, 6], ['airone', monte ? .15 : 1, 1, 1]);
+  if (alto) L.push(['gracchio', 3, 3, 10], ['imperiale', 2, 1, 2], ['aquila', .25, 1, 1]);
+  else if (cls === 10) L.push(['ghiandaia', 2.4, 1, 2], ['picchio', 1.4, 1, 1], ['pettirosso', 2.4, 1, 1], ['merlo', 2, 1, 1], ['corvo', monte ? 0 : .8, 1, 3], ['cornacchia', 1, 1, 2], ['poiana', .35, 1, 1], ['imperiale', monte ? 1.2 : 0, 1, 2], ['aquila', monte ? .06 : 0, 1, 1]);
+  else if (cls === 50) L.push(['passero', 3, 2, 7], ['piccione', 3, 2, 8], ['merlo', 1.6, 1, 1], ['pettirosso', 1.6, 1, 1], ['cornacchia', 1.8, 1, 3], ['gazza', 1.4, 1, 2], ['corvo', .8, 1, 3], ['storno', .4, 5, 14], ['gheppio', .12, 1, 1], ['falco', .04, 1, 1]);
+  else L.push(['corvo', monte ? .7 : 2.6, 2, 9], ['cornacchia', 2.4, 1, 4], ['gazza', 1.6, 1, 2], ['poiana', .45, 1, 1], ['gheppio', .4, 1, 1], ['storno', monte ? .1 : .7, 6, 20], ['falco', .05, 1, 1], ['piccione', .7, 2, 6], ['pettirosso', .9, 1, 1], ['imperiale', monte ? .9 : 0, 1, 2], ['aquila', monte ? .06 : 0, 1, 1]);
+  if (a.sera && !monte && cls !== 10) L.push(['danza', .5, 30, 60]); // gli storni a nuvola, prima di andare a dormire: non tutte le sere
   return L.filter(l => l[1] > 0);
 }
 // i versi lontani, di chi non si vede: probabilità al secondo per sfx.js
+// Quanti gruppi ci sono qui adesso. Non dappertutto: ogni pezzo di campagna (260 m) ha la sua sorte, che cambia ogni tre ore.
+// caso: 0..1, fisso per quel posto e quelle ore. Un posto su tre è vuoto, due gruppi insieme sono rari
+export function presenze(a, caso) {
+  if (a.fermi) return 0; if (a.notte) return caso > .75 ? 1 : 0; if (a.zitti) return caso > .85 ? 1 : 0;
+  const c = caso - (a.brutto ? .2 : 0); return (c < .35 ? 0 : c < .82 ? 1 : 2) || (a.corpi && caso > .2 ? 1 : 0); // un cadavere, prima o poi, qualcuno lo trova
+}
 export function versiLontani(a) {
   if (a.notte || a.zitti) return {};
   const o = {}, L = chiCe(a), tot = L.reduce((s, l) => s + l[1], 0) || 1;
-  for (const [k, w] of L) { const s = SPECIE[k]; if (s?.verso && !s.tono && s.verso !== 'allocco' && s.verso !== 'picchio') o[s.verso] = (o[s.verso] || 0) + w / tot / 26; }
+  for (const [k, w] of L) { const s = SPECIE[k]; if (s?.verso && !s.tono && s.verso !== 'allocco' && s.verso !== 'picchio') o[s.verso] = (o[s.verso] || 0) + w / tot / 75; }
   return o;
 }
 
@@ -91,7 +97,7 @@ export function fermo(b, dt, { becca = true, salta = null } = {}) {
 // M, dal gioco: { x, y (attorno a dove), amb (come in chiCe), max (quanti stormi), suolo(x, y, S), posatoio(x, y, r) → [x, y, z],
 //   paure: [{ x, y, k }] (k: quanto spaventano), corpi: [[x, y]], verso(nome, uccello, tono) }
 export const VICINO = 78, VIA = 135;
-export const cielo = () => ({ stormi: [], t: 0 });
+export const cielo = () => ({ stormi: [], t: R(3, 14) });
 const tutti = U => U.stormi.flatMap(f => f.uc);
 export const uccelliIn = tutti;
 function sitoTerra(M, S, x, y, r0, r1) {
@@ -102,16 +108,16 @@ function assegna(f, st, M, extra) { // tutto lo stormo cambia attività
   const S = SPECIE[f.k]; Object.assign(f, { st, t: 0, dura: R(18, 55), corpo: 0 });
   if (st === 'terra') {
     const c = !extra?.sito && S.carogne && M.corpi.length && Math.random() < .65 ? M.corpi[Math.random() * M.corpi.length | 0] : null, libero = c && !M.paure.some(p => Math.hypot(p.x - c[0], p.y - c[1]) < S.timore * p.k * 1.2);
-    const s = extra?.sito || (libero ? c : sitoTerra(M, S, M.x, M.y, 10, 42)); if (!s) return extra?.ultima ? assegna(f, 'via', M) : assegna(f, 'posati', M, { ultima: 1 });
+    const s = extra?.sito || (libero ? c : sitoTerra(M, S, ...f.casa, 0, 18)); if (!s) return extra?.ultima ? assegna(f, 'via', M) : assegna(f, 'posati', M, { ultima: 1 });
     if (libero) { f.corpo = 1; f.dura = R(50, 110); }
     [f.x, f.y] = s; const largo = f.corpo ? 1.3 : Math.min(9, 1.2 + Math.sqrt(f.uc.length) * (S.l > .3 ? 1.7 : .9));
     for (const b of f.uc) { let q = null; for (let i = 0; i < 8 && !q; i++) { const a = R(0, TAU), r = (f.corpo ? .7 : 0) + Math.sqrt(Math.random()) * largo, X = f.x + Math.cos(a) * r, Y = f.y + Math.sin(a) * r; if (M.suolo(X, Y, S)) q = [X, Y, 0]; } b.meta = q || [f.x, f.y, 0]; b.attesa = b.giu ? R(0, .7) : 0; }
   } else if (st === 'posati') {
-    let qualcuno = 0; const p0 = M.posatoio(extra?.presso?.[0] ?? M.x + R(-26, 26), extra?.presso?.[1] ?? M.y + R(-22, 22), 14);
+    let qualcuno = 0; const p0 = M.posatoio(extra?.presso?.[0] ?? f.casa[0] + R(-14, 14), extra?.presso?.[1] ?? f.casa[1] + R(-14, 14), 14);
     if (p0) for (const b of f.uc) { const p = f.uc.length > 1 ? M.posatoio(p0[0] + R(-7, 7), p0[1] + R(-7, 7), 5) || p0 : p0; b.meta = [p[0] + R(-.7, .7), p[1] + R(-.7, .7), p[2]]; b.attesa = b.giu ? R(0, .7) : 0; qualcuno++; }
     if (!qualcuno) return S.modi.includes('terra') && !extra?.ultima ? assegna(f, 'terra', M, { ultima: 1 }) : S.quota ? assegna(f, 'giro', M) : f.nato ? assegna(f, 'via', M) : void (f.st = 'via');
     [f.x, f.y] = p0;
-  } else if (st === 'giro') { f.dura = R(40, 95); const a = R(0, TAU), r = R(6, 30); f.cx = M.x + Math.cos(a) * r; f.cy = M.y + Math.sin(a) * r; f.uc.forEach((b, i) => { b.r = R(9, 17) + (S.ap > 1.1 ? 5 : 0) + i * (S.rapace ? 6 : .7); b.ph = R(0, TAU); b.h = R(...S.quota); b.verso = f.senso || 1; b.attesa = b.giu ? R(0, .8) : 0; });
+  } else if (st === 'giro') { f.dura = R(40, 95); f.cx = f.casa[0] + R(-8, 8); f.cy = f.casa[1] + R(-8, 8); f.uc.forEach((b, i) => { b.r = R(9, 17) + (S.ap > 1.1 ? 5 : 0) + i * (S.rapace ? 6 : .7); b.ph = R(0, TAU); b.h = R(...S.quota); b.verso = f.senso || 1; b.attesa = b.giu ? R(0, .8) : 0; });
   } else if (st === 'spirito') { f.dura = R(35, 80); f.hover = 0;
   } else if (st === 'via') { const a = extra?.a ?? R(0, TAU); f.dura = 60; for (const b of f.uc) { b.meta = [b.x + Math.cos(a) * 260 + R(-12, 12), b.y + Math.sin(a) * 260 + R(-12, 12), R(14, 30)]; b.attesa = b.giu ? R(0, .6) : 0; } }
 }
@@ -119,19 +125,22 @@ export function nasce(U, M, forza) { // un nuovo stormo arriva da fuori vista
   const L = chiCe(M.amb); if (!forza && !L.length) return null;
   let e = L.find(l => l[0] === forza) || forza && [forza, 1, ...(forza === 'danza' ? [45, 80] : [1, 3])];
   if (!e) { const pres = new Set(U.stormi.map(f => f.danza ? 'danza' : f.k)), l2 = L.filter(l => !pres.has(l[0])), tot = l2.reduce((s, l) => s + l[1], 0); let q = Math.random() * tot; e = l2.find(l => (q -= l[1]) <= 0); if (!e) return null; }
-  const danza = e[0] === 'danza', k = danza ? 'storno' : e[0], S = SPECIE[k], a = R(0, TAU), n = RI(e[2], e[3]), X = M.x + Math.cos(a) * VICINO, Y = M.y + Math.sin(a) * VICINO;
-  const f = { id: ++ID, k, uc: [], st: '', t: 0, dura: 0, zitto: R(2, 8), senso: Math.random() < .5 ? 1 : -1, danza };
+  const danza = e[0] === 'danza', k = danza ? 'storno' : e[0], S = SPECIE[k], a = R(0, TAU), n = e[2] + Math.round((e[3] - e[2]) * Math.random() ** 1.8), X = M.x + Math.cos(a) * VICINO, Y = M.y + Math.sin(a) * VICINO;
+  const f = { id: ++ID, k, uc: [], st: '', t: 0, dura: 0, zitto: R(2, 8), senso: Math.random() < .5 ? 1 : -1, danza }; // casa: il posto che ha scelto. Resta da quelle parti: non viene dietro a te
+  { const b = R(0, TAU), d = R(10, 42); f.casa = [M.x + Math.cos(b) * d, M.y + Math.sin(b) * d]; }
   for (let i = 0; i < n; i++) { const b = nuovo(k, X + R(-4, 4) * Math.sqrt(n) * .5, Y + R(-4, 4) * Math.sqrt(n) * .5, S.quota ? R(...S.quota) : R(7, 14)); b.dir = a + Math.PI; b.v = S.v; f.uc.push(b); }
   if (danza) { f.st = 'danza'; f.dura = R(60, 120); f.cx = M.x; f.cy = M.y; for (const b of f.uc) { b.ph = R(0, TAU); b.q = Math.sqrt(Math.random()); b.h = R(16, 26); } } else assegna(f, S.modi[Math.random() * S.modi.length | 0], M);
-  f.nato = 1; if (f.st === 'via') return null; U.stormi.push(f); return f;
+  f.nato = 1; if (f.st === 'via') return null;
+  if (f.st === 'terra' || f.st === 'posati') if (f.uc.every(b => b.meta && Math.hypot(b.meta[0] - M.x, b.meta[1] - M.y) > 46)) for (const b of f.uc) { [b.x, b.y, b.z] = b.meta; b.giu = true; b.ali = 0; b.v = 0; b.gira = b.dir; } // fuori vista: erano già lì
+  U.stormi.push(f); return f;
 }
 function scappa(U, f, M, p) { // qualcuno troppo vicino, o un botto
   const S = SPECIE[f.k], c = f.uc.find(b => b.giu) || f.uc[0], a = Math.atan2(c.y - p.y, c.x - p.x) + R(-.5, .5);
   if (f.uc.some(b => b.giu) && !S.muto) M.verso(f.uc.length > 4 && S.l < .5 ? 'ali-stormo' : 'ali', c);
   if (S.verso && Math.random() < .75) { f.zitto = R(3, 8); M.verso(S.verso, c, S.tono); }
-  const lontano = p.k > 3 || f.scappa > 2; f.scappa = (f.scappa || 0) + 1; f.amico = 0;
+  const lontano = p.k > 3 || f.scappa > 1 || Math.random() < .35; f.scappa = (f.scappa || 0) + 1; f.amico = 0;
   if (lontano) return assegna(f, 'via', M, { a });
-  const x = c.x + Math.cos(a) * R(26, 44), y = c.y + Math.sin(a) * R(26, 44);
+  const x = c.x + Math.cos(a) * R(26, 44), y = c.y + Math.sin(a) * R(26, 44); f.casa = [x, y];
   if (S.modi.includes('giro') && Math.random() < .4) return assegna(f, 'giro', M);
   if (S.modi.includes('terra') && Math.random() < .5) { const s = sitoTerra(M, S, x, y, 0, 9); if (s) return assegna(f, 'terra', M, { sito: s }); }
   const po = M.posatoio(x, y, 12); po ? assegna(f, 'posati', M, { presso: [po[0], po[1]] }) : assegna(f, 'via', M, { a });
@@ -141,7 +150,7 @@ export function spaventa(U, x, y, r, M) { let n = 0; for (const f of U.stormi) i
 
 export function passo(U, dt, M) {
   if ((U.t -= dt) < 0) {
-    U.t = R(1.5, 4.5);
+    U.t = R(8, 30); // arrivano e se ne vanno con calma
     const vivi = U.stormi.filter(f => f.st !== 'via').length;
     if (vivi < M.max) nasce(U, M); else if (vivi > M.max) { const f = U.stormi.find(f => f.st !== 'via' && !f.amico); if (f) assegna(f, 'via', M); }
   }
@@ -149,8 +158,8 @@ export function passo(U, dt, M) {
     const S = SPECIE[f.k]; f.t += dt; f.scappa = Math.max(0, (f.scappa || 0) - dt / 25);
     // paura: solo chi è fermo a terra o posato
     if (f.st !== 'via' && f.st !== 'danza') { let p = null; const su = f.st === 'posati' ? .55 : 1; for (const b of f.uc) if (b.giu && (p = M.paure.find(q => !(f.amico && q.tu) && Math.hypot(q.x - b.x, q.y - b.y) < S.timore * q.k * su))) break; if (p) scappa(U, f, M, p); }
-    if (f.st !== 'via' && f.t > f.dura && !f.amico) assegna(f, Math.random() < .3 || f.danza ? 'via' : S.modi[Math.random() * S.modi.length | 0], M);
-    if ((f.zitto -= dt) < 0 && S.verso) { f.zitto = R(...S.ogni) / (f.danza ? 2 : Math.min(2, .7 + f.uc.length * .08)); const b = f.uc[Math.random() * f.uc.length | 0]; if (S.verso !== 'picchio' || b.giu) M.verso(S.verso, b, S.tono); }
+    if (f.st !== 'via' && f.t > f.dura && !f.amico) assegna(f, Math.random() < .45 || f.danza ? 'via' : S.modi[Math.random() * S.modi.length | 0], M);
+    if ((f.zitto -= dt) < 0 && S.verso) { f.zitto = 1.5 * R(...S.ogni) / (f.danza ? 2 : Math.min(2, .7 + f.uc.length * .08)); const b = f.uc[Math.random() * f.uc.length | 0]; if (S.verso !== 'picchio' || b.giu) M.verso(S.verso, b, S.tono); }
     // le cornacchie e i corvi scacciano i rapaci
     if (S.carogne && f.st !== 'via' && f.st !== 'assalto' && f.uc.length > 1 && !f.amico && Math.random() < dt * .05) { const g = U.stormi.find(g => ['poiana', 'aquila', 'falco'].includes(g.k) && g.st === 'giro' && Math.hypot(g.uc[0].x - f.uc[0].x, g.uc[0].y - f.uc[0].y) < 60); if (g) { Object.assign(f, { st: 'assalto', t: 0, dura: R(9, 16), bersaglio: g }); f.zitto = .5; for (const b of f.uc) b.attesa = R(0, 1.5); } }
     if (f.st === 'spirito') spirito(f, dt, M);
@@ -176,11 +185,11 @@ export function passo(U, dt, M) {
 // il gheppio: fermo controvento a scrutare l'erba, poi giù in picchiata, poi di nuovo su
 function spirito(f, dt, M) {
   const b = f.uc[0], S = SPECIE[f.k]; b.eta += dt; f.hover -= dt;
-  if (!b.meta || f.fase === undefined) { b.meta = [M.x + R(-24, 24), M.y + R(-18, 18), R(...S.quota)]; f.fase = 'va'; }
+  if (!b.meta || f.fase === undefined) { b.meta = [f.casa[0] + R(-12, 12), f.casa[1] + R(-12, 12), R(...S.quota)]; f.fase = 'va'; }
   if (f.fase === 'va') { if (vola(b, dt, ...b.meta, { v: S.v * (Math.hypot(b.x - b.meta[0], b.y - b.meta[1]) < 8 ? .5 : 1) })) { f.fase = 'fermo'; f.hover = R(5, 11); f.vento = b.dir; } }
   else if (f.fase === 'fermo') {
     b.v = 0; b.ali = 1; b.batte = .55 + .4 * Math.sin(f.t * 1.7); b.fase += dt * TAU * S.batte * 1.5; b.x += Math.sin(f.t * 2.1) * dt * .4; b.y += Math.cos(f.t * 1.6) * dt * .4; giraVerso(b, f.vento, dt * 2); b.incl = 0; b.spirito = 1;
-    if (f.hover < 0) { b.spirito = 0; if (Math.random() < .45 && M.suolo(b.x, b.y, S) && !M.paure.some(p => Math.hypot(p.x - b.x, p.y - b.y) < S.timore * p.k)) f.fase = 'giu'; else { f.fase = 'va'; b.meta = [clamp(b.x + R(-26, 26), M.x - 40, M.x + 40), clamp(b.y + R(-20, 20), M.y - 30, M.y + 30), R(...S.quota)]; } }
+    if (f.hover < 0) { b.spirito = 0; if (Math.random() < .45 && M.suolo(b.x, b.y, S) && !M.paure.some(p => Math.hypot(p.x - b.x, p.y - b.y) < S.timore * p.k)) f.fase = 'giu'; else { f.fase = 'va'; b.meta = [clamp(b.x + R(-26, 26), f.casa[0] - 30, f.casa[0] + 30), clamp(b.y + R(-20, 20), f.casa[1] - 30, f.casa[1] + 30), R(...S.quota)]; } }
   } else if (f.fase === 'giu') { b.batte = 0; b.ali = .55; b.z -= dt * 15; if (b.z <= 0) { b.z = 0; b.giu = true; b.gira = b.dir; f.fase = 'preda'; f.hover = R(2, 6); } }
   else { fermo(b, dt); if (f.hover < 0) { f.fase = 'va'; b.meta = [b.x + R(-20, 20), b.y + R(-16, 16), R(...S.quota)]; } }
 }

@@ -21,6 +21,7 @@ export const SPECIE = {
   gheppio: { n: 'Gheppio', p: 'gheppi', l: .34, ap: .75, v: 10, batte: 4.6, ala: 'punta', coda: 'lunga', col: ['#a9572e', '#8894a0', '#b4622f', '#2b2421', '#8c98a4', '#4a4a4e'], timore: 18, ogni: [16, 40], verso: 'gheppio', modi: ['spirito', 'spirito', 'posati'], rapace: 1, quota: [12, 22], banda: '#1b1b1d', macchie: '#3a231a', becco: '#e0b63a' },
   falco: { n: 'Falco pellegrino', p: 'falchi pellegrini', l: .45, ap: 1.05, v: 18, batte: 4.2, ala: 'punta', coda: 'corta', col: ['#57636f', '#20242a', '#5d6a77', '#333b45', '#5a6672', '#3b4046'], timore: 26, ogni: [18, 44], verso: 'gheppio', tono: .74, modi: ['giro', 'posati'], rapace: 1, quota: [35, 65], barre: '#3a434d', becco: '#e6bd3c' },
   aquila: { n: 'Aquila reale', p: 'aquile reali', l: .88, ap: 2.1, v: 14, batte: 1.9, ala: 'larga', coda: 'ventaglio', col: ['#46321f', '#b1823f', '#4f3a26', '#271b12', '#3a2919', '#3a3a3a'], timore: 40, ogni: [22, 50], verso: 'aquila', modi: ['giro', 'giro', 'posati'], rapace: 1, quota: [40, 80], becco: '#dfb238' },
+  pescatore: { n: 'Falco pescatore', p: 'falchi pescatori', l: .57, ap: 1.6, v: 12, batte: 2.6, ala: 'larga', coda: 'corta', col: ['#4b3a2b', '#f0ede4', '#56432f', '#2c2219', '#6d5a44', '#2b2b2e'], timore: 28, ogni: [18, 44], verso: 'gheppio', tono: .86, modi: ['giro', 'posati'], rapace: 1, quota: [18, 40], becco: '#3a3a3e' },
   passero: { n: 'Passero', p: 'passeri', l: .15, ap: .24, v: 8, batte: 11, ala: 'corta', coda: 'corta', col: ['#8a6a48', '#6d5a48', '#7a5434', '#4a3524', '#5a4530', '#3a322a'], timore: 5, ogni: [5, 14], verso: 'passero', modi: ['terra', 'posati', 'terra'] },
   piccione: { n: 'Piccione', p: 'piccioni', l: .33, ap: .66, v: 13, batte: 6, ala: 'punta', coda: 'ventaglio', col: ['#8b95a1', '#57636e', '#a9b2bc', '#6f7984', '#7b858f', '#4a4540'], timore: 4.5, ogni: null, modi: ['terra', 'posati', 'terra'], groppa: '#e6eaee', barre: '#30363d', collo: '#4f7a68' },
   merlo: { n: 'Merlo', p: 'merli', l: .25, ap: .37, v: 9, batte: 7, ala: 'corta', coda: 'lunga', col: ['#17171a', '#141416', '#1c1c20', '#111114', '#131316', '#f0a326'], timore: 7, ogni: [14, 34], verso: 'merlo', modi: ['terra', 'posati'] },
@@ -39,7 +40,7 @@ export function chiCe(a) {
   const { cls, z } = a, L = [];
   if (a.notte) return cls === 10 || cls === 20 || cls === 30 || cls === 40 ? [['allocco', 1, 1, 1]] : [];
   const alto = z > 1500, monte = z > 700; // i pesi: i corvidi e i passeri sono comuni; un rapace è un incontro
-  if (a.acqua) L.push(['gabbiano', alto ? 0 : 3, 1, 6], ['airone', monte ? .15 : 1, 1, 1]);
+  if (a.acqua) L.push(['gabbiano', alto ? 0 : 3, 1, 6], ['airone', monte ? .15 : 1, 1, 1], ['pescatore', monte ? 0 : .3, 1, 1]);
   if (alto) L.push(['gracchio', 3, 3, 10], ['imperiale', 2, 1, 2], ['aquila', .25, 1, 1]);
   else if (cls === 10) L.push(['ghiandaia', 2.4, 1, 2], ['picchio', 1.4, 1, 1], ['pettirosso', 2.4, 1, 1], ['merlo', 2, 1, 1], ['corvo', monte ? 0 : .8, 1, 3], ['cornacchia', 1, 1, 2], ['poiana', .35, 1, 1], ['imperiale', monte ? 1.2 : 0, 1, 2], ['aquila', monte ? .06 : 0, 1, 1]);
   else if (cls === 50) L.push(['passero', 3, 2, 7], ['piccione', 3, 2, 8], ['merlo', 1.6, 1, 1], ['pettirosso', 1.6, 1, 1], ['cornacchia', 1.8, 1, 3], ['gazza', 1.4, 1, 2], ['corvo', .8, 1, 3], ['storno', .4, 5, 14], ['gheppio', .12, 1, 1], ['falco', .04, 1, 1]);

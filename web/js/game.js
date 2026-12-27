@@ -37,7 +37,7 @@ import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande
 import { innevato } from './neve.js';
 import { BINO, horizon, lenses, inLens, drawHidden, drawBino } from './binocolo.js';
 import { SPECIE, nomeUccelli, chiCe, versiLontani, presenze, nuovo as uNuovo, vola as uVola, fermo as uFermo, cielo as uCielo, uccelliIn, nasce as uNasce, spaventa as uSpaventa, passo as uPasso, drawOmbra, drawUccello } from './uccelli.js';
-import { ANIMALI_MIN, UCCELLI, COMPITI, puo as uPuo, quanti as uQuanti, raggioVolo, raggioGuardia, pastiPer, spavento as uSpavento, arriva as uArriva, pTrova, pCaccia, pDistrai, costo as uCosto, RIPOSO, FAME, PASTO, VIA_DOPO, trova as uTrova, UMORE, DIARIO as DIARIO_FALCO, durata as uDurata, spirale as uSpirale, inVista as uInVista, drawSchizzo } from './falconeria.js';
+import { ANIMALI_MIN, UCCELLI, COMPITI, puo as uPuo, quanti as uQuanti, raggioVolo, raggioGuardia, pastiPer, spavento as uSpavento, arriva as uArriva, pTrova, pCaccia, pDistrai, pPesca, pStana, raggioOcchio, raggioAscolto, VISTA_R, VISTA_H, costo as uCosto, RIPOSO, FAME, PASTO, VIA_DOPO, trova as uTrova, UMORE, DIARIO as DIARIO_FALCO, durata as uDurata, spirale as uSpirale, inVista as uInVista, drawSchizzo } from './falconeria.js';
 import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
@@ -4899,7 +4899,7 @@ function openHelp() {
   <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi. All'inizio esce solo qualche nota; più ti eserciti con uno strumento, più canzoni impari. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
   <tr><td>Maiusc+N</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE_ST} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
   <tr><td>Carte da gioco</td><td>Se trovi un mazzo puoi fare un solitario, dallo zaino, da «Aspetta» o da «Qui e ora» quando sei al riparo o accanto al fuoco. Il tempo passa a ogni mossa, non fa rumore e ti rilassa: per qualche ora recuperi fiato e dormi un po' meglio. Serve luce, e all'aperto niente pioggia né vento forte. La partita a metà si riprende.</td></tr>
-  <tr><td>Maiusc+K</td><td>Falconeria: addomestica un corvo (e poi gheppio, poiana, allocco, falco, aquila) dandogli da mangiare, insegnagli i compiti e mandalo in volo. Il più utile: sale in alto, gira largo e ti segnala tutto quello che vede.</td></tr>
+  <tr><td>Maiusc+K</td><td>Falconeria: addomestica un corvo (e poi gheppio, poiana, allocco, falco pescatore, falco pellegrino, aquila) dandogli da mangiare, insegnagli i compiti e mandalo in volo. Il più utile: sale in alto, gira largo e ti segnala tutto quello che vede.</td></tr>
   <tr><td>. (punto)</td><td>Fischia per richiamare cavallo, cane, lupo o l'uccello in volo. Il cavallo aspetta legato: al fischio scioglie il nodo con uno strattone e ti raggiunge, da un centinaio di metri. Se è <strong>al pascolo</strong> (clic destro su di lui: «Lascia al pascolo») bruca e beve sciolto nei paraggi finché non fischi. A cane e lupo puoi dire «Resta qui», o «Di guardia qui», dal loro pannello (addestramento, livello 1); se invece li leghi rispondono ma non possono venire. Il compagno al livello 2 sente da più lontano e lascia subito la lotta. Vento, pioggia e muri accorciano la portata, e il fischio lo sentono anche gli altri entro ${WHISTLE_NOISE} m.</td></tr>
   <tr><td>F</td><td>Attacca chi hai vicino. Se è lontano ma a tiro, prendi la mira.</td></tr>
   <tr><td>Spazio</td><td>Prendi la mira con l'arma da tiro che hai in mano: mirino col mouse, clic sinistro o F per sparare, Tab per passare da un bersaglio all'altro, clic destro o Spazio per abbassare l'arma.</td></tr>
@@ -7567,6 +7567,7 @@ function drawUccelli(c, r, alti) { // alti: chi è in volo o posato in alto, sop
   for (const [b, X, Y] of L2) if (b.z < 3 || !b.giu) drawOmbra(c, X, Y, r.s, b);
   for (const [b, X, Y] of L2.sort((p, q) => p[0].z - q[0].z)) drawUccello(c, X, Y, r.s, b, { geti: !!b.mio && !!UCCELLI[b.k].guanto });
   for (const [b, X, Y] of L2) if (b.mio?.porta) { const l = SPECIE[b.k].l * r.s; c.save(); c.translate(X, Y); c.rotate(b.dir); c.lineWidth = Math.max(1.5, r.s * .05); c.strokeStyle = '#e2cf9f'; c.beginPath(); c.moveTo(l * .6, -r.s * .4); c.lineTo(l * .6, r.s * .3); c.stroke(); c.strokeStyle = '#d8573f'; c.beginPath(); c.moveTo(l * .6, r.s * .3); c.lineTo(l * .6, r.s * .42); c.stroke(); c.restore(); } // la freccia nel becco
+  for (const [b, X, Y] of L2) if (b.mio && volatile(b.mio).V?.pesce) { const l = SPECIE[b.k].l * r.s; c.save(); c.translate(X, Y); c.rotate(b.dir); c.fillStyle = '#b9c6cc'; c.beginPath(); c.ellipse(-l * .12, 0, l * .42, l * .13, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-l * .48, 0); c.lineTo(-l * .74, -l * .16); c.lineTo(-l * .74, l * .16); c.fill(); c.restore(); } // il pesce fra gli artigli
   if (alti) for (const [b, X, Y] of L2) if (b.mio) { c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.65)'; const y = Y - r.s * SPECIE[b.k].ap * .55 - 6; c.strokeText(b.mio.name, X, y); c.fillStyle = '#cfe6b4'; c.fillText(b.mio.name, X, y); }
 }
 const uccelloA = (x, y) => isPocket(st.x) ? null : [...mieiInGiro(), ...uccelliIn(cieloQ)].map(b => [b, Math.hypot(b.x - x, b.y - y)]).filter(([b, d]) => d < .55 + SPECIE[b.k].l * .9).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
@@ -7581,7 +7582,7 @@ let volatili = new Map(); // dove sono adesso i tuoi: id → { b: l'uccello che 
 const volatile = m => { let v = volatili.get(m.id); if (!v) volatili.set(m.id, v = { b: Object.assign(uNuovo(m.k, gx(), gy()), { mio: m }), V: null, posto: null, t: 0 }); v.b.mio = m; return v; };
 const mieiInGiro = () => miei().map(m => volatile(m)).filter(v => !v.addosso).map(v => v.b);
 const inVolo = () => miei().filter(m => volatile(m).V);
-const volaAlto = () => miei().some(m => volatile(m).V?.tipo === 'vola');
+const ALTO = new Set(['vola', 'occhio', 'vista']), volaAlto = () => miei().some(m => ALTO.has(volatile(m).V?.tipo));
 const mTxt = m => m < 1000 ? `${m} m` : kmTxt(Math.round(m / 100) * 100); // quanto lontano vede
 const corvide = k => !UCCELLI[k].guanto;
 const ilTuo = m => `${m.name}, ${SPECIE[m.k].n.toLowerCase()}`;
@@ -7602,14 +7603,15 @@ function falcoNo(m, c) { // perché adesso non può
 const sa = (m, c) => (m.sa[c] || 0) >= COMPITI[c].lez;
 function stacca(m) { const v = volatile(m); if (v.addosso) { v.addosso = false; Object.assign(v.b, { x: st.x, y: st.y, z: 1.6, giu: false, dir: st.dir, v: 3, ali: .3, eta: 9 }); } return v; }
 function manda(m, c, arg) { // comincia un compito
-  const no = falcoNo(m, c); if (no) return log(no, '#e8d27a');
+  const no = falcoNo(m, c) || COMPITI[c].di && unicaNo(c); if (no) return log(no, '#e8d27a');
   const lv = skl('falconeria'), v = stacca(m), b = v.b, x0 = gx(), y0 = gy(); closeModal();
   if (c !== 'guardia') { m.forza -= uCosto(c, lv); uccVerso(corvide(m.k) ? 'ali' : 'campanelli', b); setTimeout(() => uccVerso('ali', b), 260); }
   const V = v.V = { tipo: c, fase: 'sale', t: 0, t0: st.t, x0, y0, a0: Math.random() * 6.283, senso: Math.random() < .5 ? 1 : -1, conta: 0, ...arg };
   if (c === 'vola') {
     V.R = Math.round(raggioVolo(m.k, lv) * (1 - .6 * wx().fog) / 10) * 10; V.p = 0; V.p0 = Math.min(.3, (52 / (V.R * .74)) ** 2); V.L = []; V.ids = new Set(); V.D = { x: x0, y: y0, R: V.R, case: 8 }; farPopulate(x0, y0, V.R);
     log(`${m.name} apre le ali e sale. Da lassù vede fino a ${mTxt(V.R)}: ti segnalerà tutto quello che trova.`, '#e8d27a');
-  } else if (c === 'guardia') log(`${m.name} si alza e ti gira sopra la testa: ti avverte se arriva qualcuno. Fischia (punto) per richiamarlo.`, '#e8d27a');
+  } else if (COMPITI[c].di) unicaVia(m, c, V);
+  else if (c === 'guardia') log(`${m.name} si alza e ti gira sopra la testa: ti avverte se arriva qualcuno. Fischia (punto) per richiamarlo.`, '#e8d27a');
   else if (c === 'cerca') log(`${m.name} se ne va a curiosare nei dintorni.`, '#e8d27a');
   else if (c === 'caccia') log(`${m.name} prende quota e scruta il terreno.`, '#e8d27a');
 }
@@ -7618,14 +7620,14 @@ function vedeSegna(m, V, o) { // una cosa vista dall'alto: nel rapporto e sulla 
   V.ids.add(o.id); V.L.push({ id: o.id, c: o.c, k: o.k, n: o.n, x: o.x, y: o.y, t: st.t, home: o.home });
   if (o.c === 'place') return; // i luoghi li racconta alla fine, tutti insieme
   segnaVisto(o); V.conta++;
-  if (V.conta <= 9 || o.c === 'danger') { log(`${m.name} segnala: ${o.n[0].toLowerCase() + o.n.slice(1)}, ${scoutWhere(o)}.`, o.c === 'danger' ? '#e07a5a' : '#e8d27a'); const [dx, dy] = relTo(o.x, o.y), d = Math.hypot(dx, dy) || 1; if (performance.now() - (V.grido || 0) > 2600) { V.grido = performance.now(); sfxPlay(SPECIE[m.k].verso, dx / d * .7, Math.min(.72, .25 + d / 1200), SPECIE[m.k].tono); } }
+  if (V.conta <= 9 || o.c === 'danger' && V.tipo !== 'vista') { log(`${m.name} segnala: ${o.n[0].toLowerCase() + o.n.slice(1)}, ${scoutWhere(o)}.`, o.c === 'danger' ? '#e07a5a' : '#e8d27a'); const [dx, dy] = relTo(o.x, o.y), d = Math.hypot(dx, dy) || 1; if (performance.now() - (V.grido || 0) > 2600) { V.grido = performance.now(); sfxPlay(SPECIE[m.k].verso, dx / d * .7, Math.min(.72, .25 + d / 1200), SPECIE[m.k].tono); } }
 }
 function segnaVisto(o) { const Q = st.visti ||= [], v = { id: o.id, c: o.c, k: o.k, n: o.n, x: o.x, y: o.y, t: st.t }, old = Q.find(p => p.id === o.id); if (o.home) v.home = 1; old ? Object.assign(old, v) : Q.push(v); }
 function guardaGiu(m, V, x, y, tutto) { for (const o of [...scoutStills(V.D), ...scoutMoving(V.D)]) if (tutto || uInVista(V, x, y, o)) vedeSegna(m, V, o); }
 function finito(m, V) { // è tornato: il rapporto
   const F = falcoS(), c = k => V.L.filter(o => o.c === k).length, luoghi = V.L.filter(o => o.c === 'place').sort((a, b) => Math.hypot(a.x - V.x0, a.y - V.y0) - Math.hypot(b.x - V.x0, b.y - V.y0));
-  luoghi.slice(0, 30).forEach(o => { segnaVisto(o); armiScopri(o.k, o.x, o.y); }); visitiPrune();
-  gev('volo'); F.ult = { nome: m.name, k: m.k, x0: V.x0, y0: V.y0, R: V.R, a0: V.a0, senso: V.senso, p0: V.p0, t: st.t, L: V.L };
+  luoghi.slice(0, V.tipo === 'vista' ? 90 : 30).forEach(o => { segnaVisto(o); armiScopri(o.k, o.x, o.y); }); visitiPrune();
+  gev('volo'); F.ult = { nome: m.name, k: m.k, x0: V.x0, y0: V.y0, R: V.R, a0: V.tipo === 'vista' ? undefined : V.a0, senso: V.senso, p0: V.p0, linea: V.linea, t: st.t, L: V.L };
   const nuovoPosto = !(F.posti ||= []).some(([x, y]) => Math.hypot(x - V.x0, y - V.y0) < 300); if (nuovoPosto) F.posti = [...F.posti, [Math.round(V.x0), Math.round(V.y0)]].slice(-80); train('falconeria', nuovoPosto ? 5 : 2);
   if (F.voli = (F.voli || 0) + 1, F.voli === 1) diaryAdd('cronaca', DIARIO_FALCO.vola(m.name), 'con gli uccelli');
   log(`${m.name} è tornato. ${rapportoTxt(F.ult)}.${luoghi.length ? ` Il luogo più vicino: ${luoghi[0].n.toLowerCase()}, ${scoutWhere(luoghi[0])}.` : ''} Tutto è segnato sulla carta (M) e nel rapporto (Maiusc+K).`, '#8fb36a'); save();
@@ -7753,7 +7755,7 @@ function corvoLibero(m, v, dt, spalla) { // spalla: è lui che ti sta addosso
 function compito(m, v, dt, X, Y) {
   const V = v.V, b = v.b, S = SPECIE[m.k], torna = () => { V.fase = 'torna'; };
   const giro = (r, z, cx = X, cy = Y) => { const a = V.a0 + V.senso * V.t * S.v * .75 / r + V.senso * .5; uVola(b, dt, cx + Math.cos(a) * r, cy + Math.sin(a) * r, z, { v: S.v * .8, plana: V.fase !== 'sale' && Math.sin(V.t * .8) < .7 }); };
-  if ((stormOff() || wx().precip > .75) && V.fase !== 'torna') { log(`Il tempo peggiora: ${m.name} rientra.`); if (V.tipo === 'vola') { guardaGiu(m, V, b.x, b.y); V.fatto = 1; } torna(); }
+  if ((stormOff() || wx().precip > .75) && V.fase !== 'torna') { log(`Il tempo peggiora: ${m.name} rientra.`); if (V.tipo === 'vola') { guardaGiu(m, V, b.x, b.y); V.fatto = 1; } if (ALTO.has(V.tipo) && V.L.length) V.fine = () => finito(m, V); torna(); }
   if (V.fase === 'torna') { const d = Math.hypot(b.x - X, b.y - Y); if (d > 75) { b.x = X + (b.x - X) * 70 / d; b.y = Y + (b.y - Y) * 70 / d; }
     if (rientra(b, dt, X, Y)) { v.V = null; v.addosso = miei()[0] === m; uccVerso(corvide(m.k) ? 'ali' : 'campanelli', b); if (V.fine) V.fine(); }
     return; }
@@ -7778,10 +7780,91 @@ function compito(m, v, dt, X, Y) {
   } else if (V.tipo === 'caccia') {
     if (V.fase === 'sale') { giro(16, 12 + V.t * 5); if (V.t > 9) { V.fase = 'giu'; V.t = 0; for (let i = 0; i < 20 && !V.preda; i++) { const a = Math.random() * 6.283, r = 14 + Math.random() * 20, x = X + Math.cos(a) * r, y = Y + Math.sin(a) * r; if (uccSuolo(x, y)) V.preda = [x, y, 0]; } V.preda ||= [X + 18, Y, 0]; uccVerso(S.verso, b, S.tono); } }
     else if (V.fase === 'giu') { const [x, y] = V.preda, d = Math.hypot(x - b.x, y - b.y); if (b.giu) { uFermo(b, dt); if ((V.presa = (V.presa || 0) + dt) > 2.6) { V.fine = () => preda(m); torna(); } } else { uVola(b, dt, x, y, d > 4 ? Math.max(1, d * .9) : 0, { posa: d < 5, v: S.v * 1.9 }); b.ali = Math.max(.45, b.ali - dt * 5); if (V.t > 12) { b.x = x; b.y = y; b.z = 0; b.giu = true; } } } // ali raccolte, a sasso
+  } else if (V.tipo === 'pesca') { // un giro sull'acqua, il tuffo, e su col pesce
+    const [x, y] = V.acqua; if (V.fase === 'sale') { const d = Math.hypot(x - b.x, y - b.y); if (V.la || d < 9) { V.la = (V.la || 0) + dt; giro(7, 13, x, y); if (V.la > 4) { V.fase = 'giu'; V.t = 0; } } else uVola(b, dt, x, y, 13); if (V.t > 30) torna(); }
+    else { const d = Math.hypot(x - b.x, y - b.y); if (d > 1.2 && V.t < 6) { uVola(b, dt, x, y, d * .8, { v: S.v * 1.6 }); b.ali = Math.max(.4, b.ali - dt * 5); } else { sfxPlay('tonfo', 0, Math.min(.8, Math.hypot(x - X, y - Y) / 100)); V.schizzo = [x, y, performance.now()]; V.pesce = Math.random() < pPesca(skl('falconeria')); V.fine = () => pesceMio(m, V); torna(); } }
+  } else if (V.tipo === 'spirito') { // sospeso sopra la preda, che si schiaccia a terra
+    const n = V.n; if (n.hp <= 0 || V.t > 90 || !npcs.includes(n)) return torna(); const d = Math.hypot(n.x - b.x, n.y - b.y);
+    if (!V.su && d > 1.5) { if (V.t > 22) return torna(); return void uVola(b, dt, n.x, n.y, 15); }
+    if (!V.su) { V.su = V.t; V.fase = 'giu'; V.hp = n.hp; uccVerso(S.verso, b, S.tono); log(`${m.name} si ferma nel vento sopra ${unaPreda(n)}, ${scoutWhere(n)}. La preda si schiaccia a terra: avvicinati piano.`, '#8fb36a'); }
+    if (V.t - V.su > 60 || n.hp < V.hp) { n.calm = 0; if (n.hp >= V.hp) log(`${m.name} è stanco di stare fermo e torna. La preda è di nuovo libera di scappare.`); return torna(); }
+    n.state = 'wander'; n.calm = 1; n.t = 2; n.tx = n.x; n.ty = n.y; n.moving = false; // ferma, finché lui è lì
+    const a = -Math.PI / 2 + Math.sin(V.t * .6) * .25; b.x += (n.x - b.x) * Math.min(1, dt * 3); b.y += (n.y + .6 - b.y) * Math.min(1, dt * 3); b.dir = b.gira = a; b.z = 15; b.ali = 1; b.batte = .55; b.incl = 0; b.spirito = 1; b.fase = (b.fase + dt * 6.283 * S.batte * 1.4) % 6.283; b.giu = false;
+  } else if (V.tipo === 'stana') { giro(24, 7); if (V.t > 9 && !V.fatto) { V.fatto = 1; stanata(m); torna(); } }
+  else if (V.tipo === 'ascolta') { giro(9, 9); if (V.t > 90) torna(); if (!V.detto && V.t > 2) { V.detto = 1; V.case = caseAbitate(raggioAscolto(skl('falconeria'))); const L2 = sentiti(V), c = k => L2.filter(o => o.c === k).length; log(L2.length ? `${m.name} ascolta: ${[[c('danger'), 'pericolo', 'pericoli'], [c('people'), 'persona', 'persone'], [c('animal'), 'animale', 'animali'], [V.case.length, 'casa con qualcuno dentro', 'case con qualcuno dentro']].filter(q => q[0]).map(([n, a, z]) => `${n} ${n === 1 ? a : z}`).join(', ')}. Li vedi segnati, anche dietro i muri.` : `${m.name} gira la testa da ogni parte. Intorno non respira nessuno, per ora.`, '#e8d27a'); } }
+  else if (V.tipo === 'occhio') { // dritto e veloce; tu vedi con i suoi occhi
+    if (V.t < 1.5) return void uVola(b, dt, V.x0 + Math.cos(V.a) * 60, V.y0 + Math.sin(V.a) * 60, 30, { v: S.v * 1.6 });
+    V.p = Math.min(1, V.p + dt / V.dura); if (st.t - V.t0 > 30) V.p = 1; const r = 20 + V.p * (V.R - 20), x = V.x0 + Math.cos(V.a) * r + Math.cos(V.a + 1.571) * Math.sin(r / 90) * 14, y = V.y0 + Math.sin(V.a) * r + Math.sin(V.a + 1.571) * Math.sin(r / 90) * 14;
+    b.dir = Math.atan2(y - b.y, x - b.x); b.x = x; b.y = y; b.z = 45; b.ali = 1; b.batte = Math.sin(V.t * 1.3) > -.2 ? .8 : .05; b.fase += dt * 6.283 * S.batte;
+    while (V.visti * 220 <= r) { const q = V.visti++ * 220; for (const o of cerchio(V.x0 + Math.cos(V.a) * q, V.y0 + Math.sin(V.a) * q, 170)) vedeSegna(m, V, o); }
+    if (V.p >= 1) { V.fatto = 1; V.linea = [Math.round(b.x), Math.round(b.y)]; V.fine = () => finito(m, V); torna(); }
+  } else if (V.tipo === 'vista') { // sale a mille metri, finché è solo un punto, poi perlustra il cerchio, uno spicchio alla volta
+    V.quota = Math.min(VISTA_H, V.t * VISTA_H / 9); giro(12 + Math.min(V.t, 12) * 1.5, 8 + Math.min(80, V.t * 9)); if (st.t - V.t0 > 30) V.t = 99; if (V.quota < VISTA_H) return;
+    if (!V.tutto) { V.fase = 'gira'; V.tutto = perTipo(cerchio(V.x0, V.y0, V.R), V).map(o => [((Math.atan2(o.y - V.y0, o.x - V.x0) + 7.854) % 6.283) / 6.283, o]).sort((p, q) => p[0] - q[0]); uccVerso(S.verso, b); log(`${m.name} è a ${VISTA_H} metri: comincia a perlustrare.`, '#e8d27a'); }
+    V.p = Math.min(1, (V.t - 9) / 24); while (V.tutto[0]?.[0] <= V.p) vedeSegna(m, V, V.tutto.shift()[1]);
+    if (V.p >= 1) { V.fatto = 1; conosciZona(V.x0, V.y0, V.R); V.fine = () => finito(m, V); torna(); }
   } else if (V.tipo === 'distrai') { const n = V.n; if (!n || n.hp <= 0 || V.t > 9) return torna(); if (uVola(b, dt, n.x, n.y, 1.8, { v: S.v * 1.5 }) || Math.hypot(b.x - n.x, b.y - n.y) < 1.6) { if (!V.fatto) { V.fatto = 1; distratti(m, n); V.t = 7.4; } } }
   else torna(); // la lezione: un giretto e di nuovo da te
 }
-function richiama() { let q = null; for (const m of miei()) { const v = volatile(m); if (v.V && v.V.fase !== 'torna') { if (v.V.tipo === 'vola') { const V = v.V; V.fatto = 1; if (V.L.length) V.fine = () => finito(m, V); } v.V.fase = 'torna'; q ||= m; } else if (!v.V && !v.addosso && m === miei()[0] && corvide(m.k)) { v.giri = 0; q ||= m; } } return q; }
+// ---------- le abilità uniche dei rapaci ----------
+const selvaggina = n => n.hp > 0 && NPC_DEF[n.type].wild && !isPocket(n.x) && !n.follow && !n.tame && !(n.held > 0);
+const unaPreda = n => { const s = ndef(n).n.toLowerCase(); return `${NPC_DEF[n.type].p.endsWith('i') && s.endsWith('a') || s === 'volpe' || s === 'lepre' ? 'una' : 'un'} ${s}`; };
+const predaVicina = () => npcs.filter(n => selvaggina(n) && distTo(n.x, n.y) < 160).sort((a, b) => distTo(a.x, a.y) - distTo(b.x, b.y))[0];
+function acquaTuffo() { for (let r = 6; r <= 90; r += 4) for (let i = 0, n = Math.ceil(r); i < n; i++) { const a = i / n * 6.283, x = gx() + Math.cos(a) * r, y = gy() + Math.sin(a) * r; if (acquaPesca(x, y) && fondoA(x, y) >= 3) return [x, y]; } return null; }
+function unicaNo(c) { // perché adesso la sua abilità non serve
+  if (c === 'pesca') return acquaTuffo() ? null : 'Non c\'è acqua aperta entro 90 m.';
+  if (c === 'spirito') return predaVicina() ? null : 'Non c\'è selvaggina entro 160 m.';
+  if (c === 'stana') { if (!selvatico(elevAt(...km()), (env || computeEnv()).lot.cls, dayLight() < .5)) return 'In mezzo alle case non c\'è selvaggina.'; return (falcoS().battuti || []).some(([x, y, t]) => t > st.t - 240 && Math.hypot(x - gx(), y - gy()) < 200) ? 'Qui ha già battuto tutto da poco: spostati di 200 m.' : null; }
+  return null;
+}
+function unicaVia(m, c, V) { // la partenza, ognuno a modo suo
+  const lv = skl('falconeria'); if (ALTO.has(c)) Object.assign(V, { L: [], ids: new Set(), p: 0, p0: 0 });
+  if (c === 'pesca') { V.acqua = acquaTuffo(); log(`${m.name} ha visto brillare l'acqua e va.`, '#e8d27a'); }
+  else if (c === 'spirito') { V.n = predaVicina(); log(`${m.name} ha visto qualcosa muoversi.`, '#e8d27a'); }
+  else if (c === 'stana') log(`${m.name} comincia a battere basso, siepe per siepe. Tieni pronta l'arma.`, '#e8d27a');
+  else if (c === 'ascolta') { V.R = raggioAscolto(lv); log(`${m.name} si alza senza un rumore e gira la testa verso il buio.`, '#e8d27a'); }
+  else if (c === 'occhio') { V.R = raggioOcchio(lv); V.a = st.dir; V.dura = V.R / 55; V.visti = 0; farPopulate(V.x0 + Math.cos(V.a) * V.R / 2, V.y0 + Math.sin(V.a) * V.R / 2, V.R * .6); log(`${m.name} parte verso ${dirOf(Math.cos(V.a), Math.sin(V.a))}, veloce come un sasso lanciato. Guarda con i suoi occhi.`, '#e8d27a'); }
+  else if (c === 'vista') { V.R = VISTA_R; farPopulate(V.x0, V.y0, V.R); log(`${m.name} sale larga e lenta. Tra poco, a mille metri, sarà solo un punto.`, '#e8d27a'); }
+}
+function cerchio(x, y, R) { const D = { x, y, R, case: R > 1000 ? 14 : 3 }, S = scoutStill, L2 = [...scoutStills(D), ...scoutMoving(D)].filter(o => Math.hypot(o.x - x, o.y - y) <= R); scoutStill = S; return L2; } // la ripresa del drone resta com'è
+const perTipo = (L2, V) => { const n = {}; return L2.sort((a, b) => Math.hypot(a.x - V.x0, a.y - V.y0) - Math.hypot(b.x - V.x0, b.y - V.y0)).filter(o => o.c !== 'place' || (n[o.k] = (n[o.k] || 0) + 1) <= 6); }; // in 5 km ci sono centinaia di fienili: di ogni tipo di luogo, i sei più vicini
+function conosciZona(x, y, R) { const r = R * TILE, near = st.nearSub ||= {}; for (let i = -r; i <= r; i += .5) for (let j = -r; j <= r; j += .5) if (Math.hypot(i, j) <= r) near[key(...pixToHex(x * TILE + i, y * TILE + j, SUB))] = 1; } // sulla carta, a grandi linee
+function pesceMio(m, V) { // il falco pescatore è tornato
+  train('falconeria', 3); if (!V.pesce) return log(`${m.name} torna bagnato e a mani vuote: il pesce è sceso sotto.`);
+  add('pesce', 1); m.cibo = Math.min(100, m.cibo + 12); log(`${m.name} ti lascia ai piedi un pesce che si muove ancora. Una parte l'ha già mangiata lui.`, '#8fb36a');
+}
+function stanata(m) { // la poiana ha battuto il campo
+  const F = falcoS(), g = selvatico(elevAt(...km()), (env || computeEnv()).lot.cls, dayLight() < .5); train('falconeria', 3); F.battuti = [...(F.battuti || []).filter(q => q[2] > st.t - 240), [Math.round(gx()), Math.round(gy()), st.t]].slice(-20);
+  if (!g || Math.random() > pStana(skl('falconeria'))) return log(`${m.name} ha battuto ogni siepe: qui non si muove niente.`);
+  let s = null; for (let i = 0; i < 60 && !s; i++) { const a = Math.random() * 6.283, r = 24 + Math.random() * 14 + i * .2, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r; if (walkable(Math.floor(x), Math.floor(y)) && !buildingAt(Math.floor(x), Math.floor(y), st.mods) && (i > 40 || lineOfSight(st.x, st.y, x, y, st.mods))) s = [x, y]; }
+  if (!s) return log(`${m.name} ha visto qualcosa scappare, ma dalla parte sbagliata.`); const L2 = spawnGroup(g[0], ...s, g[1], Math.random, { ...g[2], calm: 9, stanato: performance.now() + 25000 });
+  uccVerso('fruscio', L2[0]); log(`${m.name} fa uscire allo scoperto ${g[1] > 1 ? `${g[1]} ${NPC_DEF[g[0]].p}` : unaPreda(L2[0])}, ${scoutWhere(L2[0])}. Per qualche secondo non sa dove andare.`, '#8fb36a');
+}
+const caseAbitate = R => realBldsIn(gx() - R, gy() - R, gx() + R, gy() + R).filter(b => DULL.has(b.kind) && lives(b)).map(b => [bCenter(b), homeRec(b)]).filter(([[x, y], r]) => Math.hypot(x - gx(), y - gy()) < R && alive(r).length).map(([[x, y], r]) => ({ c: 'people', n: alive(r).length === 1 ? 'qualcuno dentro' : `${alive(r).length} dentro`, x, y }));
+const sentiti = V => npcs.filter(n => n.hp > 0 && n.state !== 'friend' && !n.follow && !n.tied && !n.tame).map(n => ({ c: scoutMark('', n.type, 1, n, 0, 0).c, n: ndef(n).n.toLowerCase(), x: isPocket(n.x) ? geo(n.x) : n.x, y: isPocket(n.x) ? geo(n.y) : n.y })).filter(o => Math.hypot(o.x - gx(), o.y - gy()) < V.R);
+function falcoSegni(c, s, rox, roy, now) { // cerchi attorno a quello che trovano loro, anche al buio e dietro i muri
+  if (isPocket(st.x) || bino) return; const L2 = [];
+  for (const m of miei()) { const V = volatile(m).V; if (!V || V.fase === 'torna') continue; if (V.tipo === 'ascolta' && V.detto) L2.push(...sentiti(V), ...V.case); else if (V.tipo === 'spirito' && V.su) L2.push({ c: 'animal', n: ndef(V.n).n.toLowerCase(), x: V.n.x, y: V.n.y }); }
+  for (const n of npcs) if (n.stanato > now && n.hp > 0) L2.push({ c: 'animal', n: ndef(n).n.toLowerCase(), x: n.x, y: n.y });
+  c.save(); c.lineWidth = 2; c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center';
+  for (const o of L2) { let x = o.x * s - rox, y = o.y * s - roy; const off = x < 0 || y < 0 || x > W || y > H; x = Math.max(16, Math.min(W - 16, x)); y = Math.max(16, Math.min(H - 16, y)); c.strokeStyle = c.fillStyle = MARK[o.c][1]; c.beginPath(); c.arc(x, y, off ? 7 : 12 + Math.sin(now / 200) * 2, 0, 6.283); c.stroke(); if (!off) c.fillText(o.n, x, y - 18); }
+  for (const m of miei()) { const q = volatile(m).V?.schizzo; if (q && now - q[2] < 900) { const k = (now - q[2]) / 900; c.globalAlpha = 1 - k; c.strokeStyle = '#e4f0f4'; for (const r of [.6, 1.1]) { c.beginPath(); c.arc(q[0] * s - rox, q[1] * s - roy, s * r * (.4 + k * 1.8), 0, 6.283); c.stroke(); } } }
+  c.restore();
+}
+let occhioC = null, occhioT = 0; const OCCHIO = { px: 3.4 }; // px: quanti pixel per metro nella vista del falco
+function drawOcchio(c, now, snow) { // in tondo, quello che vede il falco pellegrino mentre vola, o il cerchio che l'aquila sta perlustrando
+  const m = miei().find(m => ['occhio', 'vista'].includes(volatile(m).V?.tipo)), v = m && volatile(m); if (!v || v.V.fase === 'torna' || v.V.t < .4 || isPocket(st.x) || bino || aim || view !== 'local') { return; }
+  const R = Math.min(190, H * .23), cx = st.drone ? R + 200 : R + 22, cy = R + 22, b = v.b, S = Math.ceil(R * 2 * DPR), k = OCCHIO.px / zoom; occhioC ||= document.createElement('canvas'); if (occhioC.width !== S) occhioC.width = occhioC.height = S;
+  if (v.V.tipo === 'vista') { if (now - occhioT > 120) { occhioT = now; const x = occhioC.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); drawSchizzo(x, R * 2, { ...v.V, a0: undefined }, MARK); if (v.V.tutto) { const a = -1.571 + v.V.p * 6.283; x.fillStyle = 'rgba(60,45,25,.32)'; x.beginPath(); x.moveTo(R, R); x.arc(R, R, R, a, 4.712); x.fill(); x.strokeStyle = '#8a4a1c'; x.lineWidth = 2; x.beginPath(); x.moveTo(R, R); x.lineTo(R + Math.cos(a) * R, R + Math.sin(a) * R); x.stroke(); } } }
+  else if (now - occhioT > 45) { occhioT = now; const x = occhioC.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S); x.setTransform(DPR * k, 0, 0, DPR * k, 0, 0);
+    const q = drawLocal(x, R * 2 / k, R * 2 / k, st, st.mods, { cam: [b.x, b.y], snap: DPR * k, inBuilding: null, zoom: k, snow, vehicles: [...vlive.values()].filter(a => Math.hypot(a.x - b.x, a.y - b.y) < 70).map(vehView), driving: true });
+    drawNpcs(x, q.ox, q.oy, q.s, st, st.mods, null); drawAlberi(x, q, R * 2 / k, R * 2 / k, snow); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = `rgba(6,8,14,${.55 * (1 - dayLight())})`; x.fillRect(0, 0, S, S);
+    x.setTransform(DPR, 0, 0, DPR, 0, 0); x.font = '600 11px "IBM Plex Sans",sans-serif'; x.textAlign = 'center'; x.lineWidth = 2;
+    for (const o of v.V.L) { const X = R + (o.x - b.x) * OCCHIO.px, Y = R + (o.y - b.y) * OCCHIO.px; if (Math.hypot(X - R, Y - R) > R - 14) continue; x.strokeStyle = x.fillStyle = MARK[o.c][1]; x.beginPath(); x.arc(X, Y, o.c === 'place' ? 5 : 9, 0, 6.283); x.stroke(); x.save(); x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(o.n, X, Y - 13); x.fillText(o.n, X, Y - 13); x.restore(); } }
+  c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 6.283); c.fillStyle = '#0b0f10'; c.fill(); c.save(); c.clip(); c.drawImage(occhioC, cx - R, cy - R, R * 2, R * 2); const g = c.createRadialGradient(cx, cy, R * .62, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = g; c.fillRect(cx - R, cy - R, R * 2, R * 2); c.restore();
+  c.strokeStyle = '#e6bd3c'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, R, 0, 6.283); c.stroke(); c.font = '600 13px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.75)'; const t = v.V.tipo === 'vista' ? `${m.name} · quota ${Math.round(v.V.quota || 0)} m · cerchio di ${2 * VISTA_R / 1000} km` : `${m.name} · ${Math.round(Math.hypot(b.x - gx(), b.y - gy()))} m verso ${dirOf(b.x - gx(), b.y - gy())}`; c.strokeText(t, cx, cy + R + 20); c.fillStyle = '#f0e2b0'; c.fillText(t, cx, cy + R + 20); c.restore();
+}
+function richiama() { let q = null; for (const m of miei()) { const v = volatile(m); if (v.V && v.V.fase !== 'torna') { if (ALTO.has(v.V.tipo)) { const V = v.V; V.fatto = 1; if (V.L.length) V.fine = () => finito(m, V); } v.V.fase = 'torna'; q ||= m; } else if (!v.V && !v.addosso && m === miei()[0] && corvide(m.k)) { v.giri = 0; q ||= m; } } return q; }
 // ogni ora: fame, riposo. Un corvo si arrangia da solo; un rapace a digiuno per un giorno se ne va
 function falcoOra() {
   const F = st.falco; if (!F?.mie.length) return;
@@ -7842,11 +7925,11 @@ function openFalco(id, rapporto) { // rapporto: si apre su quello che ha visto
   if (m) {
     const V = volatile(m).V, food = ciboPer(m.k), S = SPECIE[m.k];
     html += `<div style="display:flex;gap:14px;align-items:center"><canvas id="uRit" width="240" height="170" style="width:132px;height:94px;flex:none;border-radius:8px;background:linear-gradient(#8fa3b3,#c9cfcf)"></canvas><p style="margin:0"><strong>${esc(m.name)}</strong>, ${S.n.toLowerCase()}. ${V ? V.tipo === 'guardia' ? 'Sta di guardia sopra di te.' : 'È in volo.' : F.mie[0] === m ? corvide(m.k) ? volatile(m).addosso ? 'Sta sulla tua spalla.' : 'Gira qui intorno.' : 'Sta sul guanto.' : 'Ti segue da un ramo all\'altro.'}<br><span class="k">Sazietà ${Math.round(m.cibo)}% · energia ${Math.round(m.forza)}% · con te da ${day() - m.d === 0 ? 'oggi' : day() - m.d === 1 ? 'ieri' : `${day() - m.d} giorni`}</span></p></div><h4>Compiti</h4><div class="list">`;
-    for (const [c, C] of Object.entries(COMPITI)) { if (!uPuo(m.k, c)) continue; const ok = sa(m, c), no = ok || lv >= C.min ? falcoNo(m, c) : null, bers = c === 'distrai' && ok ? distraibili()[0] : null;
-      const extra = c === 'vola' ? ` Raggio ${mTxt(raggioVolo(m.k, lv))}.` : c === 'guardia' ? ` Vede arrivare i pericoli da ${raggioGuardia(lv)} m.` : c === 'cerca' ? ` Trova qualcosa ${Math.round(pTrova(lv) * 100)} volte su 100.` : c === 'caccia' ? ` Prende ${UCCELLI[m.k].preda[0]} ${Math.round(pCaccia(m.k, lv) * 100)} volte su 100.` : c === 'distrai' ? ` Riesce ${Math.round(pDistrai(lv) * 100)} volte su 100.` : '';
+    for (const [c, C] of Object.entries(COMPITI)) { if (!uPuo(m.k, c)) continue; const ok = sa(m, c), no = ok || lv >= C.min ? falcoNo(m, c) || ok && C.di && unicaNo(c) || null : null, bers = c === 'distrai' && ok ? distraibili()[0] : null;
+      const extra = c === 'vola' ? ` Raggio ${mTxt(raggioVolo(m.k, lv))}.` : c === 'guardia' ? ` Vede arrivare i pericoli da ${raggioGuardia(lv)} m.` : c === 'cerca' ? ` Trova qualcosa ${Math.round(pTrova(lv) * 100)} volte su 100.` : c === 'caccia' ? ` Prende ${UCCELLI[m.k].preda[0]} ${Math.round(pCaccia(m.k, lv) * 100)} volte su 100.` : c === 'distrai' ? ` Riesce ${Math.round(pDistrai(lv) * 100)} volte su 100.` : c === 'pesca' ? ` Riesce ${Math.round(pPesca(lv) * 100)} volte su 100.` : c === 'stana' ? ` Riesce ${Math.round(pStana(lv) * 100)} volte su 100.` : c === 'ascolta' ? ` Sente fino a ${raggioAscolto(lv)} m.` : c === 'occhio' ? ` Arriva a ${mTxt(raggioOcchio(lv))}.` : '';
       const prima = C.dopo && !sa(m, C.dopo) ? `Prima deve imparare «${COMPITI[C.dopo].n}».` : '';
       if (ok && C.auto) html += row(C.n, `${C.fa} Lo fa da solo quando sei a piedi e non ci sono pericoli vicini. Non in furtivo, col brutto tempo o di notte all'aperto.`, '<span class="k">da solo</span>');
-      else if (ok) html += row(C.n, C.fa + extra + (no ? ` <span class="need">${no}</span>` : c === 'distrai' && !bers ? ' Adesso nessuno ti cerca.' : ''), V?.tipo === c ? '<button data-via="1">Richiama</button>' : `<button data-c="${c}" ${c === 'vola' ? 'class="pri"' : ''} ${no || c === 'distrai' && !bers ? 'disabled' : ''}>Vai</button>`);
+      else if (ok) html += row(C.di ? `${C.n} <span class="k">· solo ${/^[aeiou]/.test(SPECIE[C.di].n.toLowerCase()) ? 'l\'' : 'il '}${SPECIE[C.di].n.toLowerCase()}</span>`.replace('il poiana', 'la poiana') : C.n, C.fa + extra + (no ? ` <span class="need">${no}</span>` : c === 'distrai' && !bers ? ' Adesso nessuno ti cerca.' : ''), V?.tipo === c ? '<button data-via="1">Richiama</button>' : `<button data-c="${c}" ${c === 'vola' ? 'class="pri"' : ''} ${no || c === 'distrai' && !bers ? 'disabled' : ''}>Vai</button>`);
       else html += row(`${C.n} <span class="k">· da insegnare</span>`, lv < C.min ? `${C.fa} Serve Falconeria a livello ${LIV(C.min)}.${prima && ' ' + prima}` : prima ? `${C.fa} <span class="need">${prima}</span>` : `${C.fa}${extra} Lezioni ${m.sa[c] || 0} di ${C.lez}: ${durata(25)} minuti e un boccone di cibo ciascuna.${no ? ` <span class="need">${no}</span>` : food.length ? '' : ' <span class="need">Non hai cibo che gli piaccia.</span>'}`, `<button data-l="${c}" ${lv < C.min || prima || no || !food.length ? 'disabled' : ''}>Insegna</button>`); }
     html += '</div><h4>Cura</h4><div class="list">' + (food.length ? food.slice(0, 4).map(k => row(`Dagli ${esc(ITEMS[k].n.toLowerCase())}`, `ne hai ${st.inv[k]}`, `<button data-m="${k}" ${m.cibo > 90 ? 'disabled' : ''}>Dai</button>`)).join('') : row('Dagli da mangiare', `Non hai niente che gli piaccia: ${UCCELLI[m.k].cibo.slice(0, 4).map(k => ITEMS[k].n.toLowerCase()).join(', ')}.${corvide(m.k) ? ' Intanto si arrangia da solo.' : ''}`, '')) + row('Lascialo libero', 'Torna alla sua vita. Non si torna indietro.', '<button data-lib="1">Libera</button>') + '</div>';
   }
@@ -7870,7 +7953,8 @@ function falcoAzioni(A, foe, e) { // in «Qui e ora»
   if (st.su || st.boat && !miei().length) return; const m = miei().find(q => sa(q, 'vola') && !falcoNo(q, 'vola')), V = inVolo()[0];
   const d = miei().find(q => sa(q, 'distrai') && !falcoNo(q, 'distrai')), n = d && distraibili()[0]; if (n) A.push(['bird', `Manda ${d.name} contro ${ndef(n).n.toLowerCase()}`, `Gli fa perdere le tue tracce: ${Math.round(pDistrai(skl('falconeria')) * 100)}%`, '', () => manda(d, 'distrai', { n }), true]);
   if (foe) return;
-  if (V) { const v = volatile(V).V; A.push(['bird', `${V.name}: ${v.tipo === 'guardia' ? 'è di guardia sopra di te' : v.fase === 'torna' ? 'sta tornando' : 'è in volo'}`, v.tipo === 'vola' ? `Ha segnalato ${v.conta} ${v.conta === 1 ? 'presenza' : 'presenze'} · punto per richiamarlo` : 'Punto per richiamarlo', '⇧K', () => openFalco(V.id)]); }
+  for (const q of miei()) for (const [c, C] of Object.entries(COMPITI)) if (C.di === q.k && sa(q, c) && !falcoNo(q, c) && !unicaNo(c)) A.push(['bird', `${q.name}: ${C.n[0].toLowerCase() + C.n.slice(1)}`, { pesca: 'Si tuffa e ti porta un pesce', spirito: 'Tiene ferma la preda più vicina', stana: 'Fa uscire la selvaggina', ascolta: 'Sente chi c\'è intorno, anche dietro i muri', occhio: 'Vola dove guardi, e vedi quello che vede', vista: 'Da mille metri perlustra un cerchio di 5 km' }[c], '', () => manda(q, c)]);
+  if (V) { const v = volatile(V).V; A.push(['bird', `${V.name}: ${v.tipo === 'guardia' ? 'è di guardia sopra di te' : v.fase === 'torna' ? 'sta tornando' : 'è in volo'}`, ALTO.has(v.tipo) ? `Ha segnalato ${v.conta} ${v.conta === 1 ? 'presenza' : 'presenze'} · punto per richiamarlo` : 'Punto per richiamarlo', '⇧K', () => openFalco(V.id)]); }
   if (m && !(st.falco.ult?.t > st.t - 45 && Math.hypot(st.falco.ult.x0 - gx(), st.falco.ult.y0 - gy()) < 150)) A.push(['bird', `Fai volare alto ${m.name}`, `Ti segnala tutto quello che vede, fino a ${mTxt(raggioVolo(m.k, skl('falconeria')))}`, '', () => manda(m, 'vola')]);
   else if (st.falco?.ult?.t > st.t - 45) A.push(['bird', `Cosa ha visto ${st.falco.ult.nome}`, rapportoTxt(st.falco.ult), '⇧K', () => openFalco(null, true)]);
   if (!e.b && miei().length < uQuanti(skl('falconeria'))) { const b = uccelliIn(cieloQ).find(b => b.giu && b.z < 1 && UCCELLI[b.k] && UCCELLI[b.k].min <= skl('falconeria') && distTo(b.x, b.y) < 17); if (b) A.push(['bird', `${SPECIE[b.k].n} a ${Math.round(distTo(b.x, b.y))} m`, ciboPer(b.k).length ? 'Dagli da mangiare: col tempo si fida' : 'Col cibo giusto si potrebbe addomesticare', 'Clic dx', () => selvaticoPanel(b)]); }
@@ -9854,6 +9938,7 @@ function render(dt) {
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.283); ctx.fill();
       if (bombFx.k !== 'molotov') { ctx.strokeStyle = `rgba(255,230,200,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bx, by, r * 1.6, 0, 6.283); ctx.stroke(); }
     }
+    if (st.falco?.mie.length) falcoSegni(ctx, s, rox, roy, nowT);
     if (st.drone && !bino) { // il drone: lui, la sua ripresa in piccolo, e un cerchio attorno a chi ha già visto, anche al buio e dietro i muri
       if (!isPocket(st.x)) drawDrone(ctx, st.drone, rox, roy, s, nowT);
       const ids = new Set(st.scout.live.map(m => m.id)); ctx.lineWidth = 2; ctx.font = '600 11px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center';
@@ -9886,6 +9971,7 @@ function render(dt) {
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const gl = `${goal[1]} ${d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d) + ' m'}`; ctx.strokeText(gl, ax, ay + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(gl, ax, ay + 24);
     }
+    if (view === 'local' && st.falco?.mie.length) drawOcchio(ctx, performance.now(), snowA);
     if (view === 'local' && st.drone && !aim && !bino) drawRadar(ctx);
     if (view === 'local') renderBino(s, rox, roy, cps);
     if (view === 'local') renderAim(e, s, rox, roy, snowA, Math.max(0, Math.min(darkMax, dark)));

@@ -7566,6 +7566,7 @@ function drawUccelli(c, r, alti) { // alti: chi è in volo o posato in alto, sop
   for (const b of [...qui ? [] : uccelliIn(cieloQ), ...mieiInGiro()]) { if ((b.z > .6) !== alti) continue; const X = b.x * r.s - r.ox, Y = b.y * r.s - r.oy; if (X > -90 && Y > -90 && X < w + 90 && Y < h + 90 && (qui || uccVisibile(b, e))) L2.push([b, X, Y]); }
   for (const [b, X, Y] of L2) if (b.z < 3 || !b.giu) drawOmbra(c, X, Y, r.s, b);
   for (const [b, X, Y] of L2.sort((p, q) => p[0].z - q[0].z)) drawUccello(c, X, Y, r.s, b, { geti: !!b.mio && !!UCCELLI[b.k].guanto });
+  for (const [b, X, Y] of L2) if (b.mio?.porta) { const l = SPECIE[b.k].l * r.s; c.save(); c.translate(X, Y); c.rotate(b.dir); c.lineWidth = Math.max(1.5, r.s * .05); c.strokeStyle = '#e2cf9f'; c.beginPath(); c.moveTo(l * .6, -r.s * .4); c.lineTo(l * .6, r.s * .3); c.stroke(); c.strokeStyle = '#d8573f'; c.beginPath(); c.moveTo(l * .6, r.s * .3); c.lineTo(l * .6, r.s * .42); c.stroke(); c.restore(); } // la freccia nel becco
   if (alti) for (const [b, X, Y] of L2) if (b.mio) { c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.65)'; const y = Y - r.s * SPECIE[b.k].ap * .55 - 6; c.strokeText(b.mio.name, X, y); c.fillStyle = '#cfe6b4'; c.fillText(b.mio.name, X, y); }
 }
 const uccelloA = (x, y) => isPocket(st.x) ? null : [...mieiInGiro(), ...uccelliIn(cieloQ)].map(b => [b, Math.hypot(b.x - x, b.y - y)]).filter(([b, d]) => d < .55 + SPECIE[b.k].l * .9).sort((a, b) => a[1] - b[1])[0]?.[0] || null;
@@ -7660,9 +7661,10 @@ function falcoStep(dt) {
   for (const [id] of volatili) if (!M2.some(m => m.id === id)) volatili.delete(id);
   const fuori = !isPocket(st.x), X = gx(), Y = gy(); let primo = true, altri = 0;
   for (const m of M2) { const v = volatile(m), b = v.b, V = v.V, S = SPECIE[m.k]; b.eta = 9;
-    if (V) { v.bordo = v.posto = v.anello = null; v.dentro = false; v.sosta = 0; V.t += dt; compito(m, v, dt, X, Y); continue; }
+    if (m.porta && !v.frec) consegna(m, v); // interrotto a metà (o partita ricaricata): la freccia non si perde
+    if (V) { v.frec = v.bordo = v.posto = v.anello = null; v.dentro = false; v.sosta = 0; V.t += dt; compito(m, v, dt, X, Y); continue; }
     const suoi = primo; if (corvide(m.k) && !st.drive && !st.boat && !st.horse && !st.su && !bargeOn()) { primo = false; corvoLibero(m, v, dt, suoi); continue; }
-    v.dentro = false; v.anello = null; v.giri = 0;
+    v.dentro = false; v.frec = v.anello = null; v.giri = 0;
     if (primo) { primo = false; // il primo sta con te: il corvo sulla spalla, il rapace sul guanto
       if (!v.addosso && b.z < 2.2 && Math.hypot(b.x - st.x, b.y - st.y) < 1.6 || !fuori || Math.hypot(b.x - X, b.y - Y) > 150) v.addosso = true;
       if (v.addosso) { b.x = X; b.y = Y; b.giu = true; b.z = 1.5; uFermo(b, dt, { becca: false }); continue; }
@@ -7693,10 +7695,36 @@ function svolazza(b, dt, x, y, z) { // al chiuso: dritto, piano, ad ali battenti
   b.z += Math.max(-dt * 3, Math.min(dt * 3, (d > .8 ? Math.max(z, 1.7) : z) - b.z)); b.ali = Math.min(1, b.ali + dt * 5); b.batte = 1; b.fase = (b.fase + dt * 6.283 * SPECIE[b.k].batte * 1.3) % 6.283; b.v = 0; b.incl = 0;
   if (d - q > .06 || Math.abs(b.z - z) > .15) return false; b.x = x; b.y = y; b.z = z; b.giu = true; return true;
 }
+// le frecce e i dardi che hai tirato: un corvo che ha imparato il compito li va a prendere da solo, uno alla volta, e te li porta. Il tomahawk è troppo pesante
+const FRECCE_R = 60, FRECCE_E = COMPITI.frecce.stanca; // fin dove li cerca (m), e quanta energia gli costa ogni viaggio
+function frecciaPer(m, v) { // la più vicina che può prendere adesso, o null
+  const dentro = isPocket(st.x); if (!st.tiri || !sa(m, 'frecce') || combat || aim || m.cibo < 15 || m.forza < 8 || !dentro && wx().wind > .9 || npcs.some(n => PERICOLI(n) && distTo(n.x, n.y) < 30)) return null;
+  const altri = miei().filter(q => q !== m).map(q => volatile(q).frec?.k), q = tiriDaPrendere().find(q => q.d > 2.2 && q.d < (dentro ? 12 : FRECCE_R) && !altri.includes(q.k) && Object.keys(tiriAt(q.k)).some(id => id !== 'tomahawk') && (!dentro || vede(st, q.x + .5, q.y + .5) && vede(v.b, q.x + .5, q.y + .5)) && !npcs.some(n => PERICOLI(n) && Math.hypot(n.x - q.x, n.y - q.y) < 15));
+  return q ? { k: q.k, x: q.x + .5, y: q.y + .5, z: tiroGiu(q.k, st.tiri[q.k]) ? 0 : 1, t: 0, su: 0, torna: false } : null;
+}
+function prendiUna(k) { // una sola, dal bersaglio o dal mucchio a terra
+  if (!tiriAt(k)) return null; const r = st.tiri[k], id = ['frecce', 'dardi'].find(i => r.in[i]); if (id) { if (!--r.in[id]) delete r.in[id]; tiriAt(k); return id; }
+  for (const [b, q] of Object.entries(r.terra)) { const i = ['frecce', 'dardi'].find(i => q[i]); if (!i) continue; const c = st.cont[b], [x, y] = b.split(',').map(Number); q[i]--; if (--c[i] <= 0) delete c[i]; if (!Object.keys(c).length) { setTile(x, y, null, 0); delete st.cont[b]; } tiriAt(k); return i; }
+  return null;
+}
+function consegna(m, v) { add(m.porta, 1); (v.date ||= {})[m.porta] = (v.date[m.porta] || 0) + 1; m.porta = null; updateAbar(); }
+function frecceStep(m, v, dt, addosso) { // vero finché è occupato
+  const b = v.b, dentro = isPocket(st.x); let F = v.frec;
+  if (!F) { if ((v.occhio = (v.occhio ?? 2) - dt) > 0) return false; v.occhio = 2; F = v.frec = frecciaPer(m, v);
+    if (!F) { if (v.date) { log(`${m.name} ti riporta ${tiriTxt(v.date)}: ora ne hai ${Object.keys(v.date).map(id => st.inv[id] || 0).join(' e ')}.`, '#8fb36a'); v.date = null; } return false; }
+    v.posto = v.anello = null; if (v.addosso) { v.addosso = false; Object.assign(b, { x: st.x, y: st.y, z: 1.5 }); } uccVerso('ali', b); }
+  F.t += dt; if (F.t > 30 || dentro && F.torna && !vede(b, st.x, st.y)) { v.frec = null; return false; }
+  if (!F.torna) {
+    if (b.giu && Math.hypot(b.x - F.x, b.y - F.y) < .8) { uFermo(b, dt); if ((F.su += dt) > .7) { m.porta = prendiUna(F.k); if (m.porta) m.forza = Math.max(0, m.forza - FRECCE_E); F.torna = true; } }
+    else if (!tiriAt(F.k) || combat) F.torna = true; else if (dentro) svolazza(b, dt, F.x, F.y, F.z); else uVola(b, dt, F.x, F.y, F.z, { posa: true });
+  } else if (dentro ? svolazza(b, dt, st.x, st.y, 1.5) : rientra(b, dt, st.x, st.y)) { if (m.porta) consegna(m, v); v.frec = null; v.occhio = 0; v.t = 0; if (miei()[0] === m) addosso(); }
+  return true;
+}
 function corvoLibero(m, v, dt, spalla) { // spalla: è lui che ti sta addosso
   const b = v.b, dentro = isPocket(st.x), quieto = st.sneak || st.hidden || !dentro && (alBuio() || stormOff() || wx().precip > .45), d = Math.hypot(b.x - st.x, b.y - st.y), addosso = () => { v.addosso = true; v.posto = v.anello = null; v.perso = 0; v.sosta = tra2(35, 80); };
-  if (dentro !== !!v.dentro || d > (dentro ? 30 : 150)) { v.dentro = dentro; v.posto = v.anello = null; v.perso = 0; Object.assign(b, { x: st.x, y: st.y, z: 1.5, salto: null }); if (dentro) scia = []; if (spalla) addosso(); else { v.addosso = false; v.t = 0; } } // una porta: la passa con te
+  if (dentro !== !!v.dentro || d > (dentro ? 30 : 150)) { v.dentro = dentro; v.frec = v.posto = v.anello = null; v.perso = 0; Object.assign(b, { x: st.x, y: st.y, z: 1.5, salto: null }); if (dentro) scia = []; if (spalla) addosso(); else { v.addosso = false; v.t = 0; } } // una porta: la passa con te
   if (dentro) { const u = scia[scia.length - 1]; if (!u || Math.hypot(u[0] - st.x, u[1] - st.y) > .5) { scia.push([st.x, st.y]); if (scia.length > 80) scia.shift(); } }
+  if ((v.frec || !quieto) && frecceStep(m, v, dt, addosso)) return;
   if (v.addosso) {
     if (!spalla) v.addosso = false; else { Object.assign(b, { x: st.x, y: st.y, z: 1.5, giu: true, salto: null }); uFermo(b, dt, { becca: false }); if (v.sosta === undefined || v.sosta === 0) v.sosta = tra2(35, 80);
       if (quieto || (v.sosta -= dt) > 0) return; v.posto = dentro ? mobile(b) : null; if (dentro && !v.posto) { v.sosta = 12; return; } v.addosso = false; v.giri = 3 + (Math.random() * 4 | 0); v.t = v.posto ? tra2(9, 24) : 0; v.perso = 0; uccVerso('ali', b); }
@@ -7815,9 +7843,11 @@ function openFalco(id, rapporto) { // rapporto: si apre su quello che ha visto
     const V = volatile(m).V, food = ciboPer(m.k), S = SPECIE[m.k];
     html += `<div style="display:flex;gap:14px;align-items:center"><canvas id="uRit" width="240" height="170" style="width:132px;height:94px;flex:none;border-radius:8px;background:linear-gradient(#8fa3b3,#c9cfcf)"></canvas><p style="margin:0"><strong>${esc(m.name)}</strong>, ${S.n.toLowerCase()}. ${V ? V.tipo === 'guardia' ? 'Sta di guardia sopra di te.' : 'È in volo.' : F.mie[0] === m ? corvide(m.k) ? volatile(m).addosso ? 'Sta sulla tua spalla.' : 'Gira qui intorno.' : 'Sta sul guanto.' : 'Ti segue da un ramo all\'altro.'}<br><span class="k">Sazietà ${Math.round(m.cibo)}% · energia ${Math.round(m.forza)}% · con te da ${day() - m.d === 0 ? 'oggi' : day() - m.d === 1 ? 'ieri' : `${day() - m.d} giorni`}</span></p></div><h4>Compiti</h4><div class="list">`;
     for (const [c, C] of Object.entries(COMPITI)) { if (!uPuo(m.k, c)) continue; const ok = sa(m, c), no = ok || lv >= C.min ? falcoNo(m, c) : null, bers = c === 'distrai' && ok ? distraibili()[0] : null;
-      const extra = c === 'vola' ? ` Raggio ${mTxt(raggioVolo(m.k, lv))}.` : c === 'guardia' ? ` Vede arrivare i pericoli da ${raggioGuardia(lv)} m.` : c === 'cerca' ? ` Trova qualcosa ${Math.round(pTrova(lv) * 100)} volte su 100.` : c === 'caccia' ? ` Prende ${UCCELLI[m.k].preda[0]} ${Math.round(pCaccia(m.k, lv) * 100)} volte su 100.` : ` Riesce ${Math.round(pDistrai(lv) * 100)} volte su 100.`;
-      if (ok) html += row(C.n, C.fa + extra + (no ? ` <span class="need">${no}</span>` : c === 'distrai' && !bers ? ' Adesso nessuno ti cerca.' : ''), V?.tipo === c ? '<button data-via="1">Richiama</button>' : `<button data-c="${c}" ${c === 'vola' ? 'class="pri"' : ''} ${no || c === 'distrai' && !bers ? 'disabled' : ''}>Vai</button>`);
-      else html += row(`${C.n} <span class="k">· da insegnare</span>`, lv < C.min ? `${C.fa} Serve Falconeria a livello ${LIV(C.min)}.` : `${C.fa}${extra} Lezioni ${m.sa[c] || 0} di ${C.lez}: ${durata(25)} minuti e un boccone di cibo ciascuna.${no ? ` <span class="need">${no}</span>` : food.length ? '' : ' <span class="need">Non hai cibo che gli piaccia.</span>'}`, `<button data-l="${c}" ${lv < C.min || no || !food.length ? 'disabled' : ''}>Insegna</button>`); }
+      const extra = c === 'vola' ? ` Raggio ${mTxt(raggioVolo(m.k, lv))}.` : c === 'guardia' ? ` Vede arrivare i pericoli da ${raggioGuardia(lv)} m.` : c === 'cerca' ? ` Trova qualcosa ${Math.round(pTrova(lv) * 100)} volte su 100.` : c === 'caccia' ? ` Prende ${UCCELLI[m.k].preda[0]} ${Math.round(pCaccia(m.k, lv) * 100)} volte su 100.` : c === 'distrai' ? ` Riesce ${Math.round(pDistrai(lv) * 100)} volte su 100.` : '';
+      const prima = C.dopo && !sa(m, C.dopo) ? `Prima deve imparare «${COMPITI[C.dopo].n}».` : '';
+      if (ok && C.auto) html += row(C.n, `${C.fa} Lo fa da solo quando sei a piedi e non ci sono pericoli vicini. Non in furtivo, col brutto tempo o di notte all'aperto.`, '<span class="k">da solo</span>');
+      else if (ok) html += row(C.n, C.fa + extra + (no ? ` <span class="need">${no}</span>` : c === 'distrai' && !bers ? ' Adesso nessuno ti cerca.' : ''), V?.tipo === c ? '<button data-via="1">Richiama</button>' : `<button data-c="${c}" ${c === 'vola' ? 'class="pri"' : ''} ${no || c === 'distrai' && !bers ? 'disabled' : ''}>Vai</button>`);
+      else html += row(`${C.n} <span class="k">· da insegnare</span>`, lv < C.min ? `${C.fa} Serve Falconeria a livello ${LIV(C.min)}.${prima && ' ' + prima}` : prima ? `${C.fa} <span class="need">${prima}</span>` : `${C.fa}${extra} Lezioni ${m.sa[c] || 0} di ${C.lez}: ${durata(25)} minuti e un boccone di cibo ciascuna.${no ? ` <span class="need">${no}</span>` : food.length ? '' : ' <span class="need">Non hai cibo che gli piaccia.</span>'}`, `<button data-l="${c}" ${lv < C.min || prima || no || !food.length ? 'disabled' : ''}>Insegna</button>`); }
     html += '</div><h4>Cura</h4><div class="list">' + (food.length ? food.slice(0, 4).map(k => row(`Dagli ${esc(ITEMS[k].n.toLowerCase())}`, `ne hai ${st.inv[k]}`, `<button data-m="${k}" ${m.cibo > 90 ? 'disabled' : ''}>Dai</button>`)).join('') : row('Dagli da mangiare', `Non hai niente che gli piaccia: ${UCCELLI[m.k].cibo.slice(0, 4).map(k => ITEMS[k].n.toLowerCase()).join(', ')}.${corvide(m.k) ? ' Intanto si arrangia da solo.' : ''}`, '')) + row('Lascialo libero', 'Torna alla sua vita. Non si torna indietro.', '<button data-lib="1">Libera</button>') + '</div>';
   }
   if (F.ult) { const G2 = F.ult, ord = ['danger', 'people', 'animal', 'place'], L2 = [...G2.L].sort((a, b) => ord.indexOf(a.c) - ord.indexOf(b.c) || Math.hypot(a.x - gx(), a.y - gy()) - Math.hypot(b.x - gx(), b.y - gy())), pi = {};

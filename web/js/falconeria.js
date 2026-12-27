@@ -16,11 +16,12 @@ export const UCCELLI = {
   falco: { min: 3, pasti: 6, ogni: 70, cibo: CARNE, guanto: 1, r: 700, scappa: .2, nomi: ['Dardo', 'Tempesta', 'Ardesia', 'Saetta', 'Federico', 'Maestrale'], arriva: .45, preda: ['un piccione', .6, { carne: 1 }, 30] },
   aquila: { min: 4, pasti: 8, ogni: 80, cibo: CARNE, guanto: 1, r: 1000, scappa: .24, nomi: ['Regina', 'Vetta', 'Aurora', 'Sovrana', 'Monviso', 'Brenta'], arriva: .4, preda: ['una lepre', .65, { carne: 2, pelle: 1 }, 30] },
 };
-// i compiti: lez: lezioni per impararlo; min: livello per insegnarlo; stanca: quanta energia costa ogni volta
+// i compiti: lez: lezioni per impararlo; min: livello per insegnarlo; stanca: quanta energia costa ogni volta; dopo: il compito che deve già conoscere; auto: lo fa da solo, senza comando
 export const COMPITI = {
   vola: { n: 'Vola in alto e segnala', fa: 'Sale, gira largo e ti segnala tutto quello che vede: persone, pericoli, animali, luoghi. Restano segnati sulla carta.', lez: 2, min: 0, stanca: 18 },
   guardia: { n: 'Fai la guardia', fa: 'Resta in volo sopra di te mentre cammini e grida appena si avvicina qualcuno di pericoloso.', lez: 2, min: 1, stanca: 5 },
   cerca: { n: 'Cerca e porta', fa: 'Fruga nei dintorni e ti porta quello che trova: minuteria che luccica, munizioni, qualcosa da mangiare.', lez: 3, min: 1, stanca: 20, solo: 'sveglio' },
+  frecce: { n: 'Riprendi frecce e dardi', fa: 'Va a prendere le frecce e i dardi che hai tirato, entro 60 m, e te li porta uno alla volta.', lez: 2, min: 1, stanca: 2, solo: 'sveglio', dopo: 'cerca', auto: 1 },
   caccia: { n: 'Caccia', fa: 'Si butta in picchiata su una preda e te la porta. Mangia anche lui.', lez: 2, min: 1, stanca: 28, solo: 'preda' },
   distrai: { n: 'Distrai i nemici', fa: 'Si avventa sulla faccia di chi ti insegue o ti cerca: gli fa perdere le tue tracce. Anche nel combattimento.', lez: 3, min: 2, stanca: 15 },
 };

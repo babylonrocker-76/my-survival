@@ -417,6 +417,8 @@ div.cmd{cursor:default}
 .mbox.inv{width:min(1420px,97vw);height:min(880px,92vh);max-height:92vh}
 .mbox.inv #mbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
 .ivbar{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap}.ivbar .tabs{align-items:center;margin:0}.ivbar .tabs button{min-height:32px;padding:3px 12px}.ivbar .mvmsg{margin:0;flex:1 1 320px}
+.ivfind{display:flex;align-items:center;gap:8px}.ivfind input{width:210px;min-height:32px;padding:3px 10px;font:inherit;font-size:14px;color:var(--ink);background:#14181a;border:1px solid var(--line);border-radius:8px;color-scheme:dark}.ivfind input:focus{outline:none;border-color:var(--acc)}
+.ivr[hidden],.ivl h5[hidden],.cerca [data-bulk]{display:none}
 .iv4{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ivc{display:flex;flex-direction:column;min-height:0;padding:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:8px}
 .ivc h4{margin:0 0 8px}.ivc h4 small{display:block;margin-top:2px;font:400 12px/1.35 "IBM Plex Sans",sans-serif;letter-spacing:0;color:var(--dim)}

@@ -1,8 +1,10 @@
 // Il centro di accoglienza della protezione civile: un lotto di 30 x 30 m con il capannone, il piazzale, le tende militari
 // e i mezzi dell'esercito abbandonati. Il posto lo sceglie il gioco (game.js, centroSite); qui c'è com'è fatto.
+// Ci sono anche i campi di raccolta più piccoli (fillCampo) e il centro grande a nord, di 3 x 3 lotti (fillGrande).
 // La pianta del capannone è in piante.js ('centro'), gli oggetti e dove si trovano sono in data.js (CENTRO_STOCK e LOOT.centro_*).
 import { hash } from './world.js';
 import { drawBunker } from './bunker.js';
+import { drawCharacter, npcLook } from './character.js';
 
 const BX0 = 4, BY0 = 2, BX1 = 25, BY1 = 11, DX = 14; // il capannone nel lotto, porta larga due caselle verso il piazzale
 // tende: [x, y, larghezza, altezza, croce rossa]
@@ -32,11 +34,47 @@ export function fillCentro(lot, K) {
   for (const [x, y] of [...fronts.map(([a, b]) => [a - X0, b - Y0]), ...CASSE.flatMap(([x, y]) => [[x + 1, y], [x, y + 1]])]) if (o[at(x, y)] === O.RUBBLE) o[at(x, y)] = 0; // alla porta e alle casse ci si arriva sempre
 }
 
+const vuoto = (lot, L) => { lot.blds = []; lot.cars = []; lot.tents = []; lot.roads = null; lot.over = null; lot.polyB = null; lot.solid = new Uint8Array(L * L); };
+const tenda = (lot, K, [x, y, w, h, red]) => { lot.tents.push({ x, y, w, h, red }); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lot.o[(y + j) * K.L + x + i] = K.O.TENDONE; };
+const mezzo = (lot, K, [x, y, w, h]) => { lot.cars.push({ x, y, w, h, c: '#4d5638', type: 'militare', burnt: false }); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) lot.o[(y + j) * K.L + x + i] = K.O.CAR; };
+// un campo di raccolta: quattro tende, una rete, il cancello a sud
+export function fillCampo(lot, K, n) {
+  const { O, G, L } = K, g = lot.g, o = lot.o, X0 = lot.lx * L, Y0 = lot.ly * L, at = (x, y) => y * L + x; lot.kind = 'campo'; vuoto(lot, L);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const i = at(x, y), h = hash(X0 + x, Y0 + y, 617), rete = x >= 3 && x <= 26 && y >= 3 && y <= 25 && (x === 3 || x === 26 || y === 3 || y === 25);
+    g[i] = x > 12 && x < 17 || h > .93 ? G.GRAVEL : G.GRASS; o[i] = rete && !(y === 25 && x > 11 && x < 18) && h > (n === 1 ? .3 : .12) ? O.FENCE : 0; }
+  for (const t of [[5, 5, 6, 4, 1], [18, 5, 6, 4, 0], [5, 12, 6, 4, 0], [18, 12, 6, 4, 0]]) if (!(n === 1 && t[0] === 18 && t[1] === 12)) tenda(lot, K, t); // al secondo campo una tenda non c'è più: l'hanno fatta a pezzi
+  if (n % 2 === 0) mezzo(lot, K, [19, 19, 6, 3]);
+  for (const [x, y] of [[5, 18], [6, 18], [5, 21]]) o[at(x, y)] = O.BANCALE;
+  for (const x of [10, 11, 18, 19]) o[at(x, 24)] = O.SACCHI;
+}
+export const CANCELLO = { centro: [15, 29], campo: [15, 25], grande: [45, 90] }; // dal suo angolo in alto a sinistra
+// il centro grande: [a, b] dice quale dei nove lotti. Il muro gira tutto attorno e il cancello, a sud, è chiuso
+export function fillGrande(lot, K, a, b) {
+  const { O, G, L } = K, g = lot.g, o = lot.o, at = (x, y) => y * L + x; lot.kind = 'grande'; vuoto(lot, L);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { g[at(x, y)] = G.GRAVEL; o[at(x, y)] = 0; }
+  const muro = (x, y, w, h, cancello) => { lot.tents.push({ x, y, w, h, muro: cancello ? 2 : 1 }); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { o[at(x + i, y + j)] = O.TENDONE; lot.solid[at(x + i, y + j)] = 1; } };
+  if (b === 0) muro(0, 0, L, 1); if (a === 0) muro(0, 0, 1, L); if (a === 2) muro(L - 1, 0, 1, L);
+  if (b === 2) { if (a !== 1) muro(0, L - 2, L, 1); else { muro(0, L - 2, 11, 1); muro(11, L - 2, 8, 1, 1); muro(19, L - 2, 11, 1); } }
+  const centro = a === 1;
+  if (centro && b === 2) for (const m of [[3, 5, 7, 3], [3, 10, 7, 3], [3, 15, 7, 3], [20, 5, 7, 3], [20, 10, 7, 3], [20, 15, 7, 3]]) mezzo(lot, K, m);
+  else for (const y of [3, 10, 17]) for (const x of [2, 19]) tenda(lot, K, [x, y, 9, 5, centro && b === 1 ? 1 : 0]);
+  if (centro && b === 2) for (const x of [11, 12, 16, 17, 18]) o[at(x, 25)] = O.SACCHI;
+}
+const GUARDIE = [[2.4, -1.6, 1.4, 1], [6.1, -2.1, 1.8, 5]]; // le due sentinelle dietro il cancello
+function drawMuro(c, t, w, h, s) { // blocchi di cemento con il filo spinato sopra; muro 2: il cancello di lamiera
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(s * .15, s * .25, w, h);
+  if (t.muro === 2) { c.fillStyle = '#4d5638'; c.fillRect(0, h * .2, w, h * .6); c.fillStyle = '#39402a'; for (let k = 0; k < 16; k++) c.fillRect(w * k / 16, h * .2, s * .1, h * .6); c.fillStyle = '#c9a227'; for (let k = 0; k < 8; k++) c.fillRect(w * (k + .25) / 8, h * .42, w / 16, h * .16); c.fillStyle = '#1b1e14'; c.fillRect(w / 2 - s * .06, h * .1, s * .12, h * .8);
+    for (const [x, y, g, n] of GUARDIE) drawCharacter(c, x * s, y * s, s, g + Math.sin(performance.now() / 2600 + n) * .3, npcLook('civile', n, null, { kind: 'militare', pid: n }), {}); return; }
+  const vert = t.h > t.w, n = Math.round(Math.max(t.w, t.h) / 3); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = Math.max(1, s * .05);
+  for (let k = 0; k < n; k++) { const q = [k * 3 * s, 3 * s]; c.fillStyle = hash(k, t.x + t.w, 12) < .5 ? '#a3a49d' : '#96978f'; const r = vert ? [w * .15, q[0], w * .7, q[1]] : [q[0], h * .15, q[1], h * .7]; c.fillRect(...r); c.strokeRect(...r); }
+  c.strokeStyle = 'rgba(40,40,42,.75)'; c.beginPath(); for (let k = 0, m = Math.max(t.w, t.h) * 2; k < m; k++) { const a = (k + .5) * s / 2, x = vert ? w / 2 : a, y = vert ? a : h / 2; c.moveTo(x + s * .2, y); c.arc(x, y, s * .2, 0, 7); } c.stroke();
+}
+
 // tenda militare vista dall'alto: telo a due falde, tiranti e, su quella dell'infermeria, la croce rossa
 export function drawTenda(c, t, px, py, s) {
   if (t.bunker !== undefined) return drawBunker(c, t, px, py, s); // il portale di un bunker occupa le caselle come una tenda
   const w = t.w * s, h = t.h * s;
-  c.save(); c.translate(px, py);
+  c.save(); c.translate(px, py); if (t.muro) { drawMuro(c, t, w, h, s); return c.restore(); }
   c.strokeStyle = 'rgba(210,205,180,.45)'; c.lineWidth = Math.max(1, s * .04);
   for (let k = 0; k <= 3; k++) { const x = s * .3 + (w - s * .6) * k / 3; c.beginPath(); c.moveTo(x, s * .2); c.lineTo(x, -s * .3); c.moveTo(x, h - s * .2); c.lineTo(x, h + s * .3); c.stroke(); }
   c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(s * .35, s * .45, w - s * .3, h - s * .3);

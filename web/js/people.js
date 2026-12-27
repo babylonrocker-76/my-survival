@@ -190,12 +190,13 @@ export const LIES = [
 // le stesse bugie, quando di carabinieri non ce ne sono più
 export const LIES_DOPO = [LIES[0], LIES[1], 'Quelli della vernice sull\'asfalto? Brava gente, proteggono le famiglie. Vai da loro disarmato e ti danno da mangiare.'];
 // la pista della tua famiglia: i pezzi arrivano dai sopravvissuti di cui ti guadagni la fiducia
+export const FAM_DA = [0, 0, 1440 + 7 * 60, 1440 + 13 * 60, 2 * 1440 + 8 * 60]; // quando sono successe le cose che raccontano: prima non le può sapere nessuno
 export const FAMILY = [
   'La sera dell\'attacco i carabinieri sono passati casa per casa. Caricavano la gente sui pullman di linea, in piazza, con l\'elenco in mano.',
-  'Quei pullman non sono andati verso la città. Hanno preso la provinciale verso nord, verso le colline, con una camionetta davanti.',
-  'Un vigile del fuoco diceva che li hanno portati in un centro di accoglienza della protezione civile, su in collina verso nord: un capannone grande, le tende nel piazzale, i generatori. All\'ingresso scrivono i nomi di tutti su dei registri.',
-  'Al centro non restano: dopo qualche giorno li ricaricano sui pullman e li portano ancora più a nord, fra le montagne, in una valle dove non passa quasi nessuno. Dicono che lassù, da qualche parte, c\'è un bunker antiatomico scavato nella roccia, per le famiglie.',
-  'Sui pullman che salivano verso le montagne c\'era una donna con dei ragazzi: somigliavano tanto alla foto che hai nel portafoglio. Stavano bene. Mi hanno chiesto di dirlo a chiunque li cercasse.',
+  'Quei pullman non sono andati verso la città. Hanno preso la provinciale verso nord, verso le colline, con una camionetta davanti. Lungo quella strada i soldati montavano tende e reti: campi di raccolta, uno dopo l\'altro.',
+  'Un vigile del fuoco diceva che li hanno portati in un centro di accoglienza della protezione civile, su in collina verso nord: un capannone grande, le tende nel piazzale. All\'ingresso scrivevano i nomi di tutti su dei registri. Ma quella sera ci è corsa a piedi mezza provincia, e lì dentro non c\'era posto neanche per la metà.',
+  'La mattina dopo la pioggia i soldati hanno contato i morti. Chi era ancora vivo l\'hanno caricato sui camion, e via verso nord: dicono che c\'è un centro molto più grande, in una piana fra le montagne. Dei campi qui attorno non resta più nessuno.',
+  'Su uno di quei camion che andavano a nord c\'era una donna con dei ragazzi: somigliavano tanto alla foto che hai nel portafoglio. Stavano bene. Mi hanno chiesto di dirlo a chiunque li cercasse.',
 ];
 // le richieste: in cambio, aiuto e fiducia
 export const REQUESTS = [

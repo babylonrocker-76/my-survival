@@ -263,10 +263,10 @@ export const RADIO = [
   [0, '21:30', '...il servizio meteorologico dell\'Aeronautica... un fronte di pioggia arriverà nella notte... la pioggia porterà a terra la ricaduta della nube... non trovatevi all\'aperto per nessun motivo... nei giorni successivi non bevete acqua di fiumi, laghi e pozzi aperti...'],
   [1, '08:00', '...le prime stime parlano di milioni di vittime... delle città più grandi non si hanno notizie... non ci sono più comunicazioni con le prefetture di venti province... gli ospedali ancora in funzione sono pochissimi...'],
   [1, '12:30', '...lo Stato maggiore comunica... gran parte dei reparti e delle installazioni militari è andata distrutta... le unità superstiti presidiano i capoluoghi... nei centri minori i cittadini si organizzino da soli...'],
-  [1, '19:00', '...le famiglie evacuate dalle forze armate sono state trasferite nei centri di raccolta... non cercate di raggiungerli... ripeto, non cercate di raggiungerli...'],
+  [1, '19:00', '...i centri di raccolta della zona non sono più in funzione... i superstiti sono in viaggio verso nord... non cercate di raggiungere i centri... ripeto, lì non c\'è più nessuno che possa aiutarvi...'],
   [2, '09:15', '...la nube si sposta verso est... evitare di bere acqua di superficie...'],
   [2, '16:00', '...del comando alleato qui vicino non resta niente... nessun militare in giro da ieri... chi ha armi le tenga pronte...'],
-  [3, '10:00', '...qui Prefettura... per i civili rimasti nelle case è aperto un centro di raccolta, sulle colline a nord... la strada è segnata sull\'asfalto, seguite le frecce bianche... ripeto... frecce bianche... portate solo l\'essenziale...'],
+  [3, '10:00', '...qui Prefettura... le frecce bianche dipinte sull\'asfalto portavano al centro di accoglienza sulle colline a nord... quel centro è chiuso... non seguite più le frecce... ripeto... non seguite più le frecce...'],
   [5, '11:00', '...chiunque riceva questo messaggio... il ponte grande sul fiume è ancora in piedi... si può attraversare...'],
   [8, '14:00', '...siamo un gruppo di sopravvissuti, in un paese vicino a un lago... abbiamo medicine... cerchiamo carburante e semi...'],
   // il collasso (nuove voci sempre in fondo: i salvataggi ricordano la posizione di quelle già sentite)
@@ -278,13 +278,17 @@ export const RADIO = [
   [10, '21:15', '...questo canale adesso è nostro... e anche la strada, dal ponte fino alla cava... chi vuole passare paga... chi non paga lo sa già...'],
   [12, '08:00', '...a tutti i presìdi... le scorte sono finite... chi è circondato dalle bande si ritiri di notte, a piedi... lasciate i mezzi...'],
   [15, '20:00', '...non so se qualcuno ascolta... non esiste più un comando... la pianura è divisa fra le bande, zona per zona... chi può salga in montagna... io spengo qui...'],
+  // la notte del giorno zero nei centri di raccolta
+  [0, '19:30', '...la Protezione civile e l\'Esercito hanno allestito centri di raccolta e smistamento in tutta la zona... aspettate a casa che vi vengano a prendere... non recatevi ai centri di vostra iniziativa...'],
+  [0, '23:10', '...i centri di raccolta sono pieni... ripeto, pieni... non c\'è più acqua né posto al coperto... chi è per strada torni a casa, subito... la pioggia arriva prima dell\'alba...'],
+  [1, '10:20', '...qualcuno dica che cosa è successo stanotte ai centri... noi eravamo fuori dal cancello... hanno sparato... poi ha cominciato a piovere... eravamo centinaia, adesso siamo in sei...'],
 ];
 
 // ================= ESPANSIONE: oggetti specifici degli edifici =================
 Object.assign(ITEMS, {
   grimaldello: { n: 'Set di grimaldelli', cat: 'attrezzo', w: 0.05, d: 'Apre le serrature senza rumore, con pazienza.' },
   cacciavite: { n: 'Cacciavite', cat: 'attrezzo', w: 0.1, d: 'Forza le serrature e smonta piccole cose.' },
-  nastro_rosso: { n: 'Nastro rosso', cat: 'varie', w: 0.01, d: 'Un pezzo di nastro passato sotto una porta d\'acciaio. Ha un nodo solo: stanno bene.' },
+  nastro_rosso: { n: 'Nastro rosso', cat: 'varie', w: 0.01, d: 'Un pezzo di nastro passato sotto una porta d\'acciaio. Ha un nodo: stanno bene.' },
   biglietto: { n: 'Biglietto della tua famiglia', cat: 'varie', w: 0.01, d: '«Sono passati i carabinieri, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c\'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.»' },
   // difesa (il combattimento verrà definito più avanti)
   pistola: { n: 'Pistola semiautomatica', cat: 'difesa', w: 0.9, d: 'Calibro 9. Serve munizioni 9 mm.' },

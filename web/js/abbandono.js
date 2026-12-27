@@ -1,75 +1,132 @@
-// Perché il centro di accoglienza è vuoto. Nessuno lo racconta: lo si capisce frugando il centro, un segno alla volta.
-// Qui ci sono i segni, le parole e i disegni; quando si trovano lo decide game.js ("IL MISTERO DEL CENTRO").
+// La notte del giorno zero nei centri di raccolta. Nessuno la racconta: la si capisce frugando il centro di accoglienza, un segno alla volta.
+// Qui ci sono i segni, le parole, i corpi e i disegni; quando si trovano lo decide game.js ("IL MISTERO DEL CENTRO" e "I CENTRI DI RACCOLTA").
 // st.abb = { v: { id: minuto } i segni trovati, vero: quando hai capito }
 //
-// Quello che è successo: chi rispondeva alla radio col nome «Fondovalle» vendeva le persone. Il suo cliente, che si firma con un esagono,
-// voleva quarantatré dei rifugiati: chi ha un mestiere e i ragazzi con la dose bassa. Il capitano Ferri («Betulla») l'ha scoperto la sera
-// prima della consegna, e ha fatto partire tutti a metà cena. Ha avvisato «Vetta» via radio, e Fondovalle ascoltava.
+// Quello che è successo: il giorno zero l'esercito mette in piedi vari centri di raccolta e smistamento. Ci arriva di sua volontà molta più gente
+// del previsto, e in poche ore finiscono acqua, cibo e medicine. Di notte sta per piovere e centinaia di persone sono ancora fuori: scoppia una
+// rissa, poi uno scontro con i soldati. Chi era fuori viene respinto e si disperde; molti muoiono lì, per gli spari o sotto la pioggia.
+// La mattina del giorno 1 si contano i morti e i feriti. I pochi soldati rimasti caricano i superstiti sui camion e vanno verso il centro più
+// grande, a nord. Ci arrivano il giorno 2. Quello che succede dopo non è ancora deciso: qui la storia si ferma.
+import { hash } from './world.js';
+
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
 const foglio = (...L) => `<div style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${p(...L)}</div>`;
+export const CONTA = 1440 + 11 * 60; // la mattina del giorno 1: i camion sono partiti, e nei centri non c'è più nessuno
 
 // stanza: quella della pianta dove sta il segno, [quanto da sinistra, quanto dall'alto] da 0 a 1 · letto: accanto a una branda · fuori: la casella nel lotto
 // mio: quello che il personaggio scrive nel diario · X: { nome }
 export const SEGNI = {
-  pentole: { n: 'La cena lasciata a metà', az: 'Guarda i tavoli della mensa', stanza: 'mensa', a: [.5, .5], mio: 'Alla mensa del centro la cena è ancora nei piatti. Si sono alzati tutti insieme, soldati compresi.',
-    html: () => p('Quattro pentoloni sui fornelli, la minestra rappresa attorno al mestolo. Sui tavoli le scodelle sono quasi tutte piene. In mezzo alle altre, in fila, ci sono anche le gavette dei soldati.',
-      'Sulla lavagna dei turni c\'è scritto «Cena, ore 19». La riga dopo è vuota.', 'Chi scappa per fame si porta via il cibo. Questi si sono alzati a metà cucchiaio, tutti insieme.') },
-  nafta: { n: 'I camion svuotati', az: 'Guarda i serbatoi dei camion', fuori: [14, 21], mio: 'I camion del centro sono stati svuotati della nafta per riempire i pullman. Le armi le hanno lasciate apposta: pesavano, e al loro posto ci stavano due persone.',
-    html: () => p('I tappi dei serbatoi pendono dalle catenelle. Dentro, niente. Un tubo di gomma arriva fino al piazzale, dove sei macchie scure stanno in fila, alla distanza giusta per sei pullman.',
-      'Sulla sponda del cassone qualcuno ha scritto con la vernice:', '<strong>«NIENTE CASSE. OGNI CASSA SONO DUE PERSONE.»</strong>', 'Fucili, razioni, munizioni. Non li hanno dimenticati. Hanno scelto.') },
-  cartellini: { n: 'I cartellini dei ragazzi', az: 'Fruga fra i cartellini', stanza: 'infermeria', a: [.45, .6], mio: 'All\'infermeria del centro misuravano per primi i ragazzi sani e chi aveva un mestiere. Sui loro cartellini c\'è un timbro: un esagono.',
-    html: () => p('Una scatola di cartellini da appendere al collo. Nome, età, dose assorbita. Quelli dei ragazzi con la dose più bassa hanno un timbro in più: un esagono vuoto, senza una parola.', 'In fondo alla scatola c\'è un foglio scritto di fretta:') +
-      foglio('«Mi ordinano di misurare prima i ragazzi sani, e chi sa fare un mestiere: medici, meccanici, elettricisti. I malati dopo. Ho chiesto a cosa serve. Non mi hanno risposto. Non è così che si fa in un ospedale. È così che si fa al mercato.»') },
-  ordine: { n: 'La lista dei quarantatré', az: 'Leggi i fogli sulla scrivania', stanza: 'ufficio', a: [.5, 1], mio: 'Una lista battuta a macchina: quarantatré nomi da consegnare all\'alba a gente senza divisa. Ci sono anche i miei. L\'ordine è firmato Fondovalle, e il Comando non ne sapeva niente.',
-    html: () => p('Due fogli sotto il tampone. Il primo è battuto a macchina. Dove dovrebbe esserci lo stemma c\'è un esagono.') +
-      foglio('«Quarantatré persone, come da elenco. Ritiro ore 5, con mezzi del destinatario. Nessuna divisa presente alla consegna. In cambio: viveri per novanta giorni. Firmato: Fondovalle.»') +
-      p('Scorri i nomi. Li trovi a metà pagina: i tuoi, uno sotto l\'altro.', 'Il secondo foglio è scritto a mano, con la penna che quasi buca la carta:') +
-      foglio('«Ho chiamato il Comando su un\'altra rete. Non hanno ordinato nessun ritiro. Dicono che Fondovalle non dà ordini a nessuno: passa le chiamate.»') },
-  messaggio: { n: 'Il foglio sotto la branda', az: 'Cerca la branda dei tuoi', stanza: 'atrio', letto: 1, a: [.5, .5], mio: 'Sotto una branda del centro c\'era un foglio dei miei. Legano un nastro rosso dove si fermano. Un nodo: stanno bene. Due nodi: non fidarsi di nessuno.',
+  pentole: { n: 'Trecento razioni', az: 'Guarda la cucina della mensa', stanza: 'mensa', a: [.5, .5], mio: 'Il centro era fatto per trecento persone. In poche ore ne sono arrivate più di duemila, e prima di mezzanotte non c\'era più niente da mangiare né da bere.',
+    html: () => p('I pentoloni sono puliti. Non lavati: raschiati, fino al metallo. Accanto ci sono i bidoni dell\'acqua, tagliati a metà per arrivare alle ultime gocce.', 'Sulla lavagna dei turni qualcuno ha tenuto il conto:') +
+      foglio('«Previsti: 300.»', '«Ore 19: 900.»', '«Ore 21: 1.600. Mezza razione a testa.»', '«Ore 23: più di 2.000. Acqua finita.»') + p('Sotto non c\'è scritto altro. Solo il segno del gesso, spezzato contro il legno.') },
+  nafta: { n: 'I camion rimasti', az: 'Guarda i camion', fuori: [14, 21], mio: 'I soldati hanno travasato il gasolio da due camion per riempire gli altri. Le casse le hanno scaricate: al loro posto sono salite le persone.',
+    html: () => p('I tappi dei serbatoi pendono dalle catenelle. Dentro non c\'è più niente. Un tubo di gomma arriva fino al piazzale, dove le macchie scure stanno in fila: lì c\'erano altri camion, e hanno fatto il pieno.',
+      'Attorno ci sono le casse, scaricate di corsa. Sulla sponda del cassone una scritta fatta con la vernice:', '<strong>«NIENTE CASSE. SOLO PERSONE.»</strong>') },
+  cartellini: { n: 'Lo scaffale vuoto', az: 'Fruga fra i cartellini', stanza: 'infermeria', a: [.45, .6], mio: 'All\'infermeria del centro le medicine sono finite in tre ore. Dopo, chi stava male lo segnavano su un cartellino, e basta.',
+    html: () => p('Sullo scaffale più in basso ci sono solo scatole vuote, schiacciate per fare posto ad altre scatole vuote. Per terra, un mucchio di cartellini da appendere al collo. Verdi, gialli, rossi. Verso la fine qualcuno ha smesso di scegliere il colore.', 'Sul retro di uno, in stampatello:') +
+      foglio('«Iodio finito alle 20. Bende finite alle 21. Morfina finita alle 22. Ne arrivano cento all\'ora e io ho solo le mani.»') },
+  ordine: { n: 'Il registro delle chiamate', az: 'Leggi il registro sulla scrivania', stanza: 'ufficio', a: [.5, 1], mio: 'Il centro ha chiesto aiuto al Comando per tutta la notte. Alle dieci hanno risposto «arrangiatevi». Dopo la pioggia non ha risposto più nessuno.',
+    html: () => p('Un quaderno a righe accanto alla radio. Una riga per ogni chiamata al Comando, la risposta di fianco.') +
+      foglio('«19:10. Chiesta acqua. <em>In arrivo.</em>»', '«20:40. Chieste medicine. <em>In arrivo.</em>»', '«22:15. Chiesti rinforzi, siamo in quaranta contro una folla. <em>Arrangiatevi.</em>»',
+        '«01:30. Cancello chiuso. Fuori sono ancora centinaia, e non se ne vanno.»', '«04:10. Fra poco piove. Chiesto cosa devo fare di quelli fuori. <em>Nessuna risposta.</em>»', '«05:40. Nessuna risposta.»') },
+  messaggio: { n: 'Il foglio sotto la branda', az: 'Cerca la branda dei tuoi', stanza: 'atrio', letto: 1, a: [.5, .5], mio: 'Sotto una branda del centro c\'era un foglio dei miei. Quella notte erano dentro, al riparo. La mattina dopo li hanno fatti salire su un camion. Legano un nastro rosso dove si fermano: un nodo vuol dire che stanno bene.',
     html: X => p('Le brande sono divise per paese, col gesso sul pavimento. Quando trovi il nome del tuo ti inginocchi e passi la mano sotto le reti, una per una. Alla quarta le dita toccano della carta.', 'È la stessa matita del biglietto di casa.') +
-      foglio(`«${X.nome}, se leggi qui eravamo a un passo. Ci portano via adesso, di corsa, con il piatto davanti. Un capitano ci ha fatto togliere i cartellini ai ragazzi e ci ha detto di non dire a nessuno che lavoro facciamo. Non so di chi ha paura. So che ha paura per noi.`,
-        'Ho trovato un nastro rosso. Ne lego un pezzo dove ci fermiamo. Un nodo: stiamo bene. Due nodi: non fidarti di nessuno.', 'Il più piccolo vuole che scriva che non ha pianto. Ti aspettiamo.»') },
-  gomme: { n: 'Chi è arrivato dopo', az: 'Guarda le tracce al cancello', fuori: [14, 27], mio: 'Dopo i pullman, al centro è arrivato qualcun altro: tre mezzi, dal cancello, buttando giù le transenne. Cercavano quarantatré persone e non le hanno trovate.',
-    html: () => p('Sopra le tracce larghe dei pullman ce ne sono altre, più strette. Tre mezzi, tutti uguali. Queste però entrano. E le transenne sono cadute verso l\'interno.',
-      'Sul cemento qualcuno ha spruzzato un esagono bianco e un numero: <strong>43</strong>. Poi ci ha tirato sopra una riga, con tanta rabbia che la vernice è schizzata fin sui sacchi di sabbia.', 'Gli ultimi ad andarsene da qui non sono stati i soldati. È venuto qualcuno a prendere delle persone, e ha trovato il posto vuoto.') },
-  quaderno: { n: 'Il quaderno del capitano', az: 'Leggi il quaderno', stanza: 'armeria', a: [.5, .5], mio: 'Ho letto il quaderno del capitano Ferri. Vendevano le persone in cambio di viveri. Lui ha fatto partire tutti ed è rimasto da solo ad aspettare quelli dell\'esagono.',
-    html: () => p('Un quaderno a quadretti, aperto sopra una cassa. Sulla copertina: «Cap. Ferri. Betulla».') +
-      foglio('«Prima sera. Trecento persone, coperte per la metà.»', '«Fondovalle, alla radio, chiede età, mestieri, dosi. Gliele do. Penso che serva a trovare i medici.»',
-        '«È arrivata la lista. Quarantatré nomi in cambio di viveri. Li stanno comprando. E le etichette gliele ho fatte io.»',
-        '«Non consegno nessuno. La nafta dei camion va nei pullman. Partono tutti, adesso. Le armi restano, pesano troppo. I miei uomini salgono con loro, senza divisa. Ho avvisato Vetta sulla rete alta. Quando ho chiuso ho sentito uno scatto in cuffia. Su quella rete eravamo in tre.»',
-        '«Io resto. Qualcuno deve fargli perdere un\'ora.»') + p('Dopo non c\'è scritto più niente. Sul pavimento un bossolo, e delle gocce scure che vanno verso la porta.') },
+      foglio(`«${X.nome}, siamo vivi. Noi eravamo dentro. Fuori hanno gridato tutta la notte di aprire. Poi ha cominciato a piovere, e dopo un po' non gridava più nessuno. Ho tenuto le mani sulle orecchie al più piccolo.`,
+        'Adesso è mattina e ci fanno salire sui camion. Dicono che andiamo nel centro più grande di tutti, a nord, e che ci vorrà fino a domani.', 'Ho trovato un nastro rosso. Ne lego un pezzo dove ci fermiamo, con un nodo. Vuol dire che stiamo bene. Ti aspettiamo.»') },
+  gomme: { n: 'Il cancello', az: 'Guarda il cancello', fuori: [14, 27], mio: 'Le transenne del cancello sono piegate da tutte e due le parti. Chi era fuori voleva entrare, i soldati spingevano per tenerli lontani. Poi qualcuno ha sparato.',
+    html: () => p('Le transenne sono piegate verso l\'interno. E poi, più in basso, verso l\'esterno. Le hanno spinte da tutte e due le parti, per ore.', 'Per terra ci sono scarpe spaiate, borse calpestate, un ombrello aperto. Su un cartone legato alla rete c\'è scritto <strong>«COMPLETO. TORNATE A CASA»</strong>, e sotto, a penna, un\'altra mano: <em>«quale casa?»</em>',
+      'Dietro i sacchi di sabbia l\'asfalto luccica di bossoli. Davanti ai sacchi ci sono i morti. Alcuni hanno la divisa.') },
+  quaderno: { n: 'La conta', az: 'Leggi il quaderno', stanza: 'armeria', a: [.5, .5], mio: 'Ho letto il quaderno di chi comandava il centro. La notte ha chiuso il cancello con la gente fuori. La mattina ha contato i morti, ha caricato i superstiti sui camion e li ha portati a nord.',
+    html: () => p('Un quaderno a quadretti, aperto sopra una cassa. La scrittura comincia dritta e finisce storta.') +
+      foglio('«Notte. Hanno provato a sfondare per mettersi al riparo. Prima i pugni, poi le pietre, poi un colpo. Non so chi ha sparato per primo. So che dopo abbiamo sparato tutti. Li abbiamo respinti. Si sono dispersi nei campi, e dieci minuti dopo ha cominciato a piovere.»',
+        '«Mattina del primo giorno. La conta. Dentro: diciannove morti, sessantatré feriti. Fuori ho smesso a centoquaranta. Dei miei quaranta ne restano nove.»',
+        '«Qui non c\'è più niente da dare a nessuno. Carichiamo i vivi sui camion e andiamo a nord, al centro di raccolta e smistamento più grande. Se la strada tiene, ci arriviamo domani. Le armi pesanti restano: ogni cassa sono due persone.»',
+        '«Avevo l\'ordine di proteggerli. Non mi hanno detto quali.»') },
 };
 export const TOT = Object.keys(SEGNI).length, SERVONO = 5; // il quaderno, da solo, basta
 export const trovati = s => Object.keys(s.abb?.v || {}).filter(k => SEGNI[k]);
 export const capito = s => !!s.abb?.v.quaderno || trovati(s).length >= SERVONO;
 export const VERITA = {
-  titolo: 'Perché non c\'è più nessuno',
-  html: s => p('Rimetti in fila i pezzi, e stavolta stanno insieme.', 'I soldati non sono scappati. Qualcuno, dietro una voce alla radio che si fa chiamare <strong>Fondovalle</strong>, vendeva la gente del centro: chi sa fare un mestiere, e i ragazzi sani. Quarantatré persone, da consegnare all\'alba a uomini che si firmano con un <strong>esagono</strong>. I tuoi erano sulla lista.',
-    `Un capitano se n'è accorto in tempo. Ha svuotato i camion, ha lasciato qui armi e viveri per fare posto alle persone, e ha messo tutti sui pullman a metà cena. ${s.abb.v.quaderno ? 'Poi è rimasto ad aspettarli, da solo.' : 'Quando gli altri sono arrivati, la collina era vuota.'}`,
-    `Il centro non è stato abbandonato. <strong>È stato salvato.</strong> ${s.abb.v.quaderno ? 'Ma Fondovalle ascoltava, e sa dove andavano.' : 'Ma chi ha comprato quella lista la sta ancora cercando.'}`) +
-    '<p class="need">I pullman sono andati a nord, e non sei più l\'unico a cercarli. Il capitano era ferito, o nascosto: se è ancora vivo non può essere lontano. Tieni gli occhi aperti quando passi vicino alle case.</p>',
-  diario: 'Adesso so perché il centro è vuoto. Una voce alla radio, «Fondovalle», vendeva le persone a gente che si firma con un esagono. Un capitano ha fatto fuggire tutti la sera prima della consegna. I miei erano sulla lista, e quelli li stanno ancora cercando.',
+  titolo: 'La notte del giorno zero',
+  html: () => p('Rimetti in fila i pezzi, e stavolta stanno insieme.', 'Era un centro per trecento persone. Ne sono arrivate più di duemila, a piedi, da sole, perché avevano paura e non sapevano dove altro andare. In poche ore sono finite l\'acqua, il cibo e le medicine.',
+    'Quando è stato chiaro che stava per piovere, fuori dal cancello ce n\'erano ancora centinaia. Hanno provato a entrare. È cominciata con gli spintoni ed è finita con gli spari. Poi la pioggia ha preso quelli che erano rimasti fuori.',
+    'La mattina i soldati ancora in piedi hanno contato i morti, hanno caricato i superstiti sui camion e sono partiti verso nord, per il centro più grande di tutti. <strong>I tuoi erano su uno di quei camion.</strong>') +
+    '<p class="need">Il centro più grande è a nord, a un giorno di camion da qui. Dove di preciso non c\'è scritto: segui gli indizi. È una zona sulle mappe (M) e un obiettivo (L).</p>',
+  diario: 'Adesso so che cosa è successo. Il centro era pieno, senz\'acqua e senza medicine, e centinaia di persone sono rimaste fuori. Prima della pioggia hanno provato a entrare e i soldati hanno sparato. La mattina hanno contato i morti, hanno caricato i superstiti sui camion e sono andati a nord, al centro più grande. I miei erano con loro.',
 };
 const nOf = s => trovati(s).length;
-export const DUBBIO = 'Continuo a pensare al centro di accoglienza. Un esercito che scappa si porta via i fucili. Lì li ha lasciati tutti, con la cena ancora nei piatti. Perché?';
+export const DUBBIO = 'Continuo a pensare al centro di accoglienza. Morti da una parte e dall\'altra del cancello, civili e soldati. Che cosa è successo quella notte?';
 export const conto = s => `Hai trovato ${nOf(s) === 1 ? 'un segno' : `${nOf(s)} segni`} su ${TOT}.`;
 export function diarioHtml(s, esc) { // nella scheda «La tua famiglia»
   if (!s.centro && !s.centroSeen) return '';
   const T = trovati(s);
-  return `<h4>Perché il centro è vuoto?</h4>${s.abb?.vero ? `<p>${esc(VERITA.diario)}</p>` : `<p class="k">${T.length ? conto(s) : 'I soldati hanno lasciato armi, viveri e camion.'} La risposta è ancora là, fra il capannone e il piazzale.</p>`}${T.length ? `<ul>${T.map(k => `<li><strong>${esc(SEGNI[k].n)}.</strong> ${esc(SEGNI[k].mio)}</li>`).join('')}</ul>` : ''}`;
+  return `<h4>Che cosa è successo al centro?</h4>${s.abb?.vero ? `<p>${esc(VERITA.diario)}</p>` : `<p class="k">${T.length ? conto(s) : 'Al cancello ci sono i morti, civili e soldati.'} La risposta è ancora là, fra il capannone e il piazzale.</p>`}${T.length ? `<ul>${T.map(k => `<li><strong>${esc(SEGNI[k].n)}.</strong> ${esc(SEGNI[k].mio)}</li>`).join('')}</ul>` : ''}`;
+}
+
+// ---------- gli altri centri di raccolta, lungo la strada verso nord ----------
+// t: quello che vedi arrivando · mio: quello che scrivi nel diario
+export const CAMPI = [
+  { n: 'Il campo di raccolta nei prati', t: p('Quattro tende in un prato, una rete, un cancello largo quanto un\'auto. Un campo di raccolta, uno dei tanti messi in piedi in un pomeriggio.', 'I corpi cominciano prima della rete. Sono a gruppi, vicini, con le coperte tirate sulla testa. Hanno aspettato fuori tutta la notte che qualcuno aprisse, e poi è venuta la pioggia.'),
+    mio: 'Un campo di raccolta in mezzo ai prati. Quattro tende, e fuori dalla rete decine di morti. Hanno aspettato tutta la notte che li facessero entrare.' },
+  { n: 'Il campo di raccolta sotto le colline', t: p('Le tende sono a terra. Non le ha buttate giù il vento: qualcuno le ha tagliate per prendersi un pezzo di telo e ripararsi dalla pioggia.', 'Vicino ai sacchi di sabbia ci sono due soldati, e davanti a loro quelli che volevano passare. Un megafono è rimasto acceso finché ha avuto le pile.'),
+    mio: 'Un altro campo di raccolta, sotto le colline. Hanno tagliato le tende per coprirsi. I soldati e quelli che volevano entrare sono caduti gli uni davanti agli altri.' },
+  { n: 'Il campo di raccolta lungo la strada dei camion', t: p('Un campo più piccolo degli altri. Il cancello è aperto, spalancato dall\'interno: qui i soldati, alla fine, hanno fatto entrare tutti quelli che ci stavano.', 'Non è bastato. Chi non ci stava è ancora lì attorno, dove la pioggia l\'ha trovato.'),
+    mio: 'In un campo lungo la strada i soldati avevano aperto il cancello a tutti. Non ci stavano. Quelli rimasti fuori sono ancora lì.' },
+  { n: 'Il campo di raccolta in fondo alla valle', t: p('Qui qualcuno, la mattina, ha avuto il tempo di coprirne alcuni prima di partire. Una coperta a testa, tirata su fino ai capelli.', 'Poi le coperte sono finite.'),
+    mio: 'Un campo in fondo alla valle. Qualcuno, la mattina dopo, ha coperto i morti prima di ripartire. Le coperte non sono bastate.' },
+];
+export const PRIMA = { // se ci arrivi prima che sia finita
+  notte: 'Da lontano vedi i fari, e una folla che non finisce più. Gridano. Ogni tanto uno sparo, e la folla si sposta tutta insieme come l\'acqua in un secchio. Avvicinarsi adesso è una follia.',
+  mattina: 'Più avanti si sentono dei motori diesel, tanti, e ordini gridati. Stanno caricando i camion. Con quella gente armata e stremata in giro è meglio aspettare che se ne vadano.',
+};
+
+// ---------- il centro grande, a nord ----------
+export const GRANDE = {
+  titolo: 'Il centro grande',
+  html: () => p('La piana si apre all\'improvviso, piatta fra le montagne, e il centro ne occupa un bel pezzo. File di tende, una dietro l\'altra, fino a dove arrivi a vedere. Attorno un muro di blocchi di cemento e filo spinato. Davanti al cancello i camion con il cassone ancora sporco di fango.',
+    'Un soldato ti ferma da dietro i sacchi di sabbia. Non alza la voce, non ne ha più. Gli dici i loro nomi, il paese, il centro sulle colline. Lui apre un registro, scorre con il dito e si ferma.',
+    '«Arrivati il giorno due. Una donna con dei ragazzi.» Guarda la riga ancora un momento, poi chiude il registro.', '«E adesso?» chiedi.', '«Adesso di qui non entra nessuno. Di più non posso dirti.»',
+    'Sul palo del cancello, all\'altezza della mano di un bambino, c\'è un pezzo di nastro rosso. Un nodo solo.',
+    'Dietro il soldato è appesa una carta della zona. In mezzo alle montagne qualcuno ha cerchiato una valle, a matita. Lui vede che la guardi, e si sposta quel tanto che basta per coprirla.') +
+    '<p class="need">I tuoi sono arrivati fin qui, il secondo giorno. Che cosa sia successo dopo, ancora non lo sai.</p>',
+  diario: 'Ho trovato il centro grande, a nord. I miei ci sono arrivati il secondo giorno, con i camion: c\'erano i loro nomi sul registro e un nastro rosso al cancello. Non mi hanno fatto entrare. Che cosa sia successo dopo non lo so.',
+};
+
+// ---------- i morti attorno ai centri ----------
+// Sempre gli stessi e sempre nello stesso posto. tipo: 'centro', 'campo', 'grande' · [x, y]: il cancello · libera(x, y): lì può stare un corpo
+const QUANTI = { centro: [5, 11, 26], campo: [2, 5, 13], grande: [0, 0, 12] }; // [soldati, civili caduti nello scontro, civili presi dalla pioggia]
+export function morti(tipo, [x, y], libera) {
+  const out = [], H = (i, k) => hash(Math.floor(x) + i * 7, Math.floor(y) + k * 13, 947), Q = QUANTI[tipo];
+  const metti = (chi, i, dove) => { for (let k = 0; k < 14; k++) { const [a, b] = dove(H(i, k * 2), H(i, k * 2 + 1)), X = Math.floor(a) + .5, Y = Math.floor(b) + .5;
+    if (!libera(X, Y) || out.some(q => Math.hypot(q.x - X, q.y - Y) < 1.6)) continue;
+    out.push({ id: `m${Math.floor(x)},${Math.floor(y)}:${i}`, scontro: tipo, x: X, y: Y, type: chi === 0 ? 'agente' : 'civile', ang: H(i, 90) * 6.283, pid: (H(i, 91) * 1e9) | 0, killed: chi < 2, rad: chi === 2, frugato: H(i, 92) < .65 }); return; } };
+  let i = 0;
+  for (let n = 0; n < Q[0]; n++) metti(0, i++, (a, b) => [x + (a - .5) * 14, y - 1 - b * 5]); // i soldati, dietro i sacchi
+  for (let n = 0; n < Q[1]; n++) metti(1, i++, (a, b) => [x + (a - .5) * 16, y + 1 + b * 9]); // davanti al cancello
+  for (let n = 0; n < Q[2]; n++) metti(2, i++, (a, b) => { const g = (a * 1.5 - .25) * Math.PI, r = 9 + b * b * 46; return [x + Math.cos(g) * r, y + (tipo === 'grande' ? 3 + Math.abs(Math.sin(g) * r) : Math.sin(g) * r)]; }); // respinti nei campi, tutto attorno
+  return out;
+}
+export function descrivi(b) { // quando ne guardi uno
+  const m = b.pid % 2, V = b.pid >> 3;
+  if (b.type === 'agente') return ['Un soldato, dietro i sacchi. L\'elmetto è rotolato lontano. Avrà avuto vent\'anni.', 'Un soldato, a faccia in su. Ha ancora i guanti da lavoro: quel giorno aveva montato le tende.', 'Un soldato con la giacca strappata su una spalla. L\'hanno tirato in tanti, dall\'altra parte della transenna.'][V % 3];
+  if (b.killed) return [`${m ? 'Un uomo' : 'Una donna'} a terra davanti alla transenna, con le mani ancora chiuse sulla rete.`, `${m ? 'Un uomo caduto' : 'Una donna caduta'} con la borsa della spesa al braccio. Dentro c'erano dei vestiti piegati.`, `${m ? 'Un uomo' : 'Una donna'} con una scarpa sola. Nella calca, chi cadeva non si rialzava più.`][V % 3];
+  return [`${m ? 'Un uomo rannicchiato' : 'Una donna rannicchiata'} sotto un cappotto. La pioggia della prima notte è passata attraverso.`, `${m ? 'Un uomo seduto' : 'Una donna seduta'} contro niente, in mezzo al prato, le mani sul viso. La pelle è coperta di vesciche.`, `${m ? 'Un uomo steso' : 'Una donna stesa'} verso le luci del centro. Da qui le vedeva di sicuro.`, `${m ? 'Un uomo' : 'Una donna'} con un documento stretto in mano, già pronto da mostrare all'ingresso.`][V % 4];
 }
 
 // ---------- disegno ----------
-export function esagono(c, x, y, r, col = '#e9e6dc') {
-  c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); }
-  c.closePath(); c.strokeStyle = col; c.lineWidth = r * .2; c.lineJoin = 'round'; c.stroke();
-}
-// per terra nel piazzale: le macchie di nafta, le gomme strette, l'esagono. (X, Y): l'angolo del lotto sullo schermo
-export function drawPiazzale(c, X, Y, s, neve) {
-  c.save(); c.translate(X, Y); c.globalAlpha = 1 - neve * .75;
-  c.fillStyle = 'rgba(18,15,12,.5)'; for (let k = 0; k < 6; k++) { c.beginPath(); c.ellipse((13.3 + (k % 2) * 3.4) * s, (16.5 + (k >> 1) * 3.6) * s, s * .75, s * .42, k, 0, 7); c.fill(); }
-  c.strokeStyle = 'rgba(25,22,18,.42)'; c.lineWidth = s * .16; c.setLineDash([s * .16, s * .1]);
-  for (const [x, d] of [[12.6, -1.4], [14.6, .1], [16.4, 1.5]]) for (const w of [0, .85]) { c.beginPath(); c.moveTo((x + w) * s, 30 * s); c.quadraticCurveTo((x + w) * s, 25 * s, (x + w + d) * s, 23 * s); c.stroke(); }
-  c.setLineDash([]); esagono(c, 15 * s, 25.2 * s, s * .85); c.fillStyle = '#e9e6dc'; c.font = `700 ${s * .8}px "Special Elite",monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('43', 15 * s, 25.25 * s);
-  c.strokeStyle = '#e9e6dc'; c.lineWidth = s * .12; c.beginPath(); c.moveTo(13.7 * s, 25.7 * s); c.lineTo(16.4 * s, 24.7 * s); c.stroke(); c.restore();
+// per terra attorno al cancello: le gomme dei camion che escono, le borse e le scarpe rimaste nella calca, i bossoli. (X, Y): il cancello sullo schermo
+export function drawPiazzale(c, X, Y, s, neve, seme) {
+  const H = (i, k) => hash(seme + i, k, 953);
+  c.save(); c.translate(X, Y); c.globalAlpha = 1 - neve * .7;
+  c.strokeStyle = 'rgba(25,22,18,.4)'; c.lineWidth = s * .3; c.setLineDash([s * .16, s * .1]);
+  for (const [x, d] of [[-1.9, -5], [.5, 1.5]]) for (const w of [0, 1.5]) { c.beginPath(); c.moveTo((x + w) * s, -9 * s); c.lineTo((x + w) * s, 2 * s); c.quadraticCurveTo((x + w) * s, 8 * s, (x + w + d) * s, 13 * s); c.stroke(); }
+  c.setLineDash([]);
+  const COL = ['#6d4a32', '#39465a', '#7a2f2b', '#55603c', '#8a7a5c', '#2f2d31'];
+  for (let i = 0; i < 34; i++) { const x = (H(i, 1) - .5) * 24, y = -2 + H(i, 2) * 14, t = H(i, 3); c.save(); c.translate(x * s, y * s); c.rotate(H(i, 4) * 6.28); c.fillStyle = COL[H(i, 5) * 6 | 0];
+    if (t < .4) { c.beginPath(); c.ellipse(0, 0, s * .15, s * .07, 0, 0, 7); c.fill(); } // una scarpa
+    else if (t < .75) { c.fillRect(-s * .24, -s * .16, s * .48, s * .32); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = s * .05; c.strokeRect(-s * .24, -s * .16, s * .48, s * .32); c.beginPath(); c.arc(0, -s * .16, s * .12, Math.PI, 0); c.stroke(); } // una borsa
+    else { c.globalAlpha *= .8; c.beginPath(); c.moveTo(-s * .5, -s * .3); c.lineTo(s * .45, -s * .38); c.lineTo(s * .55, s * .3); c.lineTo(-s * .35, s * .36); c.closePath(); c.fill(); } // una coperta
+    c.restore(); }
+  c.fillStyle = '#c9a34a'; for (let i = 0; i < 40; i++) c.fillRect((H(i, 6) - .5) * 13 * s, (-3.5 + H(i, 7) * 2.6) * s, Math.max(1, s * .07), Math.max(1, s * .03));
+  c.restore();
 }

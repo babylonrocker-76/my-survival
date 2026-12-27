@@ -12,7 +12,7 @@ export const RETI = {
   presidi: { n: 'Rete presidi', mhz: '41,80', d: 'Comandi, posti di guardia, centri di raccolta' },
   montagna: { n: 'Rete alpina', mhz: '47,25', d: 'Reparti in quota e valichi: si prende bene solo dall\'alto' },
 };
-// min: il segnale che serve per capire le parole. I militari chiamano i paesi per settore: quello del giocatore è il dodici
+// da: il minuto prima del quale non è ancora successo · min: il segnale che serve per capire le parole. I militari chiamano i paesi per settore: quello del giocatore è il dodici
 // fam: è il pezzo numero fam della pista (come FAMILY in people.js). diario: quello che ti resta in mano dopo averla ascoltata
 export const PISTA = [
   { id: 'fam0', fam: 0, rete: 'trasporti', giorno: 0, min: .3, righe: [
@@ -22,55 +22,44 @@ export const PISTA = [
     ['Centrale', 'Chi non era in casa?'],
     ['Airone 2', 'Non si aspetta nessuno. Hanno lasciato dei biglietti sui tavoli.']],
     diario: 'I militari parlavano del «settore dodici». La piazza, la chiesa, i biglietti lasciati sui tavoli: è il mio paese. C\'erano due pullman di linea: ci hanno fatto salire le famiglie, con l\'elenco dei nomi in mano a un maresciallo. Chi non era in casa non è stato aspettato.' },
-  { id: 'fam1', fam: 1, rete: 'trasporti', giorno: 1, min: .3, righe: [
+  { id: 'fam1', fam: 1, rete: 'trasporti', giorno: 0, min: .3, righe: [
     ['Airone 2', 'Airone 2 a Centrale. I pullman del settore dodici sono in movimento, camionetta in testa.'],
     ['Centrale', 'Non scendete verso la città. Ripeto: niente città, lì non c\'è più niente. Provinciale verso nord, fino alle colline.'],
-    ['Airone 2', 'Ricevuto, verso nord. A bordo chiedono dove li portiamo.'],
-    ['Centrale', 'Dite che è un posto sicuro.']],
-    diario: 'I pullman partiti dal mio paese, il «settore dodici», non sono andati verso la città: l\'ordine era di prendere la provinciale verso nord, fino alle colline, con una camionetta in testa.' },
-  { id: 'fam2', fam: 2, rete: 'presidi', giorno: 2, min: .35, righe: [
-    ['Betulla', 'Qui Betulla, centro di accoglienza. Siamo pieni: il capannone, le tende, tutto. Ho gente che dorme sul cemento.'],
-    ['Comando', 'Betulla, vi arrivano altri due pullman.'],
-    ['Betulla', 'Li registro all\'ingresso come gli altri, nome per nome, poi vediamo. Ma su questa collina non c\'è più posto. E la nafta dei generatori basta fino a domani.'],
-    ['Comando', 'Tenete in ordine i registri. Sono l\'unico modo per ritrovare qualcuno.']],
-    diario: 'Le famiglie sono state portate in un centro di accoglienza chiamato «Betulla»: un capannone e delle tende sulle colline a nord. All\'ingresso scrivono i nomi di tutti su dei registri.' },
-  { id: 'fam3', fam: 3, rete: 'montagna', giorno: 4, min: .5, righe: [
-    ['Betulla', 'Vetta, qui Betulla. Stiamo chiudendo il centro. Le famiglie salgono da voi.'],
-    ['Vetta', 'Quante?'],
-    ['Betulla', 'Sei pullman. Risalgono la valle grande e poi su, dove non abita più nessuno.'],
-    ['Vetta', 'La strada è ghiacciata, ma si passa. Il bunker regge: aria filtrata, viveri, brande. Dentro la roccia non arriva niente.'],
-    ['Betulla', 'Allora prendetevene cura. Qui spengo la radio.']],
-    diario: 'Il centro di accoglienza ha chiuso. Le famiglie sono state portate più a nord, fra le montagne: lassù c\'è un bunker antiatomico scavato nella roccia.' },
-  { id: 'fam4', fam: 4, rete: 'montagna', giorno: 5, min: .5, righe: [
-    ['Vetta', 'Fureria, prendi nota: sono arrivati i pullman. Leggo i nuclei familiari, settore per settore.'],
-    ['Fureria', 'Vai.'],
-    ['Vetta', '...e dal settore dodici, una donna con dei ragazzi. Stanno bene. Lei chiede una cosa: se qualcuno passa da casa loro, il biglietto è ancora valido. Lo aspettano.'],
-    ['Fureria', 'Non possiamo mandare messaggi personali, lo sai.'],
-    ['Vetta', 'Lo so. Infatti lo sto solo dicendo alla radio.']],
-    diario: 'Dal settore dodici, il nostro paese, è arrivata al bunker una donna con dei ragazzi. Stanno bene. Ha chiesto di far sapere che il biglietto lasciato a casa è ancora valido: ti aspettano.' },
-  { id: 'bunker', rete: 'montagna', giorno: 5, min: .55, quando: s => (s.fam || 0) >= 4 && !s.bunker1, posto: 'bunker', righe: [
+    ['Airone 2', 'Ricevuto, verso nord. La strada è piena di gente a piedi. Vanno tutti dove andiamo noi.'],
+    ['Centrale', 'Non fermatevi.']],
+    diario: 'I pullman partiti dal mio paese, il «settore dodici», non sono andati verso la città: l\'ordine era di prendere la provinciale verso nord, fino alle colline. La strada era piena di gente che ci andava a piedi, da sola.' },
+  { id: 'fam2', fam: 2, rete: 'presidi', giorno: 0, min: .35, righe: [
+    ['Betulla', 'Qui Betulla, centro di accoglienza. Siamo tarati per trecento e ne ho dentro più di mille. L\'acqua è finita. Le medicine sono finite.'],
+    ['Comando', 'Betulla, vi arrivano altri due pullman, dal settore dodici.'],
+    ['Betulla', 'Quelli li faccio entrare, sono sull\'elenco. Ma fuori dal cancello ho una folla che nessuno ha chiamato, e fra qualche ora piove. Cosa gli dico?'],
+    ['Comando', 'Tenete in ordine i registri. Sono l\'unico modo per ritrovare qualcuno.'],
+    ['Betulla', 'Le ho chiesto un\'altra cosa, Comando.']],
+    diario: 'Le famiglie del mio paese sono state portate in un centro di accoglienza chiamato «Betulla»: un capannone e delle tende sulle colline a nord. I nomi li scrivevano su dei registri. Era già pieno, senz\'acqua e senza medicine, e fuori dal cancello c\'era una folla.' },
+  { id: 'fam3', fam: 3, rete: 'presidi', giorno: 1, da: 1440 + 12 * 60, min: .4, righe: [
+    ['Betulla', 'Comando, qui Betulla. Ho finito la conta.'],
+    ['Comando', 'Dica.'],
+    ['Betulla', 'Dentro, diciannove morti. Fuori mi sono fermato a centoquaranta. Dei miei ne restano nove.'],
+    ['Comando', '...E i civili ancora in piedi?'],
+    ['Betulla', 'Li carico sui camion e li porto su da Castagno. È il centro più grande che abbiamo, avranno almeno l\'acqua. Risalgo il lago. Se la strada tiene, domani siamo lì.'],
+    ['Comando', 'Autorizzato.'],
+    ['Betulla', 'Non glielo stavo chiedendo.']],
+    diario: 'La mattina dopo la pioggia, al centro di accoglienza, hanno contato i morti. Erano tantissimi. I pochi soldati rimasti hanno caricato i superstiti sui camion, per portarli nel centro più grande di tutti, a nord, risalendo il lago.' },
+  { id: 'fam4', fam: 4, rete: 'presidi', giorno: 2, da: 2 * 1440 + 15 * 60, min: .45, righe: [
+    ['Castagno', 'Qui Castagno. Sono arrivati i camion di Betulla. Li registro adesso, settore per settore.'],
+    ['Comando', 'Quanti?'],
+    ['Castagno', 'Meno di quelli che erano partiti. ...Dal settore dodici, una donna con dei ragazzi. Stanno bene. Lei chiede una cosa: se qualcuno passa da casa loro, il biglietto è ancora valido. Lo aspettano.'],
+    ['Comando', 'Non possiamo mandare messaggi personali, lo sa.'],
+    ['Castagno', 'Lo so. Infatti lo sto solo dicendo alla radio.']],
+    diario: 'Il secondo giorno i camion sono arrivati al centro grande, a nord. Dal settore dodici, il nostro paese, c\'era una donna con dei ragazzi. Stanno bene. Ha chiesto di far sapere che il biglietto lasciato a casa è ancora valido: ti aspettano.' },
+  // le montagne: che cosa c'entrino i bunker con la famiglia non è ancora deciso
+  { id: 'bunker', rete: 'montagna', giorno: 5, min: .55, quando: s => !s.bunker1 && Object.keys(s.indizi?.bunker || {}).length > 0, posto: 'bunker', righe: [
     ['Slitta 1', 'Vetta, qui Slitta 1, siamo col gasolio. Non trovo l\'ingresso, è tutto bianco.'],
     ['Vetta', 'Lascia il fondovalle e prendi la valle stretta. Sali finché la strada finisce. Il piazzale lo teniamo sgombro dalla neve.'],
     ['Slitta 1', 'Vedo una parete di roccia e delle telecamere.'],
     ['Vetta', 'È la porta. Avvicinati piano, con le mani in vista. Vale per tutti.']],
     diario: 'Il bunker è in fondo a una valle stretta, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
-  // dopo il centro: chi li stava comprando li cerca ancora
-  { id: 'caccia', rete: 'presidi', giorno: 1, min: .35, reg: 1, quando: s => s.abb?.vero && !s.bk?.noto, righe: [
-    ['Senza nome', 'Fondovalle, la collina era vuota. La minestra era ancora calda.'],
-    ['Fondovalle', 'Lo so. Sei pullman, verso nord.'],
-    ['Senza nome', 'Ci avevi promesso quarantatré persone.'],
-    ['Fondovalle', 'E le avrete. Betulla ha salutato Vetta prima di spegnere, e io ascolto tutti. Fatevi trovare alla sbarra: vi preparo un foglio firmato.'],
-    ['Senza nome', 'E l\'ufficiale?'],
-    ['Fondovalle', 'È ferito, e a piedi. Trovatelo voi, prima che trovi qualcuno disposto ad ascoltarlo.']],
-    diario: 'Fondovalle ha detto agli uomini dell\'esagono dove andavano i pullman, e gli ha preparato un foglio firmato per farli passare. Il capitano che ha svuotato il centro è vivo, ferito, e lo stanno cercando.' },
   // i cinque bunker: ogni notizia ha due versioni, secondo dov'è la famiglia in questa partita. traccia: il tratto che si viene a sapere
-  { id: 'smista', rete: 'trasporti', giorno: 4, min: .45, reg: 1, quando: s => s.bk?.noto, righe: [
-    ['Posto 9', 'Fondovalle, sono alla sbarra. Sei pullman, cinque porte. Come li divido?'],
-    ['Fondovalle', 'Non li dividi tu. C\'è lì un signore senza divisa con un foglio. Fai scegliere lui per primo.'],
-    ['Posto 9', 'E agli altri cosa dico, se qualcuno viene a cercarli?'],
-    ['Fondovalle', 'Che non ci sono. A tutte e cinque le porte, la stessa risposta. Così nessuno saprà mai quale mente.']],
-    diario: 'Alla sbarra le famiglie sono state divise fra cinque bunker, e un uomo senza divisa ha scelto per primo. Alle porte hanno l\'ordine di dare tutti la stessa risposta: qui non c\'è nessuno.' },
-  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 5, min: .45, traccia: 'acqua', quando: s => s.radioMil?.ok.smista && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
+  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 5, min: .45, traccia: 'acqua', quando: s => s.bk?.noto && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
     ['Fureria', 'Dal settore dodici c\'è una donna che fa domande. Tutte le sere la stessa.'],
     ['Vetta', 'Che domanda?'],
     ['Fureria', v ? 'Se si può fare qualcosa per la cascata. I ragazzi non dormono, con quel rumore.' : 'Se è normale tutto questo silenzio. Dice che a casa almeno si sentiva la grondaia, e lì neanche una goccia.'],
@@ -132,9 +121,9 @@ export const CONTORNO = [
     ['Comando', 'Per ora la valle è loro.']], nota: 'Interi territori sono in mano alle bande, che fanno pagare chi passa. I militari hanno l\'ordine di non affrontarle.' },
   { id: 'c12', rete: 'montagna', giorni: [15, 90], min: .45, righe: [
     ['Vetta', 'Qui Vetta. Dalla pianura non risponde più nessuno da ieri sera.'],
-    ['Fondovalle', 'Neanche a me. Il comando non c\'è più.'],
+    ['Fureria', 'Neanche a me. Il comando non c\'è più.'],
     ['Vetta', 'E noi?'],
-    ['Fondovalle', 'Noi abbiamo le famiglie dentro la roccia. Finché ci sono loro, restiamo.']], nota: 'Il comando dei militari non esiste più. Resistono solo i reparti in montagna, quelli che proteggono le famiglie nei bunker.' },
+    ['Fureria', 'Noi abbiamo le famiglie dentro la roccia. Finché ci sono loro, restiamo.']], nota: 'Il comando dei militari non esiste più. Resistono solo i reparti in montagna, quelli che proteggono le famiglie nei bunker.' },
   { id: 'c11', rete: 'trasporti', giorni: [12, 15], min: .35, righe: [
     ['Airone 4', 'Centrale, ultimo viaggio. Dopo questo consegno le chiavi.'],
     ['Centrale', 'Non c\'è più nessuno a cui consegnarle. Tienile.']], nota: 'I trasporti militari sono quasi fermi: chi guidava i convogli sta lasciando il servizio.' },
@@ -148,14 +137,14 @@ export const segnale = ({ z, dentro, notte, tempesta, abil }) =>
 export function inOnda(s, rete, giorno, t) {
   const m = s.radioMil;
   if ((m.next || 0) <= t) {
-    const p = PISTA.find(c => c.rete === rete && !m.ok[c.id] && giorno >= c.giorno && (c.quando ? c.quando(s) : (s.fam || 0) === c.fam));
+    const p = PISTA.find(c => c.rete === rete && !m.ok[c.id] && giorno >= c.giorno && t >= (c.da || 0) && (c.quando ? c.quando(s) : (s.fam || 0) === c.fam));
     if (p) return p;
   }
   if ((m.muta[rete] || 0) > t) return null;
   return CONTORNO.find(c => c.rete === rete && !m.ok[c.id] && giorno >= c.giorni[0] && giorno <= c.giorni[1]) || null;
 }
 // un pezzo della pista ascoltato giorni dopo i fatti: non parlano adesso, è una registrazione rimandata in onda
-export const registrata = (c, giorno) => !!c.reg || c.fam !== undefined && giorno > c.giorno + 2;
+export const registrata = (c, giorno) => c.fam !== undefined && giorno > c.giorno;
 export const diPista = c => PISTA.includes(c);
 export const notaDi = c => c.diario || c.nota;
 // le battute come le senti: sotto il segnale che serve, più è debole e più parole si perdono nel fruscio

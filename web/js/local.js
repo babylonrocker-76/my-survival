@@ -4,7 +4,7 @@ import { rifAtLot } from './rifugi.js';
 import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, snowLine, toKm } from './world.js';
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
 import { isPocket, geo, pocketCorner, makeInterior } from './interiors.js';
-import { fillCentro } from './centro.js';
+import { fillCentro, fillCampo, fillGrande } from './centro.js';
 import { fillBunker } from './bunker.js';
 import { BARGE_DUP, bargeOut } from './barcone.js';
 import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
@@ -129,7 +129,7 @@ export function homeLot() {
   return (HOME = [Math.floor(tx / L), Math.floor(ty / L)]);
 }
 export function lotKind(lx, ly) {
-  if (site && lx === site[0] && ly === site[1]) return 'centro';
+  if (site && lx === site[0] && ly === site[1] || campi[lx + ',' + ly] !== undefined) return 'centro';
   const hl = homeLot();
   if (lx === hl[0] && ly === hl[1]) return 'casa_tua';
   const rf = rifAtLot(lx, ly); if (rf) return rf.kind; // i rifugi veri della Lombardia, al loro posto
@@ -158,6 +158,10 @@ export function setSite(s) { if (s === site) return; site = s || null; lots.clea
 // i lotti dei bunker, { 'lx,ly': quale }: come sopra
 let bunkers = {};
 export function setBunkers(B) { const k = JSON.stringify(B || {}); if (k === JSON.stringify(bunkers)) return; bunkers = JSON.parse(k); lots.clear(); inners.clear(); }
+// i campi di raccolta { 'lx,ly': quale } e i nove lotti del centro grande { 'lx,ly': [a, b] }
+let campi = {}, grande = {};
+export function setCampi(C, Q) { const k = JSON.stringify([C || {}, Q || {}]); if (k === JSON.stringify([campi, grande])) return; [campi, grande] = JSON.parse(k); lots.clear(); inners.clear(); }
+export const inCampo = (lx, ly) => campi[lx + ',' + ly] !== undefined;
 export function clearLots() { lots.clear(); inners.clear(); HOME = null; initReal(); }
 // un pezzo di mappa reale è appena arrivato: i lotti già generati lì dentro si rifanno coi dati veri
 export function dropLots(x0, y0, x1, y1) {
@@ -171,6 +175,8 @@ export function getLot(lx, ly, mods) {
   if (!lot) {
     lot = isPocket(lx * L) ? pocketLot(lx, ly, mods) : genLot(lx, ly);
     if (site && lx === site[0] && ly === site[1]) fillCentro(lot, { O, G, L, BTYPES });
+    if (campi[k] !== undefined) fillCampo(lot, { O, G, L }, campi[k]);
+    if (grande[k]) fillGrande(lot, { O, G, L }, ...grande[k]);
     if (bunkers[k] !== undefined) fillBunker(lot, { O, G, L }, bunkers[k]);
     // modifiche del giocatore (dentro un edificio visto da fuori conta solo la porta)
     for (let i = 0; i < L * L; i++) {

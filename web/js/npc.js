@@ -155,9 +155,9 @@ export function updateNpcs(dt, api) {
     }
     if (PIANI.has(n.state)) { pianoStep(n, dt, api, d); continue; } // ha già deciso: scappa, indietreggia, tratta o si arrende
     const vis = hid ? 0 : d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
-    const sees = dist < d.sight * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
+    const sees = dist < d.sight * (n.state === 'allerta' ? 1.2 : 1) * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
-      const mood = reaction(n, d, dist, api);
+      let mood = reaction(n, d, dist, api); if (mood === 'wary' && n.state === 'allerta' && d.animal && n.hp < n.max) mood = 'chase'; // ferito, trova chi è stato
       if (mood === 'flee') { n.state = 'flee'; if (d.wild) for (const m of npcs) if (m.group === n.group && m.hp > 0) m.state = 'flee'; } // scappa uno, scappa il branco
       else if (mood === 'chase') { if (n.state !== 'chase') { n.state = 'chase'; api.onSpot(n); } }
       else if (mood === 'wary' && n.state !== 'chase') { if (n.state !== 'wary') { n.state = 'wary'; api.onWary?.(n); } }
@@ -166,6 +166,7 @@ export function updateNpcs(dt, api) {
       n.lost += dt;
       if (n.lost > (api.su ? 18 : hid ? 2 : d.animal ? 9 : 6)) { const was = n.state; n.state = 'wander'; n.t = 0; if (was === 'chase') api.onLose(n); }
     }
+    if (n.state === 'allerta' && (n.allT -= dt) <= 0) { n.state = 'wander'; n.t = 0; api.onCalma?.(n); }
     if (n.home && n.cp && n.state === 'chase' && Math.hypot(n.x - n.home[0], n.y - n.home[1]) > 40) { n.state = 'wander'; n.t = 0; n.calm = 8; api.onLose(n); } // non lasciano il posto di blocco
     if (d.flee && n.hp < n.max * d.flee && n.state === 'chase') { n.state = 'flee'; api.onFlee?.(n); }
     // movimento
@@ -183,6 +184,14 @@ export function updateNpcs(dt, api) {
       tx = n.x + (dx / (dist || 1)) * k * 3 - (dy / (dist || 1)) * side * 3; ty = n.y + (dy / (dist || 1)) * k * 3 + (dx / (dist || 1)) * side * 3; sp = d.speed;
       if (n.home && Math.hypot(tx - n.home[0], ty - n.home[1]) > (n.presidio ? 2.5 : 7)) { tx = n.home[0]; ty = n.home[1]; } // chi è in casa non esce
       if (d.animal && n.type !== 'orso' && Math.random() < dt * 0.25) api.onBark?.(n);
+    } else if (n.state === 'allerta') { // colpito da chissà dove: corre da un punto all'altro lì attorno, si ferma e guarda in giro
+      n.t -= dt;
+      if (n.t <= 0 || n.allGo && Math.hypot(n.tx - n.x, n.ty - n.y) < 1) {
+        n.allGo = !n.allGo; const r = n.home ? 4 : 8, a = Math.random() * 6.283, k = r * (.4 + Math.random() * .6);
+        if (n.allGo) { n.tx = n.allX + Math.cos(a) * k; n.ty = n.allY + Math.sin(a) * k; n.t = 2.5; } else n.t = 1 + Math.random() * 1.5;
+      }
+      if (!n.allGo) { n.moving = false; n.dir += dt * 2 * (n.id % 2 ? 1 : -1); continue; }
+      tx = n.tx; ty = n.ty; sp = d.run * .7;
     } else if (d.acqua) { acquaStep(n, dt, api, d); continue; }
     else {
       n.t -= dt;
@@ -377,7 +386,7 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo ques
     if (NPC_DEF[n.type].animal) { n.walk += n.moving ? 0.05 * (n.speedNow || 3) / 3 : 0; drawAnimal(c, x, y, s, n, swing); }
     else { n.look = n.look || npcLook(n.type, n.id, n.corps, n.person, n.fascia); drawCharacter(c, x, y, n.person?.child ? s * .7 : s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
     if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
-    if (n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
+    if (n.state === 'allerta' || n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
     if (n.state === 'chase') { c.fillStyle = n.type === 'agente' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }
     const lab = { resa: ['si arrende', '#e8e2d6'], tratta: ['vuole parlare', '#e8d27a'], arretra: ['indietreggia', '#e8d27a'], via: [n.passo ? 'se ne va' : 'scappa', '#8fb36a'] }[n.state];
     if (n.state === 'resa') { c.fillStyle = '#d9a98a'; for (const sd of [-1, 1]) { const a = n.dir + sd * .75; c.beginPath(); c.arc(x + Math.cos(a) * s * .5, y + Math.sin(a) * s * .5, Math.max(2, s * .1), 0, 6.283); c.fill(); } } // le mani alzate

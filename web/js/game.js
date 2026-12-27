@@ -1749,7 +1749,8 @@ function roomPanel(from, k, again) {
   });
 }
 const myHorses = () => [[st.horse || st.parkedHorse, st.horse ? null : horseNpc()], [st.cargoHorse, cargoNpc()]].filter(([r]) => r).map(([r, n]) => [r, n || rimOf(r)]);
-let mvQty = 1, mvMsg = '', mvSel = ''; // quanti pezzi per volta (0: tutti), l'ultima cosa successa, la riga aperta («colonna|oggetto»)
+let mvQty = 1, mvMsg = '', mvSel = '', mvFind = ''; // quanti pezzi per volta (0: tutti), l'ultima cosa successa, la riga aperta («colonna|oggetto»), cosa stai cercando
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); // per cercare senza badare ad accenti e maiuscole
 const INV_CATS = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
 const isWeapon = k => WEAPONS.some(([w]) => w === k);
 // quello che hai addosso: i vestiti, l'armonica in tasca, l'arma impugnata
@@ -1791,7 +1792,7 @@ function invMove(from, to, k, again) {
   return [n && (to === 'gnd' ? `Posi a terra: ${what}. Lo riprendi con E o clic destro sul mucchietto.` : to === 'inv' ? `Prendi: ${what}.` : `${dst.btn}: ${what}.`), why].filter(Boolean).join(' ');
 }
 function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; back: il cavallo da cui sei arrivato
-  if (!keep) { mvMsg = ''; mvSel = ''; gev('inv'); }
+  if (!keep) { mvMsg = ''; mvSel = ''; mvFind = ''; gev('inv'); }
   const tops = keep ? [...document.querySelectorAll('.ivl')].map(x => x.scrollTop) : [], P = movePlaces(), by = id => P.find(p => p.id === id), { worn: W, held } = onMe();
   const horses = ['h1', 'h2'].map(by).filter(Boolean), pack = by('pack'), packOn = equippedIn('schiena');
   const acts = (c, k) => { const B = [], mv = (to, t) => B.push(`<button data-to="${to}">${t}</button>`), hold = c === 'me' && !isWorn(k);
@@ -1804,7 +1805,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
     if (pack && c !== 'pack' && c !== 'me') mv('pack', 'Nello zaino');
     mv('gnd', 'A terra'); return B.join(''); };
   const row = (c, k, q, note) => { const on = mvSel === c + '|' + k, it = ITEMS[k];
-    return `<div class="ivr${on ? ' on' : ''}" draggable="true" data-c="${c}" data-k="${k}"><div class="ivn" role="button" tabindex="0" aria-expanded="${on}" title="${esc(it.d || it.n)}"><span>${esc(it.n)}${q > 1 ? ` <b>×${q}</b>` : ''}</span><small>${note ?? `${fmtN((it.w || 0) * q)} kg`}</small></div>${on ? `${it.d ? `<p class="need">${esc(it.d)}</p>` : ''}<div class="row">${acts(c, k)}</div>` : ''}</div>`; };
+    return `<div class="ivr${on ? ' on' : ''}" draggable="true" data-c="${c}" data-k="${k}" data-f="${esc(plain(`${it.n} ${INV_CATS[it.cat] || ''}`))}"><div class="ivn" role="button" tabindex="0" aria-expanded="${on}" title="${esc(it.d || it.n)}"><span>${esc(it.n)}${q > 1 ? ` <b>×${q}</b>` : ''}</span><small>${note ?? `${fmtN((it.w || 0) * q)} kg`}</small></div>${on ? `${it.d ? `<p class="need">${esc(it.d)}</p>` : ''}<div class="row">${acts(c, k)}</div>` : ''}</div>`; };
   const list = (c, o, empty) => { const e = Object.entries(o).filter(([k, n]) => n > 0 && ITEMS[k]); if (!e.length) return `<p class="k">${empty}</p>`;
     return Object.entries(INV_CATS).map(([id, t]) => { const L2 = e.filter(([k]) => (INV_CATS[ITEMS[k].cat] ? ITEMS[k].cat : 'varie') === id); return L2.length ? `<h5>${t}</h5>${L2.map(([k, n]) => row(c, k, n)).join('')}` : ''; }).join(''); };
   const col = (c, title, sub, body, foot = '') => `<section class="ivc" data-col="${c}"><h4>${title}<small>${sub || '&nbsp;'}</small></h4><div class="ivl">${body}</div>${foot ? `<div class="row">${foot}</div>` : ''}</section>`;
@@ -1817,7 +1818,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
     return col('', title, nm, `<p class="k">${!canLoad(r) ? 'Senza sella non porta niente: mettigli sella e borse per caricarlo.' : distTo(...(petAt(r, n) || [1e9, 0])) < PARAGGI ? 'È qui vicino, ma con qualcuno che ti dà addosso non riesci a raggiungerlo.' : 'Non è nei paraggi. Se è a portata di voce, fischia (tasto punto) e ti raggiunge.'}</p>`); };
   const main = st.horse || st.parkedHorse, npc = r => myHorses().find(([q]) => q === r)?.[1], miss = homeChapter() ? HOME_GEAR.filter(([id]) => !(st.inv[id] > 0)).length : 0;
   const Q = [[1, '1'], [5, '5'], [0, 'Tutti']].map(([v, t]) => `<button data-qty="${v}" class="${mvQty === v ? 'on' : ''}" aria-pressed="${mvQty === v}">${t}</button>`).join('');
-  const html = `<div class="ivbar"><div class="tabs"><span>Quanti per volta</span>${Q}</div><p class="mvmsg" role="status">${esc(mvMsg) || '<span class="k">Trascina una cosa da una colonna all\'altra, o cliccala per vedere cosa puoi farci.</span>'}</p></div>
+  const html = `<div class="ivbar"><div class="tabs"><span>Quanti per volta</span>${Q}</div><div class="ivfind"><input id="ivFind" type="search" placeholder="Cerca un oggetto" aria-label="Cerca un oggetto nell'inventario" autocomplete="off" spellcheck="false" value="${esc(mvFind)}"><span class="need" role="status"></span></div><p class="mvmsg" role="status">${esc(mvMsg) || '<span class="k">Trascina una cosa da una colonna all\'altra, o cliccala per vedere cosa puoi farci.</span>'}</p></div>
     <div class="iv4">${col('me', 'Addosso', `${worn().length} capi · corazza ${Math.round(armor() * 100)}%`, me, '<button data-equip="1">Cambia vestiti</button>')}
     ${col('inv', packOn ? 'Nello zaino' : 'Nelle tasche', `<span title="${esc(loadTxt())}">${fmtN(weight())} kg${weight() > comfortKg() ? ', sei carico' : ''} (comodo fino a ${comfortKg()}, massimo ${capacity()})</span>`, bag, pack ? '<button data-packup="1">Rimetti lo zaino in spalla</button>' : packOn ? '<button data-packdown="1" title="A terra, con tutto dentro: poi lo rimetti in spalla da qui">Posa lo zaino</button>' : '')}
     ${hcol('h1', 'Sul cavallo principale', main, npc(main), 'Non hai un cavallo.')}
@@ -1829,6 +1830,13 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
     const again = m => { if (typeof m === 'string') mvMsg = m; openInventory(true, back); }, say = m => { if (m) log(m); again(m || ''); };
     const move = (c, to, k) => { const m = invMove(c, to, k, again); if (m !== null) say(m); };
     const all = (s, fn) => b.querySelectorAll(s).forEach(x => x.onclick = () => fn(x)), it = x => { const r = x.closest('.ivr').dataset; return [r.c, r.k]; };
+    { const f = b.querySelector('#ivFind'), out = [[main, 'h1'], [st.cargoHorse, 'h2']].filter(([r, id]) => r && canLoad(r) && !by(id)).map(([r]) => r.name); // cercare: restano solo le righe giuste, senza ridisegnare, così continui a scrivere
+      const seek = () => { mvFind = f.value; const w = plain(mvFind).split(/\s+/).filter(Boolean); let n = 0;
+        b.querySelectorAll('.ivr').forEach(x => { x.hidden = !w.every(q => x.dataset.f.includes(q)); if (!x.hidden) n++; });
+        b.querySelectorAll('.ivl h5').forEach(h => { let x = h.nextElementSibling, on = false; while (x && x.tagName !== 'H5') { on ||= x.matches('.ivr:not([hidden])'); x = x.nextElementSibling; } h.hidden = w.length > 0 && !on; });
+        b.querySelector('.iv4').classList.toggle('cerca', w.length > 0);
+        f.nextElementSibling.textContent = !w.length ? '' : (n ? n === 1 ? 'Trovata una cosa.' : `Trovate ${n} cose.` : 'Qui non c\'è.') + (out.length ? ` Il carico di ${out.join(' e ')} da qui non si vede.` : ''); };
+      f.oninput = seek; f.onkeydown = e => { if (e.key === 'Escape' && !f.value) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); f.value = ''; seek(); } }; seek(); } // i tasti del gioco non devono chiudere il pannello mentre scrivi
     all('[data-qty]', x => { mvQty = +x.dataset.qty; again(); });
     b.querySelectorAll('.ivn').forEach(x => { x.onclick = () => { const id = it(x).join('|'); mvSel = mvSel === id ? '' : id; again(''); }; x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); const [c, k] = it(x); x.onclick(); document.querySelector(`.ivr[data-c="${c}"][data-k="${k}"] .ivn`)?.focus(); } }; });
     all('[data-to]', x => { const [c, k] = it(x); move(c, x.dataset.to, k); });

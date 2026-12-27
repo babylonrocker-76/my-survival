@@ -5,6 +5,8 @@
 import { CRONACA, CROLLO, BANDE_FINE } from './societa.js';
 import { rifById, quota } from './rifugi.js';
 import { NUOVO_PAESE, certo } from './indizi.js';
+import { DUBBIO, conto } from './abbandono.js';
+import { nome, stato, BUNKER } from './bunker.js';
 
 const G = 1440, INIZIO = 16 * 60 + 15, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ora = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -44,7 +46,8 @@ const FATTI = [
   ['isolaFinita', s => s.isola?.finita, 'La casa sull\'isola è finita: luce, acqua, letti, un orto, i cavalli al coperto. Quando li troverò, è qui che li porterò.'],
   ['centroSeen', s => s.centroSeen, 'Ho trovato il centro di accoglienza, sulla collina. È abbandonato: tende afflosciate, casse dell\'esercito ancora piene, nessuno.'],
   ['centro', s => s.centro, 'In uno scatolone c\'erano i registri del centro. I loro nomi, uno sotto l\'altro, con la nostra via. Accanto, a penna, una parola sola: «trasferiti», e una freccia verso nord.'],
-  ['bunker', s => s.bunker1, 'Sono arrivato al bunker. Esiste davvero, scavato nella roccia. Ma loro non ci sono più.'],
+  ['centroDubbio', s => s.centro && !s.abb?.vero, DUBBIO],
+  ['bunker', s => s.bunker1, 'I bunker esistono davvero, scavati nella roccia, dove finisce la strada. Sono a un passo da loro, e non basta.'],
 ];
 
 const nuovo = () => ({ v: [], con: {} });
@@ -86,12 +89,16 @@ const ALBERO = 'Ho finito la piattaforma tra i rami. Quassù non mi raggiunge ne
 function punto(s, C) {
   const f = s.fam || 0, P = [];
   P.push(!s.home && !s.fam ? 'Non so niente dei miei. Prima cosa: arrivare a casa e mettermi al chiuso.'
-    : s.bunker1 ? 'I miei erano nel bunker, poi li hanno portati via di notte. Forse in un bunker privato. Devo trovare chi ne sa qualcosa.'
+    : s.bk?.trovati ? `So dove sono: dentro ${nome(s.bk.vero)}. Chi li tiene non li lascia uscire. Devo trovare il modo di aprire quella porta.`
+    : s.bk?.certo ? `Ho capito qual è la porta: ${nome(s.bk.vero)}. È lì che devo andare.`
+    : s.bunker1 ? `I miei sono dietro una di cinque porte, e tutti dicono di no. ${(n => n ? `Ne ho escluse ${n}.` : 'Devo confrontare quello che vedo con quello che so.')(s.bk ? BUNKER.filter((_, i) => stato(s, i) === 'no').length : 0)}`
     : f >= 4 || s.centro ? certo(s, 'bunker') ? 'Ho trovato la strada del bunker. È lassù che li hanno portati, ed è lì che devo andare.' : 'I miei sono stati portati a nord, in un bunker fra le montagne. Nessuno sa dirmi dove: devo mettere insieme gli indizi e stringere la zona.'
     : f >= 3 || s.centroSeen ? 'I miei sono passati da un centro di accoglienza, in collina verso nord. Lì tengono i registri con i nomi.'
     : f >= 2 ? 'I pullman con le famiglie sono andati a nord, verso le colline. Non so ancora dove si sono fermati.'
     : f >= 1 ? 'Hanno caricato la gente sui pullman, in piazza. Devo capire da che parte sono andati.'
     : 'I miei li hanno portati via i carabinieri. Non so dove. Qualcuno, qui intorno, deve aver visto qualcosa.');
+  if (s.centro && !s.abb?.vero) P.push(`Il centro è stato lasciato in un attimo, con le armi ancora dentro. Non so perché. ${conto(s)}`);
+  else if (s.abb?.vero && !s.bk?.trovati) P.push('I miei erano su una lista, e chi l\'ha comprata li sta cercando.');
   const g = Math.floor(s.t / G);
   P.push(g >= BANDE_FINE ? 'Lo Stato non c\'è più. In pianura ogni zona ha un padrone.' : g >= CROLLO ? 'Carabinieri e polizia hanno lasciato le strade. Le bande si stanno spartendo il territorio.' : 'C\'è il coprifuoco: se mi trovano per strada mi portano via.');
   const con = Object.keys(s.racconto?.con || {}); if (con.length) P.push(`Con me: ${con.join(', ')}.`);

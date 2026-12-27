@@ -2,6 +2,7 @@
 // e i mezzi dell'esercito abbandonati. Il posto lo sceglie il gioco (game.js, centroSite); qui c'è com'è fatto.
 // La pianta del capannone è in piante.js ('centro'), gli oggetti e dove si trovano sono in data.js (CENTRO_STOCK e LOOT.centro_*).
 import { hash } from './world.js';
+import { drawBunker } from './bunker.js';
 
 const BX0 = 4, BY0 = 2, BX1 = 25, BY1 = 11, DX = 14; // il capannone nel lotto, porta larga due caselle verso il piazzale
 // tende: [x, y, larghezza, altezza, croce rossa]
@@ -33,6 +34,7 @@ export function fillCentro(lot, K) {
 
 // tenda militare vista dall'alto: telo a due falde, tiranti e, su quella dell'infermeria, la croce rossa
 export function drawTenda(c, t, px, py, s) {
+  if (t.bunker !== undefined) return drawBunker(c, t, px, py, s); // il portale di un bunker occupa le caselle come una tenda
   const w = t.w * s, h = t.h * s;
   c.save(); c.translate(px, py);
   c.strokeStyle = 'rgba(210,205,180,.45)'; c.lineWidth = Math.max(1, s * .04);

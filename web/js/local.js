@@ -5,6 +5,7 @@ import { landAt, destructionAt, hash, rng, TILE, nearestTown, elevAt, slopeAt, s
 import { BUILDINGS, HOME_GPS, START_GPS } from './data.js';
 import { isPocket, geo, pocketCorner, makeInterior } from './interiors.js';
 import { fillCentro } from './centro.js';
+import { fillBunker } from './bunker.js';
 import { BARGE_DUP, bargeOut } from './barcone.js';
 import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
 
@@ -154,6 +155,9 @@ const lots = new Map();
 // il lotto del centro di accoglienza [lx, ly], quando il gioco ha deciso dov'è (null: non ancora)
 let site = null;
 export function setSite(s) { if (s === site) return; site = s || null; lots.clear(); inners.clear(); }
+// i lotti dei bunker, { 'lx,ly': quale }: come sopra
+let bunkers = {};
+export function setBunkers(B) { const k = JSON.stringify(B || {}); if (k === JSON.stringify(bunkers)) return; bunkers = JSON.parse(k); lots.clear(); inners.clear(); }
 export function clearLots() { lots.clear(); inners.clear(); HOME = null; initReal(); }
 // un pezzo di mappa reale è appena arrivato: i lotti già generati lì dentro si rifanno coi dati veri
 export function dropLots(x0, y0, x1, y1) {
@@ -167,6 +171,7 @@ export function getLot(lx, ly, mods) {
   if (!lot) {
     lot = isPocket(lx * L) ? pocketLot(lx, ly, mods) : genLot(lx, ly);
     if (site && lx === site[0] && ly === site[1]) fillCentro(lot, { O, G, L, BTYPES });
+    if (bunkers[k] !== undefined) fillBunker(lot, { O, G, L }, bunkers[k]);
     // modifiche del giocatore (dentro un edificio visto da fuori conta solo la porta)
     for (let i = 0; i < L * L; i++) {
       const m = mods[(lx * L + i % L) + ',' + (ly * L + (i / L | 0))];

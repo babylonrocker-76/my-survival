@@ -342,6 +342,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Banconote | varie | 0.005 kg | Ormai buone solo per accendere il fuoco. |
 | Set di grimaldelli | attrezzo | 0.05 kg | Apre le serrature senza rumore, con pazienza. |
 | Cacciavite | attrezzo | 0.1 kg | Forza le serrature e smonta piccole cose. |
+| Nastro rosso | varie | 0.01 kg | Un pezzo di nastro passato sotto una porta d'acciaio. Ha un nodo solo: stanno bene. |
 | Biglietto della tua famiglia | varie | 0.01 kg | «Sono passati i carabinieri, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.» |
 | Pistola semiautomatica | difesa | 0.9 kg | Calibro 9. Serve munizioni 9 mm. |
 | Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |

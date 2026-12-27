@@ -101,13 +101,13 @@ export const GUIDE = [
     <li>Col <b>contatore Geiger</b> vedi quanto è forte la radiazione dove sei.</li></ul>` },
   { id: 'peso', t: 'Peso e zaino', when: g => g.heavy,
     b: `<ul><li>Ogni oggetto pesa e occupa spazio. Oltre il peso <b>comodo</b> rallenti e ti stanchi; oltre il <b>pesante</b> regge solo per poco.</li>
-    <li>Senza <b>zaino</b> porti solo quello che sta in tasca.</li>
+    <li>Senza <b>zaino</b> porti circa la metà.</li>
     <li>Puoi <b>posare lo zaino</b> per un momento (inventario, <b>I</b>, «Posa lo zaino») e rimetterlo in spalla quando gli sei accanto, lasciare la roba in una <b>cassa</b>, nel bagagliaio di un'auto o nelle borse del cavallo. Un secondo cavallo, legato dietro al primo, porta ancora di più.</li>
     <li>Per <b>trovare altri cavalli</b> ascolta: se vicino a una cascina, un fienile o un maneggio senti <b>nitrire</b>, là dentro ce n'è uno vivo. Una freccia sul bordo dello schermo ti dice per un momento da che parte e a che distanza. La stalla si riconosce dall'<b>assito rosso con le croci bianche</b>, dall'insegna e dalla piccola <b>testa di cavallo sul tetto</b>; i cavalli vivi si affacciano ai box. Non aspettare troppi giorni: chiusi senz'acqua muoiono. Dal secondo giorno qualcuno gira libero nei campi.</li>
     <li>Nell'<b>inventario</b> (<b>I</b>) vedi cosa hai addosso, nello zaino e sui due cavalli: trascini la roba da una colonna all'altra, o la posi a terra. I cavalli entro una trentina di metri li raggiungi anche da dentro casa. Con casse, bagagliai e roba a terra scambi aprendoli (<b>E</b>).</li>
-    <li>L'<b>arma in mano</b> non occupa posto nello zaino. A zaino pieno puoi tenere in mano anche <b>un'altra cosa piccola</b>, fino a 6 litri.</li>
+    <li>Conta <b>solo il peso</b>, non l'ingombro: con lo zaino porti comodo 26 kg e al massimo 60, senza zaino 13 e 36.</li>
     <li>Su un prato puoi lasciare i cavalli <b>al pascolo</b> (clic destro sul cavallo, o fra le azioni a destra): restano nei paraggi, brucano e, se c'è acqua vicino (un fosso, un abbeveratoio, un tuo <b>raccoglitore di pioggia</b>), vanno a bere da soli. Il cane addestrato almeno al livello 1 può restare <b>di guardia</b>: gira attorno al posto, abbaia a chi arriva e lo affronta. Lasciagli da mangiare. Col <b>punto</b> (fischio) tornano da te.</li>
-    <li>Drone, cibo, acqua e medicine si <b>usano da dove sono</b>: sul cavallo accanto a te, in una cassa, nel bagagliaio o a terra. Se una cosa non ci sta, il gioco ti propone cosa lasciare al suo posto.</li></ul>` },
+    <li>Drone, cibo, acqua e medicine si <b>usano da dove sono</b>: sul cavallo accanto a te, in una cassa, nel bagagliaio o a terra. Se una cosa pesa troppo, il gioco ti propone cosa lasciare al suo posto.</li></ul>` },
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
     b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, raccoglitore d'acqua...), trappole, materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
@@ -162,7 +162,7 @@ export const GUIDE = [
   { id: 'albero', steps: [['Trova un martello, 6 assi e 12 chiodi', g => g.ev.b_casetta || g.inv.martello && g.inv.asse >= 6 && g.inv.chiodi >= 12], ['Costruisci la piattaforma su un grande albero', g => g.ev.b_casetta]],
     t: 'Rifugio sull\'albero', when: g => g.inv.martello && g.inv.asse,
     b: `<ul><li>Serve un <b>grande albero</b>: ha la chioma larga il doppio delle altre. Non sono molti, cercali nei boschi e lungo i campi. <b>Clic destro</b> sull'albero per il pannello.</li>
-    <li>La base chiede <b>6 assi, 12 chiodi e un martello</b>. Le assi ingombrano: lasciale <b>a terra vicino al tronco</b> un po' per volta, valgono lo stesso.</li>
+    <li>La base chiede <b>6 assi, 12 chiodi e un martello</b>. Le assi pesano: lasciale <b>a terra vicino al tronco</b> un po' per volta, valgono lo stesso.</li>
     <li>Lassù non ti raggiunge <b>nessuno</b>. Chi ti insegue resta un po' sotto l'albero, poi se ne va. Tu invece puoi tirare dall'alto (<b>Spazio</b>).</li>
     <li>Dallo stesso pannello la <b>amplii</b> due volte e aggiungi parapetto, tetto, pareti, letto, baule, stufetta e gronda per l'acqua.</li>
     <li>Senza tetto piove, e la ricaduta passa quasi tutta: nei <b>primi giorni</b> resta al chiuso in un edificio.</li>

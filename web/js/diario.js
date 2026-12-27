@@ -5,7 +5,7 @@
 import { CRONACA, CROLLO, BANDE_FINE } from './societa.js';
 import { rifById, quota } from './rifugi.js';
 import { NUOVO_PAESE, certo } from './indizi.js';
-import { DUBBIO, GRANDE, conto } from './abbandono.js';
+import { DUBBIO, CONTA, conto } from './abbandono.js';
 import { nome, stato, BUNKER } from './bunker.js';
 
 const G = 1440, INIZIO = 16 * 60 + 15, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,8 +45,7 @@ const FATTI = [
   ['isolaCamino', s => s.isola?.up.camino, 'Ho rifatto il camino della casa sull\'isola, mattone su mattone. Stasera dal fiume si vedrà un filo di fumo, ma chi lo vede non può arrivare.'],
   ['isolaFinita', s => s.isola?.finita, 'La casa sull\'isola è finita: luce, acqua, letti, un orto, i cavalli al coperto. Quando li troverò, è qui che li porterò.'],
   ['centroSeen', s => s.centroSeen, 'Ho trovato il centro di accoglienza, sulla collina. Attorno al cancello ci sono i morti, tantissimi, civili e soldati. Vivo non c\'è più nessuno.'],
-  ['centro', s => s.centro, 'In uno scatolone c\'erano i registri del centro. I loro nomi, uno sotto l\'altro, con la nostra via. Accanto, a penna: «vivi», e una freccia verso nord. Li hanno caricati sui camion.'],
-  ['grande', s => s.grande, GRANDE.diario],
+  ['centro', s => s.centro, 'Su un tavolo del centro c\'erano i registri. I loro nomi, uno sotto l\'altro, con la nostra via. Accanto, a penna: «vivi», e una freccia verso nord. Li hanno caricati sui camion.'],
   ['centroDubbio', s => s.centro && !s.abb?.vero, DUBBIO],
   ['bunker', s => s.bunker1, 'I bunker esistono davvero, scavati nella roccia, dove finisce la strada. Sono a un passo da loro, e non basta.'],
 ];
@@ -70,7 +69,7 @@ export function raccontoStep(s, C) {
   for (const [id, t] of Object.entries(s.rifugi || {})) { const r = !scritto(R, 'rif' + id) && rifById(id); if (r) R.v.push({ k: 'rif' + id, t, txt: `${r.n}, ${quota(r)} metri. ${r.biv ? 'Un bivacco: quattro pareti, qualche branda e il vento fuori.' : 'Muri di pietra, una stufa, delle cuccette. Qui si può passare l\'inverno.'}` }); }
   for (const [k, h] of Object.entries(s.casette || {})) if (!scritto(R, 'al' + k)) h.t ? R.v.push({ k: 'al' + k, t: h.t, txt: ALBERO, l: C.luogo(h.x, h.y) }) : metti('al' + k, ALBERO, 0, C.luogo(h.x, h.y));
   for (const b of Object.values(C.barconi || [])) if (b.vis) metti('barcone' + b.id, `Sono salito a bordo del barcone «${b.name}». Un letto vero, una stufa, l'acqua tutt'intorno. Può diventare una casa.`);
-  for (let i = 1; i <= Math.min(2, s.captures || 0); i++) metti('fermo' + i, i === 1 ? 'Mi hanno fermato. Una notte in una palestra piena di gente seduta per terra, poi un appuntato mi ha aperto la porta di nascosto. Ha detto che le famiglie le portano su, verso le valli.' : 'Mi hanno preso di nuovo. La prossima volta mi mettono su un pullman, e da lì non si torna.');
+  for (let i = 1; i <= Math.min(2, s.captures || 0); i++) metti('fermo' + i, i === 1 ? 'Mi hanno fermato. Una notte in una palestra piena di gente seduta per terra, poi un appuntato mi ha aperto la porta di nascosto. ' + (s.t < CONTA ? 'Ha detto che le famiglie le hanno portate ai centri di raccolta, verso le colline.' : 'Ha detto che nei centri qui attorno non c\'è più nessuno: chi si è salvato è nel centro grande, a nord.') : 'Mi hanno preso di nuovo. La prossima volta mi caricano su un camion, e da lì non si torna.');
   // gli animali che viaggiano con te
   const con = {}; for (const h of [s.horse, s.parkedHorse, s.cargoHorse]) if (h?.name) con[h.name] = 'cavallo'; if (s.dog?.name) con[s.dog.name] = s.dog.kind || 'cane';
   for (const [n, tipo] of Object.entries(con)) if (!R.con[n]) { R.con[n] = 1; racconta(s, '', { cavallo: `Ho un cavallo. Lo chiamo ${n}. Con lui la strada verso nord fa meno paura.`, cane: `Un cane ha deciso di fidarsi di me. Lo chiamo ${n}. Da adesso siamo in due.`, lupo: `Un lupo ha mangiato dalla mia mano e non se n'è più andato. Lo chiamo ${n}.`, orso: `Non ci crederà nessuno: un orso mi segue. Lo chiamo ${n}.` }[tipo] || `Non sono più solo: con me c'è ${n}.`, vecchia ? '' : C.luogo(), o()); }
@@ -95,7 +94,7 @@ function punto(s, C) {
     : s.bunker1 ? `I miei sono dietro una di cinque porte, e tutti dicono di no. ${(n => n ? `Ne ho escluse ${n}.` : 'Devo confrontare quello che vedo con quello che so.')(s.bk ? BUNKER.filter((_, i) => stato(s, i) === 'no').length : 0)}`
     : s.grande ? `I miei sono arrivati al centro grande il secondo giorno. Lì non mi fanno entrare, e che cosa sia successo dopo non lo so. ${certo(s, 'bunker') ? 'Lassù, dove finisce la strada, c\'è qualcosa. Vado a vedere.' : 'Mi resta quella valle cerchiata sulla carta.'}`
     : f >= 4 || s.centro ? certo(s, 'grande') ? 'Ho trovato il centro grande. È lì che i camion hanno portato i miei, ed è lì che devo andare.' : 'La mattina dopo la pioggia i miei li hanno caricati sui camion, verso un centro più grande, a nord. Nessuno sa dirmi dove: devo mettere insieme gli indizi e stringere la zona.'
-    : f >= 3 || s.centroSeen ? 'I miei sono passati da un centro di accoglienza, in collina verso nord. Lì tengono i registri con i nomi.'
+    : f >= 3 || s.centroSeen ? 'I miei sono passati da un centro di accoglienza, in collina verso nord. Lì ci sono i registri con i nomi.'
     : f >= 2 ? 'I pullman con le famiglie sono andati a nord, verso le colline. Non so ancora dove si sono fermati.'
     : f >= 1 ? 'Hanno caricato la gente sui pullman, in piazza. Devo capire da che parte sono andati.'
     : 'I miei li hanno portati via i carabinieri. Non so dove. Qualcuno, qui intorno, deve aver visto qualcosa.');

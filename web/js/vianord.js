@@ -5,10 +5,10 @@ const lista = L => `<ul>${L.filter(Boolean).map(t => `<li>${t}</li>`).join('')}<
 // C: { dentro, sera, fam: la pista della famiglia, bande: lo Stato è crollato, bestie: i nomi degli animali con te (o ''), cavallo, lago: quanto dista la riva, barca: hai già una barca, scelta: 'terra', 'acqua' o '' }
 export function riflessione(C) {
   const dove = C.dentro ? 'Ti siedi con la schiena contro il muro e per un momento non fai niente.' : 'Ti fermi, posi lo zaino e per un momento non fai niente.';
-  const perche = C.fam >= 2 ? 'I pullman sono andati a nord, e a nord l\'aria dovrebbe essere più pulita. Prima o poi bisogna andarci.' : 'In pianura la cenere non smette di cadere. L\'aria pulita, se c\'è ancora, è a nord, fra le montagne. Prima o poi bisogna andarci.';
+  const perche = C.fam >= 4 ? 'I camion con i superstiti sono andati a nord, e a nord l\'aria dovrebbe essere più pulita. Prima o poi bisogna andarci.' : C.fam >= 2 ? 'I pullman sono andati a nord, e a nord l\'aria dovrebbe essere più pulita. Prima o poi bisogna andarci.' : 'In pianura la cenere non smette di cadere. L\'aria pulita, se c\'è ancora, è a nord, fra le montagne. Prima o poi bisogna andarci.';
   const terra = lista([
     'È la via che conosci: strade, sentieri, case dove fermarti e cercare da mangiare.',
-    C.fam >= 2 && 'È la strada che hanno fatto i pullman: qualcuno può averli visti passare.',
+    C.fam >= 2 && `È la strada che hanno fatto i ${C.fam >= 4 ? 'camion' : 'pullman'}: qualcuno può averli visti passare.`,
     C.cavallo ? `A cavallo si va veloci, e ${C.bestie} ${C.tanti ? 'vengono' : 'viene'} con te.` : C.bestie && `${C.bestie} ${C.tanti ? 'vengono' : 'viene'} con te, senza problemi.`,
     C.blocco && '<b>Ma</b> la statale lungo il lago è chiusa, e chi la tiene non lascia passare gratis nessuno.',
     C.bande ? '<b>Ma</b> le strade adesso sono delle bande, e chi passa paga. Dovrai girare al largo dai paesi.' : '<b>Ma</b> ci sono i posti di blocco e il coprifuoco: dovrai lasciare l\'asfalto e muoverti di nascosto.',

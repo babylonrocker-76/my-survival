@@ -123,12 +123,12 @@ export const ITEMS = {
   carne_cotta: { n: 'Carne cotta', cat: 'cibo', w: 0.4, food: [35, 0, 8], rad: 4, d: '' },
   verdura: { n: 'Verdura dell\'orto', cat: 'cibo', w: 0.3, food: [15, 4, 3], d: 'Coltivata al riparo.' },
   // acqua: le bottiglie sono da mezzo litro
-  acqua: { n: 'Bottiglia d\'acqua', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 40, 0], empty: 'bottiglia', d: 'Mezzo litro di acqua minerale, sigillata.' },
-  acqua_sporca: { n: 'Acqua contaminata', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 30, 0], rad: 25, heal: -8, empty: 'bottiglia', d: 'Da fiumi, laghi o pozzanghere. Va filtrata e bollita.' },
-  acqua_filtrata: { n: 'Acqua filtrata', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 35, 0], rad: 3, heal: -3, empty: 'bottiglia', d: 'Meglio bollirla.' },
-  acqua_radioattiva: { n: 'Acqua radioattiva', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 30, 0], rad: 220, heal: -15, empty: 'bottiglia', d: 'Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte.' },
-  acqua_bollita: { n: 'Acqua bollita', cat: 'acqua', w: 0.5, v: 0.6, food: [0, 38, 0], rad: 1, empty: 'bottiglia', d: 'Sicura da bere.' },
-  bottiglia: { n: 'Bottiglia vuota', cat: 'varie', w: 0.02, v: 0.15, d: 'Da mezzo litro. Si riempie alle fonti d\'acqua (E vicino all\'acqua).' },
+  acqua: { n: 'Bottiglia d\'acqua', cat: 'acqua', w: 0.5, food: [0, 40, 0], empty: 'bottiglia', d: 'Mezzo litro di acqua minerale, sigillata.' },
+  acqua_sporca: { n: 'Acqua contaminata', cat: 'acqua', w: 0.5, food: [0, 30, 0], rad: 25, heal: -8, empty: 'bottiglia', d: 'Da fiumi, laghi o pozzanghere. Va filtrata e bollita.' },
+  acqua_filtrata: { n: 'Acqua filtrata', cat: 'acqua', w: 0.5, food: [0, 35, 0], rad: 3, heal: -3, empty: 'bottiglia', d: 'Meglio bollirla.' },
+  acqua_radioattiva: { n: 'Acqua radioattiva', cat: 'acqua', w: 0.5, food: [0, 30, 0], rad: 220, heal: -15, empty: 'bottiglia', d: 'Acqua di superficie dopo la pioggia radioattiva. Bollirla non serve: va filtrata due volte.' },
+  acqua_bollita: { n: 'Acqua bollita', cat: 'acqua', w: 0.5, food: [0, 38, 0], rad: 1, empty: 'bottiglia', d: 'Sicura da bere.' },
+  bottiglia: { n: 'Bottiglia vuota', cat: 'varie', w: 0.02, d: 'Da mezzo litro. Si riempie alle fonti d\'acqua (E vicino all\'acqua).' },
   vino: { n: 'Bottiglia di vino', cat: 'acqua', w: 1, food: [3, 15, -5], heal: 2, empty: 'bottiglia', d: 'Scalda il cuore, non il corpo.' },
   // medicine
   bende: { n: 'Bende', cat: 'medicina', w: 0.03, heal: 15, d: 'Ferma le emorragie.' },
@@ -296,10 +296,10 @@ Object.assign(ITEMS, {
   carabina: { n: 'Carabina', cat: 'difesa', w: 3.6, d: 'Precisa sulla distanza. Usa munizioni da carabina.' },
   balestra: { n: 'Balestra', cat: 'difesa', w: 2.8, d: 'Silenziosa. I dardi si recuperano.' },
   arco: { n: 'Arco ricurvo', cat: 'difesa', w: 1.2, d: 'Leggero e silenzioso. Usa frecce, che si recuperano.' },
-  pompa: { n: 'Fucile a pompa', cat: 'difesa', w: 3.3, v: 4, d: 'Calibro 12, devastante da vicino. Usa cartucce.' },
-  arco_compound: { n: 'Arco compound', cat: 'difesa', w: 1.8, v: 4, d: 'Carrucole e mirino: più potente e preciso dell\'arco ricurvo, sempre silenzioso. Usa frecce, che si recuperano.' },
-  ottica: { n: 'Ottica di precisione', cat: 'difesa', w: 0.4, v: 0.5, d: 'Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più.' },
-  moderatore: { n: 'Moderatore di suono', cat: 'difesa', w: 0.3, v: 0.3, d: 'Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45.' },
+  pompa: { n: 'Fucile a pompa', cat: 'difesa', w: 3.3, d: 'Calibro 12, devastante da vicino. Usa cartucce.' },
+  arco_compound: { n: 'Arco compound', cat: 'difesa', w: 1.8, d: 'Carrucole e mirino: più potente e preciso dell\'arco ricurvo, sempre silenzioso. Usa frecce, che si recuperano.' },
+  ottica: { n: 'Ottica di precisione', cat: 'difesa', w: 0.4, d: 'Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più.' },
+  moderatore: { n: 'Moderatore di suono', cat: 'difesa', w: 0.3, d: 'Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45.' },
   // le munizioni non pesano (w: 0): occupano solo un po' di spazio
   mun9: { n: 'Munizioni 9 mm', cat: 'difesa', w: 0, d: '' },
   cartucce: { n: 'Cartucce cal. 12', cat: 'difesa', w: 0, d: '' },
@@ -328,12 +328,12 @@ Object.assign(ITEMS, {
   termico: { n: 'Intimo termico', cat: 'vestito', w: 0.3, warm: 10, d: '' },
   poncho: { n: 'Poncho impermeabile', cat: 'vestito', w: 0.4, prot: 0.1, d: 'Tiene la cenere lontana dai vestiti.' },
   canna_pesca: { n: 'Canna da pesca', cat: 'attrezzo', w: 0.8, d: 'Col mulinello: lanci a 14 metri e puoi dare filo a un pesce grosso. Si usa da riva, da un molo o da una barca (Maiusc+E). Se la lenza si spezza servono un amo e una lenza nuovi.' },
-  canna_impro: { n: 'Canna improvvisata', cat: 'attrezzo', w: 0.5, v: 2, d: 'Un ramo dritto con la lenza legata in cima. Lanci a 6 metri e i pesci sopra i due chili ti scappano quasi sempre.' },
-  lenza: { n: 'Lenza', cat: 'risorsa', w: 0.01, v: 0.05, d: 'Una matassina di filo da pesca: si rimette sulla canna quando si spezza.' },
-  ami: { n: 'Ami', cat: 'risorsa', w: 0.002, v: 0.02, d: 'Se la lenza si spezza, l\'amo se ne va col pesce.' },
-  vermi: { n: 'Vermi', cat: 'risorsa', w: 0.005, v: 0.02, d: 'L\'esca migliore per quasi tutti i pesci. Si trovano scavando la terra, più in fretta con una pala.' },
-  cucchiaino: { n: 'Cucchiaino', cat: 'risorsa', w: 0.02, v: 0.03, d: 'Un\'esca di metallo che luccica come un pesciolino: per lucci, trote e persici. Non si consuma, si perde solo se si spezza la lenza.' },
-  guadino: { n: 'Guadino', cat: 'attrezzo', w: 0.6, v: 4, d: 'Il retino per tirare a riva il pesce: senza, quelli sopra il chilo e mezzo a volte si slamano all\'ultimo.' },
+  canna_impro: { n: 'Canna improvvisata', cat: 'attrezzo', w: 0.5, d: 'Un ramo dritto con la lenza legata in cima. Lanci a 6 metri e i pesci sopra i due chili ti scappano quasi sempre.' },
+  lenza: { n: 'Lenza', cat: 'risorsa', w: 0.01, d: 'Una matassina di filo da pesca: si rimette sulla canna quando si spezza.' },
+  ami: { n: 'Ami', cat: 'risorsa', w: 0.002, d: 'Se la lenza si spezza, l\'amo se ne va col pesce.' },
+  vermi: { n: 'Vermi', cat: 'risorsa', w: 0.005, d: 'L\'esca migliore per quasi tutti i pesci. Si trovano scavando la terra, più in fretta con una pala.' },
+  cucchiaino: { n: 'Cucchiaino', cat: 'risorsa', w: 0.02, d: 'Un\'esca di metallo che luccica come un pesciolino: per lucci, trote e persici. Non si consuma, si perde solo se si spezza la lenza.' },
+  guadino: { n: 'Guadino', cat: 'attrezzo', w: 0.6, d: 'Il retino per tirare a riva il pesce: senza, quelli sopra il chilo e mezzo a volte si slamano all\'ultimo.' },
   // sanità
   morfina: { n: 'Morfina', cat: 'medicina', w: 0.01, heal: 30, d: 'Contro il dolore grave.' },
   flebo: { n: 'Sacca per flebo', cat: 'medicina', w: 0.6, heal: 25, food: [0, 40, 0], d: 'Reidrata e stabilizza.' },
@@ -372,7 +372,7 @@ Object.assign(ITEMS, {
   pesce: { n: 'Pesce crudo', cat: 'cibo', w: 0.4, food: [8, 0, 0], rad: 12, heal: -6, d: 'Va cotto. Nei primi mesi è contaminato. A pezzi è un\'ottima esca per i predatori.' },
   pesce_cotto: { n: 'Pesce alla brace', cat: 'cibo', w: 0.35, food: [34, 0, 8], rad: 4, d: 'La pelle croccante, la carne bianca che si stacca dalla lisca.' },
   zuppa_pesce: { n: 'Zuppa di pesce', cat: 'cibo', w: 0.6, food: [42, 14, 10], rad: 4, d: 'Calda, densa: sazia e disseta.' },
-  pesce_affumicato: { n: 'Pesce affumicato', cat: 'cibo', w: 0.25, v: 0.3, food: [28, -5, 6], rad: 4, d: 'Dura settimane.' },
+  pesce_affumicato: { n: 'Pesce affumicato', cat: 'cibo', w: 0.25, food: [28, -5, 6], rad: 4, d: 'Dura settimane.' },
   // valori (baratto futuro)
   oro: { n: 'Oggetti d\'oro', cat: 'varie', w: 0.05, d: 'Fedi, catenine. Forse un giorno serviranno a barattare.' },
   sigarette: { n: 'Sigarette', cat: 'varie', w: 0.001, d: 'Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po\' la fame).' },
@@ -497,31 +497,30 @@ export const BUILDINGS = {
     loot: { armadio: ['banca', 'Cassette di sicurezza'], scrivania: ['banca', 'Scrivania'], cassetto: ['banca', 'Cassetto'] } },
 };
 
-// ---------- attrezzatura di casa del protagonista, peso e ingombro reali ----------
-// v = volume in litri. Conta solo per borse da sella e bagagliai: quello che porti tu ha solo il peso.
+// ---------- attrezzatura di casa del protagonista, peso reale ----------
 Object.assign(ITEMS, {
-  zaino: { n: 'Zaino da sopravvivenza', cat: 'vestito', w: 2.1, v: 0, wear: true, d: 'Il tuo zaino da sopravvivenza: grande, schienale imbottito e cintura in vita. Porti comodo fino a 26 kg.' },
-  machete: { n: 'Machete', cat: 'difesa', w: 0.6, v: 1, d: 'Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia.' },
-  tomahawk: { n: 'Tomahawk da lancio', cat: 'difesa', w: 0.45, v: 0.5, d: 'Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato.' },
-  bussola: { n: 'Bussola', cat: 'attrezzo', w: 0.04, v: 0.05, d: 'Indica il nord. Sulle mappe mostra la tua direzione.' },
-  bussola_or: { n: 'Bussola da orienteering', cat: 'attrezzo', w: 0.03, v: 0.05, d: 'Bussola a piastra per misurare rotte sulla carta.' },
-  pala_pieghevole: { n: 'Pala pieghevole multifunzione', cat: 'attrezzo', w: 1, v: 1.2, as: ['pala'], d: 'Pala, piccone e sega in un attrezzo. Scava, e all\'occorrenza è un\'arma.' },
-  torcia: { n: 'Torcia elettrica', cat: 'attrezzo', w: 0.15, v: 0.2, d: 'Illumina la notte (consuma batterie).' },
-  powerbank: { n: 'Battery bank', cat: 'risorsa', w: 0.4, v: 0.25, d: '20.000 mAh. Ricarica il drone tre volte (Usa).' },
-  drone: { n: 'Drone', cat: 'attrezzo', w: 0.5, v: 1.5, d: 'Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno (di più, con la pratica), segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli.' },
-  sacco_pelo_n: { n: 'Sacco a pelo', cat: 'vestito', w: 1.1, v: 10, warm: 8, noWear: true, d: 'Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre.' },
-  sacco_pelo: { n: 'Sacco a pelo invernale', cat: 'vestito', w: 1.6, v: 9, warm: 15, noWear: true, d: 'Comfort fino a -10 °C.' },
-  coperta: { n: 'Coperta', cat: 'vestito', w: 1.2, v: 6, warm: 10, noWear: true, d: 'Scalda, e serve per un giaciglio.' },
-  paracord: { n: 'Paracord 15 m', cat: 'risorsa', w: 0.12, v: 0.2, d: 'Cordino militare da 15 metri. Si taglia in spezzoni di corda.' },
-  coltellino: { n: 'Coltellino svizzero', cat: 'attrezzo', w: 0.08, v: 0.05, as: ['coltello', 'cacciavite'], d: 'Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite.' },
-  abiti_lavoro: { n: 'Maglione e pantaloni', cat: 'vestito', w: 1.1, v: 3, warm: 8, wear: true, d: 'Quello che avevi addosso al lavoro: maglione di lana e pantaloni di tela.' },
-  giacca_lavoro: { n: 'Giacca da mezza stagione', cat: 'vestito', w: 0.9, v: 3, warm: 10, wear: true, d: 'Va bene per la città, non per un inverno così.' },
-  scarpe_citta: { n: 'Scarpe da città', cat: 'vestito', w: 0.8, v: 2, warm: 2, wear: true, d: 'Comode in ufficio, scivolose sul ghiaccio.' },
-  vestiti_inv: { n: 'Vestiti invernali', cat: 'vestito', w: 1.2, v: 4, warm: 14, wear: true, d: 'Pile, maglia termica e pantaloni imbottiti.' },
-  giacca: { n: 'Giaccone invernale', cat: 'vestito', w: 1.3, v: 5, warm: 25, wear: true, d: 'Riduce il freddo.' },
-  cappello: { n: 'Cappello da trekking', cat: 'vestito', w: 0.1, v: 0.3, warm: 4, wear: true, d: 'Tesa larga, paraorecchie: ripara da freddo e cenere.' },
-  scarpe_trek: { n: 'Scarpe da trekking', cat: 'vestito', w: 1.2, v: 3, warm: 4, wear: true, d: 'Impermeabili, suola Vibram. Camminare costa meno fatica.' },
-  chiave_rip: { n: 'Chiave del ripostiglio', cat: 'varie', w: 0.02, v: 0, d: 'La chiave della stanza degli attrezzi al piano terra.' },
+  zaino: { n: 'Zaino da sopravvivenza', cat: 'vestito', w: 2.1, wear: true, d: 'Il tuo zaino da sopravvivenza: grande, schienale imbottito e cintura in vita. Porti comodo fino a 26 kg.' },
+  machete: { n: 'Machete', cat: 'difesa', w: 0.6, d: 'Lama da 45 cm. Taglia rami e sterpaglie, vale come ascia leggera. Arma da mischia.' },
+  tomahawk: { n: 'Tomahawk da lancio', cat: 'difesa', w: 0.45, d: 'Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato.' },
+  bussola: { n: 'Bussola', cat: 'attrezzo', w: 0.04, d: 'Indica il nord. Sulle mappe mostra la tua direzione.' },
+  bussola_or: { n: 'Bussola da orienteering', cat: 'attrezzo', w: 0.03, d: 'Bussola a piastra per misurare rotte sulla carta.' },
+  pala_pieghevole: { n: 'Pala pieghevole multifunzione', cat: 'attrezzo', w: 1, as: ['pala'], d: 'Pala, piccone e sega in un attrezzo. Scava, e all\'occorrenza è un\'arma.' },
+  torcia: { n: 'Torcia elettrica', cat: 'attrezzo', w: 0.15, d: 'Illumina la notte (consuma batterie).' },
+  powerbank: { n: 'Battery bank', cat: 'risorsa', w: 0.4, d: '20.000 mAh. Ricarica il drone tre volte (Usa).' },
+  drone: { n: 'Drone', cat: 'attrezzo', w: 0.5, d: 'Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno (di più, con la pratica), segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli.' },
+  sacco_pelo_n: { n: 'Sacco a pelo', cat: 'vestito', w: 1.1, warm: 8, noWear: true, d: 'Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre.' },
+  sacco_pelo: { n: 'Sacco a pelo invernale', cat: 'vestito', w: 1.6, warm: 15, noWear: true, d: 'Comfort fino a -10 °C.' },
+  coperta: { n: 'Coperta', cat: 'vestito', w: 1.2, warm: 10, noWear: true, d: 'Scalda, e serve per un giaciglio.' },
+  paracord: { n: 'Paracord 15 m', cat: 'risorsa', w: 0.12, d: 'Cordino militare da 15 metri. Si taglia in spezzoni di corda.' },
+  coltellino: { n: 'Coltellino svizzero', cat: 'attrezzo', w: 0.08, as: ['coltello', 'cacciavite'], d: 'Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite.' },
+  abiti_lavoro: { n: 'Maglione e pantaloni', cat: 'vestito', w: 1.1, warm: 8, wear: true, d: 'Quello che avevi addosso al lavoro: maglione di lana e pantaloni di tela.' },
+  giacca_lavoro: { n: 'Giacca da mezza stagione', cat: 'vestito', w: 0.9, warm: 10, wear: true, d: 'Va bene per la città, non per un inverno così.' },
+  scarpe_citta: { n: 'Scarpe da città', cat: 'vestito', w: 0.8, warm: 2, wear: true, d: 'Comode in ufficio, scivolose sul ghiaccio.' },
+  vestiti_inv: { n: 'Vestiti invernali', cat: 'vestito', w: 1.2, warm: 14, wear: true, d: 'Pile, maglia termica e pantaloni imbottiti.' },
+  giacca: { n: 'Giaccone invernale', cat: 'vestito', w: 1.3, warm: 25, wear: true, d: 'Riduce il freddo.' },
+  cappello: { n: 'Cappello da trekking', cat: 'vestito', w: 0.1, warm: 4, wear: true, d: 'Tesa larga, paraorecchie: ripara da freddo e cenere.' },
+  scarpe_trek: { n: 'Scarpe da trekking', cat: 'vestito', w: 1.2, warm: 4, wear: true, d: 'Impermeabili, suola Vibram. Camminare costa meno fatica.' },
+  chiave_rip: { n: 'Chiave del ripostiglio', cat: 'varie', w: 0.02, d: 'La chiave della stanza degli attrezzi al piano terra.' },
 });
 // ingombri dei pezzi grandi già esistenti
 for (const [k, v] of Object.entries({ tenda: 6, fucile: 4, carabina: 4, balestra: 5, arco: 3, lancia: 4, ascia: 2, pala: 3, zappa: 3, mazza: 2.5, sega: 1.5, pentola: 3, tanica: 10, benzina: 1.2, estintore: 5, autorespiratore: 12, giubbotto: 4, elmetto: 3, tuta: 3, tuta_ignifuga: 5, lamiera: 8, asse: 4, mattoni: 2, legno: 2, ramo: 1.5, cemento: 18, rottame: 1, motore: 6, batt_auto: 8, pannello: 15, inverter: 3, cavi: 1, tubo: 1.5, plastica: 1, rete: 4, sabbia: 15, terra: 3, fornello: 1.5, bombola: 1, radio: 0.6, geiger: 0.5, binocolo: 0.7, kit_medico: 1, scarponi: 3, poncho: 0.8, termico: 1 }))
@@ -539,35 +538,35 @@ export const HOME_GEAR = [
   ['fornello_bio', 1, ['scaffale']], ['drone', 1, ['scaffale']], ['sacco_pelo_n', 1, ['scaffale']], ['paracord', 1, ['scaffale']], ['bussola_or', 1, ['scaffale']],
 ];
 Object.assign(ITEMS, {
-  cassa_legno: { n: 'Cassa di legno vuota', cat: 'attrezzo', w: 5, v: 40, d: 'Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro.' },
-  sella: { n: 'Sella e briglie', cat: 'attrezzo', w: 6, v: 30, d: 'Sella da maneggio con briglie, sottosella e sottopancia. Sul cavallo ci appendi borse, armi e attrezzi (8 pezzi, 25 kg) e leghi il carico dietro (8 colli, 50 kg).' },
-  borse_sella: { n: 'Borse da sella', cat: 'attrezzo', w: 2, v: 6, d: 'Due bisacce di cuoio da appendere alla sella: 80 litri e fino a 60 kg che porta il cavallo, non tu.' },
-  biada: { n: 'Sacco di biada', cat: 'risorsa', w: 3, v: 4, d: 'Avena e orzo per i cavalli: nutre più del fieno e pesa meno.' },
+  cassa_legno: { n: 'Cassa di legno vuota', cat: 'attrezzo', w: 5, d: 'Una cassa robusta col coperchio. Posala dove vuoi (C, Strutture) e usala per lasciare la roba al sicuro.' },
+  sella: { n: 'Sella e briglie', cat: 'attrezzo', w: 6, d: 'Sella da maneggio con briglie, sottosella e sottopancia. Sul cavallo ci appendi borse, armi e attrezzi (8 pezzi, 25 kg) e leghi il carico dietro (8 colli, 50 kg).' },
+  borse_sella: { n: 'Borse da sella', cat: 'attrezzo', w: 2, d: 'Due bisacce di cuoio da appendere alla sella: fino a 60 kg che porta il cavallo, non tu.' },
+  biada: { n: 'Sacco di biada', cat: 'risorsa', w: 3, d: 'Avena e orzo per i cavalli: nutre più del fieno e pesa meno.' },
 });
 RECIPES.push({ out: { corda: 3 }, in: { paracord: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Taglia il paracord in 3 spezzoni di corda' });
 Object.assign(ITEMS, {
-  uova: { n: 'Uova', cat: 'cibo', w: 0.06, v: 0.1, food: [8, 1, 3], d: 'Di gallina o di papera. Si mangiano anche crude.' },
-  latte: { n: 'Latte fresco', cat: 'acqua', w: 0.5, v: 0.6, food: [10, 22, 4], empty: 'bottiglia', d: 'Munto da poco. Va bevuto in giornata.' },
-  fieno: { n: 'Fieno', cat: 'risorsa', w: 1, v: 8, d: 'Nutre mucche, cavalli e capre. Fa anche da giaciglio.' },
+  uova: { n: 'Uova', cat: 'cibo', w: 0.06, food: [8, 1, 3], d: 'Di gallina o di papera. Si mangiano anche crude.' },
+  latte: { n: 'Latte fresco', cat: 'acqua', w: 0.5, food: [10, 22, 4], empty: 'bottiglia', d: 'Munto da poco. Va bevuto in giornata.' },
+  fieno: { n: 'Fieno', cat: 'risorsa', w: 1, d: 'Nutre mucche, cavalli e capre. Fa anche da giaciglio.' },
 });
 // ---------- abilità: manuali, raccolta nella natura, ricette legate alle abilità ----------
 Object.assign(ITEMS, {
-  manuale_bushcraft: { n: 'Manuale di bushcraft', cat: 'varie', w: 0.5, v: 0.6, book: 1, d: 'Fuoco, legna, acqua, ripari. Leggerlo insegna (Usa).' },
-  manuale_caccia: { n: 'Manuale del cacciatore', cat: 'varie', w: 0.4, v: 0.5, book: 1, d: 'Trappole, macellazione, conservazione della carne (Usa).' },
-  manuale_meccanica: { n: 'Manuale di meccanica', cat: 'varie', w: 0.6, v: 0.6, book: 1, d: 'Motori, attrezzi, riparazioni (Usa).' },
-  manuale_elettrico: { n: 'Manuale dell\'elettricista', cat: 'varie', w: 0.5, v: 0.5, book: 1, d: 'Cavi, batterie, pannelli solari (Usa).' },
-  manuale_soccorso: { n: 'Manuale di primo soccorso', cat: 'varie', w: 0.3, v: 0.4, book: 1, d: 'Ferite, emorragie, fratture (Usa).' },
-  manuale_scasso: { n: 'Manuale del fabbro', cat: 'varie', w: 0.3, v: 0.4, book: 1, d: 'Come funzionano le serrature (Usa).' },
-  manuale_botanica: { n: 'Guida a piante e funghi', cat: 'varie', w: 0.4, v: 0.5, book: 1, d: 'Erbe commestibili e medicinali, funghi, orto (Usa).' },
-  bacche: { n: 'Bacche', cat: 'cibo', w: 0.08, v: 0.2, food: [5, 2, 2], rad: 6, d: 'Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C.' },
-  erbe: { n: 'Erbe commestibili', cat: 'cibo', w: 0.05, v: 0.3, food: [5, 2, 1], rad: 5, d: 'Tarassaco, cicoria selvatica, ortica. Meglio cotte.' },
-  erbe_med: { n: 'Erbe medicinali', cat: 'medicina', w: 0.03, v: 0.2, heal: 8, d: 'Achillea e piantaggine: tamponano le ferite e fermano il sangue.' },
-  castagne: { n: 'Castagne', cat: 'cibo', w: 0.3, v: 0.4, food: [10, -2, 4], rad: 6, d: 'Crude sono dure: arrostiscile.' },
-  castagne_arr: { n: 'Castagne arrosto', cat: 'cibo', w: 0.25, v: 0.4, food: [22, -2, 8], rad: 4, d: '' },
-  funghi: { n: 'Funghi', cat: 'cibo', w: 0.2, v: 0.5, food: [7, 1, 2], rad: 22, d: 'Commestibili, ma i funghi accumulano il cesio: pochi e cotti.' },
-  funghi_dubbi: { n: 'Funghi (non riconosciuti)', cat: 'cibo', w: 0.2, v: 0.5, food: [7, 1, 2], rad: 22, poison: 0.45, d: 'Potrebbero essere velenosi.' },
-  funghi_cotti: { n: 'Funghi trifolati', cat: 'cibo', w: 0.2, v: 0.4, food: [14, 0, 3], rad: 14, d: '' },
-  carne_essiccata: { n: 'Carne essiccata', cat: 'cibo', w: 0.2, v: 0.2, food: [26, -6, 6], rad: 3, d: 'Seccata al fumo: dura mesi.' },
+  manuale_bushcraft: { n: 'Manuale di bushcraft', cat: 'varie', w: 0.5, book: 1, d: 'Fuoco, legna, acqua, ripari. Leggerlo insegna (Usa).' },
+  manuale_caccia: { n: 'Manuale del cacciatore', cat: 'varie', w: 0.4, book: 1, d: 'Trappole, macellazione, conservazione della carne (Usa).' },
+  manuale_meccanica: { n: 'Manuale di meccanica', cat: 'varie', w: 0.6, book: 1, d: 'Motori, attrezzi, riparazioni (Usa).' },
+  manuale_elettrico: { n: 'Manuale dell\'elettricista', cat: 'varie', w: 0.5, book: 1, d: 'Cavi, batterie, pannelli solari (Usa).' },
+  manuale_soccorso: { n: 'Manuale di primo soccorso', cat: 'varie', w: 0.3, book: 1, d: 'Ferite, emorragie, fratture (Usa).' },
+  manuale_scasso: { n: 'Manuale del fabbro', cat: 'varie', w: 0.3, book: 1, d: 'Come funzionano le serrature (Usa).' },
+  manuale_botanica: { n: 'Guida a piante e funghi', cat: 'varie', w: 0.4, book: 1, d: 'Erbe commestibili e medicinali, funghi, orto (Usa).' },
+  bacche: { n: 'Bacche', cat: 'cibo', w: 0.08, food: [5, 2, 2], rad: 6, d: 'Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C.' },
+  erbe: { n: 'Erbe commestibili', cat: 'cibo', w: 0.05, food: [5, 2, 1], rad: 5, d: 'Tarassaco, cicoria selvatica, ortica. Meglio cotte.' },
+  erbe_med: { n: 'Erbe medicinali', cat: 'medicina', w: 0.03, heal: 8, d: 'Achillea e piantaggine: tamponano le ferite e fermano il sangue.' },
+  castagne: { n: 'Castagne', cat: 'cibo', w: 0.3, food: [10, -2, 4], rad: 6, d: 'Crude sono dure: arrostiscile.' },
+  castagne_arr: { n: 'Castagne arrosto', cat: 'cibo', w: 0.25, food: [22, -2, 8], rad: 4, d: '' },
+  funghi: { n: 'Funghi', cat: 'cibo', w: 0.2, food: [7, 1, 2], rad: 22, d: 'Commestibili, ma i funghi accumulano il cesio: pochi e cotti.' },
+  funghi_dubbi: { n: 'Funghi (non riconosciuti)', cat: 'cibo', w: 0.2, food: [7, 1, 2], rad: 22, poison: 0.45, d: 'Potrebbero essere velenosi.' },
+  funghi_cotti: { n: 'Funghi trifolati', cat: 'cibo', w: 0.2, food: [14, 0, 3], rad: 14, d: '' },
+  carne_essiccata: { n: 'Carne essiccata', cat: 'cibo', w: 0.2, food: [26, -6, 6], rad: 3, d: 'Seccata al fumo: dura mesi.' },
 });
 RECIPES.push(
   { out: { castagne_arr: 1 }, in: { castagne: 2 }, near: 'fuoco', cat: 'Cibo e acqua', label: 'Castagne arrosto' },
@@ -593,13 +592,13 @@ for (const [t, m, p] of [['posta', 'manuale_bushcraft', .12], ['posta', 'manuale
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
 // ---------- trasformare i materiali trovati (ricette volutamente astratte, da gioco) ----------
 Object.assign(ITEMS, {
-  chimici: { n: 'Prodotti chimici', cat: 'risorsa', w: 1, v: 1, d: 'Solventi, detergenti, diserbanti. Da maneggiare con cura.' },
-  cuoio: { n: 'Cuoio', cat: 'risorsa', w: 0.4, v: 0.5, d: 'Pelle conciata: resistente e flessibile.' },
-  lama: { n: 'Lama grezza', cat: 'risorsa', w: 0.3, v: 0.2, d: 'Metallo affilato al banco: serve per coltelli e lance.' },
-  innesco: { n: 'Innesco elettrico', cat: 'risorsa', w: 0.05, v: 0.1, d: 'Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza.' },
-  composto: { n: 'Composto instabile', cat: 'risorsa', w: 1.5, v: 1.5, d: 'Ottenuto da prodotti agricoli e chimici. Instabile: lontano dal fuoco.' },
-  molotov: { n: 'Molotov', cat: 'difesa', w: 0.8, v: 1, d: 'Bottiglia incendiaria. Si lancia fino a 8 m: brucia chi è vicino al punto d\'impatto e mette in fuga gli animali. Molto rumorosa.' },
-  carica: { n: 'Carica esplosiva', cat: 'difesa', w: 2, v: 2, d: 'Fa saltare qualsiasi porta chiusa a chiave, o si lancia fino a 6 m. Si sente a chilometri.' },
+  chimici: { n: 'Prodotti chimici', cat: 'risorsa', w: 1, d: 'Solventi, detergenti, diserbanti. Da maneggiare con cura.' },
+  cuoio: { n: 'Cuoio', cat: 'risorsa', w: 0.4, d: 'Pelle conciata: resistente e flessibile.' },
+  lama: { n: 'Lama grezza', cat: 'risorsa', w: 0.3, d: 'Metallo affilato al banco: serve per coltelli e lance.' },
+  innesco: { n: 'Innesco elettrico', cat: 'risorsa', w: 0.05, d: 'Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza.' },
+  composto: { n: 'Composto instabile', cat: 'risorsa', w: 1.5, d: 'Ottenuto da prodotti agricoli e chimici. Instabile: lontano dal fuoco.' },
+  molotov: { n: 'Molotov', cat: 'difesa', w: 0.8, d: 'Bottiglia incendiaria. Si lancia fino a 8 m: brucia chi è vicino al punto d\'impatto e mette in fuga gli animali. Molto rumorosa.' },
+  carica: { n: 'Carica esplosiva', cat: 'difesa', w: 2, d: 'Fa saltare qualsiasi porta chiusa a chiave, o si lancia fino a 6 m. Si sente a chilometri.' },
 });
 RECIPES.push(
   { out: { cuoio: 1 }, in: { pelle: 1, sale: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Concia la pelle (cuoio)' },
@@ -617,11 +616,11 @@ RECIPES.push(
 for (const [t, p] of [['brico', .35], ['agrario', .35], ['supermercato_extra', .15], ['officina', .25], ['ferramenta', .3]]) if (LOOT[t]) LOOT[t].push(['chimici', p, 1, 2]);
 // ---------- montagna: rifugi, bivacchi, baite, attrezzatura alpina ----------
 Object.assign(ITEMS, {
-  ramponi: { n: 'Ramponi', cat: 'attrezzo', w: 0.9, v: 1, d: 'Punte d\'acciaio sotto gli scarponi: sul ghiaccio e sui pendii innevati non scivoli quasi più.' },
-  piccozza: { n: 'Piccozza', cat: 'difesa', w: 0.5, v: 0.8, d: 'Ti tiene sui pendii ripidi e frena le scivolate. In mano a chi sa usarla è anche un\'arma.' },
-  ciaspole: { n: 'Ciaspole', cat: 'attrezzo', w: 1.8, v: 6, d: 'Racchette da neve: nella neve fresca affondi molto meno e cammini quasi al passo normale.' },
-  cartina_sentieri: { n: 'Carta dei sentieri', cat: 'attrezzo', w: 0.05, v: 0.1, d: 'Carta escursionistica 1:25.000 con rifugi e bivacchi. Nella mappa dell\'esagono li vedi anche se non ci sei stato.' },
-  farina_mais: { n: 'Farina di mais', cat: 'cibo', w: 1, v: 1, d: 'Va cotta in pentola con acqua, vicino al fuoco: polenta.' },
+  ramponi: { n: 'Ramponi', cat: 'attrezzo', w: 0.9, d: 'Punte d\'acciaio sotto gli scarponi: sul ghiaccio e sui pendii innevati non scivoli quasi più.' },
+  piccozza: { n: 'Piccozza', cat: 'difesa', w: 0.5, d: 'Ti tiene sui pendii ripidi e frena le scivolate. In mano a chi sa usarla è anche un\'arma.' },
+  ciaspole: { n: 'Ciaspole', cat: 'attrezzo', w: 1.8, d: 'Racchette da neve: nella neve fresca affondi molto meno e cammini quasi al passo normale.' },
+  cartina_sentieri: { n: 'Carta dei sentieri', cat: 'attrezzo', w: 0.05, d: 'Carta escursionistica 1:25.000 con rifugi e bivacchi. Nella mappa dell\'esagono li vedi anche se non ci sei stato.' },
+  farina_mais: { n: 'Farina di mais', cat: 'cibo', w: 1, d: 'Va cotta in pentola con acqua, vicino al fuoco: polenta.' },
   polenta: { n: 'Polenta', cat: 'cibo', w: 0.6, food: [50, -4, 10], d: 'Calda, densa, sazia per ore.' },
   grappa: { n: 'Grappa', cat: 'cibo', w: 0.8, food: [0, -6, 4], d: 'Scalda per un attimo, ma fa disperdere il calore. Utile come disinfettante.' },
 });
@@ -642,24 +641,24 @@ Object.assign(BUILDINGS, {
 RECIPES.push({ out: { polenta: 2 }, in: { farina_mais: 1, acqua_bollita: 1 }, tools: ['pentola'], near: 'fuoco', skill: ['cucina', 0], cat: 'Cibo e acqua', ret: { bottiglia: 1 }, label: 'Polenta' });
 // ---------- carte del territorio ----------
 Object.assign(ITEMS, {
-  carta_stradale: { n: 'Atlante stradale', cat: 'attrezzo', w: 0.4, v: 0.5, d: 'Strade, paesi e confini. Sulla mappa principale vedi tutta la regione e in quella dell\'esagono le strade e i paesi, ma non cosa c\'è dentro.' },
-  carta_topografica: { n: 'Carta topografica 1:25.000', cat: 'attrezzo', w: 0.05, v: 0.1, d: 'Ogni casa, ogni sentiero, ogni fontana della zona in cui l\'hai trovata: conosci in dettaglio il suo esagono e quelli intorno.' },
+  carta_stradale: { n: 'Atlante stradale', cat: 'attrezzo', w: 0.4, d: 'Strade, paesi e confini. Sulla mappa principale vedi tutta la regione e in quella dell\'esagono le strade e i paesi, ma non cosa c\'è dentro.' },
+  carta_topografica: { n: 'Carta topografica 1:25.000', cat: 'attrezzo', w: 0.05, d: 'Ogni casa, ogni sentiero, ogni fontana della zona in cui l\'hai trovata: conosci in dettaglio il suo esagono e quelli intorno.' },
 });
 for (const [t, m, p] of [['cassa_auto', 'carta_stradale', .18], ['scrivania', 'carta_stradale', .05], ['posta', 'carta_stradale', .2], ['posta', 'carta_topografica', .15],
   ['carabinieri', 'carta_topografica', .5], ['carabinieri', 'carta_stradale', .3], ['sport', 'carta_topografica', .3], ['scrivania', 'carta_topografica', .03], ['cassetto', 'carta_topografica', .015], ['rifugio_cassetto', 'carta_topografica', .4], ['pompieri', 'carta_topografica', .35], ['agrario', 'carta_topografica', .15]])
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);
 
 // ---------- la guida ai rifugi: la mappa con tutti i rifugi e i bivacchi veri della regione (rifugi.js) ----------
-ITEMS.guida_rifugi = { n: 'Guida ai rifugi', cat: 'attrezzo', w: 0.35, v: 0.5, d: 'Un libretto sgualcito con la mappa pieghevole di tutti i rifugi e i bivacchi della regione. Consultala per trovare quelli più comodi da raggiungere da dove sei.' };
+ITEMS.guida_rifugi = { n: 'Guida ai rifugi', cat: 'attrezzo', w: 0.35, d: 'Un libretto sgualcito con la mappa pieghevole di tutti i rifugi e i bivacchi della regione. Consultala per trovare quelli più comodi da raggiungere da dove sei.' };
 for (const [t, p] of [['cassetto', .012], ['scrivania', .04], ['posta', .2], ['sport', .45], ['cassa_auto', .04], ['rifugio_cassetto', .5], ['bivacco', .15], ['baita', .1]]) LOOT[t].push(['guida_rifugi', p, 1, 1]);
 
 // ---------- veicoli ----------
 Object.assign(ITEMS, {
-  gasolio: { n: 'Gasolio (1 l)', cat: 'risorsa', w: 0.85, v: 1.2, d: 'Per i motori diesel: fuoristrada, furgoni, camper, trattori. Si travasa dai serbatoi con un tubo.' },
-  ruota: { n: 'Ruota di scorta', cat: 'risorsa', w: 11, v: 45, d: 'Cerchio e gomma, smontati da un\'auto ferma. Per cambiare una gomma a terra (serve una chiave inglese).' },
-  centralina: { n: 'Centralina d\'auto', cat: 'risorsa', w: 0.6, v: 0.8, d: 'Il cervello elettronico di un motore moderno. Montata su un\'auto che l\'impulso ha fermato, può farla ripartire (Meccanica 3).' },
-  catene: { n: 'Catene da neve', cat: 'attrezzo', w: 7, v: 6, d: 'Si montano sulle ruote di un fuoristrada o di un\'auto: nella neve alta e sul ghiaccio fanno la differenza.' },
-  chiavi_auto: { n: 'Chiavi d\'auto', cat: 'attrezzo', w: 0.05, v: 0.05, d: 'Un mazzo di chiavi con il telecomando. Aprono e avviano il mezzo parcheggiato vicino a dove le hai trovate.' },
+  gasolio: { n: 'Gasolio (1 l)', cat: 'risorsa', w: 0.85, d: 'Per i motori diesel: fuoristrada, furgoni, camper, trattori. Si travasa dai serbatoi con un tubo.' },
+  ruota: { n: 'Ruota di scorta', cat: 'risorsa', w: 11, d: 'Cerchio e gomma, smontati da un\'auto ferma. Per cambiare una gomma a terra (serve una chiave inglese).' },
+  centralina: { n: 'Centralina d\'auto', cat: 'risorsa', w: 0.6, d: 'Il cervello elettronico di un motore moderno. Montata su un\'auto che l\'impulso ha fermato, può farla ripartire (Meccanica 3).' },
+  catene: { n: 'Catene da neve', cat: 'attrezzo', w: 7, d: 'Si montano sulle ruote di un fuoristrada o di un\'auto: nella neve alta e sul ghiaccio fanno la differenza.' },
+  chiavi_auto: { n: 'Chiavi d\'auto', cat: 'attrezzo', w: 0.05, d: 'Un mazzo di chiavi con il telecomando. Aprono e avviano il mezzo parcheggiato vicino a dove le hai trovate.' },
 });
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
 // i barconi di Lecco: chi li teneva era ben fornito
@@ -680,8 +679,8 @@ LOOT.cassa_auto.push(['catene', .08, 1, 1]); LOOT.brico.push(['catene', .15, 1, 
 if (LOOT.agrario) LOOT.agrario.push(['gasolio', .35, 3, 10]);
 // ---------- barche ----------
 Object.assign(ITEMS, {
-  pagaia: { n: 'Pagaia', cat: 'attrezzo', w: 1.1, v: 3, d: 'Per kayak, canoe, gommoni e zattere. Senza, si va avanti con le mani: lentissimi.' },
-  remi: { n: 'Coppia di remi', cat: 'attrezzo', w: 4, v: 7, d: 'Per le barche a remi, le Lucie e le lance col motore spento.' },
+  pagaia: { n: 'Pagaia', cat: 'attrezzo', w: 1.1, d: 'Per kayak, canoe, gommoni e zattere. Senza, si va avanti con le mani: lentissimi.' },
+  remi: { n: 'Coppia di remi', cat: 'attrezzo', w: 4, d: 'Per le barche a remi, le Lucie e le lance col motore spento.' },
 });
 STRUCTS.zattera = { n: 'Zattera', d: 'Tronchi legati con la corda. Lenta, ma attraversa fiumi e laghi con te e il cane. Si costruisce sulla riva.' };
 RECIPES.push(
@@ -690,17 +689,17 @@ RECIPES.push(
   { out: { remi: 1 }, in: { asse: 3, chiodi: 6 }, tools: ['sega', 'coltello'], cat: 'Attrezzi', label: 'Coppia di remi' });
 // ---------- strumenti musicali: per passare il tempo suonando (melodie e suono in strumenti.js) ----------
 Object.assign(ITEMS, {
-  chitarra: { n: 'Chitarra classica', cat: 'varie', w: 1.6, v: 12, d: 'Corde di nylon, qualche graffio, ancora intonata. Suonala quando devi aspettare: il tempo passa e ti stanchi meno. A tracolla, se non hai altro di ingombrante.' },
-  armonica: { n: 'Armonica a bocca', cat: 'varie', w: 0.1, v: 0.1, d: 'Sta in tasca e si suona ovunque, anche in sella. Si sente più lontano della chitarra.' },
+  chitarra: { n: 'Chitarra classica', cat: 'varie', w: 1.6, d: 'Corde di nylon, qualche graffio, ancora intonata. Suonala quando devi aspettare: il tempo passa e ti stanchi meno. A tracolla, se non hai altro di ingombrante.' },
+  armonica: { n: 'Armonica a bocca', cat: 'varie', w: 0.1, d: 'Sta in tasca e si suona ovunque, anche in sella. Si sente più lontano della chitarra.' },
 });
 for (const [t, m, p] of [['armadio', 'chitarra', .05], ['sacrestia', 'chitarra', .25], ['rifugio_armadio', 'chitarra', .3], ['baita', 'chitarra', .06], ['cassa_auto', 'chitarra', .02],
   ['cassetto', 'armonica', .03], ['scrivania', 'armonica', .03], ['rifugio_cassetto', 'armonica', .25], ['baita', 'armonica', .12], ['bivacco', 'armonica', .12], ['posta', 'armonica', .04]])
   LOOT[t].push([m, p, 1, 1]);
 // ---------- lo stereo a pile e le musicassette (stereo.js): dove si trovano lo dice TROVA, vedi lootFor in game.js ----------
-ITEMS.stereo = { n: 'Stereo portatile anni 90', cat: 'varie', w: 2.6, v: 9, d: `Due casse, il manico, lo sportello della cassetta. Niente chip: l'impulso non gli ha fatto nulla. Va con ${PILE} batterie, per ${PILE_ORE} ore.` };
-for (const [k, c] of Object.entries(CASSETTE)) ITEMS[k] = { n: c.n, cat: 'varie', w: 0.05, v: 0.1, d: c.chi ? `Lato A: «${c.lati[0].n}». Lato B: «${c.lati[1].n}». Serve uno stereo.` : 'Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web).' };
+ITEMS.stereo = { n: 'Stereo portatile anni 90', cat: 'varie', w: 2.6, d: `Due casse, il manico, lo sportello della cassetta. Niente chip: l'impulso non gli ha fatto nulla. Va con ${PILE} batterie, per ${PILE_ORE} ore.` };
+for (const [k, c] of Object.entries(CASSETTE)) ITEMS[k] = { n: c.n, cat: 'varie', w: 0.05, d: c.chi ? `Lato A: «${c.lati[0].n}». Lato B: «${c.lati[1].n}». Serve uno stereo.` : 'Qualcuno registrava le canzoni dalla radio, col dito sul tasto. Serve uno stereo (e internet: suona vere radio web).' };
 // ---------- carte da gioco: il solitario (solitario.js); nei bar vedi game.js ----------
-ITEMS.carte_gioco = { n: 'Mazzo di carte', cat: 'varie', w: 0.1, v: 0.1, d: 'Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore.' };
+ITEMS.carte_gioco = { n: 'Mazzo di carte', cat: 'varie', w: 0.1, d: 'Cinquantadue carte da ramino, consumate agli angoli, e ci sono tutte. Un solitario fa passare il tempo e rilassa, senza fare rumore.' };
 for (const [t, p] of [['cassetto', .08], ['scrivania', .04], ['sacrestia', .12], ['cassa_auto', .04], ['posta', .05], ['rifugio', .3], ['rifugio_cassetto', .4], ['baita', .2], ['bivacco', .25]]) LOOT[t].push(['carte_gioco', p, 1, 1]);
 // il binocolo: di cacciatori, escursionisti e guardie, non solo nei negozi
 for (const [t, p] of [['baita', .2], ['bivacco', .12], ['rifugio_armadio', .25], ['cassa_auto', .03]]) LOOT[t].push(['binocolo', p, 1, 1]);
@@ -772,16 +771,16 @@ for (const id of CHIP) {
 // ---------- il centro di accoglienza: equipaggiamenti speciali e militari abbandonati dall'esercito ----------
 // Si trovano solo lì. Le casse militari sono schermate: l'elettronica che c'è dentro funziona ancora.
 Object.assign(ITEMS, {
-  fucile_ass: { n: 'Fucile d\'assalto', cat: 'difesa', w: 3.5, v: 4, d: 'In dotazione all\'esercito: spara in fretta e arriva a 70 m (100 con l\'ottica). Usa munizioni 5,56. Rumorosissimo.' },
-  mun556: { n: 'Munizioni 5,56 mm', cat: 'difesa', w: 0, v: 0.01, d: 'Per il fucile d\'assalto.' },
-  granata: { n: 'Bomba a mano', cat: 'difesa', w: 0.45, v: 0.3, d: 'Si lancia fino a 12 m: investe tutti quelli vicini al punto in cui cade. Si sente a chilometri.' },
-  fumogeno: { n: 'Granata fumogena', cat: 'difesa', w: 0.5, v: 0.4, d: 'Una cortina di fumo: chi ti insegue ti perde. In combattimento rende molto più facile fuggire e più difficile colpirti.' },
-  visore: { n: 'Visore notturno', cat: 'attrezzo', w: 0.6, v: 0.8, d: 'Vedi al buio senza accendere luci, e puoi mirare di notte fino a 60 m. Si accende da qui o con Maiusc+T.' },
-  giubbotto_tattico: { n: 'Giubbotto tattico con piastre', cat: 'vestito', w: 7, v: 6, armor: 0.5, warm: 6, wear: true, d: 'Piastre balistiche militari: ferma quasi tutto, ma pesa.' },
-  elmetto_bal: { n: 'Elmetto balistico', cat: 'vestito', w: 1.4, v: 3, armor: 0.2, warm: 2, wear: true, d: 'In kevlar, dell\'esercito.' },
-  mimetica: { n: 'Tuta mimetica', cat: 'vestito', w: 1.6, v: 3, warm: 12, wear: true, d: 'Giacca e pantaloni militari imbottiti: all\'aperto ti notano da più vicino.' },
-  maschera_nbc: { n: 'Maschera NBC militare', cat: 'vestito', w: 0.8, v: 1.5, prot: 0.45, wear: true, d: 'A pieno facciale con filtro militare: contro la ricaduta è meglio di una maschera antigas.' },
-  tuta_nbc: { n: 'Tuta NBC militare', cat: 'vestito', w: 2.2, v: 4, prot: 0.45, warm: 10, wear: true, d: 'Strato di carbone attivo contro la contaminazione. Impermeabile: protegge anche sotto la pioggia radioattiva.' },
+  fucile_ass: { n: 'Fucile d\'assalto', cat: 'difesa', w: 3.5, d: 'In dotazione all\'esercito: spara in fretta e arriva a 70 m (100 con l\'ottica). Usa munizioni 5,56. Rumorosissimo.' },
+  mun556: { n: 'Munizioni 5,56 mm', cat: 'difesa', w: 0, d: 'Per il fucile d\'assalto.' },
+  granata: { n: 'Bomba a mano', cat: 'difesa', w: 0.45, d: 'Si lancia fino a 12 m: investe tutti quelli vicini al punto in cui cade. Si sente a chilometri.' },
+  fumogeno: { n: 'Granata fumogena', cat: 'difesa', w: 0.5, d: 'Una cortina di fumo: chi ti insegue ti perde. In combattimento rende molto più facile fuggire e più difficile colpirti.' },
+  visore: { n: 'Visore notturno', cat: 'attrezzo', w: 0.6, d: 'Vedi al buio senza accendere luci, e puoi mirare di notte fino a 60 m. Si accende da qui o con Maiusc+T.' },
+  giubbotto_tattico: { n: 'Giubbotto tattico con piastre', cat: 'vestito', w: 7, armor: 0.5, warm: 6, wear: true, d: 'Piastre balistiche militari: ferma quasi tutto, ma pesa.' },
+  elmetto_bal: { n: 'Elmetto balistico', cat: 'vestito', w: 1.4, armor: 0.2, warm: 2, wear: true, d: 'In kevlar, dell\'esercito.' },
+  mimetica: { n: 'Tuta mimetica', cat: 'vestito', w: 1.6, warm: 12, wear: true, d: 'Giacca e pantaloni militari imbottiti: all\'aperto ti notano da più vicino.' },
+  maschera_nbc: { n: 'Maschera NBC militare', cat: 'vestito', w: 0.8, prot: 0.45, wear: true, d: 'A pieno facciale con filtro militare: contro la ricaduta è meglio di una maschera antigas.' },
+  tuta_nbc: { n: 'Tuta NBC militare', cat: 'vestito', w: 2.2, prot: 0.45, warm: 10, wear: true, d: 'Strato di carbone attivo contro la contaminazione. Impermeabile: protegge anche sotto la pioggia radioattiva.' },
 });
 Object.assign(LOOT, {
   centro_armi: [['mun556', .5, 10, 30], ['mun9', .4, 8, 24], ['elmetto_bal', .2, 1, 1], ['mimetica', .35, 1, 1], ['guanti', .3, 1, 1], ['coltello', .25, 1, 1], ['scarponi', .2, 1, 1]],
@@ -801,13 +800,13 @@ export const CENTRO_STOCK = {
 };
 // ---------- la corrente: generatori, pannelli portatili, batterie e quello che ci si attacca (energia.js) ----------
 Object.assign(ITEMS, {
-  generatore_p: { n: 'Generatore portatile', cat: 'attrezzo', w: 21, v: 30, d: 'A benzina, 2000 watt, avviamento a strappo: niente elettronica, l\'impulso non gli ha fatto nulla. Va tenuto all\'aperto: i gas di scarico uccidono. Si sente da lontano.' },
-  pannello_p: { n: 'Pannello solare portatile', cat: 'attrezzo', w: 4.5, v: 9, d: 'Pieghevole, da campeggio, 100 watt col sole pieno. Silenzioso e non consuma niente: rarissimo. Si apre all\'aperto e si collega a una batteria da accumulo.' },
-  accumulo: { n: 'Batteria da accumulo', cat: 'attrezzo', w: 13, v: 11, d: 'Un chilowattora in una cassetta di metallo con le prese. Si carica con i pannelli o col generatore e dà corrente quando serve.' },
-  lampadina: { n: 'Lampadine e portalampada', cat: 'risorsa', w: 0.15, v: 0.4, d: 'Vecchie lampadine a filamento, con attacco e portalampada. Con un po\' di cavo diventano un impianto luci.' },
-  stufetta: { n: 'Stufetta elettrica', cat: 'attrezzo', w: 2.5, v: 8, d: 'Una resistenza e una griglia. Scalda senza fumo, ma beve 700 watt: con il generatore va, una batteria la svuota in poco più di un\'ora.' },
-  piastra: { n: 'Piastra elettrica', cat: 'attrezzo', w: 2.2, v: 5, d: 'Due piastre in ghisa. Collegata alla corrente, cucina e bolle come il fuoco, senza fumo e senza legna.' },
-  cb: { n: 'Baracchino CB a valvole', cat: 'attrezzo', w: 6, v: 9, d: 'Una radio ricetrasmittente da camionisti, così vecchia da non avere un chip. Con la corrente senti chi parla nella zona.' },
+  generatore_p: { n: 'Generatore portatile', cat: 'attrezzo', w: 21, d: 'A benzina, 2000 watt, avviamento a strappo: niente elettronica, l\'impulso non gli ha fatto nulla. Va tenuto all\'aperto: i gas di scarico uccidono. Si sente da lontano.' },
+  pannello_p: { n: 'Pannello solare portatile', cat: 'attrezzo', w: 4.5, d: 'Pieghevole, da campeggio, 100 watt col sole pieno. Silenzioso e non consuma niente: rarissimo. Si apre all\'aperto e si collega a una batteria da accumulo.' },
+  accumulo: { n: 'Batteria da accumulo', cat: 'attrezzo', w: 13, d: 'Un chilowattora in una cassetta di metallo con le prese. Si carica con i pannelli o col generatore e dà corrente quando serve.' },
+  lampadina: { n: 'Lampadine e portalampada', cat: 'risorsa', w: 0.15, d: 'Vecchie lampadine a filamento, con attacco e portalampada. Con un po\' di cavo diventano un impianto luci.' },
+  stufetta: { n: 'Stufetta elettrica', cat: 'attrezzo', w: 2.5, d: 'Una resistenza e una griglia. Scalda senza fumo, ma beve 700 watt: con il generatore va, una batteria la svuota in poco più di un\'ora.' },
+  piastra: { n: 'Piastra elettrica', cat: 'attrezzo', w: 2.2, d: 'Due piastre in ghisa. Collegata alla corrente, cucina e bolle come il fuoco, senza fumo e senza legna.' },
+  cb: { n: 'Baracchino CB a valvole', cat: 'attrezzo', w: 6, d: 'Una radio ricetrasmittente da camionisti, così vecchia da non avere un chip. Con la corrente senti chi parla nella zona.' },
 });
 STRUCTS.generatore.d = 'Un motore, una dinamo e tanta pazienza: 1000 watt a benzina. Va tenuto all\'aperto, fa rumore.'; STRUCTS.generatore.n = 'Generatore fatto in casa';
 STRUCTS.solare.d = 'Pannello da tetto, inverter e batteria d\'auto su un telaio: 150 watt col sole pieno. Si monta all\'aperto.';
@@ -848,7 +847,7 @@ CENTRO_STOCK.bancale.push({ generatore_p: 1, benzina: 4, cavi: 2 }); // il grupp
 // ---------- la radio militare (reti, conversazioni e segnale in radiomil.js) ----------
 // Costruita per resistere all'impulso: non è fra i CHIP. Di sicuro ce l'hanno la staffetta sulla provinciale (staffStep in game.js),
 // la prima caserma dei carabinieri e il centro di accoglienza; altrove è rara
-ITEMS.radio_mil = { n: 'Radio militare', cat: 'attrezzo', w: 3.8, v: 6, d: 'Una ricetrasmittente da campo dell\'esercito, schermata contro l\'impulso. In cuffia senti i militari parlarsi: convogli, presidi, reparti in quota. Va a pile. Più sei in alto, meglio si sente (Maiusc+R).' };
+ITEMS.radio_mil = { n: 'Radio militare', cat: 'attrezzo', w: 3.8, d: 'Una ricetrasmittente da campo dell\'esercito, schermata contro l\'impulso. In cuffia senti i militari parlarsi: convogli, presidi, reparti in quota. Va a pile. Più sei in alto, meglio si sente (Maiusc+R).' };
 for (const [t, p] of [['carabinieri_armi', .12], ['carabinieri', .05], ['pompieri', .03], ['rifugio', .06], ['centro_camion', .12], ['centro_tecnico', .2]]) LOOT[t].push(['radio_mil', p, 1, 1]);
 CENTRO_STOCK.bancale.find(g => g.binocolo).radio_mil = 1;
 // ---------- il rifugio sull'albero (misure, migliorie e disegno in casetta.js) ----------

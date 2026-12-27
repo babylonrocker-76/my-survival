@@ -1520,7 +1520,7 @@ function contextActions() {
     if (qui.length > 1 || qui.length && alCampo(...petAt(qui[0][0], qui[0][1]))) A.unshift(['horse', `${nomi(qui.map(([r]) => r))}: ${qui.every(([r]) => alPascolo(r)) ? 'al pascolo' : qui.every(([r]) => postoDi(r)) ? 'al pascolo e di guardia' : `ti ${qui.length > 1 ? 'aspettano' : 'aspetta'}`} qui`, 'Lascia da mangiare, o riprendili con te', '', campoPanel]);
     if (io.length && nearBoat(20)) A.unshift(['horse', `Lascia qui ${nomi(io.map(([r]) => r))}`, `${petWaterNear(st.x, st.y, CORDA) ? 'Arrivano all\'acqua da soli' : 'Qui non c\'è acqua'}. Poi torni a prenderli`, '', () => { if (lasciaAnimali()) campoPanel(); }]); }
   if (!moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
-  return A.map((a, i) => [a, i]).sort((p, q) => (q[0][5] ? 1 : 0) - (p[0][5] ? 1 : 0) || p[1] - q[1]).map(p => p[0]).slice(0, 6); // prima le urgenti
+  return A.map((a, i) => [a, i]).sort((p, q) => (q[0][5] ? 1 : 0) - (p[0][5] ? 1 : 0) || p[1] - q[1]).map(p => p[0]).filter((a, i) => i < 6 || a[0] === 'drone'); // prima le urgenti; il drone c'è sempre, anche quando hai attorno molte altre cose
 }
 function renderCtx() {
   const A = contextActions(), sig = A.map(a => a[1] + a[2] + a[3]).join('|');
@@ -1704,6 +1704,7 @@ const overLoad = () => weight() > capacity() + 1e-6; // conta solo il peso, non 
 const nearPlaces = () => movePlaces().filter(p => p.id !== 'inv' && p.id !== 'worn');
 const nearWith = k => nearPlaces().find(p => p.all()[k] > 0);
 const onMount = k => myHorses().some(([r, n]) => canLoad(r) && cargoHere(r, n) && [r.bagsIn, r.hang, r.back].some(o => o?.[k] > 0)); // sul cavallo nei paraggi
+const NO_FURTO = new Set(['biglietto', 'telefono', 'drone']); // chi ti strappa la roba di dosso non prende quello che non ritroveresti più
 const useOnce = k => { const it = ITEMS[k]; return k !== 'pasta' && !!(it.food || it.heal || it.book) || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k); }; // si usano e quel che resta torna al suo posto
 const useHeld = k => ['visore', 'radio_mil', 'binocolo', 'carte_gioco', 'guida_rifugi', 'stereo'].includes(k) || !!CANNE[k] || !!PLAY[k] || !!CASSETTE[k]; // queste devi averle con te
 const canUse = k => useOnce(k) || useHeld(k) || !!BOMB[k] || k === 'fumogeno' || !!MOUNT[k];
@@ -1713,8 +1714,9 @@ function useNear(from, k, again) { // again: ridisegna il pannello da cui arrivi
   const src = [[from, k]]; if (k === 'powerbank' && !has('drone')) { const p = nearWith('drone'); if (p) src.push([p, 'drone']); } // ricarica il drone anche se è rimasto sul cavallo
   const before = { ...st.inv };
   for (const [p, i] of src) { p.take(i, 1); add(i, 1); }
-  useItem(k);
-  for (const [i, n] of Object.entries(st.inv)) { const q = n - (before[i] || 0), p = src.find(x => x[1] === i)?.[0] || from; if (q > 0 && p.ok(i) && p.room(i, q) >= q) { add(i, -q); p.put(i, q); } } // quel che resta, bottiglia vuota compresa, torna dov'era
+  const volo = st.drone; useItem(k);
+  for (const [i, n] of Object.entries(st.inv)) { if (i === 'drone' && st.drone && !volo) continue; // è decollato: quando scende torna da te, non dove l'avevi preso
+    const q = n - (before[i] || 0), p = src.find(x => x[1] === i)?.[0] || from; if (q > 0 && p.ok(i) && p.room(i, q) >= q) { add(i, -q); p.put(i, q); } } // quel che resta, bottiglia vuota compresa, torna dov'era
   if (modalOpen && st.hp > 0) again?.();
 }
 // non ci sta: invece di dire solo di no, il gioco propone cosa lasciare e dove. Un clic fa tutto lo scambio
@@ -2008,6 +2010,18 @@ function droneStep(dt) {
   if (D.h < DRONE.alt) { D.h = Math.min(DRONE.alt, D.h + dt * DRONE.alt / DRONE.up); if (D.h === DRONE.alt) log(`Drone in quota a ${DRONE.alt} metri: comincia a girare in cerchio e a perlustrare.`, '#e8d27a'); return; }
   const a0 = D.a; D.a += dt * DRONE_LAP / (D.lap || 16); scoutSweep(D, a0, D.a);
   if (a0 < DRONE_LAP && D.a >= DRONE_LAP) { log(`Primo giro completato. ${scoutTxt()}. Clic sulla ripresa del drone per vederli tutti.`, '#8fb36a'); giroFatto(D); }
+}
+// Partite di prima: il drone poteva restare in un posto lontano, o andare perso con un cavallo o un predone. Una volta sola, chi l'ha già
+// fatto volare e non l'ha con sé lo riprende; se è sui suoi cavalli o nello zaino posato, il gioco dice dov'è
+function droneRitrova() {
+  if (st.droneOk) return; st.droneOk = 1;
+  if (st.droneCh == null && !st.scout && !st.drone || has('drone')) return;
+  const h = [st.horse, st.parkedHorse, st.cargoHorse].find(h => h && [h.bagsIn, h.hang, h.back].some(o => o?.drone > 0));
+  if (h) return log(`Il tuo drone è nel carico di ${h.name}.`, '#e8d27a');
+  if (st.packAt && st.cont[st.packAt]?.drone > 0) return log('Il tuo drone è nello zaino che hai posato a terra.', '#e8d27a');
+  const box = [...Object.values(st.cont), ...Object.values(st.casette || {}).map(c => c.box), ...[...Object.values(st.veh || {}), ...Object.values(st.boats || {})].map(v => v.cargo)].find(o => o?.drone > 0);
+  if (box) boxTake(box, 'drone', 1);
+  add('drone', 1); log('Hai ritrovato il tuo drone: adesso è con te, fra gli attrezzi dell\'inventario.', '#8fb36a');
 }
 const scoutPlaces = () => st.scout.places.filter(m => Math.hypot(m.x - st.scout.x, m.y - st.scout.y) <= scoutR(st.scout));
 function scoutTxt() { const c = k => st.scout.live.filter(m => m.c === k).length, p = scoutPlaces().length; return `Pericoli ${c('danger')}, persone ${c('people')}, animali ${c('animal')}, luoghi ${p}`; }
@@ -3084,11 +3098,15 @@ function drawLead(c, r) { // la corda, dalla groppa del principale al muso dell'
   c.save(); c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag, x1, y1);
   c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = Math.max(2, r.s * .1); c.stroke(); c.strokeStyle = '#c8a86a'; c.lineWidth = Math.max(1.2, r.s * .055); c.stroke(); c.restore();
 }
-function loseCargoHorse() { // muore: il carico resta a terra, in un sacco, e te lo ritrovi nell'inventario
+function loseCargoHorse() { // muore: il carico resta a terra, in un sacco
   const p = st.cargoHorse; if (!p) return; const n = npcs.find(m => m.lead), [x, y] = n ? [n.x, n.y] : p.x != null ? [p.x, p.y] : [gx(), gy()];
-  st.cargoHorse = null; const all = p.back || {};
-  for (const [k, q] of Object.entries(all)) { const at = dropAt(x, y, k, q);  }
-  if (Object.keys(all).length) log(`Il carico di ${p.name} è rimasto a terra${distTo(x, y) < 3 ? ', qui' : `, a ${fmtD(distTo(x, y))} verso ${dirOf(...relTo(x, y))}`}.`, '#e8d27a');
+  st.cargoHorse = null; caricoATerra(p, x, y);
+}
+// quello che un cavallo portava (alla sella, dietro, nelle borse) resta a terra dov'era
+function caricoATerra(p, x, y) {
+  let n = 0; for (const o of [p.hang, p.back, p.bagsIn]) for (const [k, q] of Object.entries(o || {})) if (q > 0) { dropAt(x, y, k, q); n++; }
+  p.hang = {}; p.back = {}; p.bagsIn = {};
+  if (n) log(`Il carico di ${p.name} è rimasto a terra${distTo(x, y) < 3 ? ', qui' : `, a ${fmtD(distTo(x, y))} verso ${dirOf(...relTo(x, y))}`}.`, '#e8d27a');
 }
 // ---------- il fischio: richiama i tuoi animali ----------
 // Il compagno che ti aspetta seduto (loose), il cavallo al pascolo e quello legato arrivano da soli per la strada più breve: il cavallo è legato
@@ -3267,7 +3285,7 @@ function petsTick() {
     if (r.hp <= 0) {
       log(horse ? `${nm} crolla sulle ginocchia e non si rialza più. ${r.food <= 0 || r.drink <= 0 ? 'Fame e sete l\'hanno finito.' : 'Le ferite erano troppo gravi.'}` : `${nm} si accuccia, ti guarda un'ultima volta e chiude gli occhi.`, '#d04a3a');
       if (r.name) addio(st, r.name, `${r.name} è morto. ${r.food <= 0 || r.drink <= 0 ? 'Aveva fame e sete, e non me ne sono accorto in tempo.' : 'Le ferite erano troppo gravi.'}`, luogo());
-      if (cargo) loseCargoHorse();
+      if (cargo) loseCargoHorse(); else if (horse) caricoATerra(r, ...(n ? [n.x, n.y] : r === st.horse || r.x == null ? [gx(), gy()] : [r.x, r.y]));
       if (n) { n.hp = 0; addBody?.(n, false); }
       if (cargo) continue;
       if (horse) { if (st.horse) { st.horse = null; st.running = false; } st.parkedHorse = null; } else st.dog = null;
@@ -3485,7 +3503,7 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
       if (a === 'sazio') { const f0 = r.food, gz = erbaPer(n ? n.x : st.x, n ? n.y : st.y); petsTick(); doWait(orePascolo(r, gz) * 60); petsTick(); return log(`${r.name} ha brucato ${gz.what}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); }
       if (a === 'campo') { closeModal(); if (lasciaAnimali()) campoPanel(); return; }
       if (a === 'monta') return mountHorse(n);
-      if (a === 'libera') { closeModal(); addio(st, r.name, `Ho lasciato libero ${r.name}. È rimasto un momento a guardarmi, poi se n'è andato.`, luogo()); if (soma) st.cargoHorse = null; else st.parkedHorse = null; Object.assign(n, { lead: false, follow: false, tied: false, hname: null, state: 'wander', t: 0 }); return log(`Togli la cavezza a ${r.name}. Resta un momento a guardarti, poi si allontana.`); }
+      if (a === 'libera') { closeModal(); addio(st, r.name, `Ho lasciato libero ${r.name}. È rimasto un momento a guardarmi, poi se n'è andato.`, luogo()); caricoATerra(r, n.x, n.y); if (soma) st.cargoHorse = null; else st.parkedHorse = null; Object.assign(n, { lead: false, follow: false, tied: false, hname: null, state: 'wander', t: 0 }); return log(`Togli la cavezza a ${r.name}. Resta un momento a guardarti, poi si allontana.`); }
       if (a === 'lega') { finePascolo(r, n); if (n) n.call = null; r.tied = true; if (n) { n.tied = true; n.follow = false; n.home = [n.x, n.y]; r.x = n.x; r.y = n.y; } log(`Leghi ${r.name} ${has('corda') ? 'con la corda ' : 'per le redini '}a un palo, con un nodo a sgancio rapido. Ti aspetta qui: se fischi (.) ti raggiunge.`, '#8fb36a'); return again(); }
       if (a === 'slega' && soma && main) { const at = leadAnchor();
         if (!at || Math.hypot(at[0] - n.x, at[1] - n.y) > 25) { log(`${main.name} è troppo lontano: portalo qui vicino.`); return again(); }
@@ -6975,7 +6993,7 @@ function npcStep(dt) {
     cpCar: id => { const c = cpById.get(id); return c && !cpDrive.has(id) ? [c.x, c.y] : null; },
     goOutside: n => { const b = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (b?.pocket) [n.x, n.y] = outSpot(b.out); },
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
-    onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.cargoHorse.name, `Hanno ucciso ${st.cargoHorse.name}.`, luogo()); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.parkedHorse.name, `Hanno ucciso ${st.parkedHorse.name}.`, luogo()); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
+    onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.cargoHorse.name, `Hanno ucciso ${st.cargoHorse.name}.`, luogo()); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.parkedHorse.name, `Hanno ucciso ${st.parkedHorse.name}.`, luogo()); caricoATerra(st.parkedHorse, n.x, n.y); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
     friendBite: (dog, foe, dmg) => { dmg *= (1 + 0.15 * petLvl()) * (1 + petForza()); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); if (dog.lotta !== foe.group) { dog.lotta = foe.group; petCresce(dog); } for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log(st.su ? 'Hanno girato un po\' sotto l\'albero, senza trovare il modo di salire. Se ne vanno.' : 'Ti hanno perso di vista.', st.su ? '#8fb36a' : undefined); },
@@ -6984,7 +7002,7 @@ function npcStep(dt) {
     onHit: n => {
       const D = NPC_DEF[n.type];
       // il tuo cane si mette in mezzo
-      if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); st.horse = null; st.running = false; } return; }
+      if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); caricoATerra(st.horse, gx(), gy()); st.horse = null; st.running = false; } return; }
       const dog = npcs.find(m => m.state === 'friend' && (!m.tied || diGuardia(st.dog)) && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
       if (dog && (D.animal || TAME[dog.type]) && Math.random() < ({ lupo: 0.55, orso: 0.65 }[dog.type] || 0.3) + 0.05 * petLvl()) { dog.hp -= dog.type === 'orso' ? 4 : 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); if (st.dog) addio(st, st.dog.name, `${st.dog.name} è morto per difendere me.`, luogo()); st.dog = null; } return; }
       const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1)) * DF().dmg;
@@ -6996,7 +7014,7 @@ function npcStep(dt) {
         return;
       }
       if (Math.random() < 0.3) {
-        const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k));
+        const pool = Object.keys(st.inv).filter(k => !NO_FURTO.has(k));
         if (pool.length) { const it = pool[Math.random() * pool.length | 0]; const q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); log(`Un predone ti strappa: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); }
       } else log('Ti colpiscono!', '#d04a3a');
       if (st.hp <= 0) st.cause = 'una banda di predoni';
@@ -9028,7 +9046,7 @@ function enemyTurn(opening) {
       st.hp = Math.max(0, st.hp - dmg); combat.fx.me = { t: performance.now(), dmg: Math.round(dmg) }; if (f.type === 'orso') f.hits = (f.hits || 0) + 1;
       cbLog({ cane: 'Il cane ti azzanna il braccio!', branco: 'Un morso alla gamba!', lupo: 'Il lupo ti azzanna e strattona!', orso: 'Una zampata ti scaraventa a terra!', agente: 'L\'agente ti colpisce col manganello!', bandito: `${D.n} ti colpisce!`, civile: 'Ti colpisce!' }[f.type] + ` −${Math.round(dmg)}`, '#d04a3a');
       if (D.animal && Math.random() < (f.type === 'orso' ? .6 : .15)) { st.bleed = (st.bleed || 0) + 1; cbLog('Sanguini: ti servono bende.', '#d04a3a'); }
-      if (f.type === 'bandito' && Math.random() < .2) { const pool = Object.keys(st.inv).filter(k => !['biglietto', 'telefono'].includes(k)); if (pool.length) { const it = pool[Math.random() * pool.length | 0], q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); cbLog(`Ti strappa di mano: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); } }
+      if (f.type === 'bandito' && Math.random() < .2) { const pool = Object.keys(st.inv).filter(k => !NO_FURTO.has(k)); if (pool.length) { const it = pool[Math.random() * pool.length | 0], q = Math.max(1, Math.ceil(st.inv[it] / 2)); add(it, -q); cbLog(`Ti strappa di mano: ${ITEMS[it].n}${q > 1 ? ' ×' + q : ''}.`, '#d04a3a'); } }
       if (st.hp <= 0) st.cause = { cane: 'un cane affamato', branco: 'un branco di cani inselvatichiti', lupo: 'i lupi', orso: 'un orso', agente: 'una pattuglia', bandito: 'una banda di predoni', civile: 'qualcuno che non voleva visite' }[f.type];
     } else if (combat.defend && meleeOf(wielded()) && Math.random() < .35 + .05 * skl('mischia')) { cbLog(`Pari e rispondi!`, '#8fb36a'); sfxMelee(wielded(), true, dove(f.x, f.y, foeT)); foeT += .3; cbDamage(f, wInfo(wielded()).dmg * .7, ITEMS[wielded()]?.n.toLowerCase() || 'i pugni', 'Contrattacchi:'); }
     else cbLog(`${D.n} ti manca.`);
@@ -9147,7 +9165,7 @@ function combatKey(k) {
 function capture(n) {
   st.captures = (st.captures || 0) + 1;
   aim = null; endBino(); clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
-  if (st.horse) { const c = st.cargoHorse && !st.cargoHorse.tied ? st.cargoHorse : null; log(`Ti hanno preso anche ${st.horse.name}${c ? ` e ${c.name}, con tutto il carico` : ''}.`, '#d04a3a'); for (const h of [st.horse, c]) if (h) addio(st, h.name, `Mi hanno preso ${h.name}.`, luogo()); st.horse = null; if (c) st.cargoHorse = null; }
+  if (st.horse) { const c = st.cargoHorse && !st.cargoHorse.tied ? st.cargoHorse : null; log(`Ti hanno preso anche ${st.horse.name}${c ? ` e ${c.name}, con tutto il carico` : ''}.`, '#d04a3a'); for (const h of [st.horse, c]) if (h) for (const o of [h.bagsIn, h.back]) if (o?.drone) { add('drone', o.drone); log('Il drone hai fatto in tempo a infilartelo in tasca.', '#8fb36a'); } for (const h of [st.horse, c]) if (h) addio(st, h.name, `Mi hanno preso ${h.name}.`, luogo()); st.horse = null; if (c) st.cargoHorse = null; }
   if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un camion diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
   const lost = [];
   for (const k of Object.keys(st.inv)) {
@@ -10072,7 +10090,7 @@ function beginGame(fresh) {
     setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
     setTimeout(() => log('In tasca hai la tua armonica a bocca. Quando devi aspettare, suonala: virgola (,).'), 16000);
   }
-  save(); if (!fresh) keepPoint();
+  droneRitrova(); save(); if (!fresh) keepPoint();
 }
 function slotsHtml(mode) {
   const fmtAt = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

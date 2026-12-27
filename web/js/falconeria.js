@@ -31,7 +31,7 @@ export const COMPITI = {
   stana: { n: 'Stana la selvaggina', fa: 'Batte basso siepi e boschetti e fa uscire allo scoperto la selvaggina nascosta, a tiro da te.', lez: 2, min: 2, stanca: 26, di: 'poiana' },
   ascolta: { n: 'Ascolta nel buio', fa: 'Di notte sente tutto quello che respira, anche dietro i muri: per un minuto e mezzo vedi segnati animali, persone e chi è nascosto nelle case.', lez: 2, min: 2, stanca: 20, di: 'allocco' },
   occhio: { n: 'Con i suoi occhi', fa: 'Parte come una freccia nella direzione in cui guardi, e tu vedi in diretta quello che vede lui. Segna tutto quello che sorvola.', lez: 3, min: 3, stanca: 24, di: 'falco' },
-  vista: { n: 'Vista d\'aquila', fa: 'Sale a mille metri di quota e perlustra un cerchio di 5 km di diametro, con te al centro. Segna tutto quello che trova, anche con la nebbia, e la zona resta sulla tua carta.', lez: 3, min: 4, stanca: 30, di: 'aquila' },
+  vista: { n: 'Vista d\'aquila', fa: 'Sale a mille metri di quota e perlustra un cerchio di 5 km di diametro, con te al centro. Segna pericoli, persone, animali e, di ogni tipo di luogo, i più vicini. Anche con la nebbia, e la zona resta sulla tua carta.', lez: 3, min: 4, stanca: 30, di: 'aquila' },
 };
 export const puo = (k, c) => COMPITI[c].di ? COMPITI[c].di === k : !COMPITI[c].solo || !!UCCELLI[k][COMPITI[c].solo];
 // i numeri dell'abilità, livello per livello (gli stessi scritti in skills.js)

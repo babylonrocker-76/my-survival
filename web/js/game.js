@@ -2735,10 +2735,10 @@ function routeTable(b, redraw) {
 }
 // Il fondo (terreno, strade, case) si disegna una volta per inquadratura; mentre trascini o fai zoom si sposta quello di prima.
 function drawZone(cv2, k, mosso) {
-  const c = cv2.getContext('2d'), { W, H } = zone, sc = zoneSc();
+  const c = ctxPannello(cv2), { W, H } = zone, sc = zoneSc();
   let B = zone.base;
   if (!B || !mosso && (B.x !== zone.x || B.y !== zone.y || B.sc !== sc)) {
-    const cv = B?.cv || document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+    const cv = B?.cv || document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const g = ctxPannello(cv); g.setTransform(k, 0, 0, k, 0, 0);
     zoneBase(g, W, H, sc, k); B = zone.base = { cv, x: zone.x, y: zone.y, sc };
   }
   c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#e4dcc4'; c.fillRect(0, 0, W, H);
@@ -5047,7 +5047,7 @@ function openRifugi() {
       <div id="rfSel"></div><div class="list" id="rfList"></div></div></div>`;
   openModal('Guida ai rifugi', html, b => {
     b.closest('.mbox').classList.add('wide');
-    const cv2 = b.querySelector('#rfMap'), k = Math.min(2, devicePixelRatio || 1); cv2.width = CW * k; cv2.height = CH * k; const c = cv2.getContext('2d');
+    const cv2 = b.querySelector('#rfMap'), k = Math.min(2, devicePixelRatio || 1); cv2.width = CW * k; cv2.height = CH * k; const c = ctxPannello(cv2);
     const draw = () => { c.setTransform(k, 0, 0, k, 0, 0); disegnaGuida(c, CW, CH, view2, { me, list: L2.map(v => v.r), top: top(), sel: rifUi.sel, goal: st.goal?.rif && rifById(st.goal.rif), bmp: mainBitmap() }); };
     const facts = v => `${ore(v.h)} a piedi · ${fmtKm(v)} verso ${dirOf(v.r.kx - me[0], v.r.ky - me[1])} · ${v.z} m`;
     const side = () => {

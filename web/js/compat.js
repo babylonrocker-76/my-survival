@@ -15,6 +15,6 @@ function roundRect(x, y, w, h, r = 0) {
 for (const C of [globalThis.CanvasRenderingContext2D, globalThis.OffscreenCanvasRenderingContext2D, globalThis.Path2D])
   if (C && !C.prototype.roundRect) C.prototype.roundRect = roundRect;
 
-// Contesto per i disegni dei pannelli (figura dell'equipaggiamento, ritratti, schizzi). willReadFrequently li fa
-// disegnare alla CPU: su alcune schede video queste tele arrivavano vuote, come succedeva al buio (render.js).
+// Contesto per i disegni dei pannelli (carte, guida ai rifugi, figura dell'equipaggiamento, ritratti, schizzi). willReadFrequently li fa
+// disegnare alla CPU: su alcune schede video queste tele arrivavano vuote o senza lo sfondo, come succedeva al buio (render.js).
 export const ctxPannello = cv => cv.getContext('2d', { willReadFrequently: true });

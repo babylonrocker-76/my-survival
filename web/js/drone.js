@@ -1,6 +1,7 @@
 // Il drone: sale a 100 m, gira in cerchio sopra il punto di partenza e perlustra tutto intorno: un chilometro, di più se chi lo guida è pratico.
 // Qui i numeri, le posizioni e i disegni; cosa c'è da vedere lo decide game.js.
 import { landAt, TILE } from './world.js';
+import { ctxPannello } from './compat.js';
 
 const TAU = Math.PI * 2;
 export const DRONE = { alt: 100, ring: 9, up: 4, hear: 12, hearP: .1, rientro: 80, avanzo: 3 }; // quota (m), raggio del cerchio (m), secondi per salire; entro quanti metri lo si può notare al decollo, e con che probabilità; metri al secondo quando torna da te; sotto quanti minuti la carica avanzata non basta per ripartire
@@ -63,7 +64,7 @@ function aerial(D, md) {
   const R = raggio(D), k = [D.x, D.y, R, md?.blds.length].join(); if (k === baseK) return base;
   const S = 680, sc = S / (2 * R), ox = D.x - R, oy = D.y - R, X = x => (x - ox) * sc, Y = y => (y - oy) * sc;
   base = document.createElement('canvas'); base.width = base.height = S; baseK = k;
-  const c = base.getContext('2d'), G = { 10: '#1d2f24', 20: '#26362a', 30: '#2c3b2e', 40: '#34402f', 50: '#363a37', 60: '#3d3f3c', 70: '#6a7270', 80: '#234050' };
+  const c = ctxPannello(base), G = { 10: '#1d2f24', 20: '#26362a', 30: '#2c3b2e', 40: '#34402f', 50: '#363a37', 60: '#3d3f3c', 70: '#6a7270', 80: '#234050' };
   for (let y = 0; y < S; y += 5) for (let x = 0; x < S; x += 5) { c.fillStyle = G[landAt((ox + (x + 2.5) / sc) * TILE, (oy + (y + 2.5) / sc) * TILE)] || '#2c352e'; c.fillRect(x, y, 5, 5); }
   if (!md) return base;
   const see = b => b && b[2] >= ox && b[0] <= ox + 2 * R && b[3] >= oy && b[1] <= oy + 2 * R;

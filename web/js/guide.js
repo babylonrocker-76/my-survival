@@ -192,7 +192,7 @@ export const GUIDE = [
     <li><b>Farselo amico:</b> tre pasti, uno ogni quaranta minuti almeno. Mangia di tutto: carne, pane, cracker, castagne. Se ne ricorda, anche se vola via.</li>
     <li><b>Volare in alto:</b> il primo compito, due lezioni. Sale, gira sempre più largo e ti <b>segnala tutto quello che vede</b>: persone, pericoli, animali, luoghi. Trovi tutto sulla carta e nel suo rapporto.</li>
     <li><b>Gli altri compiti</b> arrivano con l'abilità Falconeria: fare la guardia mentre cammini, cercare e portarti oggetti, cacciare, distrarre chi ti insegue.</li>
-    <li><b>I rapaci:</b> gheppio, poiana, allocco (vola di notte), falco pellegrino e, in montagna, l'aquila reale. Servono <b>guanti</b> e <b>carne o pesce crudi</b>. Vedono più lontano, e cacciano.</li>
+    <li><b>I rapaci:</b> gheppio, poiana, allocco (vola di notte), falco pellegrino e, in montagna, l'aquila reale. Servono <b>carne o pesce crudi</b> e dei <b>guanti</b>, oppure un <b>guanto da falconiere</b>: con Falconeria al livello 1 lo fai da Crea (<b>C</b>) con tre pezzi di cuoio e una corda, e i rapaci si spaventano la metà. Vedono più lontano, e cacciano.</li>
     <li>Si stancano e hanno fame. Un corvo si arrangia; un rapace a digiuno per un giorno se ne va. Col <b>punto</b> (fischio) li richiami.</li>
     <li><b>Dove sta:</b> un corvo va e viene dalla tua spalla, si posa su alberi e tetti e, al chiuso, sui mobili. Non si perde: ti segue da solo. In <b>furtivo</b> ti resta addosso.</li></ul>` },
   { id: 'rifugi', steps: [['Trova la guida ai rifugi (cassetti, uffici postali, negozi di sport, auto)', g => g.inv.guida_rifugi || g.ev.rifugi], ['Aprila e segna un rifugio come obiettivo', g => g.ev.rifGoal], ['Raggiungi un rifugio o un bivacco', g => g.ev.rifugio]],

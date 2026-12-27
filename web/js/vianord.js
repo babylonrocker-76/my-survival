@@ -10,6 +10,7 @@ export function riflessione(C) {
     'È la via che conosci: strade, sentieri, case dove fermarti e cercare da mangiare.',
     C.fam >= 2 && `È la strada che hanno fatto i ${C.fam >= 4 ? 'camion' : 'pullman'}: qualcuno può averli visti passare.`,
     C.cavallo ? `A cavallo si va veloci, e ${C.bestie} ${C.tanti ? 'vengono' : 'viene'} con te.` : C.bestie && `${C.bestie} ${C.tanti ? 'vengono' : 'viene'} con te, senza problemi.`,
+    C.blocco && '<b>Ma</b> la statale lungo il lago è chiusa, e chi la tiene non lascia passare gratis nessuno.',
     C.bande ? '<b>Ma</b> le strade adesso sono delle bande, e chi passa paga. Dovrai girare al largo dai paesi.' : '<b>Ma</b> ci sono i posti di blocco e il coprifuoco: dovrai lasciare l\'asfalto e muoverti di nascosto.',
   ]);
   const acqua = lista([

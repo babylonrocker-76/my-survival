@@ -1,7 +1,7 @@
 // Il collasso della società dopo l'attacco: al settimo giorno carabinieri e polizia abbandonano le loro funzioni, i pochi
 // militari superstiti tengono qualche presidio di soccorso, e fra il giorno 7 e il 15 le bande si prendono dei territori.
 // Qui ci sono i numeri, i testi e i disegni, senza stato di gioco: la logica sta in game.js (cerca «IL COLLASSO»).
-import { hash, elevAt, landAt } from './world.js';
+import { hash, elevAt, landAt, toKm } from './world.js';
 import { drawCamion } from './centro.js';
 import { VUOTO } from './fauna.js';
 
@@ -29,25 +29,33 @@ function banda(ci, cj, seme) {
       n: NOMI[mod(ci * 6 + cj + seme, NOMI.length)], col: COLORI[mod(ci + 2 * cj + seme, COLORI.length)], modo: h(8) < .5 ? 'pedaggio' : 'razzia' };
   cache.set(k, b); return b;
 }
+// la banda più forte: non dipende dalla partita. Tiene la statale nel punto in cui passa stretta fra la montagna e il lago (blocco), e non si sfalda
+const [NX, NY] = toKm(9.3386, 45.9023), [BX, BY] = toKm(9.35856, 45.88905);
+export const NORD = { id: 'nord', x: NX, y: NY, nato: CROLLO + 1, max: 2.3, forza: Infinity, a: 0, segno: 6, n: 'Quelli del Lago', col: '#4f8fd6', modo: 'blocco', liv: 5, blocco: { x: BX, y: BY, ang: 1.247 } }; // ang: la strada, in quel punto
+export const bandaDaId = (id, seme) => id === NORD.id ? NORD : banda(...id.split(',').map(Number), seme);
 // il raggio (km) al giorno g (con la virgola), in una direzione: i confini non sono un cerchio perfetto
-export const raggio = (b, g, ang = 0) => b.max * Math.min(1, .4 + .6 * Math.max(0, g - b.nato) / Math.max(1, BANDE_FINE - b.nato)) * (1 + .14 * Math.sin(3 * ang + b.a) + .08 * Math.sin(5 * ang + b.a * 2));
+export const raggio = (b, g, ang = 0) => b === NORD ? b.max * (1 + .05 * Math.sin(3 * ang)) : b.max * Math.min(1, .4 + .6 * Math.max(0, g - b.nato) / Math.max(1, BANDE_FINE - b.nato)) * (1 + .14 * Math.sin(3 * ang + b.a) + .08 * Math.sin(5 * ang + b.a * 2));
 // le bande già nate con il centro entro r km da (x, y)
 export function bandeVicine(x, y, r, g, seme) {
   const out = []; if (g < CROLLO) return out;
   for (let cj = Math.floor((y - r) / CELLA); cj <= Math.floor((y + r) / CELLA); cj++) for (let ci = Math.floor((x - r) / CELLA); ci <= Math.floor((x + r) / CELLA); ci++) {
     const b = banda(ci, cj, seme); if (b && g >= b.nato && Math.hypot(b.x - x, b.y - y) <= r) out.push(b); }
+  if (g >= NORD.nato && Math.hypot(NORD.x - x, NORD.y - y) <= r) out.push(NORD);
   return out;
 }
 // chi comanda in (x, y): dove due territori si toccano, la banda più vicina al suo centro
 export function bandaIn(x, y, g, seme, sciolta = () => false) {
   let best = null, bk = 1;
-  for (const b of bandeVicine(x, y, 4, g, seme)) { if (sciolta(b.id)) continue; const k = Math.hypot(x - b.x, y - b.y) / raggio(b, g, Math.atan2(y - b.y, x - b.x)); if (k < bk) { bk = k; best = b; } }
+  for (const b of bandeVicine(x, y, 4, g, seme)) { if (sciolta(b.id, b)) continue; const k = Math.hypot(x - b.x, y - b.y) / raggio(b, g, Math.atan2(y - b.y, x - b.x)); if (k < 1 && b === NORD) return b; if (k < bk) { bk = k; best = b; } }
   return best;
 }
 export const MODI = {
   pedaggio: 'Chi passa di qui paga: un terzo del cibo e dell\'acqua, e per tre giorni ti lasciano in pace.',
   razzia: 'Non trattano volentieri: prendono tutto quello che trovano, casa per casa.',
+  blocco: 'Hanno chiuso la statale con le auto bruciate, e decidono loro chi passa: vogliono metà del cibo e dell\'acqua, ogni giorno.',
 };
+export const paga = b => b?.modo === 'pedaggio' || b?.modo === 'blocco'; // con loro si può pagare per passare
+export const pedQuota = b => b?.modo === 'blocco' ? 2 : 3, pedGiorni = b => b?.modo === 'blocco' ? 1 : 3; // una parte su quante, e per quanti giorni
 
 // il segno della banda dipinto con la vernice: in (0, 0), r è il raggio
 export function drawSegno(c, k, col, r) {
@@ -57,6 +65,7 @@ export function drawSegno(c, k, col, r) {
   else if (k === 2) { c.moveTo(-r * .8, -r * .8); c.lineTo(r * .8, r * .8); c.moveTo(r * .8, -r * .8); c.lineTo(-r * .8, r * .8); }
   else if (k === 3) { c.moveTo(0, -r * .9); c.lineTo(r * .9, r * .7); c.lineTo(-r * .9, r * .7); c.closePath(); }
   else if (k === 4) { for (const x of [-.65, 0, .65]) { c.moveTo(r * x, -r * .85); c.lineTo(r * (x - .12), r * .85); } }
+  else if (k === 6) { for (const y of [-.6, 0, .6]) { c.moveTo(-r, r * y); c.quadraticCurveTo(-r * .5, r * (y - .5), 0, r * y); c.quadraticCurveTo(r * .5, r * (y + .5), r, r * y); } }
   else { c.moveTo(-r * .9, r * .6); c.lineTo(-r * .9, -r * .6); c.lineTo(-r * .4, 0); c.lineTo(0, -r * .8); c.lineTo(r * .4, 0); c.lineTo(r * .9, -r * .6); c.lineTo(r * .9, r * .6); c.closePath(); }
   c.stroke();
 }

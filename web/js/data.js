@@ -792,7 +792,7 @@ Object.assign(LOOT, {
   centro_ufficio: [['carta', .7, 1, 4], ['batteria', .25, 1, 4], ['torcia', .2, 1, 1], ['sigarette', .15, 1, 1]],
   centro_camion: [['razione', .6, 1, 3], ['mun556', .4, 10, 30], ['benzina', .4, 1, 4], ['tanica', .4, 1, 1], ['fumogeno', .25, 1, 1], ['coperta', .4, 1, 2], ['corda', .4, 1, 2], ['kit_medico', .25, 1, 1], ['pala', .3, 1, 1], ['elmetto_bal', .2, 1, 1]],
 });
-BUILDINGS.centro = { n: 'Centro di accoglienza', d: 'Il capannone della protezione civile sulle colline, con l\'infermeria, i registri e il deposito dell\'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse e camion abbandonati. C\'è solo lungo la pista della famiglia.', sh: 0.4, roof: '#8b8f93', dims: [22, 22, 10, 10, 0], floor: 'CONC', layout: 'rooms',
+BUILDINGS.centro = { n: 'Centro di accoglienza', d: 'Il capannone della protezione civile sulle colline, con l\'infermeria, i registri e il deposito dell\'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse, camion abbandonati e i morti della notte del giorno zero attorno al cancello. Ce n\'è uno solo, lungo la pista della famiglia.', sh: 0.4, roof: '#8b8f93', dims: [22, 22, 10, 10, 0], floor: 'CONC', layout: 'rooms',
   loot: { armadio: ['centro_armi', 'Armadietto militare'], bancale: ['centro_casse', 'Cassa militare'], farmacia: ['centro_medico', 'Scaffale dell\'infermeria'], bagno: ['centro_medico', 'Armadietto dei medicinali'], scaffale: ['centro_scorte', 'Scaffale delle scorte'], attrezzi: ['centro_tecnico', 'Banco radio'], scrivania: ['centro_ufficio', 'Scrivania'], cassetto: ['centro_ufficio', 'Schedario'] } };
 // quello che nel capannone c'è di sicuro, diviso fra i contenitori (gli armadietti sono nel deposito chiuso a chiave)
 export const CENTRO_STOCK = {

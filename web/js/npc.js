@@ -74,6 +74,9 @@ export function spawnGroup(type, x, y, n, R, extra = {}) {
   }
   return out;
 }
+// non ce l'ha con te: gente non ostile, la banda a cui hai pagato o che ti ha concesso una tregua, gli agenti che hanno lasciato il posto.
+// Finché non sei tu ad attaccare (provocato, game.js) non ti insegue, e il tuo cane lo lascia stare: con loro si parla
+export const pacifico = n => !n.provocato && (n.type === 'civile' ? !n.hostile : !!(n.pass || n.sbandato));
 const groupSize = n => npcs.filter(m => m.group === n.group && m.hp > 0).length;
 
 // quello che un uomo ha deciso di fare (la scelta la prende game.js, con cervello.js)
@@ -154,6 +157,7 @@ export function updateNpcs(dt, api) {
       continue;
     }
     if (PIANI.has(n.state)) { pianoStep(n, dt, api, d); continue; } // ha già deciso: scappa, indietreggia, tratta o si arrende
+    if (n.state === 'chase' && pacifico(n)) { n.state = 'wary'; n.lost = 0; } // un rumore o uno spavento non bastano a farne un nemico
     const vis = hid ? 0 : d.animal ? Math.max(api.visibility(n), (d.night && night ? 1 : 0.7) * (api.smell ?? 0.7) / 0.7) : api.visibility(n); // l'olfatto: nascosto ti fiutano solo da vicino
     const sees = dist < d.sight * (n.state === 'allerta' ? 1.2 : 1) * vis && lineOfSight(n.x, n.y, st.x, st.y, mods);
     if (sees && !n.calm && n.state !== 'flee' && n.state !== 'leave') {
@@ -356,8 +360,9 @@ function guardStep(n, dt, api, G, dist) {
 function friendStep(n, dt, api, dist) {
   const { st, mods } = api, d = NPC_DEF[n.type];
   // cerca un nemico vicino. Non sono nemici il tuo cavallo, gli animali che hai addomesticato o liberato,
-  // né gli animali da cortile e da stalla: il cane li conosce e li lascia stare (e non ringhia contro di loro)
-  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && !pal(m) && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
+  // né gli animali da cortile e da stalla: il cane li conosce e li lascia stare (e non ringhia contro di loro).
+  // Agli sconosciuti che non ti hanno fatto niente ringhia da lontano, ma non li morde
+  const foe = npcs.filter(m => m !== n && m.hp > 0 && m.state !== 'friend' && m.type !== 'agente' && !pal(m) && !pacifico(m) && (m.state === 'chase' || Math.hypot(m.x - st.x, m.y - st.y) < 5))
     .sort((a, b) => Math.hypot(a.x - n.x, a.y - n.y) - Math.hypot(b.x - n.x, b.y - n.y))[0];
   if (n.heel) n.heel = Math.max(0, n.heel - dt); // richiamato: per qualche secondo ti sta accanto e lascia perdere i nemici
   const near = npcs.find(m => m !== n && m.hp > 0 && m.state !== 'friend' && !pal(m) && Math.hypot(m.x - st.x, m.y - st.y) < 22);

@@ -31,7 +31,7 @@ import { SKILLS, LEVELS, LEVEL_NAMES, MANUALS, levelOf } from './skills.js';
 import { durata, minuti } from './tempo.js';
 import { skillsHtml, skillDetail, skillLinks, skillStart } from './abilita.js';
 import { indoleDi, forzaTua, forzaLoro, paura, scegli, cedimento, intimazione, gridoPorta } from './cervello.js';
-import { PIANI, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, setAlto, NPC_DEF, DROPS, ZOPPO, drawNpcPortrait } from './npc.js';
+import { PIANI, pacifico, npcs, spawnGroup, updateNpcs, drawNpcs, clearNpcs, lineOfSight, setAlto, NPC_DEF, DROPS, ZOPPO, drawNpcPortrait } from './npc.js';
 import { playerLook, drawCharacter, npcLook } from './character.js';
 import { MISURE, MIGLIORIE, CHIOMA, misura, sopra, schermo, grande, alberoGrande, drawChioma, drawCasetta } from './casetta.js';
 import { innevato } from './neve.js';
@@ -3959,6 +3959,7 @@ function alertNear(radius) {
     if (n.state === 'friend' || n.follow || n.tied || n.tame || n.hname) continue; // i tuoi animali non ti si rivoltano contro
     if (PIANI.has(n.state)) continue; // chi sta scappando non torna indietro per uno sparo
     if (shy(n)) { if (n.state !== 'flee') n.state = 'flee'; continue; } // chi ha paura scappa, non viene a vedere
+    if (pacifico(n)) continue; // chi non ce l'ha con te non ti attacca per un rumore
     n.state = 'chase'; n.lx = same ? st.x : isPocket(n.x) ? n.x : gx(); n.ly = same ? st.y : isPocket(n.x) ? n.y : gy(); n.lost = 0; any = true; }
   return any;
 }
@@ -7931,6 +7932,7 @@ function occhio(n) { // quanto ti nota: come in updateNpcs, gli animali ti fiuta
 }
 const tiVede = n => !st.su && !hiddenFrom(n) && Math.hypot(n.x - st.x, n.y - st.y) < ndef(n).sight * occhio(n) && lineOfSight(n.x, n.y, st.x, st.y, st.mods);
 const saDiTe = n => ['chase', 'wary', 'tratta'].includes(n.state) && (n.lost || 0) < 3 || ceduto(n) || tiVede(n); // ti vede, o ti ha visto un attimo fa
+const provoca = n => { n.provocato = true; n.pass = 0; }; // l'hai attaccato tu: adesso è un nemico (pacifico, npc.js)
 function allerta(n) { // sa che c'è qualcuno, non sa dove
   const D = ndef(n); if (n.hp <= 0 || ['friend', 'flee', 'leave', 'shelter'].includes(n.state) || ceduto(n) || n.follow || n.tied || n.tame || n.hname) return;
   if (shy(n) || D.dom || D.wild) { n.state = 'flee'; return; }
@@ -7958,7 +7960,7 @@ let atkCd = 0;
 function attack(target) {
   if (combat) return;
   if (st.su) return suMira(target);
-  { const foe = target || npcs.filter(n => isCombatant(n) && Math.hypot(n.x - st.x, n.y - st.y) < FIGHT_M && lineOfSight(st.x, st.y, n.x, n.y, st.mods)).sort((a, b) => ceduto(a) - ceduto(b) || Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+  { const foe = target || npcs.filter(n => isCombatant(n) && Math.hypot(n.x - st.x, n.y - st.y) < FIGHT_M && lineOfSight(st.x, st.y, n.x, n.y, st.mods)).sort((a, b) => ceduto(a) - ceduto(b) || pacifico(a) - pacifico(b) || Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
     if (isCombatant(foe)) return startCombat(foe, 'player');
     const w = aimW(); if (!target && w?.left) { const far = aimSeen().find(m => m.foe && m.d <= w.reach); if (far) return startAim(far.n); } } // nessuno vicino, ma qualcuno a tiro: prendi la mira
   if (performance.now() < atkCd) return;
@@ -8050,7 +8052,7 @@ function hitNpc(n, dmg, what, kind = 'Colpisci', ignoto = false) { // ignoto: no
   if (n.state === 'friend') { if (st.dog) addio(st, st.dog.name, `Ho colpito ${st.dog.name}. È scappato, e ha fatto bene.`, luogo()); st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
   const Df = ndef(n);
   if (n.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso.', '#d04a3a'); }
-  n.ignoto = ignoto; if (n.banda && !ignoto) bandaOffesa(n.banda);
+  n.ignoto = ignoto; if (n.banda && !ignoto) bandaOffesa(n.banda); if (!ignoto) provoca(n);
   const vaVia = ceduto(n) || uomo(n) && Df.flee && n.hp - dmg < n.max * Df.flee;
   n.hp -= dmg; n.state = Df.flee && n.hp < n.max * Df.flee ? 'flee' : 'chase'; n.lx = st.x; n.ly = st.y; n.calm = 0;
   if (ignoto && n.state === 'chase') allerta(n);
@@ -8058,7 +8060,7 @@ function hitNpc(n, dmg, what, kind = 'Colpisci', ignoto = false) { // ignoto: no
   if (n.person) { n.person.hp = Math.max(0, n.hp); if (n.state === 'chase') n.hostile = true; }
   // tutto il gruppo reagisce (la gente onesta scappa, i bambini anche)
   if (ignoto) { for (const m of npcs) if (m !== n && m.group === n.group) allerta(m); allertaVicini(n.x, n.y, 10, true); }
-  else for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend' && !ceduto(m)) { const run = NPC_DEF[m.type].dom || m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
+  else for (const m of npcs) if (m !== n && m.group === n.group && m.state !== 'flee' && m.state !== 'friend' && !ceduto(m)) { const run = NPC_DEF[m.type].dom || m.person && (m.person.child || m.person.kind === 'onesto' || m.person.kind === 'disperato'); m.state = run ? 'flee' : 'chase'; if (!run) provoca(m); if (m.person && !run) m.hostile = true; m.lx = st.x; m.ly = st.y; m.lost = 0; }
   if (n.hp > 0) return log(`${kind} ${D.n.toLowerCase()} con ${what.toLowerCase()}.`);
   if (uomo(n)) racconta(st, 'ucciso', 'Ho ucciso una persona. Mi ripeto che non avevo scelta. Le mani non smettono di tremare.', luogo());
   if (n.type === 'orso') racconta(st, 'orso', 'Ho abbattuto un orso. Da vicino era più grande di quanto potessi immaginare.', luogo());
@@ -8513,7 +8515,7 @@ function aimShoot() {
   for (const m of pack) { if (m.hp <= 0 || m.state === 'flee' || ceduto(m)) continue;
     if (st.su && uomo(m)) { setVia(m); continue; } // non può arrivarti addosso: corre via, fuori tiro
     if (shy(m) || !hit && NPC_DEF[m.type].animal && d > 12) { m.state = 'flee'; continue; }
-    const j = zitta(w.id) ? 14 : 2; m.state = 'chase'; m.calm = 0; m.lx = st.x + (Math.random() - .5) * j; m.ly = st.y + (Math.random() - .5) * j; m.lost = -Math.hypot(m.x - st.x, m.y - st.y) / ndef(m).run; } // il tempo di arrivare fin lì
+    const j = zitta(w.id) ? 14 : 2; provoca(m); m.state = 'chase'; m.calm = 0; m.lx = st.x + (Math.random() - .5) * j; m.ly = st.y + (Math.random() - .5) * j; m.lost = -Math.hypot(m.x - st.x, m.y - st.y) / ndef(m).run; } // il tempo di arrivare fin lì
   aim.scan = 0; updateAbar();
 }
 // chi è armato e si è visto sparare addosso, appena ti ha a tiro risponde: si apre il combattimento a turni
@@ -8848,7 +8850,7 @@ function startCombat(trigger, who) {
   { const b = grp.find(n => n.banda && !n.caccia); if (b) bandaVista(bandaDi(b)); } // chi ti dà la caccia lontano da casa sua non ti dice dove sta
   if (trigger.state === 'resa') { st.rep = (st.rep || 0) - 1; log('Si era arreso. La voce girerà.', '#d04a3a'); }
   const lati = grp.filter(n => n.fianco && Math.hypot(n.x - st.x, n.y - st.y) < 7).length;
-  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; armFoe(n); if (!ignoto) n.state = 'chase'; }
+  for (const n of grp) { n.cd = Math.max(1, Math.round(Math.hypot(n.x - st.x, n.y - st.y) * 2) / 2); n.burn = 0; n.blind = 0; armFoe(n); if (!ignoto) { n.state = 'chase'; if (who === 'player') provoca(n); } }
   const pn = npcs.find(m => m.state === 'friend' && m.hp > 0 && (!m.tied || diGuardia(st.dog)) && Math.hypot(m.x - st.x, m.y - st.y) < 12); // legato non può difenderti
   const hurt = pn && pn.hp < pn.max * .25, pet = pn ? { n: pn, name: st.dog?.name || 'Il cane', order: hurt ? 'stay' : 'guard', hurt, target: null, on: null, at: 1 } : null;
   combat = { foes: grp, target: trigger, round: 1, log: [], defend: false, busy: false, pet, ignoto, colpi: 0, provoked: who === 'player' && !ignoto || grp.some(n => n.shotAt), fx: {}, lati: who !== 'player' && lati > 0, prove: 0 };
@@ -8864,7 +8866,7 @@ function startCombat(trigger, who) {
 }
 function svela(msg) { // adesso sanno chi sei e dove sei
   if (!combat?.ignoto) return; combat.ignoto = false; st.hidden = false; if (combat.colpi) combat.provoked = true;
-  for (const f of live()) { f.state = 'chase'; if (f.lost !== true) f.lost = 0; f.lx = st.x; f.ly = st.y; f.sottoTiro = false; if (f.banda) bandaOffesa(f.banda); }
+  for (const f of live()) { provoca(f); f.state = 'chase'; if (f.lost !== true) f.lost = 0; f.lx = st.x; f.ly = st.y; f.sottoTiro = false; if (f.banda) bandaOffesa(f.banda); }
   cbLog(msg, '#d04a3a');
 }
 // finché non ti vedono, al loro turno si guardano attorno: più sei vicino e visibile, più è facile che ti trovino

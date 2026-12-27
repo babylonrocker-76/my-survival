@@ -3220,17 +3220,19 @@ function petsTick() {
   if (st.horse || st.parkedHorse) list.push(['cavallo', petFix(st.horse || st.parkedHorse, 'cavallo'), st.horse ? null : horseNpc()]);
   if (st.cargoHorse) list.push(['cavallo', petFix(st.cargoHorse, 'cavallo'), cargoNpc()]);
   if (st.dog) list.push([petKind(), petFix(st.dog, petKind()), dogNpc()]);
+  const inCammino = moving && !isPocket(st.x); // camminando non brucano né bevono: vale per tutti e due i cavalli, anche per quello che monti
   for (const [kind, r, n] of list) {
     if (n) r.hp = Math.min(r.hp, n.hp);
     const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
-    const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), pas = postoDi(r), at = pas ? [pas.x, pas.y] : giu && petAt(r, n), px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
-    const gz = horse && !tr && !rainK() && (n || giu || !moving) && erbaPer(px, py), cala = r.food - hrs * (horse ? FAME_CAVALLO : 2);
-    r.food = !gz ? cala : r.food < gz.cap ? Math.min(gz.cap, r.food + hrs * gz.rate * (n || giu ? 1 : 0.6)) : Math.max(gz.cap, cala); // pascola da solo dove trova da mangiare
+    const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), pas = postoDi(r), capo = cargo && !r.tied && !tr && !r.ab && (st.horse || st.parkedHorse), alla = capo && !capo.rim && !capo.ab && (capo === st.horse ? [st.x, st.y] : petAt(capo, horseNpc())), // alla corda del principale: stesso posto, stessa erba
+      at = pas ? [pas.x, pas.y] : alla || giu && petAt(r, n), fermi = giu || !inCammino, px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
+    const gz = horse && !tr && !rainK() && fermi && erbaPer(px, py), cala = r.food - hrs * (horse ? FAME_CAVALLO : 2);
+    r.food = !gz ? cala : r.food < gz.cap ? Math.min(gz.cap, r.food + hrs * gz.rate) : Math.max(gz.cap, cala); // pascola da solo dove trova da mangiare
     r.drink -= hrs * (horse ? 4 : 3.5);
     if (horse && isolaUp('stalla') && suIsola(px, py)) while (st.isola.hay > 0 && r.food < 65) { st.isola.hay--; r.food += 30; } // sull'isola: la mangiatoia sotto la tettoia
     { const b = horse && r.ab && boatOf(r.ab); while (b && b.hay > 0 && r.food < 65) { b.hay--; r.food += 30; } } // a bordo: il fieno nella mangiatoia
     if (giu && alCampo(px, py)) while (r.food < 65 && !list.some(([k, q]) => q !== r && k === kind && fermo(q) && q.hp > 0 && q.food < r.food)) { const v = mangiaCampo(r, kind); if (!v) break; r.food += v; } // quello che gli hai lasciato a terra: prima chi ha più fame
-    const sete = r.drink < (horse && pas?.acqua && n ? 55 : 95), wn = sete && (pas ? acquaPascolo(pas) : giu && !n && r.h2o || (n || r.ab || giu) && petWaterNear(px, py, giu ? CORDA : 3)); if (n && sete && !pas) r.h2o = giu && wn ? 1 : 0; if (wn && (!horse || cargo || giu || !st.horse)) r.drink = 100; // da solo beve se c'è acqua lì accanto (al pascolo, se sei nei paraggi, lo vedi andarci: qui solo se passano ore)
+    const sete = r.drink < (horse && pas?.acqua && n && hrs < .25 ? 55 : 95), wn = sete && (pas ? acquaPascolo(pas) : giu && !n && r.h2o || (n || r.ab || giu || r === st.horse) && petWaterNear(px, py, giu ? CORDA : 3)); if (n && sete && !pas) r.h2o = giu && wn ? 1 : 0; if (wn && (!horse || fermi || r.ab)) r.drink = 100; // da solo beve se c'è acqua lì accanto (al pascolo, se sei nei paraggi, lo vedi andarci: qui solo se passano ore)
     r.food = Math.max(0, Math.min(100, r.food)); r.drink = Math.max(0, Math.min(100, r.drink));
     const treated = st.t - (r.treated ?? -1e9) < 1440;
     if (r.food <= 0 || r.drink <= 0) r.hp -= hrs * r.max * 0.015;
@@ -3325,15 +3327,13 @@ const acquaPascolo = p => p.acqua ? 'l\'acqua' : petWaterNear(p.x, p.y, CORDA);
 const cavalloOk = (x, y) => horseTileOk(x, y) && petFree(x, y, st.mods);
 const cavalloDritto = (x0, y0, x1, y1) => { const k = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / .4); for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, y = y0 + (y1 - y0) * i / k; if (!horseFits(x, y) || !cavalloOk(Math.floor(x), Math.floor(y))) return false; } return true; };
 const cavalloStrada = (x0, y0, x1, y1) => findPath(Math.floor(x0), Math.floor(y0), Math.floor(x1), Math.floor(y1), false, 0, cavalloOk)?.map(([x, y]) => [x + .5, y + .5]) || null;
-function acquaVicina(x, y) { // l'acqua più vicina (fosso, fiume, abbeveratoio, raccoglitore) a cui un cavallo arriva davvero, e da che parte ha l'acqua
-  let prove = 0, out = null; const visti = new Set();
-  cercaIntorno(Math.floor(x) + .5, Math.floor(y) + .5, ACQUA_R, (a, b) => {
-    const tx = Math.floor(a), ty = Math.floor(b), k = tx + ',' + ty; if (prove > 3) return true; if (visti.has(k)) return false; visti.add(k); if (!cavalloOk(tx, ty)) return false;
-    const d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([i, j]) => sorgente(tx + i, ty + j)); if (!d) return false;
-    prove++; const P = tx === Math.floor(x) && ty === Math.floor(y) ? [] : cavalloStrada(x, y, tx, ty); if (!P || P.length > ACQUA_R * 2) return false;
-    out = [tx + .5, ty + .5, Math.atan2(d[1], d[0])]; return true;
-  });
-  return out;
+function acquaVicina(x, y) { // l'acqua più vicina (fosso, fiume, abbeveratoio, raccoglitore) entro ACQUA_R a cui un cavallo arriva davvero, girando attorno a siepi e muri, e da che parte ce l'ha
+  const X = Math.floor(x), Y = Math.floor(y), Q = [[X, Y]], visti = new Set([X + ',' + Y]), LATI = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (const [tx, ty] of Q) {
+    const d = LATI.find(([i, j]) => sorgente(tx + i, ty + j)); if (d) return [tx + .5, ty + .5, Math.atan2(d[1], d[0])];
+    for (const [i, j] of LATI) { const a = tx + i, b = ty + j, k = a + ',' + b; if (visti.has(k) || Math.hypot(a - X, b - Y) > ACQUA_R) continue; visti.add(k); if (cavalloOk(a, b)) Q.push([a, b]); }
+  }
+  return null;
 }
 function finePascolo(r, n) { delete r.pasc; if (n) { n.pas = null; n.giu = 0; n.beve = false; } }
 const daPascolo = chi => myPets().filter(([r, n, k]) => k === 'cavallo' && n && !r.ab && !r.rim && !isPocket(n.x) && (r === chi || !r.tied) && distTo(n.x, n.y) < 40);
@@ -3352,12 +3352,12 @@ function mandaAlPascolo(chi) { // tutti i cavalli che hai con te; chi: anche que
   log(`Lasci ${nomi(L2.map(([r]) => r))} al pascolo: ${piu ? 'restano' : 'resta'} nei paraggi. ${gz ? `Qui ${piu ? 'brucano' : 'bruca'} ${gz.what}.` : senzaErba(...c)} ${acqua ? `Per bere c'è l'acqua a ${Math.max(1, Math.round(Math.hypot(acqua[0] - c[0], acqua[1] - c[1])))} m.` : w ? `Per bere c'è ${w}.` : `Acqua qui vicino non ce n'è: ${piu ? `a ${S[1]} ` : ''}basta per ${giorniTxt(S[0])}. Un raccoglitore di pioggia (C) qui accanto risolve.`} Quando vuoi, fischia (.).`, gz && w ? '#8fb36a' : '#e8d27a');
   save(); return true;
 }
-const BOCCONE = 1 / 60; // se resti a guardarli l'orologio quasi non cammina: un minuto vero a testa bassa vale un'ora di pascolo
+const BOCCONE = .7 / 60; // se resti a guardarli l'orologio quasi non cammina: un minuto vero vale 40 minuti di pascolo, uguale per tutti e due
 function pascoloStep(n, dt) { // false: questo cavallo non è al pascolo
   const r = n.lead ? st.cargoHorse : n === horseNpc() ? st.parkedHorse : null; if (!alPascolo(r)) return false;
   n.tied = true; n.follow = false;
   if ((n.acquaT = (n.acquaT ?? 10) - dt) <= 0) { n.acquaT = 20; const p = r.pasc, a = p.acqua; if (!(a && sorgente(Math.floor(a[0] + Math.cos(a[2])), Math.floor(a[1] + Math.sin(a[2]))))) p.acqua = acquaVicina(p.x, p.y); } // un raccoglitore costruito dopo, o smontato
-  pascoloPasso(n, r.pasc, dt, { mangia: s => { const gz = grazeAt(n.x, n.y); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + s * gz.rate * BOCCONE); }, sete: r.drink, bevuto: () => { r.drink = 100; r.wd = 0; }, piove: !!rainK(), erba: (x, y) => !!grazeAt(x, y) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - x, m.y - y) < 1.8) && distTo(x, y) > 1.5, dritto: cavalloDritto, strada: cavalloStrada });
+  pascoloPasso(n, r.pasc, dt, { mangia: s => { const gz = erbaPer(r.pasc.x, r.pasc.y); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + s * gz.rate * BOCCONE); }, sete: r.drink, bevuto: () => { r.drink = 100; r.wd = 0; }, piove: !!rainK(), erba: (x, y) => !!grazeAt(x, y) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - x, m.y - y) < 1.8) && distTo(x, y) > 1.5, dritto: cavalloDritto, strada: cavalloStrada });
   r.x = n.x; r.y = n.y; return true;
 }
 // ---------- il cane (o lupo, o orso) di guardia: sciolto, gira attorno al posto, abbaia a chi si avvicina e lo affronta ----------

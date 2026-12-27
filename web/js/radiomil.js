@@ -3,6 +3,7 @@
 // quello che ti hanno già raccontato i sopravvissuti non si ripete. Il CONTORNO racconta come vanno le cose ai militari, giorno per giorno.
 // Il pannello e il passare del tempo sono in game.js (openMil, listenMil).
 import { hash } from './world.js';
+import { vere } from './bunker.js';
 
 export const PILE = 2, CARICA = 6, ASCOLTO = 30; // due pile bastano per sei ascolti da mezz'ora
 export const PAUSA_PISTA = 10 * 60, PAUSA_RETE = 4 * 60; // minuti prima del prossimo pezzo di pista, e prima che una rete torni a parlare
@@ -53,27 +54,34 @@ export const PISTA = [
     ['Slitta 1', 'Vedo una parete di roccia e delle telecamere.'],
     ['Vetta', 'È la porta. Avvicinati piano, con le mani in vista. Vale per tutti.']],
     diario: 'Il bunker è in fondo a una valle stretta, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
-  // dopo il bunker: la famiglia è stata trasferita di nuovo
-  { id: 'dopo1', rete: 'trasporti', giorno: 5, min: .5, quando: s => s.bunker1, righe: [
-    ['Posto 9', 'Fondovalle, ho tre mezzi senza insegne che scendono dal bunker. A bordo ci sono dei civili. Li fermo?'],
-    ['Fondovalle', 'No. Fateli passare e non scrivetelo.'],
-    ['Posto 9', 'Hanno girato a ovest, e poi hanno ripreso a salire per un\'altra valle.'],
-    ['Fondovalle', 'Posto 9, ho detto che non li avete visti.']],
-    diario: 'I mezzi senza insegne che hanno portato via le famiglie dal bunker sono scesi a valle e hanno girato a ovest, verso un\'altra valle. L\'ordine è di non scriverlo da nessuna parte.' },
-  { id: 'dopo2', rete: 'presidi', giorno: 6, min: .5, quando: s => s.radioMil?.ok.dopo1, righe: [
-    ['Fondovalle', 'Per chi me lo chiede: la struttura si chiama «Quarzo». È privata. Una vecchia galleria, qualche valle più a ovest, comprata e sistemata anni fa.'],
-    ['Vetta', 'E perché i nostri civili stanno da un privato?'],
-    ['Fondovalle', 'Perché lui ha viveri per anni e noi per tre settimane. Posti letto in cambio di uomini alla porta.'],
-    ['Vetta', 'E chi lo dice ai parenti?'],
-    ['Fondovalle', 'Nessuno.']],
-    diario: 'Il posto si chiama «Quarzo»: un bunker privato in una vecchia galleria, qualche valle più a ovest. Il proprietario ospita una parte delle famiglie in cambio di soldati alla porta.' },
-  { id: 'dopo3', rete: 'montagna', giorno: 7, min: .6, quando: s => s.radioMil?.ok.dopo2, righe: [
-    ['Quarzo', 'Vetta, qui Quarzo, controllo della sera. Tutti presenti.'],
-    ['Vetta', 'Dammi quelli del settore dodici, che qui me li chiedono.'],
-    ['Quarzo', '...una donna, dei ragazzi. Mangiano, dormono. Il più piccolo ha chiesto se fuori nevica.'],
-    ['Vetta', 'Dove siete di preciso?'],
-    ['Quarzo', 'Non per radio. Chi deve saperlo lo sa.']],
-    diario: 'I tuoi sono vivi. Sono a «Quarzo»: mangiano, dormono, stanno bene. Il punto preciso, però, alla radio non lo dicono.' },
+  // dopo il centro: chi li stava comprando li cerca ancora
+  { id: 'caccia', rete: 'presidi', giorno: 1, min: .35, reg: 1, quando: s => s.abb?.vero && !s.bk?.noto, righe: [
+    ['Senza nome', 'Fondovalle, la collina era vuota. La minestra era ancora calda.'],
+    ['Fondovalle', 'Lo so. Sei pullman, verso nord.'],
+    ['Senza nome', 'Ci avevi promesso quarantatré persone.'],
+    ['Fondovalle', 'E le avrete. Betulla ha salutato Vetta prima di spegnere, e io ascolto tutti. Fatevi trovare alla sbarra: vi preparo un foglio firmato.'],
+    ['Senza nome', 'E l\'ufficiale?'],
+    ['Fondovalle', 'È ferito, e a piedi. Trovatelo voi, prima che trovi qualcuno disposto ad ascoltarlo.']],
+    diario: 'Fondovalle ha detto agli uomini dell\'esagono dove andavano i pullman, e gli ha preparato un foglio firmato per farli passare. Il capitano che ha svuotato il centro è vivo, ferito, e lo stanno cercando.' },
+  // i cinque bunker: ogni notizia ha due versioni, secondo dov'è la famiglia in questa partita. traccia: il tratto che si viene a sapere
+  { id: 'smista', rete: 'trasporti', giorno: 4, min: .45, reg: 1, quando: s => s.bk?.noto, righe: [
+    ['Posto 9', 'Fondovalle, sono alla sbarra. Sei pullman, cinque porte. Come li divido?'],
+    ['Fondovalle', 'Non li dividi tu. C\'è lì un signore senza divisa con un foglio. Fai scegliere lui per primo.'],
+    ['Posto 9', 'E agli altri cosa dico, se qualcuno viene a cercarli?'],
+    ['Fondovalle', 'Che non ci sono. A tutte e cinque le porte, la stessa risposta. Così nessuno saprà mai quale mente.']],
+    diario: 'Alla sbarra le famiglie sono state divise fra cinque bunker, e un uomo senza divisa ha scelto per primo. Alle porte hanno l\'ordine di dare tutti la stessa risposta: qui non c\'è nessuno.' },
+  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 5, min: .45, traccia: 'acqua', quando: s => s.radioMil?.ok.smista && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
+    ['Fureria', 'Dal settore dodici c\'è una donna che fa domande. Tutte le sere la stessa.'],
+    ['Vetta', 'Che domanda?'],
+    ['Fureria', v ? 'Se si può fare qualcosa per la cascata. I ragazzi non dormono, con quel rumore.' : 'Se è normale tutto questo silenzio. Dice che a casa almeno si sentiva la grondaia, e lì neanche una goccia.'],
+    ['Vetta', 'Non dirlo per radio.'], ['Fureria', 'Non ho detto quale porta.']],
+    diario: v ? 'Una donna del settore dodici si lamenta della cascata: di notte i ragazzi non dormono. Dove stanno loro c\'è una cascata.' : 'Una donna del settore dodici dice che c\'è troppo silenzio, nemmeno una goccia d\'acqua. Dove stanno loro non c\'è nessuna cascata.' })),
+  ...[1, 0].map(v => ({ id: 'campana' + v, rete: 'montagna', giorno: 5, min: .5, traccia: 'campana', quando: s => s.bk?.noto && !s.bk.tr.campana && vere(s, 'campana') === !!v, righe: [
+    ['Vetta', 'Controllo della sera. Settore dodici?'],
+    ['Fureria', 'Presenti. Mangiano, dormono. Il più piccolo ha chiesto se fuori nevica.'],
+    ['Vetta', 'E tu cosa gli hai detto?'],
+    ['Fureria', v ? 'Che nevica. Adesso vuole suonare lui la campana, alle sei. L\'ho lasciato fare.' : 'Che nevica. Poi mi ha chiesto che ore erano. Lì non suona niente, nemmeno una campana: il tempo non lo sentono passare.']],
+    diario: v ? 'I miei sono vivi. Il più piccolo la sera suona la campana. Dove stanno loro c\'è una campana.' : 'I miei sono vivi. Il più piccolo chiede sempre che ore sono: dove stanno loro non suona nessuna campana.' })),
 ];
 // giorni: [dal, al]. nota: la notizia che finisce nel diario
 export const CONTORNO = [
@@ -147,7 +155,7 @@ export function inOnda(s, rete, giorno, t) {
   return CONTORNO.find(c => c.rete === rete && !m.ok[c.id] && giorno >= c.giorni[0] && giorno <= c.giorni[1]) || null;
 }
 // un pezzo della pista ascoltato giorni dopo i fatti: non parlano adesso, è una registrazione rimandata in onda
-export const registrata = (c, giorno) => c.fam !== undefined && giorno > c.giorno + 2;
+export const registrata = (c, giorno) => !!c.reg || c.fam !== undefined && giorno > c.giorno + 2;
 export const diPista = c => PISTA.includes(c);
 export const notaDi = c => c.diario || c.nota;
 // le battute come le senti: sotto il segnale che serve, più è debole e più parole si perdono nel fruscio

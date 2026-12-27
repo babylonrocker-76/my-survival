@@ -7,7 +7,7 @@ import { TOWNS } from './data.js';
 // r: il raggio della zona, in metri, con 0, 1, 2... indizi. certi: gli indizi che da soli bastano
 export const LUOGHI = {
   centro: { n: 'Il centro di accoglienza', r: [2600, 1100, 500], certi: ['vista', 'noto'], vicino: 700 },
-  bunker: { n: 'Il bunker fra le montagne', r: [24000, 14000, 8000, 5000, 3000, 1500], certi: ['vista'], vicino: 3500 },
+  bunker: { n: 'I bunker fra le montagne', r: [24000, 14000, 8000, 5000, 3000, 1500], certi: ['vista'], vicino: 3500 },
 };
 // c: { dir: da che parte sta il posto, km: quanta strada dal centro al bunker, quota: a che altezza, z: la quota arrotondata }
 // txt: quello che finisce nel diario · da: chi o cosa te l'ha detto
@@ -23,6 +23,9 @@ export const INDIZI = {
     libro: { txt: c => `Nel libro delle firme del rifugio, l'ultima pagina: «Stanotte una colonna di fari saliva verso ${c.dir}. Non sono scesi più. Lassù saranno ${c.z} metri, e d'inverno non ci abita nessuno».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: () => 'Mio cugino lavorava in una cava, in montagna. Dopo la cava la strada va avanti ancora, e finisce contro la roccia. Lui diceva che lì dietro i militari ci avevano scavato qualcosa.', da: 'un sopravvissuto' },
     radio: { txt: () => 'Un autista cercava l\'ingresso nella neve: è dove la strada finisce, un piazzale tenuto sgombro, una parete di roccia, le telecamere.', da: 'i militari, alla radio' },
+    nastro1: { txt: () => 'Un pezzo di nastro rosso legato a un paletto della neve, all\'altezza della mano di un bambino. Un nodo solo. Stavano bene, e sono passati di qui.', da: 'un nastro rosso, lungo la strada' },
+    nastro2: { txt: () => 'Un altro nastro rosso, su un guardrail. Questo ha due nodi, stretti con rabbia. Due nodi vuol dire: non fidarti di nessuno.', da: 'un nastro rosso, con due nodi' },
+    capitano: { txt: () => 'I pullman dovevano risalire la valle fino a una sbarra rossa. Oltre la sbarra ci sono i militari di Vetta, e ognuno ha l\'ordine di dire che lassù non c\'è nessuno.', da: 'il capitano Ferri' },
     vista: { txt: c => `Nella neve ci sono solchi di catene freschi, larghi come quelli di un camion. Vanno verso ${c.dir}, e lassù qualcuno tiene la strada pulita. È lì.`, da: 'le tracce che ho trovato nella neve' },
   },
 };
@@ -41,10 +44,10 @@ export function zona(s, id, [x, y]) {
 // dove si possono ancora trovare indizi
 const DOVE = {
   centro: { freccia: 'guarda l\'asfalto sulla strada che va a nord', radio: 'ascolta la radio militare' },
-  bunker: { foglio: 'fruga gli uffici del centro di accoglienza', libro: 'leggi il libro delle firme in un rifugio o in un bivacco, quando sei fra le montagne', voce: 'chiedi ai sopravvissuti', autista: 'trova chi guidava i pullman', radio: 'ascolta la rete alpina con la radio militare' },
+  bunker: { foglio: 'fruga gli uffici del centro di accoglienza', libro: 'leggi il libro delle firme in un rifugio o in un bivacco, quando sei fra le montagne', voce: 'chiedi ai sopravvissuti', autista: 'trova chi guidava i pullman', radio: 'ascolta la rete alpina con la radio militare', nastro1: s => s.abb?.v.messaggio && 'cerca i nastri rossi lungo le strade che salgono' },
 };
 export function consiglio(s, id) {
-  if (certo(s, id)) return ''; const N = noti(s, id), L = Object.entries(DOVE[id]).filter(([k]) => !N.includes(k)).map(([, t]) => t);
+  if (certo(s, id)) return ''; const N = noti(s, id), L = Object.entries(DOVE[id]).filter(([k]) => !N.includes(k)).map(([, t]) => typeof t === 'function' ? t(s) : t).filter(Boolean);
   return L.length ? `Per stringere la zona: ${L.join('; ')}. Oppure vai a vedere.` : 'Di più non te lo dirà nessuno: vai a vedere.';
 }
 
@@ -57,6 +60,9 @@ const CAMBI = [
   ['Dicono che in Valtellina ci siano', 'Dicono che in certe valli ci siano'], ['al confine con la Svizzera di notte', 'al confine, di notte,'],
   ['Davanti a Pescarenico c\'è un\'isola, in mezzo all\'Adda', 'C\'è un\'isola, in mezzo al fiume'], ['Un atlante stradale del Nord Italia', 'Un atlante stradale'], ['La guida ai rifugi della Lombardia', 'Una guida ai rifugi'],
 ];
+// le partite in cui il bunker era uno solo, e la famiglia era finita «qualche valle più a ovest»: adesso le porte sono cinque, vicine fra loro
+const CAMBI_BK = [['sono scesi a valle e hanno girato a ovest, verso un\'altra valle.', 'hanno fatto pochi chilometri, fino a un\'altra porta.'], [', qualche valle più a ovest', ', poco lontano']];
+export function cinqueBunker(s) { for (const x of [...(s.diary || []), ...(s.racconto?.v || [])]) for (const [a, b] of CAMBI_BK) if (typeof x.txt === 'string') x.txt = x.txt.replaceAll(a, b); }
 const PAESI = new Map(TOWNS.map(([n, lat, lon]) => [n, [lat, lon]]));
 // casa: il paese di casa; dove(lat, lon): il posto detto senza nominarlo ("4,2 km a nord di casa")
 export function senzaNomi(s, casa, dove) {

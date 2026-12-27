@@ -3,7 +3,6 @@
 // sono loro: la cascata, il generatore, la campana, i binari. Quando arrivano le notizie lo decide game.js ("I CINQUE BUNKER").
 // st.bk = { vero: quale, noto: quando hai saputo che sono cinque, visti: { i: minuto }, tr: { tratto: minuto }, lotti: { i: [lx, ly] }, certo, trovati }
 import { hash } from './world.js';
-import { esagono } from './abbandono.js';
 
 // quello che si riconosce. si/no: come lo scrivi nel diario quando sai che dai tuoi è così
 export const TRATTI = {
@@ -42,9 +41,8 @@ export const stTxt = (s, i) => ({ '?': 'Non ci sei ancora stato.', forse: 'Potre
 
 // come arrivano le notizie [se dove stanno loro c'è, se non c'è]
 export const VOCI = {
-  gente: { motore: ['Portavo il gasolio, lassù. Il pullman col nastro rosso allo specchietto si è fermato alla porta dove scaricavo io: il generatore lo senti prima di vederla.', 'Portavo il gasolio, lassù. Il pullman col nastro rosso allo specchietto l\'ho visto, sì, ma è andato dove io non scaricavo mai: lì di motori non ne hanno.'] },
-  ferri: { binari: ['«Il terzo pullman era quello del tuo paese. Vetta mi aveva detto dove lo mandava: una vecchia miniera, con i binari ancora per terra.»', '«Il terzo pullman era quello del tuo paese. Vetta mi aveva detto solo questo: non in miniera. Dove li mandava, di binari non ce ne sono.»'] },
-  porta: { acqua: ['Quel pullman è ripartito verso la porta con la cascata. L\'autista diceva che lì non si riesce a dormire.', 'Quel pullman è andato dove acqua non ce n\'è. Mi avevano chiesto due taniche, prima di ripartire.'],
+  gente: { motore: ['Portavo il gasolio, lassù. Il camion col nastro rosso allo specchietto si è fermato alla porta dove scaricavo io: il generatore lo senti prima di vederla.', 'Portavo il gasolio, lassù. Il camion col nastro rosso allo specchietto l\'ho visto, sì, ma è andato dove io non scaricavo mai: lì di motori non ne hanno.'] },
+  porta: { acqua: ['Quel camion è ripartito verso la porta con la cascata. L\'autista diceva che lì non si riesce a dormire.', 'Quel camion è andato dove acqua non ce n\'è. Mi avevano chiesto due taniche, prima di ripartire.'],
     motore: ['Da loro il gasolio arriva ancora. Hanno il generatore, e la luce anche di notte. L\'ho sentito dire dal cuoco.', 'Da loro non c\'è neanche un generatore. Ci hanno chiesto le candele, per i ragazzi.'],
     campana: ['Quando il vento gira si sente la loro campana. L\'altra sera l\'ha suonata un bambino: si capiva da come andava storta.', 'Da loro non c\'è una campana. Ci hanno chiesto un fischietto, per chiamare i ragazzi a mangiare.'],
     binari: ['Li hanno messi in una galleria con i binari. I ragazzi giocano sul carrello: me l\'ha detto uno che ci porta il pane.', 'Non sono in una miniera, questo lo so. Chi ci porta il pane dice che per terra è tutto liscio, niente binari.'] },
@@ -52,28 +50,27 @@ export const VOCI = {
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
 export const BIVIO = {
   titolo: 'Cinque porte',
-  html: prima => (prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. Se i tuoi li hanno spostati di notte, non sono andati lontano.')
-    : p('La strada finisce contro una sbarra rossa. Oltre, la neve è segnata da solchi di catene, ma non vanno in una direzione sola: si aprono come le dita di una mano.', 'Sul palo della sbarra ci sono cinque tavolette di legno, cinque frecce, cinque nomi. Non è un bunker. <strong>Sono cinque.</strong>', 'È qui che hanno diviso la gente. Un pullman per porta, e nessuno che abbia scritto quale.')) +
-    p(`<strong>${BUNKER.map(b => b.n).join(', ')}.</strong>`, 'Dietro una di quelle porte ci sono i tuoi. E chi sta di guardia ha l\'ordine di dire di no a tutti.') +
+  html: prima => (prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. I tuoi potrebbero essere dietro una qualunque di quelle porte.')
+    : p('La strada finisce contro una sbarra rossa. Oltre, la neve è segnata da solchi di catene, ma non vanno in una direzione sola: si aprono come le dita di una mano.', 'Sul palo della sbarra ci sono cinque tavolette di legno, cinque frecce, cinque nomi. Non è un bunker. <strong>Sono cinque.</strong>', 'Sotto l\'ultima tavoletta è legato un pezzo di nastro rosso. Un nodo solo. Sono passati di qui, e da qui in poi non sai più dove.')) +
+    p(`<strong>${BUNKER.map(b => b.n).join(', ')}.</strong>`, 'Dietro una di quelle porte ci sono i tuoi. Come ci siano arrivati, e perché, non lo sai ancora. E chi sta di guardia dice di no a tutti.') +
     '<p class="need">Le cinque porte sono sulle mappe (M) e fra gli obiettivi (L). Vai a vederle: ognuna è diversa. Poi raccogli notizie sul posto dove stanno loro, e confronta. Il confronto è nel diario (J), «La tua famiglia».</p>',
   diario: 'Il bunker non è uno. Sono cinque, tutti nella stessa zona: Volpe, Larice, Nevaio, Ghisa e Quarzo. I miei sono dietro una di quelle porte, e nessuno mi dirà quale.',
 };
-export function visita(s, i, X) { // X: { arma, voci: [parole], parola, giusto }
+export function visita(s, i, X) { // X: { arma, voci: [parole] }
   const B = BUNKER[i];
   return p(B.ap, `${X.arma ? 'Una voce ti ordina di abbassare l\'arma. Aspetta che tu lo faccia, poi ti lascia avvicinare.' : 'Ti fanno avvicinare piano, con le mani in vista.'} ${B.chi}`,
     'Dici i loro nomi. L\'uomo guarda una cartellina, ma non scorre nessuna pagina. «Nessuno con quel nome.»') +
-    (X.voci.length ? p(X.parola ? 'Allora dici la frase di Ferri: «La minestra era ancora calda». L\'uomo smette di guardare la cartellina. Fa due passi fuori dalla portata della telecamera.' : 'Sei già lontano dalla porta quando senti correre sulla neve. È uno dei soldati più giovani. Non ti guarda in faccia.', ...X.voci.map(t => `«${t}»`), '«Io non ti ho detto niente.»')
+    (X.voci.length ? p('Sei già lontano dalla porta quando senti correre sulla neve. È uno dei soldati più giovani. Non ti guarda in faccia.', ...X.voci.map(t => `«${t}»`), '«Io non ti ho detto niente.»')
       : p('Ti accompagnano indietro fino alla sbarra. Stavolta nessuno ti corre dietro.')) + `<p class="need">${nome(i)}: ${stTxt(s, i)}</p>`;
 }
 export const CERTO = i => p(`Ripassi tutto da capo, porta per porta, notizia per notizia. Non resta che un nome: <strong>${BUNKER[i].n}</strong>.`, 'Là hanno detto che non c\'era nessuno. L\'hanno detto dappertutto. Ma stavolta non devi chiedere: sai.') + `<p class="need">Vai a ${nome(i)}. È il tuo nuovo obiettivo.</p>`;
 export const certoDiario = i => `Ho capito qual è la porta. È ${nome(i)}: tutto quello che so combacia, e le altre no.`;
-export const TROVATI = {
-  html: (s, i, nomeMio, elenco) => p(`Stavolta guardi meglio. Sull'architrave di ${nome(i)}, sotto la neve, c'è un esagono.`, 'Non chiedi se sono qui. Racconti: il pullman col nastro rosso, la cena lasciata a metà, quello che si sente di notte da dietro questa porta. L\'uomo di guardia non ha una divisa. Ti ascolta fino in fondo, poi preme un tasto e dice: «Portateli al citofono».',
+export const TROVATI = { // come siano finiti qui, e perché nessuno apra, non è ancora deciso: non lo si spiega
+  html: (s, i, nomeMio) => p('Non chiedi se sono qui. Racconti: il nastro rosso, la notte della pioggia, i camion, quello che si sente da dietro questa porta. L\'uomo di guardia ti ascolta fino in fondo, poi preme un tasto e dice: «Portateli al citofono».',
     'Fruscio. Un respiro troppo vicino al microfono.', `«${nomeMio}?»`, 'Per un po\' non parla nessuno dei due. Poi una voce più piccola, da dietro: «Digli che il biglietto è ancora valido». Da sotto la porta spunta un pezzo di nastro rosso. Ha un nodo solo.',
-    '«Stanno bene», dice l\'uomo, e toglie il dito dal tasto. «Mangiano, sono al caldo. Ma quarantatré persone sono state pagate, e quelle non escono. Torna con qualcosa che valga tanto. O non tornare.»',
-    elenco ? 'Nella tasca hai ancora la lista con la firma di Fondovalle. Lui la vede spuntare, e per la prima volta smette di sorridere.' : 'La telecamera sopra la porta ti segue finché non sei sparito fra gli alberi.') +
-    '<p class="need">Li hai trovati. Sono vivi, e sanno che ci sei. Adesso si tratta di tirarli fuori.</p>',
-  diario: i => `Li ho trovati. Sono dentro ${nome(i)}. Ho sentito le loro voci. Stanno bene, ma chi comanda là dentro li ha comprati e non li lascia uscire. Devo trovare il modo di aprire quella porta.`,
+    '«Stanno bene», dice l\'uomo, e toglie il dito dal tasto. «Mangiano, sono al caldo. Altro non posso dirti, e questa porta non la apro.»', 'La telecamera sopra il portale ti segue finché non sei sparito fra gli alberi.') +
+    '<p class="need">Li hai trovati. Sono vivi, e sanno che ci sei. Come siano finiti qui, e perché nessuno apre, è ancora tutto da capire.</p>',
+  diario: i => `Li ho trovati. Sono dentro ${nome(i)}. Ho sentito le loro voci. Stanno bene, ma la porta non si apre e nessuno mi dice perché.`,
 };
 export function diarioHtml(s, esc) { // la tabella del confronto
   if (!s.bk?.noto) return '';
@@ -113,7 +110,6 @@ export function drawBunker(c, t, px, py, s) { // t: il segnaposto messo da fillB
   c.fillStyle = '#3d4a45'; c.fillRect(cx - s * 2.3, y0 + s * 1.05, s * 4.6, ph - s * .9); c.strokeRect(cx - s * 2.3, y0 + s * 1.05, s * 4.6, ph - s * .9); c.beginPath(); c.moveTo(cx, y0 + s * 1.05); c.lineTo(cx, h + s * .15); c.stroke();
   c.fillStyle = '#6f7d77'; for (const a of [-1.9, -.4, .4, 1.9]) for (const b of [1.4, 2.4, 3.2]) c.fillRect(cx + a * s - s * .07, y0 + b * s, s * .14, s * .14);
   c.fillStyle = '#26221c'; c.font = `700 ${s * .72}px "Special Elite",monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(B.n.toUpperCase(), cx, y0 + s * .48);
-  if (t.segno) esagono(c, cx - pw / 2 + s * .55, y0 + s * .45, s * .3, '#f4f2ea');
   for (const d of [-1, 1]) { c.fillStyle = '#2a2c2e'; c.fillRect(cx + d * s * 3.3 - s * .2, y0 + s * 1.2, s * .4, s * .25); c.fillStyle = Math.floor(T * 1.2) % 2 ? '#d8402f' : '#5a1712'; c.fillRect(cx + d * s * 3.3 - s * .06, y0 + s * 1.27, s * .12, s * .12); }
   if (si('acqua')) { const x = 4.5 * s; c.fillStyle = 'rgba(205,225,236,.9)'; c.fillRect(x - s * .8, -s * .2, s * 1.6, h + s * .4); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = s * .1; for (let k = 0; k < 7; k++) { const f = (T * .9 + H(k, 11)) % 1, a = x - s * .7 + k * s * .23; c.beginPath(); c.moveTo(a, f * h * .8); c.lineTo(a, f * h * .8 + s * 1.3); c.stroke(); }
     c.fillStyle = 'rgba(150,190,208,.75)'; c.beginPath(); c.ellipse(x, h + s * .5, s * 1.9, s * .8, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(x + (H(k, 12) - .5) * s * 2.4, h + s * (.2 + .4 * ((T + H(k, 13)) % 1)), s * .2, 0, 7); c.fill(); } }

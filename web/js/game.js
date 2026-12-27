@@ -6,7 +6,7 @@ import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
 import { ARMERIA_STOCK, CENTRO_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld, BOTT_L } from './data.js';
 import { freno, landAt, loadMap, toKm, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, hexComposition, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
-import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, setConStalla, lotKind, setSite, setBunkers, BTYPES, containerInfo , vehOcc } from './local.js';
+import { isDoor, homeLot, homeTile, startTile, L, G, O, getLot, tileAt, buildingAt, carAt, blocks, groundBlocks, innerOf, CONTAINER_LOOT, OBJ_NAME, STRUCT_IDS, clearLots, dropLots, setConStalla, lotKind, setSite, setBunkers, setCampi, inCampo, BTYPES, containerInfo , vehOcc } from './local.js';
 import { initMusic, update as musicUpdate, sting, toggleMusic, musicOn, musicVol, setMusicVol, musicDebug, introScene, duckMusic } from './music.js';
 import { sfxEngine, sfxUpdate, sfxLog, step as sfxStep, door as sfxDoor, rummage as sfxRummage, hammer as sfxHammer, bang as sfxBang, play as sfxPlay, thunder as sfxThunder, toggleSfx, sfxOn, sfxVol, setSfxVol, sfxDebug, stage as sfxStage, sfxShot, sfxImpact, sfxMelee, sfxBomb, sfxTool } from './sfx.js';
 import { PLAY, MELODIES, melodiesOf, player, lenOf } from './strumenti.js';
@@ -45,18 +45,19 @@ import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as sc
 import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import * as ABB from './abbandono.js';
+import { CANCELLO } from './centro.js';
 import * as BK from './bunker.js';
 import { BUNKER, PORTA, BIVIO, TROVATI } from './bunker.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
 import { ORO, MISSIONI, CATENA, CAMPI, GRADINI, LIVELLI, livello, uomini, passo, bottino, drawCampo, drawRogo, drawSegnale } from './missioni.js';
-import { LUOGHI, INDIZI, giro, noti, certo, zona, consiglio, senzaNomi, cinqueBunker } from './indizi.js';
+import { LUOGHI, INDIZI, giro, noti, certo, zona, consiglio, senzaNomi, cinqueBunker, notteZero } from './indizi.js';
 import { riflessione, VIA_DIARIO, ISOLA_IDEA } from './vianord.js';
 import { racconta, addio, raccontoStep, raccontoHtml, quandoDove } from './diario.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
 import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
-import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, REQUESTS, val } from './people.js';
+import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, LIES, LIES_DOPO, FAMILY, FAM_DA, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, armaPezzo, pezziCaricati, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn, tuttiMoli, addMolo, delMolo } from './real.js';
 const realHomeB = () => { try { return realHome(); } catch { return null; } };
 import { buildMainBitmap, mainBitmap, drawMain, mainView, mainPick, bigHexInfo, subHexes, drawSub, subView, subPick, subHexDetails, compText, subZoomAt, subCam } from './maps.js';
@@ -2218,11 +2219,14 @@ function goalsList() { // visto: ci sei già stato
   const ng = northGoal();
   if (has('guida_rifugi') && !giaStato('rifugio')) { const v = rifBest(); add2('rifugio', `${v.r.n} (${v.z} m)`, `Dalla guida, il ${v.r.biv ? 'bivacco' : 'rifugio'} più comodo da raggiungere da qui: circa ${v.h < 10 ? fmtH(v.h) : Math.round(v.h) + ' h'} a piedi. Gli altri sono nella guida.`, [v.r.x, v.r.y]); G2[G2.length - 1].rif = v.r.id; }
   else if (ng && st.goalsTold && !st.bunker1 && !giaStato('nord') && !giaStato('rifugio')) add2('nord', `Un rifugio isolato in montagna (${ng[2]} m)`, `Un posto tranquillo e nascosto, lontano dalle radiazioni e dai controlli, dove sistemarti e prepararti.${st.fam >= 2 ? ' Ed è la direzione giusta: anche la tua famiglia è andata a nord.' : ''} Strada lunga: servono scorte. Con una guida ai rifugi sapresti dove andare di preciso.`, ng);
-  if (st.centro && !st.abb?.vero) { const c = centroAt(); if (c) add2('perche', 'Perché il centro è vuoto?', `Hanno lasciato armi, viveri e la cena nei piatti. ${ABB.conto(st)} Guarda nel capannone, stanza per stanza, e nel piazzale.`, c); G2[G2.length - 1].resta = 1; }
-  else if (st.centro || st.centroSeen) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'trovato'})`, st.centro ? 'Vuoto da quando il capitano ha fatto partire tutti. Quello che resta dell\'equipaggiamento dell\'esercito è ancora lì.' : 'Tende, camion, casse dell\'esercito. I registri con i nomi saranno dentro il capannone.', c, st.centro); }
-  else if (luogoNoto('centro') && !st.bunker1 && !certo(st, 'bunker')) add3('centro', 'centro', `Dove hanno portato la gente dei paesi: un capannone e delle tende, sulle colline a nord. Ci sono i registri con i nomi. ${consiglio(st, 'centro') || 'Avvicinati di notte, di nascosto: forse ci sono ancora agenti.'}`);
-  if (st.bk?.noto) BUNKER.forEach((b, i) => { const v = i === st.bk.vero, qui = v && st.bk.certo && !st.bk.trovati; add2(qui ? 'bk:certo' : 'bk:' + i, `Bunker ${BK.nome(i)}`, v && st.bk.trovati ? 'I tuoi sono lì dentro. Bisogna trovare il modo di aprire quella porta.' : qui ? 'Combacia tutto: i tuoi sono lì. Torna alla porta, e stavolta non chiedere. Racconta quello che sai.' : BK.stTxt(st, i), bkPos(i), st.bk.visti[i] !== undefined && !qui); });
-  else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Da qualche parte lassù c'è il bunker dove hanno portato la tua famiglia. ${consiglio(st, 'bunker')}`);
+  if (st.centro && !st.abb?.vero) { const c = centroAt(); if (c) add2('perche', 'Che cosa è successo al centro?', `Morti da una parte e dall\'altra del cancello, civili e soldati. ${ABB.conto(st)} Guarda nel capannone, stanza per stanza, e nel piazzale.`, c); G2[G2.length - 1].resta = 1; }
+  else if (st.centro || st.centroSeen) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'trovato'})`, st.centro ? 'Vuoto dalla mattina in cui i camion sono partiti verso nord. Quello che resta dell\'equipaggiamento dell\'esercito è ancora lì.' : 'Attorno al cancello ci sono i morti di quella notte. I registri con i nomi saranno dentro il capannone.', c, st.centro); }
+  else if (luogoNoto('centro') && !st.grande && !st.bunker1 && !certo(st, 'bunker')) add3('centro', 'centro', `Dove hanno portato la gente dei paesi: un capannone e delle tende, sulle colline a nord. Ci sono i registri con i nomi. ${consiglio(st, 'centro') || 'Avvicinati piano: non sai chi c\'è ancora.'}`);
+  campiNoti().forEach(([c, i]) => { add2('campo:' + i, ABB.CAMPI[i].n, c.v !== undefined ? 'Ci sei già stato. Chi è rimasto fuori quella notte è ancora lì.' : i < 2 ? 'Uno dei campi messi in piedi il giorno zero lungo la strada verso nord. Forse qualcuno ha lasciato scritto dove sono andati.' : 'I camion con i superstiti sono passati da quella parte. Forse qualcuno ha lasciato scritto dove andavano.', [c.x, c.y], c.v !== undefined); if (!c.lot) G2[G2.length - 1].r = 600; });
+  if (st.grande) add2('grande', LUOGHI.grande.n, 'I tuoi ci sono arrivati il secondo giorno, con i camion. Il cancello è chiuso e non ti fanno entrare: che cosa sia successo dopo, ancora non lo sai.', grandeAt(), 1);
+  else if (luogoNoto('grande')) add3('grande', 'grande', certo(st, 'grande') ? 'File di tende in mezzo alla piana: è lì che i camion hanno portato i superstiti. Avvicinati piano, con le mani in vista.' : `Il centro di raccolta e smistamento più grande: è lì che i camion hanno portato i superstiti, e i tuoi con loro. ${consiglio(st, 'grande')}`);
+  if (st.bk?.noto) BUNKER.forEach((b, i) => { const v = i === st.bk.vero, qui = v && st.bk.certo && !st.bk.trovati; add2(qui ? 'bk:certo' : 'bk:' + i, `Bunker ${BK.nome(i)}`, v && st.bk.trovati ? 'I tuoi sono lì dentro. La porta non si apre, e nessuno ti dice perché.' : qui ? 'Combacia tutto: i tuoi sono lì. Torna alla porta, e stavolta non chiedere. Racconta quello che sai.' : BK.stTxt(st, i), bkPos(i), st.bk.visti[i] !== undefined && !qui); });
+  else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Fra quelle montagne c'è qualcosa, scavato nella roccia. Che cosa c'entri con la tua famiglia non lo sai. ${consiglio(st, 'bunker')}`);
   for (const l of st.capt?.luoghi || []) if (!(l.fine < day()) && !(l.banda && st.bande?.[l.banda]?.nota && !st.bande[l.banda].sciolta) && !G2.some(q => Math.hypot(q.x - l.x, q.y - l.y) < 2)) { add2('capt:' + l.id, l.n, l.visto ? 'Ne parlavano alla radio. Ci sei già stato.' : l.why, [l.x, l.y], l.visto); if (l.rif) G2[G2.length - 1].rif = l.rif; }
   if (staffLeft() && !st.radioMil && !st.bunker1 && (st.capt?.ok.staffetta || st.diary?.some(x => x.txt === NEWS_RADIO))) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove portano la gente.', st.staff);
   const nuovo = k => b => conosci(b) && !giaStato(k, bCenter(b)); // il più vicino dove non sei ancora stato, fra quelli che conosci
@@ -2275,7 +2279,7 @@ function openViaNord() {
 function scegliVia(k) {
   const cambia = st.viaNord.k !== k; st.viaNord.k = k; st.viaNord.t = st.t;
   if (cambia) racconta(st, '', VIA_DIARIO[k], luogo());
-  const L2 = goalsList(), trova = (...ids) => ids.map(id => L2.find(g => g.id === id && !g.visto)).find(Boolean), g = k === 'acqua' ? trova('lago', 'lagonord') : trova('centro', 'provinciale', 'nord', 'rifugio');
+  const L2 = goalsList(), trova = (...ids) => ids.map(id => L2.find(g => g.id === id && !g.visto)).find(Boolean), g = k === 'acqua' ? trova('lago', 'lagonord') : trova('grande', 'centro', 'provinciale', 'nord', 'rifugio');
   if (g && (cambia || !st.goal)) goalGo(g); save();
 }
 // il tempo stringe: ogni mattina un motivo in più per partire verso nord
@@ -2292,11 +2296,11 @@ function centroAt() { // il centro di accoglienza: sulle prime colline a nord di
 }
 // ================= GLI INDIZI =================
 // Il centro di accoglienza e il bunker non li sa indicare nessuno: si cercano in una zona che ogni indizio stringe (testi e misure in indizi.js)
-const luogoVero = l => l === 'centro' ? centroAt() : bunkerZone();
-const luogoVisto = l => l === 'centro' ? st.centroSeen || st.centro : st.bunker1;
-const luogoNoto = l => !luogoVisto(l) && (l === 'centro' ? st.fam >= 3 || noti(st, l).length > 0 : st.fam >= 4 || !!st.centro); // sai che esiste, e lo stai cercando
+const luogoVero = l => ({ centro: centroAt, grande: grandeAt, bunker: bunkerZone })[l]();
+const luogoVisto = l => l === 'centro' ? st.centroSeen || st.centro : l === 'grande' ? !!st.grande : st.bunker1;
+const luogoNoto = l => !luogoVisto(l) && (noti(st, l).length > 0 || (l === 'centro' ? st.fam >= 3 : l === 'grande' && (st.fam >= 4 || !!st.centro))); // sai che esiste, e lo stai cercando
 const zonaDi = l => { const p = luogoVero(l); return p && (luogoVisto(l) ? { x: p[0], y: p[1], r: 0 } : zona(st, l, p)); };
-const zonaNome = l => certo(st, l) ? LUOGHI[l].n : l === 'centro' ? 'Il centro: zona da cercare' : 'I bunker: zona da cercare';
+const zonaNome = l => certo(st, l) ? LUOGHI[l].n : ({ centro: 'Il centro: zona da cercare', grande: 'Il centro grande: zona da cercare', bunker: 'La valle cerchiata: zona da cercare' })[l];
 function zonaSync() { // l'obiettivo segue la zona quando si stringe
   const l = st.goal?.z, z = l && zonaDi(l); if (z) st.goal = { z: l, ...z, n: luogoVisto(l) ? LUOGHI[l].n : zonaNome(l) };
 }
@@ -2304,7 +2308,7 @@ const zonaTxt = l => { const { r } = zonaDi(l); return r ? `La zona da cercare a
 function indizio(l, k, o = {}) { // o.muto: nel diario c'è già; o.da: chi te l'ha detto. Restituisce le parole dell'indizio, o null se non serviva
   if (luogoVisto(l) || certo(st, l) || !luogoVero(l)) return null;
   const I = (st.indizi ||= {})[l] ||= {}; if (I[k]) return null;
-  const [x, y] = luogoVero(l), z = elevAt(x * TILE, y * TILE), c = st.centroAt || st.homeAt || [gx(), gy()], q = INDIZI[l][k];
+  const [x, y] = luogoVero(l), z = elevAt(x * TILE, y * TILE), c = l === 'bunker' ? grandeAt() : l === 'grande' && st.centroAt || st.homeAt || [gx(), gy()], q = INDIZI[l][k];
   const ctx2 = { dir: dirOf(x - gx(), y - gy()), z: Math.round(z / 100) * 100, km: Math.round(Math.hypot(x - c[0], y - c[1]) * 1.4 / 1e4) * 10 }, { txt, da } = q || giro(l, ctx2), t = txt(ctx2);
   I[k] = st.t; if (!o.muto) diaryAdd('famiglia', t, o.da || da); zonaSync(); sting('discover'); save();
   if (!o.zitto) log(`${t}${luogoNoto(l) ? ` ${zonaTxt(l)} È sulle mappe (M) e nel diario (J).` : ' L\'hai scritto nel diario (J).'}`, '#e8d27a');
@@ -2314,12 +2318,12 @@ const suStrada = () => { const x = gx(), y = gy(); return realRoadsIn(x - 6, y -
 let indT = 0;
 function indiziStep(dt) { // quello che si trova camminando: la freccia sulla strada, le tracce vicino al posto, il mezzo della zona
   if ((indT += dt) < 1 || isPocket(st.x) || !st.homeAt) return; indT = 0;
-  for (const l of ['centro', 'bunker']) {
+  for (const l of ['centro', 'grande', 'bunker']) {
     if (l === 'centro' ? luogoVisto(l) || !(st.fam >= 2) : !luogoNoto(l)) continue; const p = luogoVero(l); if (!p || certo(st, l)) continue;
     const d = distTo(...p); if (d < LUOGHI[l].vicino) { indizio(l, 'vista'); continue; }
     const z = zonaDi(l); if (luogoNoto(l) && distTo(z.x, z.y) < (l === 'centro' ? 60 : 250)) { indizio(l, 'giro' + (noti(st, l).length + 1)); continue; }
-    if (l === 'bunker' && st.abb?.v.messaggio) { const c = st.centroAt || st.homeAt, f = d / Math.hypot(p[0] - c[0], p[1] - c[1]), k = f < .4 ? 'nastro2' : f < .75 ? 'nastro1' : ''; if (k && !st.indizi?.bunker?.[k] && suStrada()) indizio('bunker', k); continue; }
-    if (l !== 'centro' || st.indizi?.centro?.freccia) continue;
+    if (l !== 'centro') { const c = l === 'grande' ? st.centroAt || st.homeAt : grandeAt(), k = l === 'grande' ? 'nastro1' : 'nastro2'; if (st.abb?.v.messaggio && !st.indizi?.[l]?.[k] && d < Math.hypot(p[0] - c[0], p[1] - c[1]) * .7 && suStrada()) indizio(l, k); continue; } // i nastri rossi, lungo la strada che hanno fatto
+    if (st.indizi?.centro?.freccia) continue;
     const casa = Math.hypot(p[0] - st.homeAt[0], p[1] - st.homeAt[1]); if (d > casa - 300 || distTo(...st.homeAt) < 400) continue;
     if (suStrada()) indizio('centro', 'freccia');
   }
@@ -2356,22 +2360,22 @@ function bkTraccia(k, via, da) { // una notizia sul posto dove stanno loro. Rest
 }
 function bkVisita(i) {
   const B = st.bk, giusto = i === B.vero, prima = B.visti[i] === undefined; B.visti[i] ??= st.t;
-  const parola = !!st.miss?.mem.parola, voci = giusto || !prima || B.trovati ? [] : BK.mancano(st).slice(0, parola ? 2 : 1).map(k => bkTraccia(k, 'porta', `un soldato del bunker ${BK.nome(i)}`));
+  const voci = giusto || !prima || B.trovati ? [] : BK.mancano(st).slice(0, 1).map(k => bkTraccia(k, 'porta', `un soldato del bunker ${BK.nome(i)}`));
   if (prima) racconta(st, 'bk:' + i, `Sono stato alla porta di ${BK.nome(i)}. «Nessuno con quel nome», hanno detto.${giusto ? ' L\'uomo ha risposto prima ancora di guardare l\'elenco.' : ''}`, luogo());
   if (st.goal?.id === 'bk:' + i) st.goal = null; save();
-  openModal(`Bunker ${BK.nome(i)}`, BK.visita(st, i, { arma: wielded() !== 'pugni', voci, parola }) + '<div class="row"><button class="pri" id="bkD">Confronta nel diario</button><button id="bkC">Vattene</button></div>', b => { b.querySelector('#bkD').onclick = () => { closeModal(); openDiary('famiglia'); }; b.querySelector('#bkC').onclick = closeModal; });
+  openModal(`Bunker ${BK.nome(i)}`, BK.visita(st, i, { arma: wielded() !== 'pugni', voci }) + '<div class="row"><button class="pri" id="bkD">Confronta nel diario</button><button id="bkC">Vattene</button></div>', b => { b.querySelector('#bkD').onclick = () => { closeModal(); openDiary('famiglia'); }; b.querySelector('#bkC').onclick = closeModal; });
 }
 function bkTrovati(i) {
   const B = st.bk; B.trovati = st.t; B.visti[i] ??= st.t; st.goal = null; add('nastro_rosso', 1); racconta(st, 'bkTrovati', TROVATI.diario(i), luogo()); sting('home'); save();
-  openModal('Dall\'altra parte della porta', TROVATI.html(st, i, esc(heroName()), st.miss?.mem.elenco === 'tenuto') + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; });
-  log('Li hai trovati. Sono vivi. Adesso bisogna aprire quella porta.', '#8fb36a');
+  openModal('Dall\'altra parte della porta', TROVATI.html(st, i, esc(heroName())) + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; });
+  log('Li hai trovati. Sono vivi.', '#8fb36a');
 }
 const bkAlla = () => { if (!st.bk?.noto || isPocket(st.x)) return -1; return BUNKER.findIndex((_, i) => st.bk.lotti[i] && Math.hypot(...(([x, y]) => [x - gx(), y - gy()])(bkPos(i))) < 7); };
 let bkT = 0;
 function bkStep(dt) {
   if ((bkT += dt) < .5) return; bkT = 0; if (modalOpen || combat || view !== 'local') return;
   if (!st.bk?.noto) { if ((st.bunker1 || luogoNoto('bunker') && certo(st, 'bunker') && distTo(...bunkerZone()) < LUOGHI.bunker.vicino) && inPace()) bkBivio(); return; }
-  const B = st.bk, lv = B.certo && B.lotti[B.vero]; if (lv) for (const k of getLot(...lv, st.mods).tents) k.segno = 1; // sotto la neve, sull'architrave, c'è l'esagono
+  const B = st.bk;
   if (!B.certo && !B.trovati && inPace()) { const i = BK.risolto(st); if (i >= 0) { B.certo = st.t; racconta(st, 'bkCerto', BK.certoDiario(i), luogo()); sting('discover'); save(); const g = goalsList().find(g => g.id === 'bk:certo'); if (g) goalGo(g); return openModal('Adesso sai', BK.CERTO(i), () => { }); } }
   if (isPocket(st.x) || driving() || npcs.some(n => n.state === 'chase')) return;
   const [i, d] = BUNKER.map((_, i) => [i, distTo(...bkPos(i))]).sort((a, b) => a[1] - b[1])[0];
@@ -2394,20 +2398,20 @@ function abbCasella(I, S) { // la casella libera più vicina al punto voluto, de
   const p = best && best.slice(1); abbC.set(id, p); return p;
 }
 function abbGuarda(k) {
-  const S = ABB.SEGNI[k], A = st.abb ||= { v: {} }; A.v[k] = st.t; passTime(5); if (st.hp <= 0) return; racconta(st, 'abb:' + k, S.mio, luogo()); if (k === 'messaggio') diaryAdd('famiglia', 'Un nastro rosso dove si fermano. Un nodo: stanno bene. Due nodi: non fidarti di nessuno.', 'il foglio sotto la branda, al centro'); sting('discover'); save();
+  const S = ABB.SEGNI[k], A = st.abb ||= { v: {} }; A.v[k] = st.t; passTime(5); if (st.hp <= 0) return; racconta(st, 'abb:' + k, S.mio, luogo()); if (k === 'messaggio') diaryAdd('famiglia', 'Un nastro rosso dove si fermano. Un nodo: stanno bene.', 'il foglio sotto la branda, al centro'); sting('discover'); save();
   const ora = !A.vero && ABB.capito(st); openModal(S.n, S.html({ nome: esc(heroName()) }) + `<p class="need">${ora ? 'Adesso i pezzi stanno insieme.' : `${ABB.conto(st)} È nel diario (J).`}</p><div class="row"><button class="pri" id="abK">Continua</button></div>`, b => { b.querySelector('#abK').onclick = () => { closeModal(); if (ora) abbVero(); }; });
 }
 function abbVero() {
-  st.abb.vero = st.t; if (st.goal?.id === 'perche') st.goal = null; racconta(st, 'abbVero', ABB.VERITA.diario, luogo()); sting('level'); if (st.miss) st.miss.prox = Math.min(st.miss.prox, st.t + 30); save();
-  openModal(ABB.VERITA.titolo, ABB.VERITA.html(st), () => { }); log('Hai capito perché il centro è vuoto. È nel diario (J).', '#e8d27a');
+  st.abb.vero = st.t; if (st.goal?.id === 'perche') st.goal = null; racconta(st, 'abbVero', ABB.VERITA.diario, luogo()); sting('level'); save();
+  openModal(ABB.VERITA.titolo, ABB.VERITA.html(), () => { }); log('Hai capito che cosa è successo al centro. È nel diario (J).', '#e8d27a');
 }
 function abbStep() { if (st.abb && !st.abb.vero && !modalOpen && ABB.capito(st)) abbVero(); } // se il pannello del segno è stato chiuso senza continuare
 function abbAzioni(A) {
   if (combat || npcs.some(n => n.state === 'chase')) return;
-  for (const [k, x, y] of abbPunti()) if (Math.hypot(x - st.x, y - st.y) < ABB_R) A.push(['hand', ABB.SEGNI[k].az, 'Perché se ne sono andati?', '', () => abbGuarda(k), true]);
+  for (const [k, x, y] of abbPunti()) if (Math.hypot(x - st.x, y - st.y) < ABB_R) A.push(['hand', ABB.SEGNI[k].az, 'Che cosa è successo qui?', '', () => abbGuarda(k), true]);
   const i = bkAlla(); if (i >= 0 && st.bk.visti[i] !== undefined) A.push(['use', `Bunker ${BK.nome(i)}`, i === st.bk.vero && st.bk.trovati ? 'Sono qui dentro' : 'La sentinella ti guarda', '', () => i === st.bk.vero && st.bk.certo && !st.bk.trovati ? bkTrovati(i) : bkVisita(i)]);
 }
-function abbSuolo(c, r, neve) { if (st.centroLot && distTo(...st.centroAt) < 60) ABB.drawPiazzale(c, st.centroLot[0] * L * r.s - r.ox, st.centroLot[1] * L * r.s - r.oy, r.s, neve); }
+function abbSuolo(c, r, neve) { for (const [, x, y] of cancelli()) if (distTo(x, y) < 70) ABB.drawPiazzale(c, x * r.s - r.ox, y * r.s - r.oy, r.s, neve, Math.floor(x + y)); }
 function abbSegni(c, s, rox, roy, now) { for (const [, x, y] of abbPunti()) if (distTo(...(isPocket(x) ? [gx(), gy()] : [x, y])) < 40) drawSegnale(c, x * s - rox, (y - .3) * s - roy, s, now, .9); }
 // Il posto esatto si decide avvicinandosi, quando la mappa reale lì attorno è arrivata: il lotto più vicino al punto indicato
 // senza case, strade né acqua, non troppo ripido, e dove non hai lasciato niente di tuo.
@@ -2421,8 +2425,8 @@ function roadCross(x0, y0, x1, y1) { // una strada o un sentiero vero passa per 
   return false;
 }
 // un lotto da 30 m senza case, strade né acqua, il più vicino a (cx, cy). d: quanto ci sei lontano. null: non c'è, o la mappa vera non è ancora arrivata
-function lottoLibero(cx, cy, d) {
-  const lx0 = Math.floor(cx / L), ly0 = Math.floor(cy / L), R = 14;
+function lottoLibero(cx, cy, d, n = 1, R = 14) { // n: quanti lotti per lato servono; restituisce quello in alto a sinistra
+  const lx0 = Math.floor(cx / L), ly0 = Math.floor(cy / L);
   if (d > 200 && [[0, 0], [-R, -R], [R, -R], [-R, R], [R, R]].some(([a, b]) => !realCovers(lx0 + a, ly0 + b))) return null; // aspetta la mappa vera; se non arriva, si fa con quella che c'è
   const mine = new Set([...Object.keys(st.mods), ...Object.keys(st.cont), ...Object.keys(st.structs)].map(k => { const [x, y] = k.replace(/^car/, '').split(',').map(Number); return Math.floor(x / L) + ',' + Math.floor(y / L); }));
   const cand = []; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) cand.push([Math.hypot(i, j), lx0 + i, ly0 + j]);
@@ -2430,19 +2434,19 @@ function lottoLibero(cx, cy, d) {
   let best = null;
   for (const [far, lx, ly] of cand) {
     if (best && far >= best[0]) break;
-    const x = lx * L, y = ly * L, x1 = x + L - 1, y1 = y + L - 1;
-    if (mine.has(lx + ',' + ly) || Math.abs(x + 15 - gx()) < 22 && Math.abs(y + 15 - gy()) < 22) continue;
+    const x = lx * L, y = ly * L, x1 = x + L * n - 1, y1 = y + L * n - 1, m = L * n / 2, tutti = Array.from({ length: n * n }, (_, i) => [lx + i % n, ly + (i / n | 0)]);
+    if (tutti.some(q => mine.has(q.join())) || Math.abs(x + m - gx()) < m + 7 && Math.abs(y + m - gy()) < m + 7) continue;
     // prima i controlli leggeri sui dati della mappa, poi (di rado) si genera il lotto
     if (realCovers(lx, ly) && (realBldsIn(x, y, x1, y1).length || roadCross(x - 4, y - 4, x1 + 5, y1 + 5))) continue;
-    const [sx, sy] = slopeAt((x + 15) * TILE, (y + 15) * TILE), score = far + Math.max(0, Math.hypot(sx, sy) - .15) * 60; if (best && score >= best[0]) continue;
-    const lot = getLot(lx, ly, st.mods); if (lot.blds.length || lot.g.some(g => g === G.ROAD || g === G.WATER || g === G.SEA || g === G.WALK)) continue;
+    const [sx, sy] = slopeAt((x + m) * TILE, (y + m) * TILE), score = far + Math.max(0, Math.hypot(sx, sy) - .15) * 60; if (best && score >= best[0]) continue;
+    if (tutti.some(q => { const lot = getLot(...q, st.mods); return lot.blds.length || lot.g.some(g => g === G.ROAD || g === G.WATER || g === G.SEA || g === G.WALK); })) continue;
     best = [score, lx, ly];
   }
   return best && [best[1], best[2]];
 }
 function centroSite(dt) {
   if (st.centroLot || !st.centroAt || isPocket(st.x) || (centroT -= dt) > 0) return; centroT = .5;
-  const [cx, cy] = st.centroAt, d = Math.hypot(cx - gx(), cy - gy()); if (d > 700) return;
+  const [cx, cy] = st.centroAt, d = Math.hypot(cx - gx(), cy - gy()); if (d > 700 || troppoPresto()) return;
   const lot = lottoLibero(cx, cy, d);
   if (!lot) { if (d < 200) centroT = 10; return; }
   st.centroLot = lot; const old = st.centroAt; st.centroAt = [lot[0] * L + 15, lot[1] * L + 20];
@@ -2451,21 +2455,80 @@ function centroSite(dt) {
 }
 function centroArrive() { // la prima volta che lo vedi da vicino
   st.centroSeen = true; zonaSync(); save(); sting('discover');
-  openModal('Il centro di accoglienza', `<p>Il capannone è lì, sulla collina, ${st.centro ? 'dove avevi trovato i registri' : 'come te l\'avevano descritto'}. Il piazzale è vuoto: le tende afflosciate sotto la cenere, le transenne rovesciate. Non c'è nessuno.</p>
-    <p>Chi c'era se n'è andato in fretta. L'esercito ha lasciato qui metà della sua roba: due camion col cassone ancora carico, casse militari accatastate accanto alle tende, sacchi di sabbia attorno a un posto di guardia deserto. Nessuno ha portato via niente. Chi scappa, di solito, le armi se le tiene.</p>
+  openModal('Il centro di accoglienza', `<p>Il capannone è lì, sulla collina, ${st.centro ? 'dove avevi trovato i registri' : 'come te l\'avevano descritto'}. Prima ancora di vederlo hai visto i morti.</p>
+    <p>Sono nei prati attorno alla rete, a gruppi, sotto i cappotti e le coperte. Più ti avvicini al cancello e più sono fitti. Lì davanti la pioggia non c'entra: sono caduti gli uni addosso agli altri, contro le transenne. Dall'altra parte, dietro i sacchi di sabbia, ci sono i soldati.</p>
+    <p>Dentro, due camion fermi, le casse dell'esercito accatastate accanto alle tende, il portone del capannone socchiuso. Non si muove niente. <strong>Che cosa è successo qui?</strong></p>
     <p class="need">${st.centro ? '' : 'I registri, se ci sono, saranno dentro il capannone. '}Fruga casse e camion. In fondo al capannone i militari avevano il loro deposito: sarà chiuso a chiave, porta qualcosa per scassinare o sfondare.</p>`);
-  log('Il centro di accoglienza: abbandonato, con l\'equipaggiamento dell\'esercito ancora qui.', '#e8d27a');
+  log('Il centro di accoglienza. Attorno al cancello, decine di morti.', '#e8d27a');
 }
 function centroVisit() {
   st.centro = true; save(); sting('discover');
   const add3 = i => { if ((st.fam || 0) <= i) { diaryAdd('famiglia', FAMILY[i], 'i registri del centro di accoglienza'); st.fam = i + 1; } };
-  add3(2); add3(3); zonaSync(); indizio('bunker', 'foglio', { zitto: 1 });
-  openModal('I registri', `<p>Dentro fa freddo e c'è odore di disinfettante. File di brande sfatte, una scarpa da bambino, una lavagna con i turni della mensa. Nessuno.</p>
-    <p>Su un tavolo accanto all'ingresso, in uno scatolone, trovi i registri. Pagine e pagine di nomi scritti in fretta, paese per paese. Scorri con il dito finché li trovi: i loro nomi, uno sotto l'altro, con la tua via. Accanto, a penna, una parola sola: <strong>«trasferiti»</strong>, e una sigla con una freccia verso nord.</p>
-    <p>Al muro è appeso il foglio dei viaggi. Una riga per ogni pullman, con i chilometri. La destinazione è solo una parola in codice, «Vetta», con una freccia. Lassù c'è davvero qualcosa, e nessuno ha scritto dove. Ma i chilometri sono un indizio.</p>
-    <p>C'è un'altra cosa che non torna. Le partenze sono sei, tutte alla stessa ora, di sera, senza una firma. <strong>Perché così in fretta?</strong> Guardati intorno: la risposta dev'essere ancora qui, dentro e fuori.</p>
-    <p class="need">Adesso hai una zona in cui cercare: è un cerchio sulle mappe (M) e un nuovo obiettivo (L). Ogni indizio la stringe. La strada è lunga e in salita: prima trovati un rifugio tranquillo in montagna, fai scorte e raccogli altre notizie.</p>`);
-  log('I registri: i tuoi sono stati trasferiti a nord, fra le montagne. Il posto non c\'è scritto, ma i chilometri sì. ' + zonaTxt('bunker'), '#e8d27a');
+  add3(2); add3(3); zonaSync(); indizio('grande', 'foglio', { zitto: 1 });
+  openModal('I registri', `<p>Dentro fa freddo e c'è odore di disinfettante. File di brande sfatte, coperte per terra fra una branda e l'altra, una scarpa da bambino. Qui dentro hanno dormito in piedi.</p>
+    <p>Su un tavolo accanto all'ingresso trovi i registri. Le prime pagine sono in ordine, paese per paese. Poi la scrittura si fa frettolosa, poi restano solo i numeri. Scorri con il dito finché li trovi: i loro nomi, uno sotto l'altro, con la tua via. Accanto, con un'altra penna, qualcuno la mattina dopo ha scritto <strong>«vivi»</strong>. Non c'è scritto accanto a tutti.</p>
+    <p>Al muro è appeso il foglio dei viaggi. L'ultima riga dice: camion, tutti. Partenza la mattina del primo giorno. Arrivo previsto il giorno dopo. Ci sono i chilometri e una freccia verso nord, ma non un nome.</p>
+    <p class="need">Adesso hai una zona in cui cercare: è un cerchio sulle mappe (M) e un nuovo obiettivo (L). Ogni indizio la stringe. La strada è lunga: prima fai scorte. E guardati intorno: quello che è successo quella notte è scritto qui, dentro e fuori.</p>`);
+  log('I registri: i tuoi sono vivi. Li hanno caricati sui camion, verso un centro più grande, a nord. ' + zonaTxt('grande'), '#e8d27a');
+}
+// ================= I CENTRI DI RACCOLTA =================
+// Il giorno zero ne hanno montati tanti. Oltre a quello sulle colline: quattro campi più piccoli lungo la strada verso nord, e il centro grande in
+// fondo al lago, dove i camion arrivano il giorno 2 (testi, morti e disegni in abbandono.js, com'è fatto il posto in centro.js).
+// st.campi = [{ x, y, lot: [lx, ly] quando c'è, v: minuto in cui ci sei stato }] · st.grandeLot: il lotto in alto a sinistra dei nove · st.grande: ci sei arrivato
+const GRANDE_L = 3;
+function grandeAt() { const l = st.grandeLot; if (l) return [l[0] * L + CANCELLO.grande[0], l[1] * L + CANCELLO.grande[1]]; const [x, y] = toKm(9.407, 46.1545); return [x / TILE, y / TILE]; }
+function campiAt() { // due fra casa e il centro sulle colline, due fra quello e il centro grande: in un prato, mai in un paese o nell'acqua
+  if (st.campi) return st.campi; const h = st.homeAt, c = centroAt(); if (!h || !c) return []; const g = grandeAt(), fra = (a, b, f, l) => { const u = b[0] - a[0], v = b[1] - a[1], d = Math.hypot(u, v) || 1; return [a[0] + u * f - v / d * l, a[1] + v * f + u / d * l]; };
+  const buono = (x, y) => { const X = x * TILE, Y = y * TILE; return [30, 40].includes(landAt(X, Y)) && elevAt(X, Y) < 900 && Math.hypot(...slopeAt(X, Y)) < .12; };
+  return (st.campi = [fra(h, c, .4, 500), fra(h, c, .78, -400), fra(c, g, .25, 300), fra(c, g, .62, 300)].map(([x, y]) => { for (let r = 0; r <= 4000; r += 200) for (let k = 0; k < (r ? 12 : 1); k++) { const X = x + Math.cos(k * .5236) * r, Y = y + Math.sin(k * .5236) * r; if (buono(X, Y)) return { x: Math.round(X), y: Math.round(Y) }; } return null; }).filter(Boolean));
+}
+const campiNoti = () => campiAt().map((c, i) => [c, i]).filter(([c, i]) => c.v !== undefined || st.t >= ABB.CONTA && st.homeAt && !st.grande && (i < 2 ? st.fam >= 2 && !st.centro : st.fam >= 4 || st.centro));
+const campiSiti = () => setCampi(Object.fromEntries((st?.campi || []).map((c, i) => c.lot && [c.lot.join(), i]).filter(Boolean)), st?.grandeLot && Object.fromEntries(Array.from({ length: GRANDE_L * GRANDE_L }, (_, i) => [[st.grandeLot[0] + i % GRANDE_L, st.grandeLot[1] + (i / GRANDE_L | 0)].join(), [i % GRANDE_L, i / GRANDE_L | 0]])));
+const cancelli = () => [...(st.centroLot ? [['centro', st.centroLot]] : []), ...(st.campi || []).filter(c => c.lot).map(c => ['campo', c.lot]), ...(st.grandeLot ? [['grande', st.grandeLot]] : [])].map(([k, l]) => [k, l[0] * L + CANCELLO[k][0], l[1] * L + CANCELLO[k][1]]);
+function troppoPresto() { // la notte del giorno zero e la mattina dopo i centri sono ancora pieni di gente: non ci si avvicina
+  if (st.t >= ABB.CONTA) return false; const k = st.t < RAIN1 ? 'notte' : 'mattina'; if (saidOnce('centri_' + k)) log(ABB.PRIMA[k], '#d0643a'); return true;
+}
+const mortiC = new Map();
+function mortiQui() { // i morti attorno al centro in cui sei. La mappa vera può arrivare dopo: fino ad allora non si decide dove stanno
+  if (st.t < RAIN1) return []; const out = [];
+  for (const [k, x, y] of cancelli()) { if (distTo(x, y) > 140) continue; const id = k + x + ',' + y; let m = mortiC.get(id);
+    if (!m) { if (osmWaiting || osmPend.size && [[-60, -60], [60, -60], [-60, 60], [60, 60]].some(([a, b]) => !realCovers(Math.floor((x + a) / L), Math.floor((y + b) / L)))) continue; mortiC.set(id, m = ABB.morti(k, [x, y], (a, b) => { const t = tileAt(Math.floor(a), Math.floor(b), st.mods); return !t.o && !groundBlocks(t.g) && !buildingAt(Math.floor(a), Math.floor(b), st.mods); })); }
+    out.push(...m); }
+  return out;
+}
+let centriT = 0;
+function centriStep(dt) {
+  if ((centriT += dt) < .5) return; centriT = 0; if (!st.homeAt || isPocket(st.x) || modalOpen || combat || view !== 'local') return;
+  const sposta = (old, p) => { if (st.goal && Math.hypot(st.goal.x - old[0], st.goal.y - old[1]) < 2) { [st.goal.x, st.goal.y] = p; delete st.goal.r; } campiSiti(); env = null; save(); };
+  for (const [i, c] of campiAt().entries()) {
+    const d = distTo(c.x, c.y); if (d > 700) continue; if (troppoPresto()) return;
+    if (!c.lot) { const l = lottoLibero(c.x, c.y, d); if (l) { const old = [c.x, c.y]; c.lot = l; [c.x, c.y] = [l[0] * L + CANCELLO.campo[0], l[1] * L + CANCELLO.campo[1]]; sposta(old, [c.x, c.y]); } else if (d < 200) centriT = -8; return; }
+    if (d < 180 && c.v === undefined && saidOnce('campo' + i)) log('Il vento porta un odore dolciastro. Più avanti, dietro una rete, dei teli verdi: un campo di raccolta.', '#e8d27a');
+    if (c.v === undefined && d < 26 && inPace()) return campoVisto(i);
+  }
+  const g = grandeAt(), d = distTo(...g); if (d > 900 || troppoPresto()) return;
+  if (!st.grandeLot) { const l = lottoLibero(g[0], g[1], d, GRANDE_L, 26); if (l) { st.grandeLot = l; zonaSync(); sposta(g, grandeAt()); } else if (d < 200) centriT = -8; return; }
+  if (!st.grande && d < 9 && inPace()) grandeArrivo();
+}
+function campoVisto(i) {
+  const c = st.campi[i]; c.v = st.t; if (st.goal?.id === 'campo:' + i) st.goal = null; sting('discover'); racconta(st, 'campo' + i, ABB.CAMPI[i].mio, luogo()); const l = i < 2 && !luogoVisto('centro') ? 'centro' : 'grande', t = indizio(l, 'campo', { zitto: 1 }); save();
+  openModal(ABB.CAMPI[i].n, ABB.CAMPI[i].t + (t ? `<p>${t}</p><p class="need">${zonaTxt(l)} È sulle mappe (M) e nel diario (J).</p>` : '') + '<div class="row"><button class="pri" id="cpK">Continua</button></div>', b => { b.querySelector('#cpK').onclick = closeModal; });
+}
+function grandeArrivo() { // i camion ci sono arrivati il giorno 2. Quello che succede dopo non è ancora deciso
+  st.grande = st.t; zonaSync(); if (st.goal?.z === 'grande' || st.goal?.id === 'grande') st.goal = null; for (const i of [3, 4]) if ((st.fam || 0) <= i) { diaryAdd('famiglia', FAMILY[i], 'un soldato, al centro grande'); st.fam = i + 1; }
+  sting('home'); racconta(st, 'grande', ABB.GRANDE.diario, luogo()); indizio('bunker', 'carta', { zitto: 1 }); save();
+  openModal(ABB.GRANDE.titolo, ABB.GRANDE.html() + '<div class="row"><button class="pri" id="grK">Continua</button></div>', b => { b.querySelector('#grK').onclick = closeModal; });
+  log('I tuoi sono arrivati al centro grande, il secondo giorno. Che cosa sia successo dopo, ancora non lo sai.', '#e8d27a');
+}
+function notteVecchia() { // le partite iniziate con la trama di prima: il centro si può guardare di nuovo, e i suoi segni raccontano la storia nuova
+  if (st.notteZero) return; st.notteZero = 1; const D = id => PISTA.find(c => c.id === id).diario;
+  notteZero(st, [['Quei pullman non sono andati verso', FAMILY[1]], ['Un vigile del fuoco diceva che li hanno', FAMILY[2]], ['Al centro non restano:', FAMILY[3]], ['Sui pullman che salivano verso', FAMILY[4]],
+    ['I pullman partiti dal mio paese', D('fam1')], ['Le famiglie sono state portate in un centro di accoglienza chiamato', D('fam2')], ['Il centro di accoglienza ha chiuso.', D('fam3')], ['Dal settore dodici, il nostro paese', D('fam4')],
+    ['Un pezzo di nastro rosso legato a un paletto', INDIZI.grande.nastro1.txt()], ['Un altro nastro rosso, su un guardrail', INDIZI.bunker.nastro2.txt()], ['Un nastro rosso dove si fermano', 'Un nastro rosso dove si fermano. Un nodo: stanno bene.'],
+    ['Nel registro dell\'uomo in arancione', 'Sulla prima pagina del registro dell\'uomo in arancione: «Mattina del primo giorno. Passano camion militari, diretti a nord. Nel cassone gente, tanta, molti feriti. Nessuno parla.»'],
+    ['Ho trovato il centro di accoglienza, sulla collina', 'Ho trovato il centro di accoglienza, sulla collina. Vivo non c\'è più nessuno.'], ['In uno scatolone c\'erano i registri del centro', 'In uno scatolone c\'erano i registri del centro. I loro nomi, uno sotto l\'altro, con la nostra via, e una freccia verso nord.']]);
+  if (st.centro) indizio('grande', 'foglio', { zitto: 1 }); if (['fatta', 'persa'].includes(st.miss?.q?.autista?.p)) indizio('grande', 'autista', { zitto: 1 });
+  if (st.goal?.n) zonaSync();
 }
 function northRoad() { const md = realMapData(); if (!md) return null; let best = null; for (const r of md.roads) { if (r[0] !== 'tertiary') continue; for (const p of r[2]) if (p[1] < gy() - 300) { const d = Math.hypot(p[0] - gx(), p[1] - gy()); if (!best || d < best[1]) best = [p, d]; } } return best?.[0] || null; }
 const metaDist = m => { const d = Math.hypot(m.x - gx(), m.y - gy()), v = `${fmtDist(d)} verso ${dirOf(m.x - gx(), m.y - gy())}`; return !m.r ? v : d < m.r ? `ci sei dentro, il mezzo è a ${v}` : `a circa ${v}`; };
@@ -3795,7 +3858,7 @@ function interact(target, opt = {}) {
     const fresh = !st.cont[k];
     if (fresh && kind === 'casa_tua') { const m = durata(4 + (Math.random() * 6 | 0)); passTime(m); log(`Rovisti ${name.toLowerCase()} al buio, tra cose buttate all'aria (${m} min).`); } else if (fresh) fai(2); // riaprire quello che hai già rovistato non costa niente
     const sealed = bld && (bld.locked || bld.innerLocked);
-    const items = lootFor(k, table, kind, { looted: kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed, destr, sealed });
+    const items = lootFor(k, table, kind, { looted: !bld && inCampo(Math.floor(fx / L), Math.floor(fy / L)) || kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed, destr, sealed });
     chiaviQui(bld, t.o, items);
     if (fresh && kind !== 'casa_tua' && kind !== 'centro' && kind !== 'barcone' && kind !== 'faro' && R2 < 0.25 && !sealed && !Object.keys(items).length) log('Qualcuno è già passato di qui prima di te.');
     return openContainer(k, name, items, true);
@@ -4684,7 +4747,7 @@ function listenMil() {
   m.ok[c.id] = 1; m.sentite.push([c.id, st.t]); let nota = 'È nel diario (J).';
   if (diPista(c)) {
     m.next = st.t + PAUSA_PISTA; if (c.fam !== undefined) st.fam = c.fam + 1;
-    if (c.id === 'fam2') indizio('centro', 'radio', { muto: 1, zitto: 1 }); if (c.id === 'bunker') indizio('bunker', 'radio', { muto: 1, zitto: 1 });
+    if (c.id === 'fam2') indizio('centro', 'radio', { muto: 1, zitto: 1 }); if (c.id === 'fam3') indizio('grande', 'radio', { zitto: 1 }); if (c.id === 'bunker') indizio('bunker', 'radio', { muto: 1, zitto: 1 });
     diaryAdd('famiglia', notaDi(c), 'una conversazione dei militari, alla radio'); sting('discover'); if (c.traccia) bkTraccia(c.traccia, 'radio');
     nota = `<strong>Parlavano della tua famiglia.</strong> ${esc(notaDi(c))} È nel diario (J)${['fam0', 'fam1', 'fam2', 'fam3', 'bunker'].includes(c.id) ? ', e fra gli obiettivi (L) c\'è un posto dove cercare' : ''}.`;
     log('Alla radio militare parlavano della tua famiglia. È nel diario (J).', '#e8d27a');
@@ -5390,11 +5453,10 @@ function bandaDaMissione() { const [kx, ky] = km(); return crollo() && bandeTutt
 function missProssima() {
   const S = MS(), d = day(), arcoB = S.banda ? missBanda(S.banda) : bandaDaMissione(), attive = missAperte();
   const giu = S.banda && BS(S.banda).sciolta, libera = k => !S.q[k] || MISSIONI[k].ripeti && S.q[k].p !== 'voce' && S.q[k].p !== 'corso';
-  const subito = Object.keys(MISSIONI).find(k => MISSIONI[k].prima && !S.q[k] && !(S.rip[k] > st.t) && MISSIONI[k].quando(st)); if (subito) return [subito, null];
   let arco = !giu && arcoB && !attive.some(q => MISSIONI[q.id].arco) && st.t >= (S.arco || 0) ? S.mem.ultima ? 'capo' : CATENA.find(k => !S.q[k]) : null;
   if (arco && (S.q[arco] || MISSIONI[arco].da > d)) arco = null;
   const vicina = bandaDaMissione();
-  const L2 = Object.keys(MISSIONI).filter(k => { const M = MISSIONI[k]; return !M.arco && !M.prima && libera(k) && d >= M.da && d <= (M.fino ?? 1e9) && !(S.rip[k] > st.t) && (!M.bandaVicina || vicina); });
+  const L2 = Object.keys(MISSIONI).filter(k => { const M = MISSIONI[k]; return !M.arco && libera(k) && d >= M.da && d <= (M.fino ?? 1e9) && !(S.rip[k] > st.t) && (!M.bandaVicina || vicina); });
   if (arco && (S.ult !== 'arco' || !L2.length)) return [arco, arcoB];
   const k = L2[Math.random() * L2.length | 0]; return k ? [k, vicina] : null;
 }
@@ -5478,8 +5540,8 @@ function missX(q) {
     cura: () => { st.hp = Math.max(st.hp, Math.min(100, st.hp + 40)); st.bleed = 0; st.warm = Math.max(st.warm, 85); },
     banda: n => { if (!q.banda) return; const B = BS(q.banda), k = n > 0 ? 'piu' : 'meno'; B[k] = (B[k] || 0) + Math.abs(n); },
     memo: (k, v) => { S.mem[k] = v; }, memoria: k => S.mem[k], diario: (kind, txt, from) => diaryAdd(kind, txt, from), poi: (t, txt, kind, from) => S.poi.push({ t, txt, kind, from }),
-    pista: () => { st.fam ||= 0; if (st.fam >= FAMILY.length) return ''; const t = FAMILY[st.fam++]; diaryAdd('famiglia', t, missChi(q)); return t; },
-    indizio: k => indizio('bunker', k), traccia: (k, via, da) => bkTraccia(k, via, da),
+    pista: () => { st.fam ||= 0; if (st.fam >= FAMILY.length || st.t < FAM_DA[st.fam]) return ''; const t = FAMILY[st.fam++]; diaryAdd('famiglia', t, missChi(q)); return t; },
+    indizio: (k, l) => indizio(l, k), traccia: (k, via, da) => bkTraccia(k, via, da),
     sera: h => { const o = Math.floor(st.t / 1440) * 1440 + h * 60; return o - st.t > 240 ? o : o + 1440; }, quando: t => { const g = Math.floor(t / 1440) - Math.floor(st.t / 1440); return g <= 0 ? 'stasera' : g === 1 ? 'domani sera' : `fra ${g} giorni`; },
     vivi: () => q.id === 'notte' ? missUomini(q).length : q.n ?? passo(q).guardie?.(X) ?? 0, libero: () => q.n === 0, visto: () => missUomini(q).some(n => n.state === 'chase'), lontano: () => distTo(...q.g), dentro: () => isPocket(st.x),
     osserva: () => { if (!q.fix) return false; const d = distTo(...q.l), U = missUomini(q); if (!U.length || isPocket(st.x) && !bino) return false;
@@ -5525,7 +5587,6 @@ function missGuardie(q) {
   for (let i = 0; i < n; i++) { const capo = P.capo && !i && q.d.capo !== 2, [x, y] = capo ? [q.l[0] + 1.5, q.l[1] + 2] : missAccanto(q.l, 2.2 + i * .9);
     const m = missUomo(q, x, y, { ...(g ? { group: g } : {}), ...(capo ? { capo: 1 } : {}) }); g ||= m.group;
     if (capo) { q.d.capo = 1; const hp = X.facile ? 100 : 130; m.ov = { ...m.ov, n: 'L\'uomo in arancione', hp }; m.hp = m.max = hp; m.look = { ...npcLook('bandito', m.id, null, null, q.bc), jacket: '#dd7a1c' }; } }
-  const U = MISSIONI[q.id].uomo; if (U) for (const m of missUomini(q)) { m.ov = { ...m.ov, n: U.n }; m.look = { ...npcLook('bandito', m.id, null, null, null), jacket: U.jacket }; }
   const u = missUomini(q)[0]; if (u) menteDi(u).trattato = 1; // con chi è di guardia non si contratta
   if (P.dove.tipo === 'recinto' && !npcs.some(n => n.type === 'cavallo' && n.miss === q.id)) for (const a of [0, 1]) spawnGroup('cavallo', q.l[0] + 2 + a * 2, q.l[1] + 3.4, 1, Math.random, { tied: true, miss: q.id, coat: .3 + a * .5 });
 }
@@ -6976,6 +7037,7 @@ function bodiesNear(r = 40) {
   if (isPocket(st.x)) return (st.bodies || []).filter(b => Math.abs(b.x - st.x) < r && Math.abs(b.y - st.y) < r);
   const out = st.t > RAIN1 ? [] : null, lx0 = Math.floor((gx() - r) / L), lx1 = Math.floor((gx() + r) / L), ly0 = Math.floor((gy() - r) / L), ly1 = Math.floor((gy() + r) / L), res = out || [];
   if (out) for (let ly = ly0; ly <= ly1; ly++) for (let lx = lx0; lx <= lx1; lx++) for (const b of lotBodies(lx, ly)) res.push(b);
+  if (out) for (const b of mortiQui()) if (Math.abs(b.x - st.x) < r && Math.abs(b.y - st.y) < r) res.push(b);
   for (const b of st.bodies || []) if (Math.abs(b.x - st.x) < r && Math.abs(b.y - st.y) < r) res.push(b);
   return res;
 }
@@ -6986,7 +7048,21 @@ function addBody(n, rad) { // chi muore in uno scontro (o sotto la pioggia radio
 }
 function bodyLook(b) {
   if (b.look) return b.look;
+  if (b.scontro && b.type === 'agente') return (b.look = { ...npcLook('civile', 0, null, { kind: 'militare', pid: b.pid }), weapon: null });
   return (b.look = npcLook('civile', b.pid, null, { kind: 'onesto', pid: b.pid, role: '' }));
+}
+// un corpo disteso si disegna una volta sola e poi si copia: attorno ai centri di raccolta sono decine
+const corpoC = new Map();
+function corpoImg(b, s) {
+  const q = Math.max(8, Math.ceil(s / 8) * 8), k = b.id + '|' + b.pid + '|' + q; let m = corpoC.get(k); if (m) return m;
+  const R = Math.ceil(q * 2.1), cv = document.createElement('canvas'); cv.width = cv.height = R * 2; const c = cv.getContext('2d'), u = q * 1.4, look = bodyLook(b); c.translate(R, R);
+  c.filter = b.rad ? 'grayscale(.55) brightness(.78)' : 'grayscale(.3) brightness(.85)';
+  // le gambe allungate dietro, un braccio aperto
+  c.fillStyle = b.scontro && b.type === 'agente' ? '#3a4230' : b.type === 'agente' ? '#1b1e28' : '#2e2f35'; c.fillRect(-u * .95, -u * .17, u * .62, u * .13); c.fillRect(-u * .9, u * .04, u * .6, u * .13);
+  c.fillStyle = '#1e1c1b'; c.fillRect(-u * 1.05, -u * .18, u * .14, u * .15); c.fillRect(-u * 1, u * .03, u * .14, u * .15);
+  c.fillStyle = look.jacket; c.fillRect(-u * .1, u * .18, u * .42, u * .11);
+  drawCharacter(c, 0, 0, q, 0, look, {});
+  corpoC.set(k, m = { cv, R, q }); if (corpoC.size > 160) corpoC.delete(corpoC.keys().next().value); return m;
 }
 function drawBodies(c, ox, oy, s, inB) {
   for (const b of bodiesNear(Math.max(40, c.canvas.width / s))) {
@@ -6994,15 +7070,9 @@ function drawBodies(c, ox, oy, s, inB) {
     const bb = buildingAt(Math.floor(b.x), Math.floor(b.y), st.mods); if (bb && bb !== inB) continue;
     const big = b.type === 'mucca' || b.type === 'cavallo';
     c.fillStyle = b.killed ? 'rgba(90,20,16,.45)' : 'rgba(40,34,28,.35)'; c.beginPath(); c.ellipse(x, y, s * (big ? 1.3 : .75), s * (big ? .8 : .5), b.ang, 0, 6.283); c.fill();
-    c.save(); c.translate(x, y); c.rotate(b.ang); c.filter = b.rad ? 'grayscale(.55) brightness(.78)' : 'grayscale(.3) brightness(.85)';
-    const fake = { type: b.type, id: b.pid, coat: b.coat ?? .5, corps: b.corps, x: 0, y: 0, dir: 0, look: NPC_DEF[b.type].animal ? undefined : bodyLook(b) };
-    if (NPC_DEF[b.type].animal) { if (b.type !== 'gatto') c.scale(1, -1); drawNpcPortrait(c, fake, 0, 0, s); } // gli animali giacciono su un fianco
-    else { // disteso: le gambe allungate dietro, un braccio aperto
-      const u = s * 1.4, pc = b.type === 'agente' ? '#1b1e28' : '#2e2f35';
-      c.fillStyle = pc; c.fillRect(-u * .95, -u * .17, u * .62, u * .13); c.fillRect(-u * .9, u * .04, u * .6, u * .13);
-      c.fillStyle = '#1e1c1b'; c.fillRect(-u * 1.05, -u * .18, u * .14, u * .15); c.fillRect(-u * 1, u * .03, u * .14, u * .15);
-      c.fillStyle = fake.look.jacket; c.fillRect(-u * .1, u * .18, u * .42, u * .11);
-      drawCharacter(c, 0, 0, s, 0, fake.look, {}); }
+    c.save(); c.translate(x, y); c.rotate(b.ang);
+    if (NPC_DEF[b.type].animal) { c.filter = b.rad ? 'grayscale(.55) brightness(.78)' : 'grayscale(.3) brightness(.85)'; if (b.type !== 'gatto') c.scale(1, -1); drawNpcPortrait(c, { type: b.type, id: b.pid, coat: b.coat ?? .5, corps: b.corps, x: 0, y: 0, dir: 0 }, 0, 0, s); } // gli animali giacciono su un fianco
+    else { const m = corpoImg(b, s), R = m.R * s / m.q; c.drawImage(m.cv, -R, -R, R * 2, R * 2); }
     c.restore();
     if (b.rad && day() <= 4) { c.fillStyle = 'rgba(200,195,185,.35)'; for (let i = 0; i < 6; i++) c.fillRect(x + (hash(b.pid, i, 1) - .5) * s * 1.4, y + (hash(b.pid, i, 2) - .5) * s, 2, 2); } // cenere sopra
   }
@@ -7010,10 +7080,11 @@ function drawBodies(c, ox, oy, s, inB) {
 function bodyAt(wx, wy) { return bodiesNear(20).find(b => Math.hypot(b.x - wx, b.y - wy) < (b.type === 'mucca' || b.type === 'cavallo' ? 1.4 : .9)) || null; }
 function bodyPanel(b) {
   st.bodyLoot = st.bodyLoot || {};
-  const animal = NPC_DEF[b.type].animal, looted = st.bodyLoot[b.id];
+  const animal = NPC_DEF[b.type].animal, looted = b.frugato || st.bodyLoot[b.id];
   const AN = { cane: 'un cane', gatto: 'un gatto', mucca: 'una mucca', cavallo: 'un cavallo', capra: 'una capra' };
   let desc;
   if (animal) desc = `La carcassa di ${AN[b.type] || 'un animale'}, rigida, sotto un velo di cenere. ${b.rad ? 'È rimasto fuori sotto la pioggia della prima notte: il pelo cade a ciocche. La carne è contaminata: non toccarla.' : ''}`;
+  else if (b.scontro) desc = ABB.descrivi(b);
   else if (b.staff) desc = `Un soldato in mimetica, sul ciglio della provinciale. ${looted ? 'Lo zaino della radio è vuoto.' : 'Doveva portare un messaggio, a piedi, e la pioggia della prima notte l\'ha preso allo scoperto. Sulla schiena ha una radio da campo, ancora accesa: dalla cuffia esce una voce che nessuno ascolta.'}`;
   else if (b.rad && b.type === 'agente') desc = 'Un agente in divisa, a faccia in giù sull\'asfalto. Ha lasciato il posto di blocco troppo tardi: la pioggia della prima notte l\'ha preso a pochi metri da un portone.';
   else if (b.killed) desc = b.type === 'agente' ? 'Un agente in divisa, a terra dove è caduto.' : 'È morto qui, dove l\'hai lasciato.';
@@ -7124,8 +7195,8 @@ function tellNews(p, rec) {
   if (p.kind === 'delinquente') { if (!p.lied) { p.lied = 1; const LL = crollo() ? LIES_DOPO : LIES, t = LL[p.pid % LL.length]; diaryAdd('voce', t, whoIs(p)); return `«${t}»`; } return '«Notizie? Io non so niente, amico. Io mi faccio gli affari miei.»'; }
   if (p.told >= 2) return '«Ti ho detto tutto quello che so.»';
   st.fam = st.fam || 0; p.told++;
-  if (st.fam < FAMILY.length && Math.random() < ({ onesto: .75, diffidente: .6, disperato: .45 }[p.kind])) { const t = FAMILY[st.fam++]; diaryAdd('famiglia', t, whoIs(p)); sting('discover'); return `Gli mostri la foto e il biglietto. Ci pensa su.<br>«${t}»<br><strong>La pista della tua famiglia: ${st.fam} di ${FAMILY.length}.</strong> Rileggila nel diario (J).`; }
-  if (luogoNoto('bunker') && p.kind !== 'disperato' && Math.random() < .6) { const t = indizio('bunker', 'voce', { da: whoIs(p), zitto: 1 }); if (t) return `Gli chiedi delle montagne, dei pullman, del bunker.<br>«${t}»<br><strong>${zonaTxt('bunker')}</strong> È sulle mappe (M).`; }
+  if (st.fam < FAMILY.length && st.t >= FAM_DA[st.fam] && Math.random() < ({ onesto: .75, diffidente: .6, disperato: .45 }[p.kind])) { const t = FAMILY[st.fam++]; diaryAdd('famiglia', t, whoIs(p)); sting('discover'); return `Gli mostri la foto e il biglietto. Ci pensa su.<br>«${t}»<br><strong>La pista della tua famiglia: ${st.fam} di ${FAMILY.length}.</strong> Rileggila nel diario (J).`; }
+  if (luogoNoto('bunker') && p.kind !== 'disperato' && Math.random() < .6) { const t = indizio('bunker', 'voce', { da: whoIs(p), zitto: 1 }); if (t) return `Gli chiedi delle montagne, di quella valle.<br>«${t}»<br><strong>${zonaTxt('bunker')}</strong> È sulle mappe (M).`; }
   if (st.bk?.noto && p.kind !== 'disperato' && Math.random() < .6) { const t = bkTraccia('motore', 'gente', whoIs(p)); if (t) return `Gli mostri la foto e gli chiedi dei cinque bunker.<br>«${t}»<br><strong>È una notizia sul posto dove stanno loro.</strong> Confrontala nel diario (J).`; }
   if (Math.random() < .55) { const t = bandaVoce(); if (t) { diaryAdd('notizia', t, whoIs(p)); return `«${t}»<br><strong>Il territorio è segnato sulle mappe (M).</strong>`; } }
   st.newsHeard = st.newsHeard || []; const free = freeNews();
@@ -7264,7 +7335,7 @@ function openDiary(tab = 'racconto') {
     html = `<h4>La tua famiglia</h4><p class="k">${has('biglietto') ? esc(ITEMS.biglietto.d) : 'Non sai niente. A casa, forse, hanno lasciato qualcosa.'}</p>`;
     html += fam.length ? `${voci(fam)}<p class="need">La pista: ${Math.min(st.fam || 0, FAMILY.length)} di ${FAMILY.length}. ${(st.fam || 0) < FAMILY.length || st.bunker1 ? 'Altri sopravvissuti potrebbero sapere qualcosa: guadagnati la loro fiducia. Anche i militari ne parlano, alla radio.' : ''}</p>` : '<p class="need">Nessuna notizia ancora. Chiedi ai sopravvissuti che incontri: se si fidano di te, ti racconteranno quello che hanno visto.</p>';
     html += BK.diarioHtml(st, esc) + ABB.diarioHtml(st, esc);
-    const Z = ['centro', 'bunker'].filter(luogoNoto);
+    const Z = ['centro', 'grande', 'bunker'].filter(luogoNoto);
     if (Z.length) html += `<h4>I luoghi da trovare</h4>${Z.map(l => `<p><strong>${esc(LUOGHI[l].n)}.</strong> ${esc(zonaTxt(l))} ${esc(consiglio(st, l))}</p>`).join('')}`;
   }
   if (tab === 'voci') {
@@ -9388,7 +9459,7 @@ function stepLocal(dt) {
   if (st.home && !st.goalsTold && st.t > RAIN1 + 30 && !modalOpen && view === 'local') { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (!b || b.kind !== 'casa_tua') { st.goalsTold = true; openGoals(true); } }
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
   if (crollo() && !st.crolloTold && !perf && !pesca && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
-  centroSite(dt); bargeSite(dt); isolaStep(dt); rifStep(dt); staffStep(dt); indiziStep(dt); diarioStep(dt); missStep(dt); raggiuntiStep(dt); viaNordStep(dt); bkStep(dt); abbStep();
+  centroSite(dt); centriStep(dt); bargeSite(dt); isolaStep(dt); rifStep(dt); staffStep(dt); indiziStep(dt); diarioStep(dt); missStep(dt); raggiuntiStep(dt); viaNordStep(dt); bkStep(dt); abbStep();
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -9794,7 +9865,7 @@ function beginGame(fresh) {
   clearInterval(typeTimer); if (stopScene) { stopScene(); stopScene = null; } introScene(null); show('intro', false); show('title', false);
   if (fresh) {
     const old = load(); backup = { kept: old && JSON.stringify(old), own: false }; // la partita di prima: torna se esci senza salvare questa
-    st = newState(); st.indizi = {}; st.name = pendingName; st.diff = pendingDiff; setSite(null); setBunkers(null); abbC.clear(); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); sasq = null; lagoC.clear(); cieloQ = uCielo(); uccA = null; volatili.clear();
+    st = newState(); st.indizi = {}; st.name = pendingName; st.diff = pendingDiff; st.notteZero = 1; setSite(null); setCampi(null); setBunkers(null); abbC.clear(); pezziCaricati().forEach(armiPezzo); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); sasq = null; lagoC.clear(); cieloQ = uCielo(); uccA = null; volatili.clear();
     // giorno 0: sei in auto sulla strada, a circa un chilometro da casa
     const hl = homeLot(), lot = getLot(hl[0], hl[1], st.mods), b = lot.blds.find(x => x.kind === 'casa_tua') || lot.blds[0];
     st.homeAt = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : [15, 15];
@@ -9849,7 +9920,7 @@ function loadGame(data) {
   if (combat) { combat = null; show('combat', false); }
   if (pesca) { pesca = null; show('pesca', false); }
   sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null; lagoC.clear(); cieloQ = uCielo(); uccA = null; volatili.clear();
-  st = JSON.parse(JSON.stringify(data)); delete st.depo; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); bkVecchia(); bkSiti(); abbC.clear(); pezziCaricati().forEach(armiPezzo); falcoVecchia();
+  st = JSON.parse(JSON.stringify(data)); delete st.depo; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); bkVecchia(); bkSiti(); notteVecchia(); campiSiti(); abbC.clear(); pezziCaricati().forEach(armiPezzo); falcoVecchia();
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
     const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }
@@ -9933,7 +10004,7 @@ Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b =
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
-Object.assign(window.dbg, { storia: { ABB, BK, punti: () => abbPunti(), guarda: k => abbGuarda(k), bivio: () => bkBivio(), visita: i => bkVisita(i), step: () => { bkT = 1; bkStep(0); abbStep(); }, pos: i => bkPos(i), traccia: (...a) => bkTraccia(...a), mil: id => PISTA.find(c => c.id === id) } });
+Object.assign(window.dbg, { storia: { ABB, BK, punti: () => abbPunti(), guarda: k => abbGuarda(k), bivio: () => bkBivio(), visita: i => bkVisita(i), step: () => { bkT = 1; bkStep(0); abbStep(); }, pos: i => bkPos(i), traccia: (...a) => bkTraccia(...a), mil: id => PISTA.find(c => c.id === id), campi: () => campiAt(), grande: () => grandeAt(), morti: () => mortiQui(), centri: () => { centriT = 9; centriStep(0); } } });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
 Object.assign(window.dbg, { openStereo: k => openStereo(k), sterPlay: (k, l) => sterPlay(k, l), sterStop: w => sterStop(w), ster: () => ster });

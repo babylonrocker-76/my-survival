@@ -1,36 +1,43 @@
-// I luoghi della storia che nessuno ti sa indicare: il centro di accoglienza e il bunker. Nessuno ne dice il nome: si sa solo che
-// stanno in una certa zona, un cerchio sulle mappe, e ogni indizio trovato lungo la strada la stringe, finché il posto è certo.
+// I luoghi della storia che nessuno ti sa indicare: il centro di accoglienza, il centro grande a nord e i bunker. Nessuno ne dice il nome: si sa
+// solo che stanno in una certa zona, un cerchio sulle mappe, e ogni indizio trovato lungo la strada la stringe, finché il posto è certo.
 // Qui ci sono gli indizi, i testi e quanto è larga la zona; quando un indizio si trova lo decide game.js ("GLI INDIZI").
-// st.indizi = { centro: { id: minuto }, bunker: { id: minuto } }
+// st.indizi = { centro: { id: minuto }, grande: { id: minuto }, bunker: { id: minuto } }
 import { TOWNS } from './data.js';
 
 // r: il raggio della zona, in metri, con 0, 1, 2... indizi. certi: gli indizi che da soli bastano
 export const LUOGHI = {
   centro: { n: 'Il centro di accoglienza', r: [2600, 1100, 500], certi: ['vista', 'noto'], vicino: 700 },
+  grande: { n: 'Il centro grande, a nord', r: [15000, 7000, 3500, 1800], certi: ['vista'], vicino: 1500 },
   bunker: { n: 'I bunker fra le montagne', r: [24000, 14000, 8000, 5000, 3000, 1500], certi: ['vista'], vicino: 3500 },
 };
-// c: { dir: da che parte sta il posto, km: quanta strada dal centro al bunker, quota: a che altezza, z: la quota arrotondata }
+// c: { dir: da che parte sta il posto, km: quanta strada dalla tappa di prima, quota: a che altezza, z: la quota arrotondata }
 // txt: quello che finisce nel diario · da: chi o cosa te l'ha detto
 export const INDIZI = {
   centro: {
     freccia: { txt: c => `Sull'asfalto della strada che va a nord c'è una freccia di vernice bianca, con due lettere: «C.A.». Centro di accoglienza. Punta verso ${c.dir}, dove cominciano le colline.`, da: 'una freccia dipinta sulla strada' },
     radio: { txt: () => 'Alla radio i militari dicevano che il centro sta in cima a una collina: un capannone, le tende intorno, i generatori accesi tutta la notte.', da: 'i militari, alla radio' },
+    campo: { txt: c => `Su una tavola inchiodata al cancello di un campo di raccolta: «Siamo pieni. Chi ha gambe vada al centro di accoglienza, il capannone sulle colline». E una freccia verso ${c.dir}.`, da: 'una scritta in un campo di raccolta' },
     vista: { txt: c => `Verso ${c.dir}, in cima alla collina, si vedono il tetto lungo di un capannone e dei fari spenti su un traliccio. Dev'essere il centro di accoglienza.`, da: 'quello che ho visto da lontano' },
   },
+  grande: {
+    foglio: { txt: c => `Sul foglio dei viaggi appeso al centro, accanto all'ora di partenza dei camion, c'è scritto: circa ${c.km} chilometri, un giorno di viaggio. E una freccia verso ${c.dir}.`, da: 'il foglio dei viaggi, al centro di accoglienza' },
+    campo: { txt: () => 'Su una tavola inchiodata al cancello di un campo di raccolta: «I superstiti sono partiti con i camion. Centro grande, a nord, risalendo il lago dalla riva. Chi cerca qualcuno chieda là».', da: 'una scritta in un campo di raccolta' },
+    autista: { txt: () => 'I camion hanno risalito tutta la riva del lago, fino in cima. Dove l\'acqua finisce c\'è una piana, con le montagne attorno. Il centro grande è lì in mezzo.', da: 'Walter, autista' },
+    radio: { txt: () => 'Alla radio i militari dicevano che il centro grande è in piano, vicino all\'acqua, e che di notte lo tengono illuminato.', da: 'i militari, alla radio' },
+    nastro1: { txt: () => 'Un pezzo di nastro rosso legato a un paletto, all\'altezza della mano di un bambino. Un nodo solo. Stavano bene, e sono passati di qui.', da: 'un nastro rosso, lungo la strada' },
+    vista: { txt: c => `Verso ${c.dir} la valle si allarga, e in mezzo alla piana ci sono file di tende che non finiscono più. Dev'essere il centro grande.`, da: 'quello che ho visto da lontano' },
+  },
   bunker: {
-    foglio: { txt: c => `Sul foglio dei viaggi appeso al centro ogni autista ha segnato i chilometri: circa ${c.km} fino all'arrivo. Accanto, una freccia verso ${c.dir} e una parola: «Vetta».`, da: 'il foglio dei viaggi, al centro di accoglienza' },
-    autista: { txt: () => 'I pullman hanno risalito una valle larga, poi hanno lasciato il fondovalle per una valle stretta che va verso nord. L\'ultimo cancello è in fondo a quella.', da: 'Walter, autista' },
+    carta: { txt: c => `Sulla carta appesa al cancello del centro grande qualcuno ha cerchiato una valle fra le montagne, verso ${c.dir}, a circa ${c.km} chilometri. Nessuna scritta. Che cosa ci sia, e che cosa c'entri con i miei, non lo so.`, da: 'una carta della zona, al cancello del centro grande' },
     libro: { txt: c => `Nel libro delle firme del rifugio, l'ultima pagina: «Stanotte una colonna di fari saliva verso ${c.dir}. Non sono scesi più. Lassù saranno ${c.z} metri, e d'inverno non ci abita nessuno».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: () => 'Mio cugino lavorava in una cava, in montagna. Dopo la cava la strada va avanti ancora, e finisce contro la roccia. Lui diceva che lì dietro i militari ci avevano scavato qualcosa.', da: 'un sopravvissuto' },
     radio: { txt: () => 'Un autista cercava l\'ingresso nella neve: è dove la strada finisce, un piazzale tenuto sgombro, una parete di roccia, le telecamere.', da: 'i militari, alla radio' },
-    nastro1: { txt: () => 'Un pezzo di nastro rosso legato a un paletto della neve, all\'altezza della mano di un bambino. Un nodo solo. Stavano bene, e sono passati di qui.', da: 'un nastro rosso, lungo la strada' },
-    nastro2: { txt: () => 'Un altro nastro rosso, su un guardrail. Questo ha due nodi, stretti con rabbia. Due nodi vuol dire: non fidarti di nessuno.', da: 'un nastro rosso, con due nodi' },
-    capitano: { txt: () => 'I pullman dovevano risalire la valle fino a una sbarra rossa. Oltre la sbarra ci sono i militari di Vetta, e ognuno ha l\'ordine di dire che lassù non c\'è nessuno.', da: 'il capitano Ferri' },
+    nastro2: { txt: () => 'Un altro nastro rosso, su un guardrail coperto di ghiaccio. Il nodo è storto, fatto con le mani fredde. Sono passati anche di qui.', da: 'un nastro rosso, lungo la strada' },
     vista: { txt: c => `Nella neve ci sono solchi di catene freschi, larghi come quelli di un camion. Vanno verso ${c.dir}, e lassù qualcuno tiene la strada pulita. È lì.`, da: 'le tracce che ho trovato nella neve' },
   },
 };
 // arrivi in mezzo alla zona e non c'è niente: ma guardandoti intorno capisci qualcosa. Così la strada si trova anche senza altri indizi
-const GIRI = { centro: c => `Qui non c'è niente. Ma su un muro qualcuno ha scritto «PULLMAN» col gesso, e una freccia verso ${c.dir}.`, bunker: c => `Qui non c'è niente. Ma sul ciglio della strada ci sono bottiglie vuote, coperte dell'esercito e il guanto di un bambino: i pullman si sono fermati qui, e poi hanno proseguito verso ${c.dir}.` };
+const GIRI = { centro: c => `Qui non c'è niente. Ma su un muro qualcuno ha scritto «CENTRO DI RACCOLTA» col gesso, e una freccia verso ${c.dir}.`, grande: c => `Qui non c'è niente. Ma sul ciglio della strada ci sono solchi larghi di camion, bende usate e il guanto di un bambino: si sono fermati qui, e poi hanno proseguito verso ${c.dir}.`, bunker: c => `Qui non c'è niente. Ma nella neve c'è un cartello strappato, «ZONA MILITARE», e una strada tenuta pulita che va verso ${c.dir}.` };
 export const giro = (id, c) => ({ txt: () => GIRI[id](c), da: 'quello che ho trovato cercando' });
 
 export const noti = (s, id) => Object.keys(s.indizi?.[id] || {});
@@ -38,13 +45,14 @@ export const certo = (s, id) => noti(s, id).some(k => LUOGHI[id].certi.includes(
 export function raggioZona(s, id) { const R = LUOGHI[id].r; return certo(s, id) ? 0 : R[Math.min(R.length - 1, noti(s, id).length)]; }
 // il cerchio in cui cercare, in caselle (1 casella = 1 m). Ogni cerchio sta dentro quello di prima, e il posto vero non è mai nel mezzo
 export function zona(s, id, [x, y]) {
-  const r = raggioZona(s, id), a = id === 'centro' ? 2.5 : .6;
+  const r = raggioZona(s, id), a = { centro: 2.5, grande: 4.2, bunker: .6 }[id];
   return { x: x + Math.cos(a) * r * .55, y: y + Math.sin(a) * r * .55, r };
 }
 // dove si possono ancora trovare indizi
 const DOVE = {
-  centro: { freccia: 'guarda l\'asfalto sulla strada che va a nord', radio: 'ascolta la radio militare' },
-  bunker: { foglio: 'fruga gli uffici del centro di accoglienza', libro: 'leggi il libro delle firme in un rifugio o in un bivacco, quando sei fra le montagne', voce: 'chiedi ai sopravvissuti', autista: 'trova chi guidava i pullman', radio: 'ascolta la rete alpina con la radio militare', nastro1: s => s.abb?.v.messaggio && 'cerca i nastri rossi lungo le strade che salgono' },
+  centro: { freccia: 'guarda l\'asfalto sulla strada che va a nord', campo: 'fruga i campi di raccolta lungo la strada', radio: 'ascolta la radio militare' },
+  grande: { campo: 'fruga i campi di raccolta lungo la strada', autista: 'trova chi guidava i pullman', radio: 'ascolta la rete presidi con la radio militare', nastro1: s => s.abb?.v.messaggio && 'cerca i nastri rossi lungo le strade' },
+  bunker: { libro: 'leggi il libro delle firme in un rifugio o in un bivacco, quando sei fra le montagne', voce: 'chiedi ai sopravvissuti', radio: 'ascolta la rete alpina con la radio militare', nastro2: s => s.abb?.v.messaggio && 'cerca i nastri rossi lungo le strade che salgono' },
 };
 export function consiglio(s, id) {
   if (certo(s, id)) return ''; const N = noti(s, id), L = Object.entries(DOVE[id]).filter(([k]) => !N.includes(k)).map(([, t]) => typeof t === 'function' ? t(s) : t).filter(Boolean);
@@ -76,3 +84,21 @@ export function senzaNomi(s, casa, dove) {
   for (const x of s.capt?.luoghi || []) if (/ di cui parlavano \(/.test(x.n)) x.n = x.n.replace(/ \([^)]*\)$/, '');
 }
 export const NUOVO_PAESE = 'Un paese dove non ero ancora passato';
+
+
+// ---------- le partite iniziate quando la storia era un'altra: i rifugiati venduti, il capitano Ferri, Fondovalle ----------
+// quello che si era scoperto di quella trama si toglie, quello che è cambiato si riscrive. Dove sei stato resta. N: le parole nuove
+const VENDUTI = /Fondovalle|segno di un esagono|con un esagono|dell'esagono|capitano Ferri|quarantatré|Due nodi|mezzi senza targa|I pullman hanno risalito una valle larga|Sul foglio dei viaggi appeso|sbarra le famiglie sono state divise|quelle persone per nome/i;
+export function notteZero(s, N) {
+  const cambia = t => { const n = N.find(([a]) => t.startsWith(a)); return n ? n[1] : /col nastro rosso allo specchietto|^Quel pullman/.test(t) ? t.replace(/pullman/g, 'camion') : t; };
+  const giusta = x => typeof x.txt !== 'string' || !VENDUTI.test(x.txt = cambia(x.txt)) && !/capitano Ferri/.test(x.from || '');
+  if (s.diary) s.diary = s.diary.filter(giusta);
+  if (s.racconto?.v) s.racconto.v = s.racconto.v.filter(x => !/^(abb|bkTrovati|centroDubbio|miss:ferri)/.test(x.k || '') && giusta(x));
+  for (const x of s.capt?.sentite || []) x.t = cambia(x.t);
+  if (s.radioMil) for (const k of ['caccia', 'smista']) { delete s.radioMil.ok[k]; s.radioMil.sentite = s.radioMil.sentite.filter(([id]) => id !== k); }
+  if (s.miss) { delete s.miss.q?.ferri; delete s.miss.rip?.ferri; for (const k of ['elenco', 'parola']) delete s.miss.mem?.[k]; if (s.miss.segui === 'ferri') s.miss.segui = null; }
+  if (s.indizi?.bunker) for (const k of ['foglio', 'capitano']) if (k in s.indizi.bunker) { s.indizi.bunker[k === 'foglio' ? 'carta' : 'strada'] = s.indizi.bunker[k]; delete s.indizi.bunker[k]; } // la zona resta stretta come l'avevi stretta
+  if (s.bk?.trovati) { delete s.bk.trovati; if (s.inv?.nastro_rosso) delete s.inv.nastro_rosso; }
+  if (/^(perche|miss:ferri)$/.test(s.goal?.id || '')) s.goal = null;
+  delete s.abb;
+}

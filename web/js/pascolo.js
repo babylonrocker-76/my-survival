@@ -1,6 +1,7 @@
 // I cavalli al pascolo: sciolti, restano nei paraggi finché non li richiami. Un ciuffo alla volta brucano a testa bassa, ogni
 // tanto la alzano e si guardano intorno; quando hanno sete vanno fino all'acqua, bevono e tornano indietro.
-// Qui i movimenti che si vedono. Fame e sete, anche quando sei lontano, le conta petsTick (game.js), da dove sta il pascolo.
+// Qui i movimenti che si vedono. Fame e sete, anche quando sei lontano, le conta petsTick (game.js), da dove sta il pascolo;
+// mentre li guardi, invece, si saziano a ogni boccone (mangia).
 export const PASCOLO_R = 14, ACQUA_R = 40; // metri: quanto si allontanano brucando, e fin dove vanno a bere
 const PASSO = 1, SETE = 85; // m/s mentre brucano; sotto questa percentuale d'acqua vanno a bere
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -11,7 +12,7 @@ export function cercaIntorno(x, y, R, ok, passo = 1) {
   return null;
 }
 
-// pasc: { x, y, acqua: [x, y] o null }. K: { sete: quanta acqua ha, bevuto(), piove, erba(x, y), dritto(x0, y0, x1, y1), strada(x0, y0, x1, y1) }
+// pasc: { x, y, acqua: [x, y] o null }. K: { mangia(secondi), sete: quanta acqua ha, bevuto(), piove, erba(x, y), dritto(x0, y0, x1, y1), strada(x0, y0, x1, y1) }
 export function pascoloStep(n, pasc, dt, K) {
   const b = n.pas ||= { fa: 'bruca', t: rnd(1, 4) }, giu = !b.via && b.fa !== 'guarda';
   n.moving = false; n.giu = Math.max(0, Math.min(1, (n.giu || 0) + (giu ? dt : -dt) * 2.2)); n.beve = giu && b.fa === 'beve';
@@ -25,6 +26,7 @@ export function pascoloStep(n, pasc, dt, K) {
     if (!b.via.length) { b.via = null; b.fa = b.poi; b.t = b.fa === 'beve' ? rnd(6, 9) : rnd(4, 10); if (b.fa === 'beve' && b.muso != null) n.dir = b.muso; }
     return;
   }
+  if (b.fa === 'bruca' && n.giu > .8) K.mangia(dt);
   if ((b.t -= dt) > 0) return;
   if (b.fa === 'beve') K.bevuto();
   const vai = (via, poi) => { if (!via?.length) return false; b.via = via; b.poi = poi; return true; };

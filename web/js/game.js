@@ -5448,9 +5448,9 @@ function bloccoStep(dt) {
   const S = st.blocco ||= {};
   if (!S.fatto) { S.fatto = 1; for (const b of VEND.OSTACOLI) for (const a of [-.4, .4]) { const [x, y] = VEND.nelBlocco(BLOCCO, a, b).map(Math.floor); if (tileAt(x, y, st.mods).g !== G.WATER) setTile(x, y, null, O.TENDONE); } save(); }
   if (combat || stormOff()) return; const U = bloccoUomini();
-  if (bloccoCi && !U.length && !bloccoGiu()) { S.giu = st.t + VEND.RIENTRO; log(VEND.VIA_LIBERA, '#8fb36a'); racconta(st, 'blocco', 'Ho sgombrato il blocco sulla statale. Per un po\' da lì si passa.', luogo()); return save(); }
-  if (U.length || bloccoGiu() || d > 110) return;
-  let g = 0; for (const [a, b] of VEND.POSTI.slice(0, st.diff === 'semplice' ? 4 : 5)) { let [x, y] = VEND.nelBlocco(BLOCCO, a, b); if (!freeOut(Math.floor(x), Math.floor(y))) [x, y] = missAccanto([BLOCCO.x, BLOCCO.y], 3 + Math.abs(a) * .4);
+  if (bloccoCi && !U.length && !bloccoGiu()) { bloccoCi = false; S.giu = st.t + VEND.RIENTRO; log(VEND.VIA_LIBERA, '#8fb36a'); racconta(st, 'blocco', 'Ho sgombrato il blocco sulla statale. Per un po\' da lì si passa.', luogo()); return save(); }
+  if (U.length || bloccoGiu() || d > 110 || S.giu && d < 45) return; // tornano, ma non sotto i tuoi occhi
+  S.giu = 0; let g = 0; for (const [a, b] of VEND.POSTI.slice(0, st.diff === 'semplice' ? 4 : 5)) { let [x, y] = VEND.nelBlocco(BLOCCO, a, b); if (!freeOut(Math.floor(x), Math.floor(y))) [x, y] = missAccanto([BLOCCO.x, BLOCCO.y], 3 + Math.abs(a) * .4);
     const [n] = spawnGroup('bandito', x, y, 1, Math.random, { ...vendExtra(), caccia: 0, posto: 1, pass: passOk(NORD) ? 1 : 0, home: [x, y], tx: x, ty: y, ...(g ? { group: g } : {}) }); g ||= n.group; }
   bloccoCi = true;
 }

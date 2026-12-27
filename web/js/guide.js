@@ -111,6 +111,7 @@ export const GUIDE = [
   { id: 'crea', steps: [['Fai un giaciglio (6 rami, 4 stoffa)', g => g.ev.b_giaciglio], ['Piazza una trappola per la selvaggina (un laccio: 1 ramo e 1 corda)', g => g.ev.trap || g.ev.b_trappola], ['Costruisci un raccoglitore d\'acqua piovana', g => g.ev.b_raccoglitore]],
     t: 'Costruire e fabbricare', when: g => g.day >= 2,
     b: `<ul><li>Con <b>C</b> apri Crea: le schede raccolgono strutture (fuoco, giaciglio, cassa, raccoglitore d'acqua...), trappole, materiali, sopravvivenza, cibo e acqua, attrezzi e armi.</li>
+    <li>Non serve spostare i materiali: contano anche lo <b>zaino posato</b> e i <b>cavalli</b> nei paraggi (30 m, se nessuno ti dà addosso), e quello che hai a portata di mano: casse, bagagliai, barche, roba a terra. Vale anche per gli attrezzi.</li>
     <li>Le ricette mostrano cosa ti manca. Alcune vanno fatte vicino al fuoco o al banco da lavoro.</li>
     <li>Fare le cose allena le <b>abilità</b> (<b>K</b>): con la pratica lavori più in fretta e meglio. Anche il drone: più lo fai volare, più lontano vede.</li></ul>` },
   { id: 'trappole', steps: [['Piazza un laccio o una pietra a caduta in un prato o in un bosco', g => g.ev.trap || g.ev.b_trappola], ['Ritira la prima preda', g => g.ev.catch], ['Metti un filo con i barattoli davanti alla porta del tuo rifugio', g => g.ev.b_filo_barattoli]],

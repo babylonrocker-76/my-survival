@@ -41,7 +41,7 @@ import { ANIMALI_MIN, UCCELLI, COMPITI, puo as uPuo, quanti as uQuanti, raggioVo
 import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, drawSasquatch } from './sasquatch.js';
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
-import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, drawDrone, drawScan } from './drone.js';
+import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, startLanding, landingStep, drawDrone, drawScan } from './drone.js';
 import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import * as ABB from './abbandono.js';
@@ -1156,7 +1156,7 @@ function powerAct(net, act, k, me) {
     add('cavi', good ? -2 : -4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(durata(good ? 30 : 90)); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
   if (a === 'water') { const n = Math.min(st.inv.bottiglia || 0, Math.floor(l.s.l / BOTT_L)); if (n < 1) return; l.s.l -= n * BOTT_L; add('bottiglia', -n); add('acqua_filtrata', n); return done(2, `Riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'} alla pompa: acqua di falda, filtrata. Prima di berla va bollita.`, '#8fb36a'); }
   if (a === 'cb') return listenCb(l.s, done);
-  if (a === 'rdrone') return charge(RIC.drone, () => { st.droneCh = pilota().voli; }, `Drone carico: ${pilota().voli === 3 ? 'tre' : 'due'} voli.`);
+  if (a === 'rdrone') return charge(RIC.drone, () => droneCarico(), `Drone carico: ${pilota().voli === 3 ? 'tre' : 'due'} voli.`);
   if (a === 'rpb') return charge(RIC.powerbank, () => { st.pbCh = 3; }, 'Battery bank carica.');
   if (a === 'rpile') return charge(RIC.batteria, () => { st.pileT = st.t; add('batteria', 4); }, 'Quattro pile cariche.');
   if (a === 'rauto') { const v = carsToCharge(net).find(v => v.id === i); if (v) return charge(RIC.auto, () => { v.batt = 1; vTouch(v); }, `Attacchi i morsetti alla batteria: ${vehName(v).toLowerCase()}, il quadro si riaccende.`); return; }
@@ -1490,9 +1490,10 @@ function contextActions() {
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
   if (st.drone || (st.scout?.end ?? -1e9) > st.t - 60) A.push(['drone', st.drone ? 'Drone in volo: guarda la ripresa' : 'Cosa ha visto il drone', scoutTxt(), '', openScout]);
+  if (st.drone && !st.drone.land) A.push(['drone', 'Fai atterrare il drone', `Torna da te: tieni i ${droneMin()} min di batteria che restano`, '', landDrone]);
   if ((has('binocolo') || onMount('binocolo')) && !e.b && !waterHere()) A.push(['bino', bino ? 'Abbassa il binocolo' : 'Osserva con il binocolo', bino ? 'Intanto non vedi cosa hai vicino' : `Vedi fino a ${fmtDist(binoRange())}${dayLight() < .5 ? ': al buio, solo ciò che è illuminato' : ''}`, '⇧B', () => bino ? endBino() : startBino()]);
   if (has('radio_mil') && !foe && !moving && milSt().ch && !milNo()) { const r = milChi(); if (r.length) A.push(['radio', 'Ascolta la radio militare', `Qualcuno parla: ${r.map(k => RETI[k].n.toLowerCase()).join(', ')}`, '⇧R', () => openMil(r.includes(milRete) ? milRete : r[0])]); }
-  if ((has('drone') || onMount('drone')) && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `${has('drone') ? '' : 'È sul cavallo. '}Sale a ${DRONE.alt} m e perlustra ${kmTxt(pilota().R)} · ${(st.droneCh ?? 2) === 1 ? '1 volo' : `${st.droneCh ?? 2} voli`}`, 'Usa', () => { const p = !has('drone') && nearWith('drone'); p ? useNear(p, 'drone') : useItem('drone'); }]);
+  if ((has('drone') || onMount('drone')) && !st.drone && !e.b) A.push(['drone', 'Fai volare il drone', `${has('drone') ? '' : 'È sul cavallo. '}Sale a ${DRONE.alt} m e perlustra ${kmTxt(pilota().R)} · ${droneVoli()}`, 'Usa', () => { const p = !has('drone') && nearWith('drone'); p ? useNear(p, 'drone') : useItem('drone'); }]);
   falcoAzioni(A, foe, e);
   if (st.co > 5) A.push(['warn', 'Gas di scarico: esci o spegni il generatore', 'Il monossido uccide senza che te ne accorga', '', () => openPower(), true]);
   { const n = !foe && netHere(); if (n) A.push(['bolt', 'Impianto elettrico', netTxt(n), '', () => openPower(e.b ? undefined : n.nodes.filter(q => nodeNear(q, 4)).sort((p, q) => Math.hypot(p.x - st.x, p.y - st.y) - Math.hypot(q.x - st.x, q.y - st.y))[0]?.k)]); }
@@ -1896,7 +1897,7 @@ function useItem(k) {
     for (const id of MANUALS[k] || []) train(id, 12, true);
     return log(`Leggi ${it.n.toLowerCase()} alla luce che hai. Ci vuole un'ora e mezza, ma ne vale la pena.`, '#8fb36a');
   }
-  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono l\'ha bruciato l\'impulso.'); if ((st.droneCh ?? 2) >= pilota().voli) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; st.droneCh = pilota().voli; passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
+  if (k === 'powerbank') { if (!has('drone')) return log('Non hai niente da ricaricare: il telefono l\'ha bruciato l\'impulso.'); if ((st.droneCh ?? 2) >= pilota().voli) return log('La batteria del drone è già carica.'); st.pbCh = (st.pbCh ?? 3) - 1; droneCarico(); passTime(40); if (st.pbCh <= 0) { add('powerbank', -1); log('Drone ricaricato. La battery bank è scarica: la getti.'); } else log(`Drone ricaricato (40 min). Restano ${st.pbCh} ricariche nella battery bank.`); return; }
   if (k === 'ioduro') { add(k, -1); st.iodUntil = st.t + 720; return log('Hai preso lo ioduro di potassio: per 12 ore assorbi metà della dose.'); }
   if (k === 'blu_prussia') { add(k, -1); st.dose = Math.max(0, st.dose - 200); return log('Il Blu di Prussia aiuta a espellere il cesio: dose -200 mSv.'); }
   add(k, -1);
@@ -1915,19 +1916,28 @@ function useItem(k) {
 }
 
 const pilota = () => pilot(skl('droni')), kmTxt = m => `${String(m / 1000).replace('.', ',')} km`;
+const droneMin = () => Math.max(1, Math.ceil(st.drone.until - st.t));
+const droneCarico = () => { st.droneCh = pilota().voli; st.droneRes = 0; };
+const droneVoli = () => { const n = st.droneCh ?? 2, v = n === 1 ? '1 volo' : `${n} voli`; return st.droneRes ? `${n ? v + ' e ' : ''}${st.droneRes} min avanzati` : v; };
+function landDrone() {
+  const D = st.drone; if (!D || D.land) return;
+  closeModal(); startLanding(D); log('Richiami il drone: smette di girare, torna verso di te e scende.', '#e8d27a');
+}
 function flyDrone() {
   if (view !== 'local') return log('Il drone si fa volare sul posto.');
+  if (st.drone) return st.drone.land ? log('Il drone sta già scendendo.') : landDrone();
   if (isPocket(st.x)) return log('Qui dentro non c\'è spazio: il drone si fa volare all\'aperto.');
-  if (st.drone) { closeModal(); return log('Il drone è già in volo.'); }
   st.droneCh = st.droneCh ?? 2;
-  if (st.droneCh <= 0) return log('La batteria del drone è a terra. Ricaricala con la battery bank.');
-  st.droneCh--; closeModal(); fai(2); if (st.hp <= 0) return;
+  const res = st.droneRes || 0; // i minuti avanzati da un volo interrotto si usano per primi
+  if (!res && st.droneCh <= 0) return log('La batteria del drone è a terra. Ricaricala con la battery bank.');
+  if (res) st.droneRes = 0; else st.droneCh--;
+  closeModal(); fai(2); if (st.hp <= 0) return;
   const P = pilota(); farPopulate(gx(), gy(), P.R);
-  st.drone = { x: gx(), y: gy(), h: 0, a: 0, until: st.t + P.batt, R: P.R, lap: P.lap, case: P.case };
+  st.drone = { x: gx(), y: gy(), h: 0, a: 0, until: st.t + (res || P.batt), ripreso: !!res, R: P.R, lap: P.lap, case: P.case };
   const old = st.scout?.places || [];
   st.scout = { x: st.drone.x, y: st.drone.y, R: P.R, t: st.t, live: [], places: old.filter(m => Math.hypot(m.x - gx(), m.y - gy()) < 4000) };
   scoutStill = null; sfxPlay('drone');
-  log(`Il drone si alza in verticale verso i ${DRONE.alt} metri, poi comincerà a girare in cerchio. (batteria: ${st.droneCh === 1 ? 'resta 1 volo' : `restano ${st.droneCh} voli`})`, '#e8d27a');
+  log(`Il drone si alza in verticale verso i ${DRONE.alt} metri, poi comincerà a girare in cerchio. (batteria: ${res ? `i ${res} minuti avanzati, poi ` : ''}${st.droneCh === 1 ? 'resta 1 volo' : `restano ${st.droneCh} voli`})`, '#e8d27a');
   // è piccolo e silenzioso: in quota non lo nota nessuno, al decollo solo un agente vicinissimo, e di rado (un solo tentativo, quanti che siano)
   const n = skl('droni') < SILENZIO && npcs.find(n => n.hp > 0 && n.type === 'agente' && Math.hypot(n.x - st.x, n.y - st.y) < DRONE.hear);
   if (n && Math.random() < DRONE.hearP) { n.state = 'chase'; n.lx = st.x; n.ly = st.y; n.lost = 0; log('Un agente, a pochi passi, ha sentito il ronzio del drone.', '#d04a3a'); }
@@ -1979,10 +1989,17 @@ function scoutSweep(D, a0, a1) { // cosa è entrato nell'inquadratura
 function giroFatto(D) {
   const V = st.droneV ||= [], nuovo = !V.some(([x, y]) => Math.hypot(x - D.x, y - D.y) < PRATICA.dist);
   if (nuovo) V.push([Math.round(D.x), Math.round(D.y)]);
+  else if (D.ripreso) return; // ripartire con la batteria avanzata dallo stesso posto è ancora lo stesso volo
   train('droni', PRATICA.giro + (nuovo ? PRATICA.nuovo : 0));
 }
 function droneStep(dt) {
   const D = st.drone; if (!D) return;
+  if (D.land) {
+    if (!landingStep(D, [gx(), gy()], dt) && st.t < D.until) return;
+    const min = Math.floor(D.until - st.t); st.droneRes = min >= DRONE.avanzo ? min : 0;
+    st.scout.end = st.t; st.scout.a = Math.min(D.a, DRONE_LAP); st.drone = null; save();
+    return log(`Il drone è atterrato e l'hai rimesso via. ${scoutTxt()}. ${st.droneRes ? `La batteria ha ancora ${min} minuti: li usi al prossimo decollo.` : 'La batteria di questo volo è finita.'}`, '#e8d27a');
+  }
   if (st.t >= D.until) { // batteria finita: se il tempo è passato in fretta il giro l'ha comunque finito
     if (D.a < DRONE_LAP) { scoutSweep(D, D.a, DRONE_LAP); D.a = DRONE_LAP; giroFatto(D); }
     st.scout.end = st.t; st.drone = null; save();
@@ -1995,27 +2012,34 @@ function droneStep(dt) {
 const scoutPlaces = () => st.scout.places.filter(m => Math.hypot(m.x - st.scout.x, m.y - st.scout.y) <= scoutR(st.scout));
 function scoutTxt() { const c = k => st.scout.live.filter(m => m.c === k).length, p = scoutPlaces().length; return `Pericoli ${c('danger')}, persone ${c('people')}, animali ${c('animal')}, luoghi ${p}`; }
 function openScout() {
-  const S = st.scout; if (!S) return; const D = st.drone, all = [...S.live, ...scoutPlaces()], dist = m => Math.hypot(m.x - gx(), m.y - gy()), go = [];
-  let html = `<canvas id="scv" width="1240" height="1240" style="width:100%;max-width:520px;display:block;margin:0 auto"></canvas><p class="k">${D ? `In volo a ${Math.round(D.h)} m di quota, ancora ${Math.max(1, Math.ceil(D.until - st.t))} minuti di batteria.` : `Ripresa delle ${hhmm(S.end ?? S.t)}: persone e animali nel frattempo si spostano.`} Nord in alto, raggio ${kmTxt(scoutR(S))}. Tu sei il punto azzurro.</p>`;
+  const S = st.scout; if (!S) return; const D = st.drone, visto = D ? D.a : S.a ?? DRONE_LAP, // quanto giro ha fatto
+     all = [...S.live, ...scoutPlaces()], dist = m => Math.hypot(m.x - gx(), m.y - gy()), go = [];
+  let html = `<canvas id="scv" width="1240" height="1240" style="width:100%;max-width:520px;display:block;margin:0 auto"></canvas><p class="k">${D ? `In volo a ${Math.round(D.h)} m di quota, ancora ${Math.max(1, Math.ceil(D.until - st.t))} minuti di batteria.` : `Ripresa delle ${hhmm(S.end ?? S.t)}: persone e animali nel frattempo si spostano.`} Nord in alto, raggio ${kmTxt(scoutR(S))}. Tu sei il punto azzurro.</p>${D && !D.land ? '<div class="row"><button id="scLand">Fai atterrare il drone</button></div>' : ''}`;
   for (const [c, [t, col]] of Object.entries(MARK)) {
     let L2 = all.filter(m => m.c === c).sort((a, b) => dist(a) - dist(b)); const tot = L2.length, more = {};
     if (c === 'place') L2 = L2.filter(m => (more[m.k] = (more[m.k] || 0) + 1) === 1); // di ogni tipo il più vicino
-    html += `<h4 style="color:${col};margin:12px 0 4px">${t} (${tot})</h4>` + (L2.length ? `<div class="list">${L2.map(m => `<div class="it"><div>${esc(m.n)}${more[m.k] > 1 ? ` <span class="k">il più vicino di ${more[m.k]}</span>` : ''}<small>${scoutWhere(m)}${c === 'place' ? '' : ` · visto alle ${hhmm(m.t)}`}</small></div>${c === 'place' || c === 'people' ? `<div class="row"><button data-s="${go.push(m) - 1}">Vai qui</button></div>` : ''}</div>`).join('')}</div>` : `<p class="k">${D && D.a < DRONE_LAP ? 'Ancora niente.' : `Niente nel raggio di ${kmTxt(scoutR(S))}.`}</p>`);
+    html += `<h4 style="color:${col};margin:12px 0 4px">${t} (${tot})</h4>` + (L2.length ? `<div class="list">${L2.map(m => `<div class="it"><div>${esc(m.n)}${more[m.k] > 1 ? ` <span class="k">il più vicino di ${more[m.k]}</span>` : ''}<small>${scoutWhere(m)}${c === 'place' ? '' : ` · visto alle ${hhmm(m.t)}`}</small></div>${c === 'place' || c === 'people' ? `<div class="row"><button data-s="${go.push(m) - 1}">Vai qui</button></div>` : ''}</div>`).join('')}</div>` : `<p class="k">${visto < DRONE_LAP ? D ? 'Ancora niente.' : 'Niente nella parte perlustrata.' : `Niente nel raggio di ${kmTxt(scoutR(S))}.`}</p>`);
   }
   openModal('La ripresa del drone', html, b => {
     const c = ctxPannello(b.querySelector('#scv')); c.scale(2, 2);
-    drawScan(c, 310, 310, 300, S, realMapData(), all, [gx(), gy()], { labels: true, swept: D ? D.a : DRONE_LAP, beam: D && D.h >= DRONE.alt ? START_A + D.a : null });
+    drawScan(c, 310, 310, 300, S, realMapData(), all, [gx(), gy()], { labels: true, swept: visto, beam: D && D.h >= DRONE.alt ? START_A + D.a : null });
+    if (b.querySelector('#scLand')) b.querySelector('#scLand').onclick = landDrone;
     b.querySelectorAll('[data-s]').forEach(x => x.onclick = () => { const m = go[+x.dataset.s]; st.route = []; st.goal = { x: m.x, y: m.y, n: m.n }; save(); closeModal(); log(`Obiettivo: ${m.n}, ${scoutWhere(m)}. Segui la freccia.`, '#e8d27a'); });
   });
 }
 const RADAR = { x: 92, y: 92, r: 76 }; // la ripresa in piccolo, in alto a sinistra
+const LANDB = [RADAR.x - 58, RADAR.y + RADAR.r + 44, 116, 27]; // il pulsante sotto la ripresa: x, y, larghezza, altezza
+const onLandB = (x, y) => !!st?.drone && !st.drone.land && !bino && x >= LANDB[0] && x <= LANDB[0] + LANDB[2] && y >= LANDB[1] && y <= LANDB[1] + LANDB[3];
 const onRadar = (x, y) => !!st?.drone && Math.hypot(x - RADAR.x, y - RADAR.y) < RADAR.r;
 function drawRadar(c) {
   const D = st.drone;
   drawScan(c, RADAR.x, RADAR.y, RADAR.r, D, realMapData(), [...st.scout.live, ...scoutPlaces()], [gx(), gy()], { swept: D.a, beam: D.h >= DRONE.alt ? START_A + D.a : null });
   c.font = '600 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.fillStyle = '#c9efe3';
-  const lap = Math.floor(D.a / DRONE_LAP), T = [D.h < DRONE.alt ? `DRONE · sale: ${Math.round(D.h)} m` : `DRONE · quota ${DRONE.alt} m`, `${D.h < DRONE.alt ? '' : lap ? `giro ${lap + 1} · ` : `giro 1: ${Math.floor(D.a / DRONE_LAP * 100)}% · `}batteria ${Math.max(1, Math.ceil(D.until - st.t))} min`];
+  const lap = Math.floor(D.a / DRONE_LAP), T = [D.land ? `DRONE · scende: ${Math.round(D.h)} m` : D.h < DRONE.alt ? `DRONE · sale: ${Math.round(D.h)} m` : `DRONE · quota ${DRONE.alt} m`, `${D.h < DRONE.alt ? '' : lap ? `giro ${lap + 1} · ` : `giro 1: ${Math.floor(D.a / DRONE_LAP * 100)}% · `}batteria ${Math.max(1, Math.ceil(D.until - st.t))} min`];
   T.forEach((t, i) => { c.strokeText(t, RADAR.x, RADAR.y + RADAR.r + 18 + i * 16); c.fillText(t, RADAR.x, RADAR.y + RADAR.r + 18 + i * 16); });
+  if (D.land) return;
+  const [x, y, w, h] = LANDB; c.fillStyle = 'rgba(18,24,23,.88)'; c.strokeStyle = 'rgba(143,224,200,.7)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x, y, w, h, 7); c.fill(); c.stroke();
+  c.fillStyle = '#c9efe3'; c.fillText('Fai atterrare', x + w / 2, y + 18);
 }
 // ---------- chi c'è in giro più lontano ----------
 // Persone e animali veri esistono solo vicino a te. Quando il drone si alza si decide chi c'è nel resto del raggio che vede (un chilometro, di più con la pratica):
@@ -9847,6 +9871,7 @@ cv.addEventListener('mousedown', e => {
   if (pesca) { if (e.button === 0) premiPesca(); if (e.button === 2) rilancia(cvX(e), e.clientY); return; }
   if (bino) { if (e.button === 0) binoGoal(); if (e.button === 2) endBino(); return; }
   if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
+  if (e.button === 0 && onLandB(cvX(e), e.clientY)) return landDrone();
   if (e.button === 0 && onRadar(cvX(e), e.clientY)) return openScout();
   if (e.button === 0) onLeftClick(cvX(e), e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
   if (e.button === 2) onRightClick(cvX(e), e.clientY, e.shiftKey);

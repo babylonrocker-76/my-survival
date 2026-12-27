@@ -3,7 +3,7 @@
 import { landAt, TILE } from './world.js';
 
 const TAU = Math.PI * 2;
-export const DRONE = { alt: 100, ring: 9, up: 4, hear: 12, hearP: .1 }; // quota (m), raggio del cerchio (m), secondi per salire; entro quanti metri lo si può notare al decollo, e con che probabilità
+export const DRONE = { alt: 100, ring: 9, up: 4, hear: 12, hearP: .1, rientro: 80, avanzo: 3 }; // quota (m), raggio del cerchio (m), secondi per salire; entro quanti metri lo si può notare al decollo, e con che probabilità; metri al secondo quando torna da te; sotto quanti minuti la carica avanzata non basta per ripartire
 // quello che migliora con l'abilità «Pilota di droni», dal livello 0 al 5. Se cambi un numero, cambialo anche in skills.js
 const PILOT = {
   R: [1000, 1150, 1300, 1450, 1600, 1750], // raggio visto (m). Oltre i 2 km i pezzi di mappa attorno a te potrebbero non esserci ancora
@@ -26,7 +26,16 @@ export function sweptOver(D, x, y, a0, a1) {
   const th = ((Math.atan2(y - D.y, x - D.x) - START_A) % TAU + TAU) % TAU;
   return Math.floor((a1 - th) / TAU) > Math.floor((a0 - th) / TAU);
 }
-export function dronePos(D) { const k = Math.max(0, D.h / DRONE.alt), a = START_A + D.a, r = DRONE.ring * k * k; return [D.x + Math.cos(a) * r, D.y + Math.sin(a) * r]; }
+export function dronePos(D) { if (D.land) return D.land.p; const k = Math.max(0, D.h / DRONE.alt), a = START_A + D.a, r = DRONE.ring * k * k; return [D.x + Math.cos(a) * r, D.y + Math.sin(a) * r]; }
+
+// l'atterraggio: scende piano e intanto torna verso chi lo guida, anche se si è spostato
+export function startLanding(D) { const from = dronePos(D); D.land = { from, p: from, h: D.h, e: 0 }; }
+export function landingStep(D, me, dt) { // true quando ha toccato terra
+  const l = D.land, T = Math.max(1, DRONE.up * l.h / DRONE.alt, Math.hypot(me[0] - l.from[0], me[1] - l.from[1]) / DRONE.rientro);
+  l.e = Math.min(1, l.e + dt / T); const k = l.e * l.e * (3 - 2 * l.e);
+  l.p = [l.from[0] + (me[0] - l.from[0]) * k, l.from[1] + (me[1] - l.from[1]) * k]; D.h = l.h * (1 - k);
+  return l.e >= 1;
+}
 
 // il drone visto dall'alto: più sale, più è vicino a chi guarda e più l'ombra si stacca
 export function drawDrone(c, D, ox, oy, s, now) {

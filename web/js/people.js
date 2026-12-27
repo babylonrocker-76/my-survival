@@ -54,7 +54,7 @@ const DOPO = {
   disperato: [['sfollato', 'Ha fatto due giorni di coda a un presidio dei militari. Le razioni sono finite tre persone prima del suo turno.']],
   delinquente: [['ex agente', 'La giacca è quella di una divisa, senza più gradi né nome. La pistola invece c\'è ancora.', 'cc']],
   militare: [
-    ['caporale', 'Del suo reparto sono rimasti in nove. «Siamo venuti a piedi da Solbiate, o da quello che ne resta.»'],
+    ['caporale', 'Del suo reparto sono rimasti in nove. «Siamo venuti a piedi dalla base, o da quello che ne resta.»'],
     ['alpino', 'Era in licenza a casa, il giorno dell\'attacco: è l\'unico motivo per cui è vivo. Si è ripresentato da solo.'],
     ['sergente', 'Tiene il conto delle razioni su un quaderno. «Ieri quattrocento persone, sessanta pasti. Fai tu.»'],
     ['soldato semplice', 'Ha vent\'anni e non dorme da due giorni. «Ci hanno detto: aiutate tutti. Non ci hanno detto con cosa.»'],
@@ -153,7 +153,7 @@ export function signOf(h, night) {
 
 // notizie che girano tra i sopravvissuti
 export const NEWS = [
-  'Il bunker dello Stato non è l\'unico. Chi aveva soldi se n\'è fatto costruire uno privato, sotto la villa o in montagna: ricchi, industriali, gente importante. Si sono chiusi dentro la sera stessa.',
+  'Non tutti sono finiti nei centri di raccolta. Chi aveva soldi un bunker se l\'era già fatto costruire, sotto la villa o in montagna: ricchi, industriali, gente importante. Si sono chiusi dentro la sera stessa.',
   'Dicono che in certe valli ci siano più bunker che chiese: vecchie gallerie militari, rifugi privati scavati nella roccia, porte d\'acciaio nei boschi. Ognuno coi suoi guardiani.',
   'Un mio cliente aveva un rifugio antiatomico sotto il giardino, con la porta blindata e l\'aria filtrata. Non ha aperto a nessuno, nemmeno ai vicini.',
   'I carabinieri non entrano nelle case vuote: cercano gente per strada, soprattutto dopo il tramonto.',

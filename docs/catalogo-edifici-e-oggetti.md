@@ -231,7 +231,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 
 ### Centro di accoglienza
 
-Il capannone della protezione civile sulle colline, con l'infermeria, i registri e il deposito dell'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse e camion abbandonati. C'è solo lungo la pista della famiglia.
+Il capannone della protezione civile sulle colline, con l'infermeria, i registri e il deposito dell'esercito dietro una porta chiusa a chiave. Fuori, tende militari, casse, camion abbandonati e i morti della notte del giorno zero attorno al cancello. Ce n'è uno solo, lungo la pista della famiglia.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Armadietto militare**: Munizioni 5,56 mm (50%, 10-30) · Munizioni 9 mm (40%, 8-24) · Elmetto balistico (20%) · Tuta mimetica (35%) · Guanti imbottiti (30%) · Coltello (25%) · Scarponi da montagna (20%)

@@ -2223,12 +2223,12 @@ function goalsList() { // visto: ci sei già stato
   else if (st.centro || st.centroSeen) { const c = centroAt(); if (c) add2('centro', `Il centro di accoglienza (${st.centro ? 'già visitato' : 'trovato'})`, st.centro ? 'Vuoto dalla mattina in cui i camion sono partiti verso nord. Quello che resta dell\'equipaggiamento dell\'esercito è ancora lì.' : 'Attorno al cancello ci sono i morti di quella notte. I registri con i nomi saranno dentro il capannone.', c, st.centro); }
   else if (luogoNoto('centro') && !st.grande && !st.bunker1 && !certo(st, 'bunker')) add3('centro', 'centro', `Dove hanno portato la gente dei paesi: un capannone e delle tende, sulle colline a nord. Ci sono i registri con i nomi. ${consiglio(st, 'centro') || 'Avvicinati piano: non sai chi c\'è ancora.'}`);
   campiNoti().forEach(([c, i]) => { add2('campo:' + i, ABB.CAMPI[i].n, c.v !== undefined ? 'Ci sei già stato. Chi è rimasto fuori quella notte è ancora lì.' : i < 2 ? 'Uno dei campi messi in piedi il giorno zero lungo la strada verso nord. Forse qualcuno ha lasciato scritto dove sono andati.' : 'I camion con i superstiti sono passati da quella parte. Forse qualcuno ha lasciato scritto dove andavano.', [c.x, c.y], c.v !== undefined); if (!c.lot) G2[G2.length - 1].r = 600; });
-  if (st.grande) add2('grande', LUOGHI.grande.n, 'I tuoi ci sono arrivati il secondo giorno, con i camion. Il cancello è chiuso e non ti fanno entrare: che cosa sia successo dopo, ancora non lo sai.', grandeAt(), 1);
-  else if (luogoNoto('grande')) add3('grande', 'grande', certo(st, 'grande') ? 'File di tende in mezzo alla piana: è lì che i camion hanno portato i superstiti. Avvicinati piano, con le mani in vista.' : `Il centro di raccolta e smistamento più grande: è lì che i camion hanno portato i superstiti, e i tuoi con loro. ${consiglio(st, 'grande')}`);
+  if (st.grande) add2('grande', LUOGHI.grande.n, `I tuoi ci sono arrivati il secondo giorno, con i camion. Il cancello è chiuso e non ti fanno entrare: ${st.bk?.trovati ? 'come siano finiti in quel bunker, ancora non lo sai.' : 'che cosa sia successo dopo, ancora non lo sai.'}`, grandeAt(), 1);
+  else if (luogoNoto('grande')) add3('grande', 'grande', certo(st, 'grande') ? 'File di tende in mezzo alla piana: è lì che i camion hanno portato i superstiti. Avvicinati piano, con le mani in vista.' : `Il centro di raccolta e smistamento più grande: è lì che i camion hanno portato i superstiti, e i tuoi con loro.${st.bk?.trovati ? ' Adesso sono altrove, ma lì forse qualcuno sa perché.' : ''} ${consiglio(st, 'grande')}`);
   if (st.bk?.noto) BUNKER.forEach((b, i) => { const v = i === st.bk.vero, qui = v && st.bk.certo && !st.bk.trovati; add2(qui ? 'bk:certo' : 'bk:' + i, `Bunker ${BK.nome(i)}`, v && st.bk.trovati ? 'I tuoi sono lì dentro. La porta non si apre, e nessuno ti dice perché.' : qui ? 'Combacia tutto: i tuoi sono lì. Torna alla porta, e stavolta non chiedere. Racconta quello che sai.' : BK.stTxt(st, i), bkPos(i), st.bk.visti[i] !== undefined && !qui); });
-  else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Fra quelle montagne c'è qualcosa, scavato nella roccia. Che cosa c'entri con la tua famiglia non lo sai. ${consiglio(st, 'bunker')}`);
+  else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Una valle fra le montagne, dove i militari hanno qualcosa. Che cosa ci sia, e che cosa c'entri con la tua famiglia, non lo sai. ${consiglio(st, 'bunker')}`);
   for (const l of st.capt?.luoghi || []) if (!(l.fine < day()) && !(l.banda && st.bande?.[l.banda]?.nota && !st.bande[l.banda].sciolta) && !G2.some(q => Math.hypot(q.x - l.x, q.y - l.y) < 2)) { add2('capt:' + l.id, l.n, l.visto ? 'Ne parlavano alla radio. Ci sei già stato.' : l.why, [l.x, l.y], l.visto); if (l.rif) G2[G2.length - 1].rif = l.rif; }
-  if (staffLeft() && !st.radioMil && !st.bunker1 && (st.capt?.ok.staffetta || st.diary?.some(x => x.txt === NEWS_RADIO))) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove portano la gente.', st.staff);
+  if (staffLeft() && !st.radioMil && !st.bunker1 && (st.capt?.ok.staffetta || st.diary?.some(x => x.txt === NEWS_RADIO))) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove hanno portato la gente.', st.staff);
   const nuovo = k => b => conosci(b) && !giaStato(k, bCenter(b)); // il più vicino dove non sei ancora stato, fra quelli che conosci
   const pista = nord && !luogoVisto('centro') && !luogoNoto('centro') && !luogoNoto('bunker'); // i primi passi: valgono finché non sai dove li hanno portati
   if (st.fam >= 1 && pista) { const c = nearestBld(['chiesa'], st.homeAt); if (c && c[1] < 3500) st.piazzaAt = c[0]; add2('piazza', 'La piazza della chiesa', 'Dove caricavano la gente sui pullman. Qualcuno potrebbe aver visto qualcosa, o aver lasciato un segno.', st.piazzaAt); } // resta quella del tuo paese, anche quando sei lontano
@@ -2300,7 +2300,7 @@ const luogoVero = l => ({ centro: centroAt, grande: grandeAt, bunker: bunkerZone
 const luogoVisto = l => l === 'centro' ? st.centroSeen || st.centro : l === 'grande' ? !!st.grande : st.bunker1;
 const luogoNoto = l => !luogoVisto(l) && (noti(st, l).length > 0 || (l === 'centro' ? st.fam >= 3 : l === 'grande' && (st.fam >= 4 || !!st.centro))); // sai che esiste, e lo stai cercando
 const zonaDi = l => { const p = luogoVero(l); return p && (luogoVisto(l) ? { x: p[0], y: p[1], r: 0 } : zona(st, l, p)); };
-const zonaNome = l => certo(st, l) ? LUOGHI[l].n : ({ centro: 'Il centro: zona da cercare', grande: 'Il centro grande: zona da cercare', bunker: 'La valle cerchiata: zona da cercare' })[l];
+const zonaNome = l => certo(st, l) ? LUOGHI[l].n : ({ centro: 'Il centro: zona da cercare', grande: 'Il centro grande: zona da cercare', bunker: 'La valle fra le montagne: zona da cercare' })[l];
 function zonaSync() { // l'obiettivo segue la zona quando si stringe
   const l = st.goal?.z, z = l && zonaDi(l); if (z) st.goal = { z: l, ...z, n: luogoVisto(l) ? LUOGHI[l].n : zonaNome(l) };
 }
@@ -2403,7 +2403,7 @@ function abbGuarda(k) {
 }
 function abbVero() {
   st.abb.vero = st.t; if (st.goal?.id === 'perche') st.goal = null; racconta(st, 'abbVero', ABB.VERITA.diario, luogo()); sting('level'); save();
-  openModal(ABB.VERITA.titolo, ABB.VERITA.html(), () => { }); log('Hai capito che cosa è successo al centro. È nel diario (J).', '#e8d27a');
+  openModal(ABB.VERITA.titolo, ABB.VERITA.html(st), () => { }); log('Hai capito che cosa è successo al centro. È nel diario (J).', '#e8d27a');
 }
 function abbStep() { if (st.abb && !st.abb.vero && !modalOpen && ABB.capito(st)) abbVero(); } // se il pannello del segno è stato chiuso senza continuare
 function abbAzioni(A) {
@@ -2516,9 +2516,9 @@ function campoVisto(i) {
 }
 function grandeArrivo() { // i camion ci sono arrivati il giorno 2. Quello che succede dopo non è ancora deciso
   st.grande = st.t; zonaSync(); if (st.goal?.z === 'grande' || st.goal?.id === 'grande') st.goal = null; for (const i of [3, 4]) if ((st.fam || 0) <= i) { diaryAdd('famiglia', FAMILY[i], 'un soldato, al centro grande'); st.fam = i + 1; }
-  sting('home'); racconta(st, 'grande', ABB.GRANDE.diario, luogo()); indizio('bunker', 'carta', { zitto: 1 }); save();
-  openModal(ABB.GRANDE.titolo, ABB.GRANDE.html() + '<div class="row"><button class="pri" id="grK">Continua</button></div>', b => { b.querySelector('#grK').onclick = closeModal; });
-  log('I tuoi sono arrivati al centro grande, il secondo giorno. Che cosa sia successo dopo, ancora non lo sai.', '#e8d27a');
+  sting('home'); racconta(st, 'grande', ABB.GRANDE.diario(st), luogo()); indizio('bunker', 'carta', { zitto: 1 }); save();
+  openModal(ABB.GRANDE.titolo, ABB.GRANDE.html(st) + '<div class="row"><button class="pri" id="grK">Continua</button></div>', b => { b.querySelector('#grK').onclick = closeModal; });
+  log(`I tuoi sono arrivati al centro grande, il secondo giorno. ${st.bk?.trovati ? 'Come siano finiti in quel bunker' : 'Che cosa sia successo dopo'}, ancora non lo sai.`, '#e8d27a');
 }
 function notteVecchia() { // le partite iniziate con la trama di prima: il centro si può guardare di nuovo, e i suoi segni raccontano la storia nuova
   if (st.notteZero) return; st.notteZero = 1; const D = id => PISTA.find(c => c.id === id).diario;
@@ -2526,7 +2526,7 @@ function notteVecchia() { // le partite iniziate con la trama di prima: il centr
     ['I pullman partiti dal mio paese', D('fam1')], ['Le famiglie sono state portate in un centro di accoglienza chiamato', D('fam2')], ['Il centro di accoglienza ha chiuso.', D('fam3')], ['Dal settore dodici, il nostro paese', D('fam4')],
     ['Un pezzo di nastro rosso legato a un paletto', INDIZI.grande.nastro1.txt()], ['Un altro nastro rosso, su un guardrail', INDIZI.bunker.nastro2.txt()], ['Un nastro rosso dove si fermano', 'Un nastro rosso dove si fermano. Un nodo: stanno bene.'],
     ['Nel registro dell\'uomo in arancione', 'Sulla prima pagina del registro dell\'uomo in arancione: «Mattina del primo giorno. Passano camion militari, diretti a nord. Nel cassone gente, tanta, molti feriti. Nessuno parla.»'],
-    ['Ho trovato il centro di accoglienza, sulla collina', 'Ho trovato il centro di accoglienza, sulla collina. Vivo non c\'è più nessuno.'], ['In uno scatolone c\'erano i registri del centro', 'In uno scatolone c\'erano i registri del centro. I loro nomi, uno sotto l\'altro, con la nostra via, e una freccia verso nord.']]);
+    ['Ho trovato il centro di accoglienza, sulla collina', 'Ho trovato il centro di accoglienza, sulla collina. Vivo non c\'è più nessuno.'], ['In uno scatolone c\'erano i registri del centro', 'Su un tavolo del centro c\'erano i registri. I loro nomi, uno sotto l\'altro, con la nostra via, e una freccia verso nord.']]);
   if (st.centro) indizio('grande', 'foglio', { zitto: 1 }); if (['fatta', 'persa'].includes(st.miss?.q?.autista?.p)) indizio('grande', 'autista', { zitto: 1 });
   if (st.goal?.n) zonaSync();
 }
@@ -8972,7 +8972,7 @@ function capture(n) {
   st.captures = (st.captures || 0) + 1;
   aim = null; endBino(); clearNpcs(); cpById.forEach(c => { c.spawned = false; }); keys = {}; path = null; action = null;
   if (st.horse) { const c = st.cargoHorse && !st.cargoHorse.tied ? st.cargoHorse : null; log(`Ti hanno preso anche ${st.horse.name}${c ? ` e ${c.name}, con tutto il carico` : ''}.`, '#d04a3a'); for (const h of [st.horse, c]) if (h) addio(st, h.name, `Mi hanno preso ${h.name}.`, luogo()); st.horse = null; if (c) st.cargoHorse = null; }
-  if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un pullman diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
+  if (st.captures >= 3) { st.cause = 'il centro di raccolta: alla terza volta che ti hanno fermato ti hanno messo su un camion diretto lontano, e di te non si è saputo più niente'; st.hp = 0; return die(); }
   const lost = [];
   for (const k of Object.keys(st.inv)) {
     const it = ITEMS[k];
@@ -8988,7 +8988,7 @@ function capture(n) {
   if (st.hp <= 0) return die();
   openModal('Fermato', `<p>Ti spingono contro la fiancata dell'auto di servizio e ti ammanettano. Un furgone, la palestra del paese trasformata in centro di identificazione, piena di gente seduta per terra, il generatore che ronza.</p>
     <p>Ti interrogano per ore. Nome, indirizzo, dove stavi andando. Ti prendono ${esc(lost.length ? lost.join(', ') : 'quel poco che avevi')}.</p>
-    <p>Prima dell'alba un appuntato con la barba di tre giorni ti apre la porta della caserma. A bassa voce: <em>«Le famiglie le portano ai centri di raccolta, su verso le valli. Io non ti ho detto niente. E non farti fermare ancora: alla terza volta ti mettono sul pullman per il centro di raccolta, e da lì non esci.»</em></p>
+    <p>Prima dell'alba un appuntato con la barba di tre giorni ti apre la porta della caserma. A bassa voce: <em>«${st.t < ABB.CONTA ? 'Le famiglie le hanno portate ai centri di raccolta, su verso le colline.' : 'Nei centri qui attorno non c\'è più nessuno. Chi si è salvato l\'hanno portato in quello grande, su a nord.'} Io non ti ho detto niente. E non farti fermare ancora: alla terza volta ti caricano su un camion anche te, e da lì non esci.»</em></p>
     <p class="need">Fermi: ${st.captures} di 3.</p>`);
   log('Sei libero, ma lontano da dove ti hanno preso.', '#e8d27a');
 }

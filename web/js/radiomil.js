@@ -77,7 +77,7 @@ export const CONTORNO = [
   { id: 'c1', rete: 'presidi', giorni: [0, 3], min: .3, righe: [
     ['Comando', 'A tutte le unità ancora in ascolto: rispondete col vostro nome.'],
     ['Quercia', 'Quercia, presente. Undici uomini.'],
-    ['Comando', 'Larice? ...Larice? ...Abete?'],
+    ['Comando', 'Tasso? ...Tasso? ...Abete?'],
     ['Quercia', 'Comando, credo che ci siamo solo noi.']], nota: 'Dei reparti militari della zona, all\'appello radio ha risposto quasi nessuno: poche decine di uomini in tutto.' },
   { id: 'c2', rete: 'trasporti', giorni: [0, 5], min: .3, righe: [
     ['Airone 4', 'Il ponte è pieno di auto ferme. Le spostiamo a mano.'],
@@ -123,7 +123,7 @@ export const CONTORNO = [
     ['Vetta', 'Qui Vetta. Dalla pianura non risponde più nessuno da ieri sera.'],
     ['Fureria', 'Neanche a me. Il comando non c\'è più.'],
     ['Vetta', 'E noi?'],
-    ['Fureria', 'Noi abbiamo le famiglie dentro la roccia. Finché ci sono loro, restiamo.']], nota: 'Il comando dei militari non esiste più. Resistono solo i reparti in montagna, quelli che proteggono le famiglie nei bunker.' },
+    ['Fureria', 'Noi abbiamo della gente da tenere al caldo. Finché c\'è, restiamo.']], nota: 'Il comando dei militari non esiste più. Resistono solo i reparti in montagna, che tengono al riparo un po\' di gente. Dove, non l\'hanno detto.' },
   { id: 'c11', rete: 'trasporti', giorni: [12, 15], min: .35, righe: [
     ['Airone 4', 'Centrale, ultimo viaggio. Dopo questo consegno le chiavi.'],
     ['Centrale', 'Non c\'è più nessuno a cui consegnarle. Tienile.']], nota: 'I trasporti militari sono quasi fermi: chi guidava i convogli sta lasciando il servizio.' },

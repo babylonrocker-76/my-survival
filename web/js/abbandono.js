@@ -48,10 +48,10 @@ export const trovati = s => Object.keys(s.abb?.v || {}).filter(k => SEGNI[k]);
 export const capito = s => !!s.abb?.v.quaderno || trovati(s).length >= SERVONO;
 export const VERITA = {
   titolo: 'La notte del giorno zero',
-  html: () => p('Rimetti in fila i pezzi, e stavolta stanno insieme.', 'Era un centro per trecento persone. Ne sono arrivate più di duemila, a piedi, da sole, perché avevano paura e non sapevano dove altro andare. In poche ore sono finite l\'acqua, il cibo e le medicine.',
+  html: s => p('Rimetti in fila i pezzi, e stavolta stanno insieme.', 'Era un centro per trecento persone. Ne sono arrivate più di duemila, a piedi, da sole, perché avevano paura e non sapevano dove altro andare. In poche ore sono finite l\'acqua, il cibo e le medicine.',
     'Quando è stato chiaro che stava per piovere, fuori dal cancello ce n\'erano ancora centinaia. Hanno provato a entrare. È cominciata con gli spintoni ed è finita con gli spari. Poi la pioggia ha preso quelli che erano rimasti fuori.',
     'La mattina i soldati ancora in piedi hanno contato i morti, hanno caricato i superstiti sui camion e sono partiti verso nord, per il centro più grande di tutti. <strong>I tuoi erano su uno di quei camion.</strong>') +
-    '<p class="need">Il centro più grande è a nord, a un giorno di camion da qui. Dove di preciso non c\'è scritto: segui gli indizi. È una zona sulle mappe (M) e un obiettivo (L).</p>',
+    (s.grande ? '' : '<p class="need">Il centro più grande è a nord, a un giorno di camion da qui. Dove di preciso non c\'è scritto: segui gli indizi. È una zona sulle mappe (M) e un obiettivo (L).</p>'),
   diario: 'Adesso so che cosa è successo. Il centro era pieno, senz\'acqua e senza medicine, e centinaia di persone sono rimaste fuori. Prima della pioggia hanno provato a entrare e i soldati hanno sparato. La mattina hanno contato i morti, hanno caricato i superstiti sui camion e sono andati a nord, al centro più grande. I miei erano con loro.',
 };
 const nOf = s => trovati(s).length;
@@ -83,13 +83,13 @@ export const PRIMA = { // se ci arrivi prima che sia finita
 // ---------- il centro grande, a nord ----------
 export const GRANDE = {
   titolo: 'Il centro grande',
-  html: () => p('La piana si apre all\'improvviso, piatta fra le montagne, e il centro ne occupa un bel pezzo. File di tende, una dietro l\'altra, fino a dove arrivi a vedere. Attorno un muro di blocchi di cemento e filo spinato. Davanti al cancello i camion con il cassone ancora sporco di fango.',
+  html: s => p('La piana si apre all\'improvviso, piatta fra le montagne, e il centro ne occupa un bel pezzo. File di tende, una dietro l\'altra, fino a dove arrivi a vedere. Attorno un muro di blocchi di cemento e filo spinato. Davanti al cancello i camion con il cassone ancora sporco di fango.',
     'Un soldato ti ferma da dietro i sacchi di sabbia. Non alza la voce, non ne ha più. Gli dici i loro nomi, il paese, il centro sulle colline. Lui apre un registro, scorre con il dito e si ferma.',
     '«Arrivati il giorno due. Una donna con dei ragazzi.» Guarda la riga ancora un momento, poi chiude il registro.', '«E adesso?» chiedi.', '«Adesso di qui non entra nessuno. Di più non posso dirti.»',
     'Sul palo del cancello, all\'altezza della mano di un bambino, c\'è un pezzo di nastro rosso. Un nodo solo.',
     'Dietro il soldato è appesa una carta della zona. In mezzo alle montagne qualcuno ha cerchiato una valle, a matita. Lui vede che la guardi, e si sposta quel tanto che basta per coprirla.') +
-    '<p class="need">I tuoi sono arrivati fin qui, il secondo giorno. Che cosa sia successo dopo, ancora non lo sai.</p>',
-  diario: 'Ho trovato il centro grande, a nord. I miei ci sono arrivati il secondo giorno, con i camion: c\'erano i loro nomi sul registro e un nastro rosso al cancello. Non mi hanno fatto entrare. Che cosa sia successo dopo non lo so.',
+    `<p class="need">I tuoi sono arrivati fin qui, il secondo giorno. ${s.bk?.trovati ? 'Adesso sono dietro la porta di un bunker, fra le montagne. Come ci siano finiti' : 'Che cosa sia successo dopo'}, ancora non lo sai.</p>`,
+  diario: s => 'Ho trovato il centro grande, a nord. I miei ci sono arrivati il secondo giorno, con i camion: c\'erano i loro nomi sul registro e un nastro rosso al cancello. Non mi hanno fatto entrare. ' + (s.bk?.trovati ? 'Come siano finiti da lì a quel bunker non lo so.' : 'Che cosa sia successo dopo non lo so.'),
 };
 
 // ---------- i morti attorno ai centri ----------

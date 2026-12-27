@@ -4,18 +4,18 @@
 import { hash, rng } from './world.js';
 
 // l = lunghezza, w = larghezza (m); road / dirt / off = velocità massime su asfalto, sterrato e sentieri, prati e campi;
-// cons = litri per 100 km; tank = litri; cargo = [litri, kg]; sleep = qualità del sonno a bordo; warm = riparo dal freddo
+// cons = litri per 100 km; tank = litri; cargo = kg nel bagagliaio; sleep = qualità del sonno a bordo; warm = riparo dal freddo
 export const VEH = {
-  utilitaria: { n: 'Utilitaria', old: 'Utilitaria anni Settanta', l: 3.6, w: 1.7, road: 90, dirt: 6, off: 4, cons: 6, tank: 35, fuel: 'benzina', cargo: [250, 250], sleep: .45, warm: 12, mass: 1, cols: ['#7b2d26', '#2f4b6e', '#c9c4b8', '#56603f', '#8f7a3a', '#d8c9a3'] },
-  berlina: { n: 'Berlina', l: 4.6, w: 1.8, road: 110, dirt: 6, off: 4, cons: 7, tank: 50, fuel: 'gasolio', cargo: [450, 400], sleep: .5, warm: 13, mass: 1.3, cols: ['#3c3c3c', '#5b5f66', '#c9c4b8', '#1d2a44', '#7a1f1f'] },
-  fuoristrada: { n: 'Fuoristrada 4x4', old: 'Vecchio fuoristrada 4x4', l: 4.2, w: 1.9, road: 90, dirt: 40, off: 22, cons: 11, tank: 60, fuel: 'gasolio', cargo: [500, 600], sleep: .5, warm: 13, mass: 1.8, x4: true, cols: ['#56603f', '#3f4a36', '#8a7c5a', '#c9c4b8', '#2f2f2f'] },
-  furgone: { n: 'Furgone', old: 'Vecchio furgone', l: 5.2, w: 2, road: 80, dirt: 8, off: 4, cons: 10, tank: 70, fuel: 'gasolio', cargo: [2500, 900], sleep: .55, warm: 14, mass: 2, cols: ['#e9e6dc', '#c9c4b8', '#2f4b6e'] },
-  camper: { n: 'Camper', old: 'Vecchio camper', l: 6.8, w: 2.3, road: 80, dirt: 6, off: 3, cons: 14, tank: 90, fuel: 'gasolio', cargo: [800, 500], sleep: .9, warm: 26, mass: 2.6, cols: ['#ece8dc'] },
-  roulotte: { n: 'Roulotte', l: 5.6, w: 2.2, road: 0, cargo: [600, 350], sleep: .85, warm: 22, mass: 1.2, trailer: true, cols: ['#ece8dc', '#e6dfc8'] },
-  rimorchio: { n: 'Rimorchio per cavalli', l: 4.4, w: 2.2, road: 0, cargo: [300, 150], sleep: 0, warm: 0, mass: 1, trailer: true, horses: 2, cols: ['#e4e0d2', '#3f5a48', '#7a2f2a', '#48566a'] },
-  trattore: { n: 'Trattore', old: 'Vecchio trattore', l: 3.6, w: 2, road: 30, dirt: 25, off: 18, cons: 18, tank: 80, fuel: 'gasolio', cargo: [60, 80], sleep: 0, warm: 4, mass: 2.4, x4: true, farm: true, cols: ['#b3261e', '#2e6b34', '#c9a23a'] },
-  ape: { n: 'Motocarro', old: 'Vecchio motocarro a tre ruote', l: 2.9, w: 1.4, road: 45, dirt: 20, off: 6, cons: 4, tank: 10, fuel: 'benzina', cargo: [500, 400], sleep: 0, warm: 6, mass: .6, cols: ['#3d7bbf', '#b3261e', '#56603f'] },
-  motorino: { n: 'Motorino', old: 'Vecchio motorino', l: 1.8, w: .7, road: 60, dirt: 30, off: 12, cons: 3, tank: 6, fuel: 'benzina', cargo: [15, 15], sleep: 0, warm: 0, mass: .2, moto: true, cols: ['#b3261e', '#3c3c3c', '#2f4b6e'] },
+  utilitaria: { n: 'Utilitaria', old: 'Utilitaria anni Settanta', l: 3.6, w: 1.7, road: 90, dirt: 6, off: 4, cons: 6, tank: 35, fuel: 'benzina', cargo: 250, sleep: .45, warm: 12, mass: 1, cols: ['#7b2d26', '#2f4b6e', '#c9c4b8', '#56603f', '#8f7a3a', '#d8c9a3'] },
+  berlina: { n: 'Berlina', l: 4.6, w: 1.8, road: 110, dirt: 6, off: 4, cons: 7, tank: 50, fuel: 'gasolio', cargo: 400, sleep: .5, warm: 13, mass: 1.3, cols: ['#3c3c3c', '#5b5f66', '#c9c4b8', '#1d2a44', '#7a1f1f'] },
+  fuoristrada: { n: 'Fuoristrada 4x4', old: 'Vecchio fuoristrada 4x4', l: 4.2, w: 1.9, road: 90, dirt: 40, off: 22, cons: 11, tank: 60, fuel: 'gasolio', cargo: 600, sleep: .5, warm: 13, mass: 1.8, x4: true, cols: ['#56603f', '#3f4a36', '#8a7c5a', '#c9c4b8', '#2f2f2f'] },
+  furgone: { n: 'Furgone', old: 'Vecchio furgone', l: 5.2, w: 2, road: 80, dirt: 8, off: 4, cons: 10, tank: 70, fuel: 'gasolio', cargo: 900, sleep: .55, warm: 14, mass: 2, cols: ['#e9e6dc', '#c9c4b8', '#2f4b6e'] },
+  camper: { n: 'Camper', old: 'Vecchio camper', l: 6.8, w: 2.3, road: 80, dirt: 6, off: 3, cons: 14, tank: 90, fuel: 'gasolio', cargo: 500, sleep: .9, warm: 26, mass: 2.6, cols: ['#ece8dc'] },
+  roulotte: { n: 'Roulotte', l: 5.6, w: 2.2, road: 0, cargo: 350, sleep: .85, warm: 22, mass: 1.2, trailer: true, cols: ['#ece8dc', '#e6dfc8'] },
+  rimorchio: { n: 'Rimorchio per cavalli', l: 4.4, w: 2.2, road: 0, cargo: 150, sleep: 0, warm: 0, mass: 1, trailer: true, horses: 2, cols: ['#e4e0d2', '#3f5a48', '#7a2f2a', '#48566a'] },
+  trattore: { n: 'Trattore', old: 'Vecchio trattore', l: 3.6, w: 2, road: 30, dirt: 25, off: 18, cons: 18, tank: 80, fuel: 'gasolio', cargo: 80, sleep: 0, warm: 4, mass: 2.4, x4: true, farm: true, cols: ['#b3261e', '#2e6b34', '#c9a23a'] },
+  ape: { n: 'Motocarro', old: 'Vecchio motocarro a tre ruote', l: 2.9, w: 1.4, road: 45, dirt: 20, off: 6, cons: 4, tank: 10, fuel: 'benzina', cargo: 400, sleep: 0, warm: 6, mass: .6, cols: ['#3d7bbf', '#b3261e', '#56603f'] },
+  motorino: { n: 'Motorino', old: 'Vecchio motorino', l: 1.8, w: .7, road: 60, dirt: 30, off: 12, cons: 3, tank: 6, fuel: 'benzina', cargo: 15, sleep: 0, warm: 0, mass: .2, moto: true, cols: ['#b3261e', '#3c3c3c', '#2f4b6e'] },
 };
 // le strade che un mezzo segue (classi Overture/OSM)
 export const ROADS = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'living_street', 'unclassified', 'service', 'road']);

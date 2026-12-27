@@ -427,7 +427,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Tomahawk da lancio | difesa | 0.45 kg | Uno dei tre del set. Si lancia fino a 7 m in silenzio (clic destro sul bersaglio), poi va recuperato. |
 | Bussola da orienteering | attrezzo | 0.03 kg | Bussola a piastra per misurare rotte sulla carta. |
 | Pala pieghevole multifunzione | attrezzo | 1 kg | Pala, piccone e sega in un attrezzo. Scava, e all'occorrenza è un'arma. |
-| Drone | attrezzo | 0.5 kg | Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno (di più, con la pratica), segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Batteria per 2 voli. |
+| Drone | attrezzo | 0.5 kg | Mini drone pieghevole. Usa: sale a 100 m, gira in cerchio per 30 minuti e perlustra 1 km tutto intorno (di più, con la pratica), segnalando luoghi di interesse, persone, animali e pericoli. Piccolo e silenzioso: lo nota solo chi è a pochi passi. Puoi farlo atterrare quando vuoi e tenere la batteria che avanza. Batteria per 2 voli. |
 | Sacco a pelo | vestito | 1.1 kg | Sacco a pelo normale, comfort fino a 5 °C. Meglio di niente, a dicembre. |
 | Paracord 15 m | risorsa | 0.12 kg | Cordino militare da 15 metri. Si taglia in spezzoni di corda. |
 | Coltellino svizzero | attrezzo | 0.08 kg | Lama, cacciavite, apriscatole, seghetto. Vale come coltello e come cacciavite. |
@@ -466,6 +466,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Lama grezza | risorsa | 0.3 kg | Metallo affilato al banco: serve per coltelli e lance. |
 | Innesco elettrico | risorsa | 0.05 kg | Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza. |
 | Composto instabile | risorsa | 1.5 kg | Ottenuto da prodotti agricoli e chimici. Instabile: lontano dal fuoco. |
+| Guanto da falconiere | attrezzo | 0.4 kg | Cuoio doppio fino al gomito, coi geti da legare alle zampe. Per avvicinare e tenere i rapaci: vale come i guanti, e sul pugno si spaventano la metà delle volte. Basta averlo con te. |
 | Molotov | difesa | 0.8 kg | Bottiglia incendiaria. Si lancia fino a 8 m: brucia chi è vicino al punto d'impatto e mette in fuga gli animali. Molto rumorosa. |
 | Carica esplosiva | difesa | 2 kg | Fa saltare qualsiasi porta chiusa a chiave, o si lancia fino a 6 m. Si sente a chilometri. |
 | Ramponi | attrezzo | 0.9 kg | Punte d'acciaio sotto gli scarponi: sul ghiaccio e sui pendii innevati non scivoli quasi più. |
@@ -592,6 +593,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Impacco di erbe (2 bende)** (Sopravvivenza): 2 Erbe medicinali, 1 Stoffa
 - **Concia la pelle (cuoio)** (Materiali): 1 Pelle di animale, 1 Sale; attrezzi: Coltello
 - **Guanti di cuoio** (Materiali): 2 Cuoio, 1 Corda; attrezzi: Coltello
+- **Guanto da falconiere** (Attrezzi): 3 Cuoio, 1 Corda; attrezzi: Coltello
 - **Ricava una lama dal rottame** (Materiali): 2 Rottame metallico; attrezzi: Martello; vicino a: banco
 - **Coltello artigianale** (Attrezzi): 1 Lama grezza, 1 Ciocco di legno, 1 Nastro adesivo
 - **Machete artigianale** (Attrezzi): 2 Lama grezza, 1 Ciocco di legno, 1 Cuoio; vicino a: banco

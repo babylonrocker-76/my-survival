@@ -64,7 +64,7 @@ export function scegliVoce(c, ok, R = Math.random) {
   const b = c.bande[0]; // la più vicina che non conosci
   if (b) {
     const d = b.paese, dove = d ? ` vicino a ${d}` : '';
-    add(4, { id: 'b' + b.id, tipo: 'banda', banda: b.id, t: b.modo === 'pedaggio' ? uno([`...ascoltate bene... la zona${dove} adesso è nostra... chi vuole passare paga... il nome lo trovate sui muri: ${b.n}...`, `...ci hanno fermato${dove}... hanno voluto un terzo del cibo e poi ci hanno lasciati andare... si fanno chiamare così: ${b.n}...`], R)
+    add(4, { id: 'b' + b.id, tipo: 'banda', banda: b.id, t: b.modo === 'blocco' ? '...non prendete la statale del lago... l\'hanno chiusa con le auto bruciate... sono tanti, e hanno un segno con tre onde... chi vuole passare lascia metà di quello che ha...' : b.modo === 'pedaggio' ? uno([`...ascoltate bene... la zona${dove} adesso è nostra... chi vuole passare paga... il nome lo trovate sui muri: ${b.n}...`, `...ci hanno fermato${dove}... hanno voluto un terzo del cibo e poi ci hanno lasciati andare... si fanno chiamare così: ${b.n}...`], R)
       : uno([`...state lontani${dove}... vanno casa per casa e prendono tutto... si fanno chiamare così: ${b.n}...`, `...sono qui fuori... stanno svuotando la casa di fronte... siamo${dove || ' in mezzo ai campi'}... sul muro hanno scritto il nome: ${b.n}... non venite da questa parte...`], R) });
     if (d && c.g >= 9 && b.modo === 'razzia') add(2, { id: 'esca', tipo: 'voce', incerta: 1, t: `...distribuiamo viveri, gratis, vicino a ${d}... c'è posto per tutti... venite di giorno, uno alla volta, e senza armi... ripeto, senza armi...`, luogo: { n: 'Viveri gratis, dicono', why: 'L\'hai sentito alla radio. Perché senza armi? Non sai se fidarti.', x: b.px, y: b.py, banda: b.id } });
   }

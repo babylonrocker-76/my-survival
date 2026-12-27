@@ -801,8 +801,8 @@ const barrPct = r => r ? Math.max(1, Math.round(r.hp / r.max * 100)) : 0;
 const barrAt = (x, y) => { const B = st?.barr; if (!B) return null; const k = x + ',' + y; return B[k] || Object.values(B).find(r => r.ks.includes(k)) || null; };
 const exitBarr = n => st.barr?.[n.door[0] + ',' + n.door[1]] || null;
 const barrable = (x, y) => isPocket(x) && !st.below && [O.USCITA, O.DOOR, O.DOOR_OPEN, O.DOOR_BROKEN, O.SBARRATA].includes(tileAt(x, y, st.mods).o);
-const canBarr = m => has('martello') && Object.entries(BARR[m].in).every(([k, n]) => has(k, n));
-const barrReady = () => canBarr('a') || canBarr('l');
+const canBarr = (m, Q = scorta()) => Q.has('martello') && Object.entries(BARR[m].in).every(([k, n]) => Q.has(k, n));
+const barrReady = (Q = scorta()) => canBarr('a', Q) || canBarr('l', Q);
 const barrMins = m => durata(BARR[m].mins * (1 - [0, .15, .15, .25, .4, .4][skl('ripari')]));
 const raiders = () => npcs.filter(n => n.raid && n.hp > 0);
 const inAssalto = () => !!st.siege || raiders().length > 0;
@@ -834,7 +834,7 @@ function barricade(x, y, m) {
     for (const k of ks) setTile(...k.split(',').map(Number), null, O.SBARRATA);
     (st.barr ||= {})[ks[0]] = r;
   }
-  for (const [k, n] of Object.entries(BARR[m].in)) add(k, -n);
+  const Q = scorta(); for (const [k, n] of Object.entries(BARR[m].in)) Q.take(k, n);
   const before = r.max; r[m] = 1; r.max = barrMax(r, skl('ripari')); r.hp = Math.min(r.max, r.hp + r.max - before);
   st.stats.built++; gev('b_barricata'); path = null; sfxHammer(6); const mins = barrMins(m); passTime(mins); train('ripari', 5);
   if (st.siege || !barrAt(x, y)) return;
@@ -842,8 +842,8 @@ function barricade(x, y, m) {
   noise(16, 'Il rumore del martello');
 }
 function barrFix(r, m) {
-  if (!has('martello') || !has(BARR[m].id) || !has('chiodi', 3)) return log('Ti mancano i materiali.');
-  add(BARR[m].id, -1); add('chiodi', -3); r.hp = Math.min(r.max, r.hp + BARR[m].fix); sfxHammer(3); train('ripari', 1); fai(3);
+  const Q = scorta(); if (!Q.has('martello') || !Q.has(BARR[m].id) || !Q.has('chiodi', 3)) return log('Ti mancano i materiali.');
+  Q.take(BARR[m].id, 1); Q.take('chiodi', 3); r.hp = Math.min(r.max, r.hp + BARR[m].fix); sfxHammer(3); train('ripari', 1); fai(3);
   if (st.barr?.[r.ks[0]] === r) log(`Inchiodi ${m === 'l' ? 'un\'altra lamiera' : 'un\'altra asse'}: la barricata tiene al ${barrPct(r)}%.`, '#8fb36a');
 }
 // toglie la barricata e rimette la porta com'era. broken: l'hanno sfondata, non si recupera niente
@@ -856,8 +856,8 @@ function unbarr(r, broken) {
   return got.join(', ');
 }
 function barrPanel(x, y) {
-  const r = barrAt(x, y), ex = r ? r.ex : tileAt(x, y, st.mods).o === O.USCITA, list = [];
-  const need = req => ['martello', ...Object.keys(req)].map(k => { const n = req[k] || 1, ok = has(k, n); return `<span style="color:${ok ? '#8fb36a' : '#e07a5a'}">${ITEMS[k].n}${req[k] ? ` ${st.inv[k] || 0}/${n}` : ok ? '' : ' (manca)'}</span>`; }).join(' · ');
+  const r = barrAt(x, y), ex = r ? r.ex : tileAt(x, y, st.mods).o === O.USCITA, list = [], Q = scorta();
+  const need = req => ['martello', ...Object.keys(req)].map(k => { const n = req[k] || 1, ok = Q.has(k, n); return `<span style="color:${ok ? '#8fb36a' : '#e07a5a'}">${ITEMS[k].n}${req[k] ? ` ${Q.n(k)}/${n}` : ok ? '' : ' (manca)'}</span>`; }).join(' · ');
   const inn = ex && !r ? buildingAt(x, y, st.mods) : null;
   const row = (id, t, d, ok, lab, pri) => list.push(`<div class="it"><div>${t}<small>${d}</small></div><div class="row"><button data-b="${id}" ${ok ? '' : 'disabled'}${pri ? ' class="pri"' : ''}>${lab}</button></div></div>`);
   if (inn) { if (isShut(inn)) list.push('<div class="it"><div>La porta è chiusa con il chiavistello<small>Regge qualche spallata. Se esci, la riapri.</small></div></div>');
@@ -865,7 +865,7 @@ function barrPanel(x, y) {
     else if (exitBroken(inn)) list.push('<div class="it"><div>La porta è sfondata<small>Il chiavistello non tiene più: puoi solo barricarla.</small></div></div>'); }
   if (!r && !ex) row('shut', tileAt(x, y, st.mods).o === O.DOOR_OPEN ? 'Chiudi soltanto la porta' : 'Lascia stare', 'Una porta chiusa ferma gli animali, non le persone.', true, 'Va bene');
   for (const m of ['a', 'l']) if (!r?.[m]) row(m, `${r ? 'Aggiungi' : 'Barrica con'} ${BARR[m].n} (${barrMins(m)} min)`, `${BARR[m].d} Resistenza +${barrMax({ [m]: 1 }, skl('ripari'))}.<br>${need(BARR[m].in)}`, canBarr(m), r ? 'Rinforza' : 'Inchioda', canBarr(m));
-  if (r && r.hp < r.max - 1) for (const m of ['a', 'l']) { const req = { [BARR[m].id]: 1, chiodi: 3 }; if (r[m]) row('f' + m, `Ripara con ${m === 'a' ? 'un\'asse' : 'una lamiera'} (${durata(3)} min)`, `Resistenza +${BARR[m].fix}.<br>${need(req)}`, has('martello') && has(BARR[m].id) && has('chiodi', 3), 'Ripara', true); }
+  if (r && r.hp < r.max - 1) for (const m of ['a', 'l']) { const req = { [BARR[m].id]: 1, chiodi: 3 }; if (r[m]) row('f' + m, `Ripara con ${m === 'a' ? 'un\'asse' : 'una lamiera'} (${durata(3)} min)`, `Resistenza +${BARR[m].fix}.<br>${need(req)}`, Q.has('martello') && Q.has(BARR[m].id) && Q.has('chiodi', 3), 'Ripara', true); }
   if (r) row('off', `Togli la barricata (${durata(5)} min)`, `Recuperi ${skl('ripari') >= 3 ? 'tutto quello che è ancora intero' : 'buona parte del materiale, se è ancora intero'}.${st.siege && r.ex ? ' <strong style="color:#e07a5a">Là fuori c\'è qualcuno: entrerebbero subito.</strong>' : ''}`, true, 'Togli');
   const html = `<p>${r ? `La barricata tiene al <strong>${barrPct(r)}%</strong> (${Math.ceil(r.hp)} su ${r.max}), fatta di ${['a', 'l'].filter(m => r[m]).map(m => BARR[m].n).join(' e ')}.` : ex ? 'È l\'unica entrata: se la blocchi, chi vuole entrare deve sfondarla, e tu lo senti in tempo.' : 'Puoi chiuderti in questa parte dell\'edificio: chi è già dentro dovrà sfondare la porta.'}</p>
     <div class="list">${list.join('')}</div><p class="need">Le assi si segano dai ciocchi o si trovano sui bancali. Le lamiere sono nei cantieri, nei negozi di bricolage, sui bancali e sulle auto (piede di porco).${ex ? ' Finché è barricata non esci nemmeno tu.' : ''}</p>`;
@@ -1124,7 +1124,7 @@ function openPower(k) {
     else html += row(STRUCTS[s.id].n, `Carica al ${Math.round((s.wh || 0) / d.store * 100)}%: ${fmtWh(s.wh || 0)} di ${fmtWh(d.store)}${far}`); });
   html += '</div><h4>Cosa alimenti</h4><div class="list">';
   let any = 0;
-  if (inside && !st.quadri?.[bkH]?.wired) { const n = sk('elettricita') >= 2 ? 2 : 4; any++; html += row('Allaccia il quadro elettrico', `Tutte le lampade dell'edificio tornano a funzionare. ${n} cavi (ne hai ${st.inv.cavi || 0}), ${sk('elettricita') >= 2 ? `${durata(30)} minuti` : `${durata(90)} minuti`}`, [['wire', 'Allaccia', has('cavi', n), 1]]); }
+  if (inside && !st.quadri?.[bkH]?.wired) { const n = sk('elettricita') >= 2 ? 2 : 4, Q = scorta(); any++; html += row('Allaccia il quadro elettrico', `Tutte le lampade dell'edificio tornano a funzionare. ${n} cavi (ne hai ${Q.n('cavi')}), ${sk('elettricita') >= 2 ? `${durata(30)} minuti` : `${durata(90)} minuti`}`, [['wire', 'Allaccia', Q.has('cavi', n), 1]]); }
   net.loads.forEach((l, i) => { if (l.id === 'generatore' || l.id === 'solare') return; any++; const q = net.nodes.find(q => q.k === l.k), can = inside || q && nodeNear(q), s = l.s, w = l.s.led || LOAD[l.id].w, stt = l.id === 'piastra' ? '' : s.lit ? '<strong style="color:#8fb36a">in funzione</strong> · ' : s.on ? '<strong style="color:#e07a5a">senza corrente</strong> · ' : 'spento · ';
     const extra = { casa: 'luce in tutte le stanze; di notte da fuori si vede', luci: 'luce tutto intorno', stufetta: 'ti scalda se le stai vicino', piastra: canGive(net, LOAD.piastra.cook) ? 'pronta: cucina da Crea (C), stando vicino' : 'non c\'è corrente per cucinare', pompa: `${Math.floor(s.l || 0)} litri pronti su ${POMPA.tank}`, cb: 'ascolti chi trasmette', allarme: 'se forzano la porta, urla' }[l.id];
     html += row(l.id === 'casa' ? `Luci di: ${esc(s.n || 'questo edificio')}` : STRUCTS[l.id].n, `${stt}${w ? w + ' W · ' : `${LOAD.piastra.cook} Wh a pentola · `}${extra}`, [
@@ -1153,7 +1153,7 @@ function powerAct(net, act, k, me) {
   if (a === 'tog') { s.on = !s.on; return done(0); }
   if (a === 'ltog') { l.s.on = !l.s.on; l.s.lit = false; delete l.s.giu; return done(0); }
   if (a === 'wire') { const bk = bkAt(Math.floor(st.x), Math.floor(st.y)), good = sk('elettricita') >= 2, b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), o = outer(b), q = quadro(bk, { n: o.n, door: [o.door[0] + .5, o.door[1] + .5] });
-    add('cavi', good ? -2 : -4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(durata(good ? 30 : 90)); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
+    scorta().take('cavi', good ? 2 : 4); q.wired = 1; q.on = true; train('elettricita', 8); netsC = null; const x = done(durata(good ? 30 : 90)); log(q.lit ? 'Stacchi il contatore dalla rete morta, colleghi i cavi e alzi l\'interruttore generale. Dopo giorni di buio, le stanze si accendono.' : 'Stacchi il contatore dalla rete morta e colleghi i cavi. Il quadro è pronto: manca solo la corrente.', '#8fb36a'); if (q.lit) sting('home'); return x || (openPower(k), 'close'); }
   if (a === 'water') { const n = Math.min(st.inv.bottiglia || 0, Math.floor(l.s.l / BOTT_L)); if (n < 1) return; l.s.l -= n * BOTT_L; add('bottiglia', -n); add('acqua_filtrata', n); return done(2, `Riempi ${n === 1 ? 'una bottiglia' : n + ' bottiglie'} alla pompa: acqua di falda, filtrata. Prima di berla va bollita.`, '#8fb36a'); }
   if (a === 'cb') return listenCb(l.s, done);
   if (a === 'rdrone') return charge(RIC.drone, () => droneCarico(), `Drone carico: ${pilota().voli === 3 ? 'tre' : 'due'} voli.`);
@@ -1459,7 +1459,7 @@ function contextActions() {
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg && !isBarge(myBoat())) A.push(['use', tg.replace(/^E: /, '').replace(/ · Maiusc\+E.*/, ''), 'Davanti a te', 'E', 'e']);
   shutActions(A); barrActions(A);
-  if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
+  if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && scorta().has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
   if (nearWater() && !bargeOn()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
   if (!foe && pescaVicino()) A.push(['fish', 'Pesca', escheDi(mieCanne()[0]).length ? `${ITEMS[mieCanne()[0]].n}: scegli l'esca e lancia` : 'Ti manca un\'esca: cerca dei vermi', '⇧E', openPesca]);
   { const P = !foe && !st.drive ? papereMie().filter(n => distTo(n.x, n.y) < 12) : []; if (P.length) { const u = P.reduce((a, n) => a + riga(n).u, 0); A.push(['food', u ? `Raccogli le uova: ${u}` : `Le tue papere: ${P.length}`, u ? `${P.length} papere tue qui` : P[0].fila ? 'Ti seguono in fila' : 'Stanno qui', 'Clic dx', () => u ? uovaRaccogli(P) : paperaPanel(P[0])]); } }
@@ -1703,6 +1703,46 @@ const overLoad = () => weight() > capacity() + 1e-6; // conta solo il peso, non 
 // ---------- usare le cose da dove sono: dal cavallo, da una cassa, da un bagagliaio, da terra ----------
 const nearPlaces = () => movePlaces().filter(p => p.id !== 'inv' && p.id !== 'worn');
 const nearWith = k => nearPlaces().find(p => p.all()[k] > 0);
+// ---------- creare con quello che hai nei paraggi ----------
+// Per creare, costruire e riparare non serve spostare niente: oltre a quello che hai addosso contano lo zaino posato e i cavalli
+// entro PARAGGI metri (non con qualcuno addosso), e quello che hai a portata di mano (casse, bagagliai, barche, mucchi a terra).
+// Si consuma prima quello che hai addosso, poi lo zaino, poi i cavalli, poi il resto. È una fotografia del momento: si rifà a ogni uso
+const packParaggi = () => !!st.packAt && (packNear() || distTo(...st.packAt.split(',').map(v => +v + .5)) < PARAGGI && !st.siege && !foesOnYou());
+function scorta() {
+  let L2 = null; const back = []; // back: da dove è stata presa la roba
+  const places = () => L2 ||= (() => {
+    const P = nearPlaces(), o = packParaggi() && !P.some(p => p.id === 'pack') && st.cont[st.packAt];
+    if (o) P.push({ id: 'pack', all: () => o, ok: () => true, room: (k, q) => q, take: (k, q) => boxTake(o, k, q), put: (k, q) => { o[k] = (o[k] || 0) + q; } });
+    const ord = p => p.id === 'pack' ? 0 : p.horse ? 1 : 2; return P.sort((a, b) => ord(a) - ord(b)).map(p => ({ p, c: p.all() }));
+  })();
+  const n = k => (st.inv[k] || 0) + places().reduce((a, { c }) => a + (c[k] || 0), 0);
+  return {
+    n, back, has: (k, q = 1) => has(k, q) || n(k) >= q || q === 1 && !!ALIAS[k]?.some(a => n(a) > 0),
+    take(k, q) { // ritorna quanti ne ha presi
+      const mine = Math.min(q, st.inv[k] || 0); let left = q - mine; if (mine) add(k, -mine);
+      for (const { p, c } of left ? places() : []) { const m = Math.min(left, c[k] || 0); if (!(m > 0)) continue; p.take(k, m); left -= m; if (!back.includes(p)) back.push(p); }
+      L2 = null; return q - left;
+    },
+    chi() { const P = places().filter(({ c }) => Object.keys(c).some(k => k !== 'zaino')).map(({ p }) => p), H = P.filter(p => p.horse).map(p => 'su ' + esc(p.horse.name)); // da dove può attingere, in parole
+      return [...(P.some(p => p.id === 'pack') ? ['nello zaino posato'] : []), ...H, ...(P.some(p => p.id !== 'pack' && !p.horse) ? ['a portata di mano, qui attorno'] : [])]; }
+  };
+}
+// lo stesso per i cantieri che hanno già le loro scorte (rifugio sull'albero, isola): [contenitore, chi è]
+function zainoCavalli() {
+  const S = []; if (packParaggi() && st.cont[st.packAt]) S.push([st.cont[st.packAt], 'pack']);
+  for (const [r, n] of myHorses()) if (canLoad(r) && cargoHere(r, n)) for (const o of [r.bagsIn, r.hang, r.back]) if (o) S.push([o, 'cav']);
+  return S;
+}
+// quel che hai creato con la roba del cavallo o dello zaino e che non riesci a portare: torna da dove venivano i materiali, o a terra
+function posaTroppo(Q, made) {
+  const out = [];
+  for (const [k, n] of Object.entries(made)) {
+    const q = Math.min(n, st.inv[k] || 0); if (!overLoad() || !q || isWorn(k) || !(ITEMS[k].w > 0)) continue;
+    const p = [...Q.back, movePlaces().find(p => p.id === 'gnd')].find(p => p.ok(k) && p.room(k, q) >= q); if (!p) continue;
+    add(k, -q); p.put(k, q); out.push(`${ITEMS[k].n.toLowerCase()} ${p.horse ? 'su ' + p.horse.name : p.id === 'pack' ? 'nello zaino' : p.id === 'gnd' ? 'a terra' : 'dove hai preso i materiali'}`);
+  }
+  if (out.length) log(`Addosso pesa troppo: lasci ${out.join(', ')}.`);
+}
 const onMount = k => myHorses().some(([r, n]) => canLoad(r) && cargoHere(r, n) && [r.bagsIn, r.hang, r.back].some(o => o?.[k] > 0)); // sul cavallo nei paraggi
 const NO_FURTO = new Set(['biglietto', 'telefono', 'drone']); // chi ti strappa la roba di dosso non prende quello che non ritroveresti più
 const useOnce = k => { const it = ITEMS[k]; return k !== 'pasta' && !!(it.food || it.heal || it.book) || ['ioduro', 'blu_prussia', 'drone', 'powerbank', 'telefono', 'sigarette'].includes(k); }; // si usano e quel che resta torna al suo posto
@@ -1880,7 +1920,7 @@ function updateAbar() {
 const MOUNT = Object.fromEntries(['generatore_p', 'pannello_p', 'accumulo', 'stufetta', 'piastra', 'cb'].map(k => [k, RECIPES.find(r => r.struct === k)]));
 function useItem(k) {
   const it = ITEMS[k]; if (!has(k)) return;
-  if (MOUNT[k]) { if (has('cavi') || !MOUNT[k].in.cavi) { closeModal(); return craft(MOUNT[k]); } return log(`Per collegare ${it.n.toLowerCase()} ti servono dei cavi elettrici: si trovano nei negozi e nelle officine, o smontando l'elettronica bruciata.`); }
+  if (MOUNT[k]) { if (scorta().has('cavi') || !MOUNT[k].in.cavi) { closeModal(); return craft(MOUNT[k]); } return log(`Per collegare ${it.n.toLowerCase()} ti servono dei cavi elettrici: si trovano nei negozi e nelle officine, o smontando l'elettronica bruciata.`); }
   if (k === 'pasta') return log('La pasta va cotta: pentola, acqua (in bottiglia o bollita) e fuoco, o una piastra elettrica.');
   if (k === 'drone') return flyDrone();
   if (k === 'binocolo') { closeModal(); return startBino(); }
@@ -3632,43 +3672,45 @@ const unaFiltrata = r => !!r.in.acqua_radioattiva && skl('acqua') >= 2;
 const smontaK = () => [.5, .5, .5, .75, .75, 1][skl('bricolage')];
 function recipeName(r) { return unaFiltrata(r) ? 'Acqua filtrata dalla radioattiva (in un passaggio solo)' : r.label || (r.struct ? STRUCTS[r.struct].n : Object.entries(r.out).map(([k, n]) => (n > 1 ? n + '× ' : '') + ITEMS[k].n).join(', ')); }
 // il fornello a biomassa sostituisce il fuoco per cucinare e bollire: brucia rametti, pigne, cortecce
-const stoveOk = () => has('fornello_bio') && (has('ramo') || has('legno')) && (has('accendino') || has('acciarino') || has('fiammiferi'));
+const stoveOk = (Q = { has }) => Q.has('fornello_bio') && (Q.has('ramo') || Q.has('legno')) && (Q.has('accendino') || Q.has('acciarino') || Q.has('fiammiferi'));
 // nel camino si arrostisce sulla brace e si scalda una pentola d'acqua; per i piatti in pentola serve un fuoco a terra o la piastra di una stufa
 const inPentola = r => (r.tools || []).includes('pentola') && !r.out?.acqua_bollita;
 const fireFor = (r, e) => e.cook || e.nearFire && !inPentola(r);
-function nearOk(r, e) { return !r.near || (r.near === 'fuoco' ? fireFor(r, e) || plateOk(e) || stoveOk() : e.nearBanco); }
+function nearOk(r, e, Q) { return !r.near || (r.near === 'fuoco' ? fireFor(r, e) || plateOk(e) || stoveOk(Q) : e.nearBanco); }
 // ingredienti: conta anche le alternative (IN_ALT); si consuma prima quello scritto nella ricetta, poi l'alternativa
 const inIds = k => [k, ...(IN_ALT[k] || [])];
-const inCount = k => inIds(k).reduce((s, i) => s + (st.inv[i] || 0), 0);
-const hasIn = (k, n) => inCount(k) >= n; // si consuma: un attrezzo equivalente (il coltellino per il coltello) qui non vale
+const inCount = (Q, k) => inIds(k).reduce((s, i) => s + Q.n(i), 0);
+const hasIn = (Q, k, n) => inCount(Q, k) >= n; // si consuma: un attrezzo equivalente (il coltellino per il coltello) qui non vale
 const inName = k => inIds(k).map(i => ITEMS[i].n).join(' o ');
-function payIn(r) {
+function payIn(r, Q) {
   for (const [k, n] of Object.entries(r.in)) {
     let left = n;
-    for (const i of inIds(k)) { const q = Math.min(left, st.inv[i] || 0); if (q) { add(i, -q); left -= q; } }
+    for (const i of inIds(k)) if (left > 0) left -= Q.take(i, left);
   }
 }
-function canCraft(r, e) {
-  for (const [k, n] of Object.entries(r.in)) if (!hasIn(k, n)) return false;
-  for (const t of r.tools || []) if (!has(t) && !(t === 'ascia' && has('ascia_pietra'))) return false;
-  if (r.any && !r.any.some(t => has(t)) && !(r.struct === 'fuoco' && sk('fuoco') >= 3)) return false;
+// per accendere: acciarino e accendino durano, un fiammifero si consuma
+const fiammifero = Q => { if (!Q.has('acciarino') && !Q.has('accendino')) Q.take('fiammiferi', 1); };
+function canCraft(r, e, Q = scorta()) {
+  for (const [k, n] of Object.entries(r.in)) if (!hasIn(Q, k, n)) return false;
+  for (const t of r.tools || []) if (!Q.has(t) && !(t === 'ascia' && Q.has('ascia_pietra'))) return false;
+  if (r.any && !r.any.some(t => Q.has(t)) && !(r.struct === 'fuoco' && sk('fuoco') >= 3)) return false;
   if (r.skill && sk(r.skill[0]) < r.skill[1]) return false;
-  return nearOk(r, e);
+  return nearOk(r, e, Q);
 }
 let craftTab = 'Strutture';
 function openCraft() {
-  const e = computeEnv();
+  const e = computeEnv(), Q = scorta(), chi = Q.chi();
   const tabs = [...new Set(RECIPES.map(r => r.cat))]; let grp;
-  let html = `<div class="tabs">${tabs.map(t => `<button data-tab="${t}" class="${t === craftTab ? 'on' : ''}">${t}</button>`).join('')}</div><div class="list">`;
+  let html = `<div class="tabs">${tabs.map(t => `<button data-tab="${t}" class="${t === craftTab ? 'on' : ''}">${t}</button>`).join('')}</div>${chi.length ? `<p class="need">Non serve spostare niente: vale anche quello che c'è ${chi.length > 1 ? chi.slice(0, -1).join(', ') + ' e ' : ''}${chi.at(-1)}.</p>` : ''}<div class="list">`;
   RECIPES.forEach((r, i) => {
     if (r.cat !== craftTab) return;
     if (r.grp !== grp) { grp = r.grp; html += `<h4>${TRAP_GROUPS[grp]}</h4>`; }
-    const ok = canCraft(r, e);
-    const need = Object.entries(r.in).map(([k, n]) => `<span class="${hasIn(k, n) ? 'ok' : 'no'}">${inName(k)} ${inCount(k)}/${n}</span>`)
-      .concat((r.tools || []).map(t => `<span class="${has(t) || (t === 'ascia' && has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
-      .concat(r.any ? [`<span class="${r.any.some(has) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
+    const ok = canCraft(r, e, Q);
+    const need = Object.entries(r.in).map(([k, n]) => `<span class="${hasIn(Q, k, n) ? 'ok' : 'no'}">${inName(k)} ${inCount(Q, k)}/${n}</span>`)
+      .concat((r.tools || []).map(t => `<span class="${Q.has(t) || (t === 'ascia' && Q.has('ascia_pietra')) ? 'ok' : 'no'}">attrezzo: ${ITEMS[t].n}</span>`))
+      .concat(r.any ? [`<span class="${r.any.some(t => Q.has(t)) ? 'ok' : 'no'}">${r.any.map(t => ITEMS[t].n).join(' o ')}</span>`] : [])
       .concat(r.skill ? [`<span class="${sk(r.skill[0]) >= r.skill[1] ? 'ok' : 'no'}">abilità: ${SKILLS[r.skill[0]].n} ${r.skill[1]}</span>`] : [])
-      .concat(r.near ? [`<span class="${nearOk(r, e) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? (inPentola(r) ? 'un fuoco o una stufa accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)' : 'un fuoco, una stufa o un camino accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)') : 'un banco da lavoro'}</span>`] : []).join(' · ');
+      .concat(r.near ? [`<span class="${nearOk(r, e, Q) ? 'ok' : 'no'}">vicino a: ${r.near === 'fuoco' ? (inPentola(r) ? 'un fuoco o una stufa accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)' : 'un fuoco, una stufa o un camino accesi, una piastra elettrica con la corrente (o il fornello a biomassa e un ramo)') : 'un banco da lavoro'}</span>`] : []).join(' · ');
     const desc = r.struct ? STRUCTS[r.struct].d : ITEMS[unaFiltrata(r) ? 'acqua_filtrata' : Object.keys(r.out)[0]].d;
     html += `<div class="it"><div>${TRAPS[r.struct] ? `<canvas class="trapic" width="72" height="72" data-trap="${r.struct}"></canvas>` : ''}${esc(recipeName(r))}<small>${esc(desc)}</small><div class="need">${need}</div></div><div class="row"><button data-craft="${i}" ${ok ? '' : 'disabled'} class="${ok ? 'pri' : ''}">${r.struct ? 'Costruisci' : 'Crea'}</button></div></div>`;
   });
@@ -3680,15 +3722,15 @@ function openCraft() {
   });
 }
 function craft(r) {
-  const e = computeEnv();
-  if (!canCraft(r, e)) return;
+  const e = computeEnv(), Q = scorta(), over = overLoad();
+  if (!canCraft(r, e, Q)) return;
   if (r.struct && st.su) return log('Sei sull\'albero: scendi per costruire a terra. Il rifugio si migliora dal suo pannello (clic destro).');
   if (r.struct === 'casetta') { closeModal(); place = { r }; log('Scegli l\'albero: serve uno di quelli grandi, con la chioma il doppio delle altre. Clic sinistro sull\'albero, Esc per annullare.', '#e8d27a'); return; }
   if (r.struct) { closeModal(); place = { r }; log(`Scegli dove costruire: ${STRUCTS[r.struct].n}. Clic sinistro sul punto (o E davanti a te), Esc per annullare.`, '#e8d27a'); return; }
-  payIn(r); if (r.near === 'fuoco' && bargeBelow()) { const b = bargeBelow(); if (b.fuel >= .2) b.fuel -= .1; else b.batt = Math.max(0, b.batt - 3); } // senza gasolio, la piastra elettrica
+  payIn(r, Q); if (r.near === 'fuoco' && bargeBelow()) { const b = bargeBelow(); if (b.fuel >= .2) b.fuel -= .1; else b.batt = Math.max(0, b.batt - 3); } // senza gasolio, la piastra elettrica
   if (r.near === 'fuoco' && !fireFor(r, e) && plateOk(e)) { give(netOf(e.plate), LOAD.piastra.cook, eco()); netsTouch(); }
-  else if (r.near === 'fuoco' && !fireFor(r, e)) { add(has('ramo') ? 'ramo' : 'legno', -1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
-  if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
+  else if (r.near === 'fuoco' && !fireFor(r, e)) { Q.take(Q.has('ramo') ? 'ramo' : 'legno', 1); log('Accendi il fornello a biomassa con una manciata di rametti: fiamma piccola, pulita, quasi senza fumo.', '#e8d27a'); }
+  if (r.any) fiammifero(Q);
   for (const [k, n] of Object.entries(r.out)) add(unaFiltrata(r) ? 'acqua_filtrata' : k, n);
   if (r.ret) for (const [k, n] of Object.entries(r.ret)) add(k, n);
   const outK = Object.keys(r.out)[0], oc = ITEMS[outK]?.cat;
@@ -3704,25 +3746,26 @@ function craft(r) {
   else if (r.tools?.length || r.near === 'banco') train('bricolage', 3);
   fai(Math.round(15 * (r.near === 'banco' ? [1, 1, .8, .8, .6, .4][skl('bricolage')] : /^acqua/.test(outK) && skl('acqua') >= 4 ? .5 : 1)));
   log(`Hai creato: ${recipeName(r)}.`, '#8fb36a');
+  if (!over && Q.back.length) posaTroppo(Q, { [unaFiltrata(r) ? 'acqua_filtrata' : outK]: r.out[outK], ...r.ret });
   openCraft();
 }
 const fireK = () => 1 + [0, .15, .15, .3, .45, 1][skl('fuoco')];
 function placeStruct(tx, ty) {
-  const r = place.r;
-  if (!canCraft(r, computeEnv())) { place = null; return log('Ti mancano i materiali.'); }
+  const r = place.r, Q = scorta();
+  if (!canCraft(r, computeEnv(), Q)) { place = null; return log('Ti mancano i materiali, o li hai lasciati troppo lontano.'); }
   const t = tileAt(tx, ty, st.mods);
   if (r.struct === 'casetta') { if (!alberoGrande(tx, ty, st.mods)) return log(t.o === O.TREE ? 'Quest\'albero è troppo piccolo per reggerti: cercane uno con la chioma il doppio delle altre.' : 'Serve un albero grande.'); place = null; return casettaPanel(tx, ty); }
   if (r.struct === 'zattera' && !st.boat) { // non è una struttura: è una barca, e finisce in acqua
     if (!launchRaft(tx, ty)) return;
-    payIn(r);
+    payIn(r, Q);
     place = null; train('bricolage', 6); fai(90); return log('Leghi i tronchi uno all\'altro, provi i nodi, la spingi in acqua: galleggia. Ti serve una pagaia per andare più svelto.', '#8fb36a');
   }
   if (t.o || groundBlocks(t.g) || (Math.floor(st.x) === tx && Math.floor(st.y) === ty)) return log('Non puoi costruire lì.');
   { const no = TRAPS[r.struct] && trapNo(r.struct, tx, ty); if (no) return log(no); }
   if (OUTDOOR.has(r.struct) && (isPocket(tx) || buildingAt(tx, ty, st.mods))) return log(r.struct === 'pompa' ? 'La pompa pesca dalla falda: va messa fuori, sulla terra.' : 'Qui dentro il pannello non prende sole: mettilo fuori.');
   if (r.struct === 'pompa' && ![G.GRASS, G.FIELD, G.DIRT, G.GRAVEL].includes(t.g)) return log('Qui sotto è duro: la pompa va messa sulla terra o sull\'erba.');
-  payIn(r);
-  if (r.any && !has('acciarino') && !has('accendino')) add('fiammiferi', -1);
+  payIn(r, Q);
+  if (r.any) fiammifero(Q);
   setTile(tx, ty, null, O.STRUCT + STRUCT_IDS.indexOf(r.struct));
   const s = { id: r.struct, t: st.t };
   if (r.struct === 'fuoco') { s.until = st.t + 360 * fireK(); if (skl('fuoco') >= 2) add('ramo', 1); train('fuoco', 4); }
@@ -6499,12 +6542,12 @@ function isolaEntra(b, n) {
   sting('home'); log('Odore di polvere e di fiume. Il tetto è aperto in tre punti, i calcinacci coprono il pavimento, ma i muri sono spessi un braccio e reggono. Con pazienza questa può diventare casa.', '#8fb36a');
   log('«Isola: lavori», qui a destra, dice cosa serve per rimetterla a posto. Valgono anche i materiali lasciati a terra, nelle casse e nella barca ormeggiata.', '#e8d27a');
 }
-// i materiali: addosso, in ogni mucchio, mobile e cassa dell'isola, e sulle barche accostate alla riva
+// i materiali: addosso, nello zaino posato e sui cavalli nei paraggi, in ogni mucchio, mobile e cassa dell'isola, e sulle barche accostate alla riva
 function isolaScorte() {
   const S = [], case_ = ['isola', 'faro'].flatMap(k => realBldsOf(k)).map(b => b.x0 + ',' + b.y0);
   for (const [k, o] of Object.entries(st.cont)) { if (k === st.packAt || !/^-?\d+,-?\d+$/.test(k)) continue; const [x, y] = k.split(',').map(Number); if (isPocket(x) ? case_.includes(pocketCorner(x, y).slice(0, 2).join()) : suIsola(x + .5, y + .5)) S.push([o, k]); }
   for (const b of blive.values()) if (!b.gone && b.cargo && Object.keys(b.cargo).length && isolaVicina(b)) S.push([b.cargo, 'vb' + b.id]);
-  S.push([st.inv, null]); return S;
+  S.push(...zainoCavalli(), [st.inv, null]); return S;
 }
 const isolaVicina = b => suIsola(b.x, b.y) || [0, 1, 2, 3, 4, 5, 6, 7].some(i => [7, 14].some(r => suIsola(b.x + Math.cos(i * .785) * r, b.y + Math.sin(i * .785) * r)));
 const isolaNet = () => { const b = isolaB(), bk = b && bkOf(b); return bk ? nets().find(n => n.bks.has(bk)) || null : null; };
@@ -8384,26 +8427,26 @@ function presoPanel(n) {
 }
 function trapPanel(tx, ty, id) {
   trapHours();
-  const k = tx + ',' + ty, s = structAt(tx, ty), T = TRAPS[id], on = trapReady(s), who = heldOn(k), btn = [], need = Object.entries(T.arm || {}), canArm = need.every(([i, n]) => (st.inv[i] || 0) >= n);
+  const k = tx + ',' + ty, s = structAt(tx, ty), T = TRAPS[id], on = trapReady(s), who = heldOn(k), btn = [], need = Object.entries(T.arm || {}), Q = scorta(), canArm = need.every(([i, n]) => Q.n(i) >= n);
   if (who && who.state === 'resa') return resaPanel(who); if (who) return presoPanel(who);
   let html = `<p>${esc(STRUCTS[id].d)}</p><p class="need">${s.prey ? `<span class="ok">Hai preso ${esc(s.prey.n)}: ${esc(outTxt(s.prey.out))}.</span>` : s.rubata ? 'È scattata, ma qualcuno è arrivato prima di te: restano pelo e sangue. Le prede vanno ritirate entro mezza giornata.' : on ? `Armata${T.shots ? `: ${s.shots ?? T.shots} colpi` : ''}${s.esca ? `, con un'esca (${esc(ITEMS[s.esca].n.toLowerCase())})` : ''}.` : s.safe ? 'Disinnescata: ci puoi passare sopra.' : 'È scattata: va riarmata.'}${T.game && !T.fish && on ? ` ${{ 10: 'Bosco: posto ottimo.', 20: 'Arbusti: posto ottimo.', 50: 'Vicino alle case passa poca selvaggina.', 60: 'Tra le rocce passa poca selvaggina.' }[s.cls] || 'Il posto è buono.'}` : ''}</p>`;
   if (s.prey) btn.push(['prendi', 'Prendi la preda e riarma la trappola', true]);
   else if (!on) btn.push(['arma', `Riarma (${durata(armaMin(T))} min${need.length ? `, ${armTxt(T)}` : ''})`, canArm]);
   else btn.push(['safe', 'Disinnesca', true]);
-  if (T.shots && on && (s.shots ?? T.shots) < T.shots) { const [i] = need[0], q = T.shots - s.shots; btn.push(['colpi', `Rimetti ${q} ${q === 1 ? 'colpo' : 'colpi'} (${ITEMS[i].n.toLowerCase()})`, (st.inv[i] || 0) >= q]); }
+  if (T.shots && on && (s.shots ?? T.shots) < T.shots) { const [i] = need[0], q = T.shots - s.shots; btn.push(['colpi', `Rimetti ${q} ${q === 1 ? 'colpo' : 'colpi'} (${ITEMS[i].n.toLowerCase()})`, Q.n(i) >= q]); }
   if (on && !s.esca) for (const e of baitFor(T).filter(i => ITEMS[i] && has(i)).slice(0, 4)) btn.push(['esca:' + e, `Metti un'esca: ${ITEMS[e].n.toLowerCase()} (attira di più)`, true]);
   btn.push(['remove', T.gun ? 'Smonta (riprendi l\'arma e i colpi)' : 'Smonta (recuperi quasi tutto)', true]);
   html += '<div class="list">' + btn.map(([a, d, ok]) => `<div class="it"><div>${esc(d)}</div><div class="row"><button data-a="${a}" ${ok ? '' : 'disabled'}>OK</button></div></div>`).join('') + '</div>';
   openModal(STRUCTS[id].n, html, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
     const a = x.dataset.a, mins = armaMin(T);
     const riarma = () => { // scattando qualcosa si può essere rotto
-      if (T.brk && !s.safe && Math.random() < T.brk * (1 - .15 * skl('trappole'))) { const i = has('corda') ? 'corda' : null; if (!i) { log('La corda si è spezzata scattando: te ne serve un\'altra per riarmarla.', '#e0a060'); return false; } add(i, -1); log('La corda si era spezzata: la cambi.', '#e0a060'); }
-      for (const [i, n] of need) add(i, -n); trapSet(s, tx, ty); fai(mins); return true; };
+      if (T.brk && !s.safe && Math.random() < T.brk * (1 - .15 * skl('trappole'))) { if (!Q.take('corda', 1)) { log('La corda si è spezzata scattando: te ne serve un\'altra per riarmarla.', '#e0a060'); return false; } log('La corda si era spezzata: la cambi.', '#e0a060'); }
+      for (const [i, n] of need) Q.take(i, n); trapSet(s, tx, ty); fai(mins); return true; };
     if (a === 'prendi') { const p = s.prey, big = T.big ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0; if (big) p.out.carne += big; for (const [i, n] of Object.entries(p.out)) add(i, n); s.prey = null; train('trappole', 6); if (!T.fish) train('macellazione', T.big ? 5 : 2); gev('catch');
       log(`Prendi ${p.n}: ${outTxt(p.out)}.`, '#8fb36a'); if (!canArm || !riarma()) s.on = false; }
     else if (a === 'arma') { if (riarma()) log(`${STRUCTS[id].n}: di nuovo armata.`, '#8fb36a'); }
     else if (a === 'safe') { s.on = false; s.safe = true; if (T.shots) { const [i] = need[0]; add(i, s.shots ?? T.shots); s.shots = 0; } else for (const [i, n] of need) add(i, n); fai(2); log('La disinneschi con calma.'); }
-    else if (a === 'colpi') { const [i] = need[0]; add(i, -(T.shots - s.shots)); s.shots = T.shots; fai(2); }
+    else if (a === 'colpi') { const [i] = need[0]; Q.take(i, T.shots - s.shots); s.shots = T.shots; fai(2); }
     else if (a.startsWith('esca:')) { const e = a.slice(5); add(e, -1); s.esca = e; fai(1); log(`Sistemi l'esca: ${ITEMS[e].n.toLowerCase()}.`); }
     else if (a === 'remove') {
       const R = RECIPES.find(r => r.struct === id), loaded = i => T.shots ? on ? s.shots ?? T.shots : 0 : on ? T.arm[i] : 0;
@@ -9542,11 +9585,12 @@ function suActions(e) {
   return A.sort((p, q) => (q[5] ? 1 : 0) - (p[5] ? 1 : 0)).slice(0, 6);
 }
 const baule = h => openContainer('al' + h.x + ',' + h.y, 'Rifugio sull\'albero: baule', h.box, true);
-// i materiali: quelli che hai addosso, nel baule, e nei mucchi e nelle casse ai piedi dell'albero (tante assi in uno zaino non ci stanno)
+// i materiali: quelli che hai addosso, nello zaino posato, sui cavalli nei paraggi, nel baule, e nei mucchi e nelle casse ai piedi dell'albero (tante assi in uno zaino non ci stanno)
 function scorte(x, y) {
   const S = [], h = casettaA(x, y);
   for (let b = y - 4; b <= y + 4; b++) for (let a = x - 4; a <= x + 4; a++) { const k = a + ',' + b; if (k !== st.packAt && st.cont[k] && (tileAt(a, b, st.mods).o === O.BAG || structAt(a, b)?.id === 'cassa')) S.push([st.cont[k], k]); }
-  if (h) S.push([h.box, 'al' + x + ',' + y]); S.push([st.inv, null]); return S;
+  if (h) S.push([h.box, 'al' + x + ',' + y]);
+  S.push(...zainoCavalli(), [st.inv, null]); return S;
 }
 const quanti = (S, k) => S.reduce((a, [o]) => a + (o[k] || 0), 0);
 const bastano = (S, need) => Object.entries(need).every(([k, n]) => quanti(S, k) >= n);
@@ -9564,7 +9608,7 @@ function sitoNo(x, y, lv) { // perché lì una piattaforma di quella misura non 
   return '';
 }
 function casettaPanel(x, y) {
-  const h = casettaA(x, y), on = !!h && st.su === x + ',' + y, S = scorte(x, y), k = x + ',' + y, mart = has('martello');
+  const h = casettaA(x, y), on = !!h && st.su === x + ',' + y, S = scorte(x, y), k = x + ',' + y, mart = scorta().has('martello');
   const need = r => [...Object.entries(r).map(([i, n]) => `<span class="${quanti(S, i) >= n ? 'ok' : 'no'}">${ITEMS[i].n} ${quanti(S, i)}/${n}</span>`), `<span class="${mart ? 'ok' : 'no'}">attrezzo: ${ITEMS.martello.n}</span>`].join(' · ');
   const row = (id, l, d, ok, btn, pri) => `<div class="it"><div>${l}<small>${d}</small></div><div class="row"><button data-al="${id}" ${ok ? '' : 'disabled'}${pri && ok ? ' class="pri"' : ''}>${btn}</button></div></div>`;
   const cost = (id, n, M, btn, no = '') => `<div class="it"><div>${n} (${fmtH(casaMins(M.mins) / 60)})<small>${M.d}</small><div class="need">${need(M.in)}${no ? ` · <span class="no">${no}</span>` : ''}</div></div><div class="row"><button data-al="${id}" ${!no && mart && bastano(S, M.in) ? 'class="pri"' : 'disabled'}>${btn}</button></div></div>`;
@@ -9585,7 +9629,7 @@ function casettaPanel(x, y) {
     html += `</div>${Object.keys(h.up).length ? `<p class="need">Già fatto: ${Object.keys(h.up).map(i => MIGLIORIE[i].n.toLowerCase()).join(', ')}.</p>` : ''}`;
     if (!on) html += `<div class="list">${row('smonta', 'Smonta tutto', Object.keys(h.box).length ? 'Prima svuota il baule.' : 'Recuperi metà dei materiali, a terra.', !Object.keys(h.box).length, 'Smonta')}</div>`;
   }
-  html += '<p class="need">Vale anche il materiale lasciato a terra o in una cassa entro 4 metri dal tronco' + (h ? ', e quello nel baule' : '') + '.</p>';
+  html += '<p class="need">Vale anche il materiale lasciato a terra o in una cassa entro 4 metri dal tronco, nello zaino posato e sui cavalli nei paraggi' + (h ? ', e quello nel baule' : '') + '.</p>';
   openModal(h ? 'Rifugio sull\'albero' : 'Grande albero', html, b => b.querySelectorAll('[data-al]').forEach(e => e.onclick = () => casettaAct(x, y, e.dataset.al)));
 }
 function casettaAct(x, y, a) {
@@ -9604,7 +9648,7 @@ function casettaAct(x, y, a) {
   }
   // costruire: la base, un ampliamento o una miglioria
   const up = a.startsWith('up:') && a.slice(3), lv = a === 'base' ? 1 : a === 'amplia' ? h.lv + 1 : 0, M = up ? MIGLIORIE[up] : MISURE[lv], S = scorte(x, y);
-  if (!M || !has('martello') || !bastano(S, M.in) || lv && sitoNo(x, y, lv) || up && (h.up[up] || M.dopo && !h.up[M.dopo] || M.lv > h.lv)) return;
+  if (!M || !scorta().has('martello') || !bastano(S, M.in) || lv && sitoNo(x, y, lv) || up && (h.up[up] || M.dopo && !h.up[M.dopo] || M.lv > h.lv)) return;
   if (foesOnYou()) return log('Con qualcuno addosso non puoi metterti a piantare chiodi.', '#d0643a');
   spendi(S, M.in); closeModal(); path = null; sfxHammer(6);
   if (a === 'base') { setTile(x, y, null, O.TREE); (st.casette ||= {})[k] = { x, y, lv: 1, up: {}, box: {}, t: st.t }; }

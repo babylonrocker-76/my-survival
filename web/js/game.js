@@ -3192,15 +3192,25 @@ function petWaterNear(x, y, R = 3) {
 }
 // dove il cavallo trova da mangiare da solo: erba dei prati e dei pascoli, stoppie nei campi, foglie, ghiande e
 // germogli nel bosco e tra gli arbusti. Sotto la cenere dei primi giorni l'erba rende meno; nella neve niente
-const GRAZE = { 30: [16, 85, 'erba dei prati'], 100: [16, 85, 'erba del pascolo'], 40: [10, 70, 'stoppie e erba ai bordi dei campi'], 20: [10, 70, 'germogli tra gli arbusti'], 10: [8, 65, 'foglie, ghiande e germogli nel bosco'], 90: [6, 55, 'erba di palude'] };
+// [sazietà guadagnata in un'ora di pascolo, già tolto quello che consuma; fin dove si sazia; cosa trova]
+const GRAZE = { 30: [16, 95, 'erba dei prati'], 100: [16, 95, 'erba del pascolo'], 40: [12, 85, 'stoppie e erba ai bordi dei campi'], 20: [12, 85, 'germogli tra gli arbusti'], 10: [9, 80, 'foglie, ghiande e germogli nel bosco'], 90: [8, 70, 'erba di palude'] };
+const NEVE_ERBA = 50, FAME_CAVALLO = 2.8; // cm di neve oltre i quali non arriva più all'erba; sazietà che perde in un'ora
 function grazeAt(x, y) {
   const tx = Math.floor(x), ty = Math.floor(y); if (buildingAt(tx, ty, st.mods)) return null;
   if (elevAt(x * TILE, y * TILE) > snowLine) return null;
   const t = tileAt(tx, ty, st.mods); let g = GRAZE[landAt(x * TILE, y * TILE)]; if (isolaUp('pascolo') && inZona(PASCOLO, x, y)) g = [22, 100, 'erba seminata del pascolo'];
-  if (!g && (t.g === G.GRASS || t.g === G.FIELD)) g = [8, 60, 'erba dei giardini'];
+  if (!g && (t.g === G.GRASS || t.g === G.FIELD)) g = [10, 80, 'erba dei giardini'];
   if (!g || t.g === G.SNOW || t.g === G.ROAD || t.g === G.WALK) return null;
-  const sd = snowDepth(elevAt(x * TILE, y * TILE)); if (sd > 40) return null; // sotto mezzo metro di neve non trova niente
-  const ash = day() <= 3 ? 0.6 : 1, sn = sd > 8 ? 0.4 : 1; return { rate: g[0] * ash * sn, cap: g[1], what: sn < 1 ? g[2] + ', scavando nella neve' : g[2] };
+  const sd = snowDepth(elevAt(x * TILE, y * TILE)); if (sd > NEVE_ERBA) return null;
+  const ash = day() <= 3 ? 0.6 : 1, sn = sd > 8 ? 1 - (sd - 8) / 84 : 1; // scava con gli zoccoli: più è alta più ci mette, fino a metà
+  return { rate: g[0] * ash * sn, cap: g[1], what: sn < 1 ? g[2] + ', scavando nella neve' : g[2] };
+}
+// da solo non sta inchiodato: se sotto gli zoccoli ha la strada, bruca lì accanto
+function erbaPer(x, y) {
+  let g = grazeAt(x, y); for (let i = 0; i < 8 && !g; i++) g = grazeAt(x + Math.cos(i * .785) * 3, y + Math.sin(i * .785) * 3); return g;
+}
+function senzaErba(x, y) { // perché qui non bruca
+  const sd = snowDepth(elevAt(x * TILE, y * TILE)); return sd > NEVE_ERBA ? `Qui ci sono ${Math.round(sd)} cm di neve: all'erba non ci arriva. Dagli fieno o biada, o portalo più in basso.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.';
 }
 function petsTick() {
   if (st.dog?.guardia && !diGuardia(st.dog)) delete st.dog.guardia;
@@ -3215,8 +3225,9 @@ function petsTick() {
     if (n) r.hp = Math.min(r.hp, n.hp);
     const tr = kind === 'cavallo' && rimOf(r); if (tr) { r.x = tr.x; r.y = tr.y; for (const k of ['fieno', 'biada']) while (tr.cargo[k] > 0 && r.food < 65) { boxTake(tr.cargo, k, 1); r.food += HORSE_FOOD[k]; } } // nel rimorchio: il fieno del gavone finisce nella rete davanti al muso
     const horse = kind === 'cavallo', cargo = r === st.cargoHorse, giu = fermo(r), pas = postoDi(r), at = pas ? [pas.x, pas.y] : giu && petAt(r, n), px = at ? at[0] : n ? n.x : st.x, py = at ? at[1] : n ? n.y : st.y; // legato: conta il posto dov'è, anche se sei lontano
-    r.food -= hrs * (horse ? 2.8 : 2); r.drink -= hrs * (horse ? 4 : 3.5);
-    if (horse && !tr && !rainK() && (n || giu || !moving)) { const gz = grazeAt(px, py); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + hrs * gz.rate * (n || giu ? 1 : 0.6)); } // pascola da solo dove trova da mangiare
+    const gz = horse && !tr && !rainK() && (n || giu || !moving) && erbaPer(px, py), cala = r.food - hrs * (horse ? FAME_CAVALLO : 2);
+    r.food = !gz ? cala : r.food < gz.cap ? Math.min(gz.cap, r.food + hrs * gz.rate * (n || giu ? 1 : 0.6)) : Math.max(gz.cap, cala); // pascola da solo dove trova da mangiare
+    r.drink -= hrs * (horse ? 4 : 3.5);
     if (horse && isolaUp('stalla') && suIsola(px, py)) while (st.isola.hay > 0 && r.food < 65) { st.isola.hay--; r.food += 30; } // sull'isola: la mangiatoia sotto la tettoia
     { const b = horse && r.ab && boatOf(r.ab); while (b && b.hay > 0 && r.food < 65) { b.hay--; r.food += 30; } } // a bordo: il fieno nella mangiatoia
     if (giu && alCampo(px, py)) while (r.food < 65 && !list.some(([k, q]) => q !== r && k === kind && fermo(q) && q.hp > 0 && q.food < r.food)) { const v = mangiaCampo(r, kind); if (!v) break; r.food += v; } // quello che gli hai lasciato a terra: prima chi ha più fame
@@ -3261,8 +3272,8 @@ function mangiaCampo(r, kind) { // il prossimo boccone dal mucchio: quanto sazia
   return F[k];
 }
 function campoOre([r, n, kind]) { // [ore prima che patisca la fame, ore prima che patisca la sete] (Infinity: se la cava da solo)
-  petFix(r, kind); const pas = postoDi(r), [x, y] = pas ? [pas.x, pas.y] : petAt(r, n) || [st.x, st.y], box = alCampo(x, y) ? mucchio() : {}, F = cibiDi(kind), gz = kind === 'cavallo' && grazeAt(x, y);
-  return [gz && gz.cap > 30 && gz.rate > 3 ? Infinity : (r.food + Object.entries(box).reduce((a, [k, q]) => a + (F[k] || 0) * q, 0)) / (kind === 'cavallo' ? 2.8 : 2), (pas ? acquaPascolo(pas) : petWaterNear(x, y, CORDA) || !n && r.h2o) ? Infinity : r.drink / (kind === 'cavallo' ? 4 : 3.5)];
+  petFix(r, kind); const pas = postoDi(r), [x, y] = pas ? [pas.x, pas.y] : petAt(r, n) || [st.x, st.y], box = alCampo(x, y) ? mucchio() : {}, F = cibiDi(kind), gz = kind === 'cavallo' && erbaPer(x, y);
+  return [gz ? Infinity : (r.food + Object.entries(box).reduce((a, [k, q]) => a + (F[k] || 0) * q, 0)) / (kind === 'cavallo' ? FAME_CAVALLO : 2), (pas ? acquaPascolo(pas) : petWaterNear(x, y, CORDA) || !n && r.h2o) ? Infinity : r.drink / (kind === 'cavallo' ? 4 : 3.5)];
 }
 const giorniTxt = h => h < 1 ? 'meno di un\'ora' : h < 1.5 ? 'un\'ora' : h < 36 ? `circa ${Math.round(h)} ore` : `circa ${Math.round(h / 24)} giorni`;
 function campoTxt(g) { // come se la cavano senza di te
@@ -3339,14 +3350,15 @@ function mandaAlPascolo(chi) { // tutti i cavalli che hai con te; chi: anche que
     delete r.h2o; r.x = n.x; r.y = n.y; r.pasc = { x: c[0], y: c[1], acqua };
   }
   const p = L2[0][0].pasc, piu = L2.length > 1, w = acquaPascolo(p), S = L2.map(p => [campoOre(p)[1], p[0].name]).sort((a, b) => a[0] - b[0])[0];
-  log(`Lasci ${nomi(L2.map(([r]) => r))} al pascolo: ${piu ? 'restano' : 'resta'} nei paraggi. ${gz ? `Qui ${piu ? 'brucano' : 'bruca'} ${gz.what}.` : 'Ma qui non c\'è niente da brucare: meglio un prato, un campo o un bosco.'} ${acqua ? `Per bere c'è l'acqua a ${Math.max(1, Math.round(Math.hypot(acqua[0] - c[0], acqua[1] - c[1])))} m.` : w ? `Per bere c'è ${w}.` : `Acqua qui vicino non ce n'è: ${piu ? `a ${S[1]} ` : ''}basta per ${giorniTxt(S[0])}. Un raccoglitore di pioggia (C) qui accanto risolve.`} Quando vuoi, fischia (.).`, gz && w ? '#8fb36a' : '#e8d27a');
+  log(`Lasci ${nomi(L2.map(([r]) => r))} al pascolo: ${piu ? 'restano' : 'resta'} nei paraggi. ${gz ? `Qui ${piu ? 'brucano' : 'bruca'} ${gz.what}.` : senzaErba(...c)} ${acqua ? `Per bere c'è l'acqua a ${Math.max(1, Math.round(Math.hypot(acqua[0] - c[0], acqua[1] - c[1])))} m.` : w ? `Per bere c'è ${w}.` : `Acqua qui vicino non ce n'è: ${piu ? `a ${S[1]} ` : ''}basta per ${giorniTxt(S[0])}. Un raccoglitore di pioggia (C) qui accanto risolve.`} Quando vuoi, fischia (.).`, gz && w ? '#8fb36a' : '#e8d27a');
   save(); return true;
 }
+const BOCCONE = 1 / 60; // se resti a guardarli l'orologio quasi non cammina: un minuto vero a testa bassa vale un'ora di pascolo
 function pascoloStep(n, dt) { // false: questo cavallo non è al pascolo
   const r = n.lead ? st.cargoHorse : n === horseNpc() ? st.parkedHorse : null; if (!alPascolo(r)) return false;
   n.tied = true; n.follow = false;
   if ((n.acquaT = (n.acquaT ?? 10) - dt) <= 0) { n.acquaT = 20; const p = r.pasc, a = p.acqua; if (!(a && sorgente(Math.floor(a[0] + Math.cos(a[2])), Math.floor(a[1] + Math.sin(a[2]))))) p.acqua = acquaVicina(p.x, p.y); } // un raccoglitore costruito dopo, o smontato
-  pascoloPasso(n, r.pasc, dt, { sete: r.drink, bevuto: () => { r.drink = 100; r.wd = 0; }, piove: !!rainK(), erba: (x, y) => !!grazeAt(x, y) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - x, m.y - y) < 1.8) && distTo(x, y) > 1.5, dritto: cavalloDritto, strada: cavalloStrada });
+  pascoloPasso(n, r.pasc, dt, { mangia: s => { const gz = grazeAt(n.x, n.y); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + s * gz.rate * BOCCONE); }, sete: r.drink, bevuto: () => { r.drink = 100; r.wd = 0; }, piove: !!rainK(), erba: (x, y) => !!grazeAt(x, y) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - x, m.y - y) < 1.8) && distTo(x, y) > 1.5, dritto: cavalloDritto, strada: cavalloStrada });
   r.x = n.x; r.y = n.y; return true;
 }
 // ---------- il cane (o lupo, o orso) di guardia: sciolto, gira attorno al posto, abbaia a chi si avvicina e lo affronta ----------
@@ -3411,6 +3423,7 @@ function petCareBind(b, kind, r, src, again) {
   });
 }
 // il pannello del tuo cavallo: stato, cure, sella e borse, legalo o portalo con te
+const orePascolo = (r, gz) => Math.ceil(Math.max(0, gz.cap - r.food) / gz.rate);
 function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorchio
   const r = petFix(rec || horseRec(n), 'cavallo'); if (!r) return; const tr = rimOf(r);
   const soma = r === st.cargoHorse, main = st.horse || st.parkedHorse, up = r === st.horse, M = LOAD_MAIN, feedBox = soma ? r.back ??= {} : r.bags ? r.bagsIn : null;
@@ -3418,8 +3431,8 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
   const near = tr ? rimNear(tr) : horseHere(n);
   let html = `<p>${up ? `Sei in sella a ${esc(r.name)}.` : tr ? `${esc(r.name)} è nel rimorchio, al riparo sulla paglia. Mangia da solo il fieno e la biada che metti nel gavone; l'acqua devi dargliela tu.` : r.ab ? `${esc(r.name)} è a bordo del barcone, all'asciutto sulla paglia.` : alPascolo(r) ? `${esc(r.name)} è al pascolo: bruca nei paraggi${acquaPascolo(r.pasc) ? ', beve da solo' : '. Qui vicino però non c\'è acqua: costruisci un raccoglitore di pioggia, o portalo a bere'}. Ci resta finché non lo riprendi o non fischi (.).` : r.tied ? `${esc(r.name)} è legato qui: ti aspetta finché non torni, o finché non fischi (.).` : soma && main ? `Cavallo da trasporto: è legato dietro a ${esc(main.name)} e lo segue ovunque.` : `${esc(r.name)} ti segue, tenuto per le redini.`} ${soma ? `Porta fino a ${CARGO_KG} kg, legati sulla schiena.` : r.saddle ? (r.bags ? 'Sella e borse da sella.' : 'Sellato, senza borse.') : 'Senza sella: lo monti a pelo e non può portare carico.'}</p>` + petStatus(r, 'cavallo');
   html += `<h4>Cure</h4>` + petCareHtml('cavallo', r, near ? feedBox : null);
-  if (!tr) { const gz = grazeAt(n ? n.x : st.x, n ? n.y : st.y);
-    html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : 'Qui non c\'è niente da brucare: cerca prati, campi o un bosco.'}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button></div></div></div>`; }
+  if (!tr) { const gz = erbaPer(n ? n.x : st.x, n ? n.y : st.y), ore = gz ? orePascolo(r, gz) : 0;
+    html += `<div class="list"><div class="it"><div>Lascialo pascolare<small>${rainK() ? 'Sotto questa pioggia no.' : gz ? `Qui trova ${gz.what}: da solo arriva a sazietà ${gz.cap}%${r.food >= gz.cap ? ', e ci è già' : ''}. Mangia anche mentre lo lasci legato o fermo.` : senzaErba(n ? n.x : st.x, n ? n.y : st.y)}</small></div><div class="row"><button data-h="pascola" ${gz && !rainK() && near && r.food < gz.cap ? '' : 'disabled'}>Un'ora al pascolo</button>${gz && !rainK() && near && ore > 1 ? `<button data-h="sazio" title="Aspetti lì con lui. Se succede qualcosa smetti">Finché è sazio (${ore} ore)</button>` : ''}</div></div></div>`; }
   html += `<h4>${soma ? 'Carico' : 'Sella e carico'}</h4><div class="list">`;
   if (soma) html += `<div class="it"><div>Roba legata sulla schiena<small>${bagSummary(r)}${cargoHere(r, n || tr) ? '' : ' · Avvicinati al cavallo per prendere o mettere roba.'}</small></div><div class="row"><button data-h="carico" ${cargoHere(r, n || tr) ? '' : 'disabled'}>Apri</button></div></div>`;
   if (!r.saddle && !soma) html += `<div class="it"><div>Mettigli la sella<small>${has('sella') ? 'Con la sella puoi appendere borse, armi e attrezzi e legare il carico dietro.' : 'Non hai una sella: nei maneggi, nell\'armadio dei finimenti.'}</small></div><div class="row"><button data-h="sella" ${has('sella') && near ? '' : 'disabled'}>Sella</button></div></div>`;
@@ -3444,8 +3457,9 @@ function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorc
       if (a === 'posa') { const no = groundNo(); if (no) { log(no); return again(); }
         const g = movePlaces().find(p => p.id === 'gnd'); g.put('sella', 1); if (r.bags) g.put('borse_sella', 1); r.saddle = r.bags = false; fai(5); log(`Togli la sella a ${r.name} e la posi a terra.`); return again(); }
       if (a === 'carico') return openInventory(false, r);
-      if (a === 'pascola') { const f0 = r.food; petsTick(); passTime(60); petsTick(); log(`${r.name} bruca a testa bassa, strappando ${grazeAt(n ? n.x : st.x, n ? n.y : st.y)?.what || 'quello che trova'}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); return again(); }
+      if (a === 'pascola') { const f0 = r.food; petsTick(); passTime(60); petsTick(); log(`${r.name} bruca a testa bassa, strappando ${erbaPer(n ? n.x : st.x, n ? n.y : st.y)?.what || 'quello che trova'}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); return again(); }
       if (a === 'pasc') { closeModal(); mandaAlPascolo(r); return; }
+      if (a === 'sazio') { const f0 = r.food, gz = erbaPer(n ? n.x : st.x, n ? n.y : st.y); petsTick(); doWait(orePascolo(r, gz) * 60); petsTick(); return log(`${r.name} ha brucato ${gz.what}. Sazietà ${Math.round(f0)}% → ${Math.round(r.food)}%.`, '#8fb36a'); }
       if (a === 'campo') { closeModal(); if (lasciaAnimali()) campoPanel(); return; }
       if (a === 'monta') return mountHorse(n);
       if (a === 'libera') { closeModal(); addio(st, r.name, `Ho lasciato libero ${r.name}. È rimasto un momento a guardarmi, poi se n'è andato.`, luogo()); if (soma) st.cargoHorse = null; else st.parkedHorse = null; Object.assign(n, { lead: false, follow: false, tied: false, hname: null, state: 'wander', t: 0 }); return log(`Togli la cavezza a ${r.name}. Resta un momento a guardarti, poi si allontana.`); }

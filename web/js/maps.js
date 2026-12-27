@@ -7,6 +7,7 @@ import { segno } from './rifugi.js';
 import { drawTerritori } from './societa.js';
 import { fiammella } from './incendi.js';
 import { drawMete, drawTu } from './carta.js';
+import { ctxPannello } from './compat.js';
 
 const S3 = Math.sqrt(3);
 
@@ -16,7 +17,7 @@ function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >
 export function buildMainBitmap() {
   const Lr = map.layers.main;
   const c = document.createElement('canvas'); c.width = Lr.W; c.height = Lr.H;
-  const g = c.getContext('2d'), img = g.createImageData(Lr.W, Lr.H), d = img.data;
+  const g = ctxPannello(c), img = g.createImageData(Lr.W, Lr.H), d = img.data;
   const pal = {}; for (const k of Object.keys(LAND)) pal[k] = hexToRgb(LAND[k].c);
   const D = map.dem.main && map.dem.main.W === Lr.W ? map.dem.main : null; // rilievo ombreggiato dalla quota reale
   const cx = Lr.res * 111320 * Math.cos(45.5 * Math.PI / 180), cy = Lr.res * 110570;

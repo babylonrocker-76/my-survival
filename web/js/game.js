@@ -5426,7 +5426,7 @@ function capoUcciso(n) { // ucciso, non arreso né scappato
   if (n.banda) BS(n.banda).capo = 1; if (st.vend || n.hp > 0) return;
   st.vend = { t: st.t, bn: bandaDi(n)?.n || st.miss?.q[n.miss]?.bn || 'questa banda', chi: ndef(n).n, n: 0 }; save();
 }
-const vendCalma = () => view === 'local' && !modalOpen && !combat && !perf && !pesca && !bino && !aim && !place && !st.siege && !npcs.some(n => n.hp > 0 && n.state === 'chase');
+const vendCalma = () => view === 'local' && !npcs.some(n => n.state === 'allerta') && !modalOpen && !combat && !perf && !pesca && !bino && !aim && !place && !st.siege && !npcs.some(n => n.hp > 0 && n.state === 'chase');
 const vendPronta = () => ricercato() && crollo() && st.t >= (st.vend.prox || 0) && !stormOff();
 const vendExtra = () => { const T = BANDIT_TIER[3]; return { tier: 3, ov: T.ov, hp: T.ov.hp, max: T.ov.hp, banda: NORD.id, fascia: NORD.col, pass: 0, caccia: 1 }; };
 function vendFatta() { const V = st.vend; V.n++; V.prox = st.t + VEND.fraQuanto(V.n, DF().foes); }
@@ -5562,7 +5562,7 @@ function missProssima() {
   if (arco && (S.ult !== 'arco' || !L2.length)) return [arco, arcoB];
   const k = L2[Math.random() * L2.length | 0]; return k ? [k, vicina] : null;
 }
-const missCalma = () => view === 'local' && !modalOpen && !combat && !st.boat && !st.drive && !st.su && !st.siege && !bino && !aim && !perf && !pesca && !place && !isPocket(st.x) && !stormOff() && genteQui() > 0 && dayLight() > .3 && distIsola(st.x, st.y) > 400 && !npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.miss && distTo(n.x, n.y) < 90));
+const missCalma = () => view === 'local' && !npcs.some(n => n.state === 'allerta') && !modalOpen && !combat && !st.boat && !st.drive && !st.su && !st.siege && !bino && !aim && !perf && !pesca && !place && !isPocket(st.x) && !stormOff() && genteQui() > 0 && dayLight() > .3 && distIsola(st.x, st.y) > 400 && !npcs.some(n => n.hp > 0 && (n.state === 'chase' || n.miss && distTo(n.x, n.y) < 90));
 function missVoce(id, b) { // qualcuno ha bisogno di te. false: qui non c'è posto
   const S = MS(), M = MISSIONI[id]; let g = M.base && S.base;
   if (!g || distTo(...g) > 9000) { const c = missEdificio(['casa', 'villa', 'cascina', 'condominio', 'box', 'officina'], [70, 420], [st.x, st.y]); if (!c) return false; g = outSpot(c); if (M.base) S.base = g; }

@@ -143,8 +143,7 @@ const has = (id, n = 1) => (st.inv[id] || 0) >= n || (n === 1 && !!ALIAS[id]?.so
 const hasAxe = () => has('ascia') || has('ascia_pietra') || has('machete');
 function add(id, n = 1) { st.inv[id] = (st.inv[id] || 0) + n; if (st.inv[id] <= 0) delete st.inv[id]; if (n > 0 && MAP_ITEMS[id]) mapFound(id); if (n > 0 && (st.wield === 'pugni') && WEAPONS.some(w => w[0] === id)) st.wield = null;
   if (n > 0 && SLOT_OF[id] && st.eq) { const cur = equippedIn(SLOT_OF[id]); // indossa da solo se la zona e' libera o se e' meglio dei vestiti da lavoro
-    if (!cur || (WORK_CLOTHES.has(cur) && !WORK_CLOTHES.has(id))) { st.eq[SLOT_OF[id]] = id; if (view === 'local') log(cur ? `Ti cambi: ${ITEMS[id].n.toLowerCase()} al posto di ${ITEMS[cur].n.toLowerCase()}.` : `Indossi: ${ITEMS[id].n.toLowerCase()}.`, '#8fb36a'); } }
-  if (st.hand) settleHand(); }
+    if (!cur || (WORK_CLOTHES.has(cur) && !WORK_CLOTHES.has(id))) { st.eq[SLOT_OF[id]] = id; if (view === 'local') log(cur ? `Ti cambi: ${ITEMS[id].n.toLowerCase()} al posto di ${ITEMS[cur].n.toLowerCase()}.` : `Indossi: ${ITEMS[id].n.toLowerCase()}.`, '#8fb36a'); } } }
 const WORK_CLOTHES = new Set(['abiti_lavoro', 'giacca_lavoro', 'scarpe_citta']);
 // ================= EQUIPAGGIAMENTO: cosa indossi, zona per zona =================
 const EQ_SLOTS = [['testa', 'Testa'], ['viso', 'Viso'], ['intimo', 'Strato base'], ['vestiti', 'Vestiti'], ['esterno', 'Strato esterno'], ['corazza', 'Protezione del busto'], ['mani', 'Mani'], ['piedi', 'Piedi'], ['schiena', 'Schiena']];
@@ -242,15 +241,7 @@ const heavyKg = () => (equippedIn('schiena') ? 40 : 20) + skl('resistenza') * 2;
 const capacity = () => equippedIn('schiena') ? 60 : 36;
 const isWorn = k => !!SLOT_OF[k] && equippedIn(SLOT_OF[k]) === k;
 const volOf = k => { const it = ITEMS[k]; return it?.v ?? Math.max(0.05, (it?.w || 0) * 1.4); };
-// una cosa ingombrante (una sella, una cassa, una balla di fieno) la porti in braccio, fuori dallo zaino
-const ARMS = new Set(['chitarra', 'stereo', 'sella', 'borse_sella', 'cassa_legno', 'fieno', 'sacco_pelo', 'sacco_pelo_n', 'coperta', 'tenda', 'tanica', 'biada', 'batt_auto', 'pannello', 'lamiera', 'sabbia', 'cemento', 'legno', 'generatore_p', 'pannello_p', 'accumulo', 'stufetta', 'cb']);
-// l'arma che impugni sta in mano o a tracolla, non nello zaino; e a zaino pieno puoi tenere in mano anche un'altra cosa piccola (st.hand)
-const HAND_L = 6;
-const inHand = k => k === st.hand && st.inv[k] > 0 || k === st.wield && st.inv[k] > 0;
-const handFree = () => !(st.hand && st.inv[st.hand] > 0);
-const volume = () => { let big = 0; const v = Object.entries(st.inv).reduce((a, [k, n]) => { let q = isWorn(k) ? n - 1 : n; if (q > 0 && k === st.wield) q--; if (q > 0 && k === st.hand) q--; if (q > 0 && ARMS.has(k)) big = Math.max(big, volOf(k)); return a + volOf(k) * q; }, 0); return v - big; };
-function settleHand() { const k = st.hand; if (!k) return; st.hand = null; if (st.inv[k] > 0 && volume() > volCap() + 1e-6) st.hand = k; } // appena nello zaino c'è posto, quello che tieni in mano ci torna
-const volCap = () => 6 + (equippedIn('schiena') ? ITEMS.zaino.vol : 0); // tasche e mani + zaino
+const inHand = k => k === st.wield && st.inv[k] > 0;
 const loadSlow = () => { const w = weight(), c = comfortKg(), hv = heavyKg(), m = capacity(); return w <= c ? 1 : w <= hv ? 1 - 0.38 * (w - c) / (hv - c) : Math.max(0.3, 0.62 - 0.32 * (w - hv) / (m - hv)) * (st.winded ? 0.6 : 1); };
 // ---------- andatura: passo, corsa (consuma fiato), furtivo (metà velocità), nascosto (fermo, al riparo) ----------
 const WALK = 3.8, RUN = 6.5;
@@ -446,7 +437,7 @@ function tryHide() {
   log(`Ti accucci ${where} e trattieni il respiro.${seen.length ? ' Ma ti hanno visto entrare.' : ''}`, '#8fb36a');
 }
 const gaitTxt = () => st.su ? 'Sull\'albero' : st.boat && myBoat() ? `In barca: ${boatLow(myBoat())}` : waterHere() ? (st.horse ? 'A guado' : waterHere() > 1 ? 'Nuoti' : 'Nell\'acqua') : st.drive ? (driving()?.on ? `Alla guida, ${Math.round(Math.abs(driving().spd || 0) / KMH)} km/h` : 'Dentro il mezzo') : st.horse ? (st.running ? 'Galoppo' : moving && st.horse.going === 'trotto' ? 'Trotto' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
-const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, pesante ${heavyKg()}, per poco ${capacity()}) · Volume ${volume().toFixed(0)}/${volCap()} L${handFree() ? '' : ` · in mano: ${ITEMS[st.hand].n.toLowerCase()}`}`;
+const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, pesante ${heavyKg()}, per poco ${capacity()})`;
 const warmGear = (sleeping = 0) => worn().reduce((a, k) => a + (ITEMS[k].warm || 0), 0) + (sleeping ? Object.keys(st.inv).reduce((a, k) => a + (ITEMS[k]?.noWear ? ITEMS[k].warm || 0 : 0), 0) : 0);
 const protGear = () => { let m = 0, b = 0; for (const k of worn()) { const p = ITEMS[k]?.prot || 0; if (SLOT_OF[k] === 'viso') m = Math.max(m, p); else b = Math.max(b, p); } return Math.min(0.8, m + b); };
 // sotto la pioggia proteggono solo le cose impermeabili: poncho, tuta, tuta ignifuga
@@ -1184,7 +1175,7 @@ function takePower(q, k) { // smontare: gli apparecchi tornano interi, nei cavi 
   for (const [i, n] of Object.entries(r.in)) if (i !== 'benzina' && i !== 'filtro') back[i] = Math.ceil(n * smontaK());
   if (s.fuel >= 1) back.benzina = Math.floor(s.fuel);
   for (const [i, n] of Object.entries(back)) add(i, n);
-  if (weight() > capacity() + 1e-6 || volume() > volCap() + 1e-6) { for (const [i, n] of Object.entries(back)) add(i, -n); log('Adesso non riesci a portarlo: libera peso e spazio, poi riprova.', '#d0643a'); return; }
+  if (overLoad()) { for (const [i, n] of Object.entries(back)) add(i, -n); log('Adesso non riesci a portarlo: pesa troppo. Lascia qualcosa e riprova.', '#d0643a'); return; }
   if (s.id === 'accumulo') (st.accWh ||= []).push(s.wh || 0);
   const [x, y] = k.split(',').map(Number); setTile(x, y, null, 0); delete st.structs[k]; netsC = null; env = null; closeModal(); fai(5);
   log(`Smontato: ${STRUCTS[s.id].n.toLowerCase()}. Hai ripreso ${Object.entries(back).map(([i, n]) => (n > 1 ? n + '× ' : '') + ITEMS[i].n.toLowerCase()).join(', ')}.`); return 'close';
@@ -1214,7 +1205,7 @@ function pumpFuel(k) { // il distributore, con la corrente: la pompa torna a fun
   const [x, y] = k.split(',').map(Number), net = nets().find(n => canGive(n, 100) && n.nodes.some(q => !q.s.inn && Math.hypot(q.x - x, q.y - y) <= cavo())); if (!net) return false;
   const P = st.pompe ||= {}; P[k] ??= 12 + Math.floor(hash(x, y, 414) * 20);
   if (P[k] <= 0) { log('La pompa gira a vuoto: la cisterna è asciutta.'); return true; }
-  const n = Math.min(P[k], 20, Math.floor((capacity() - weight()) / ITEMS.benzina.w), Math.floor((volCap() - volume()) / volOf('benzina')));
+  const n = Math.min(P[k], 20, Math.floor((capacity() - weight()) / ITEMS.benzina.w));
   if (n < 1) { log('La pompa va, ma non riesci a portare altra benzina.'); return true; }
   give(net, 100, eco()); P[k] -= n; add('benzina', n); fai(6); noise(20, 'La pompa'); netsTouch();
   log(`Attacchi la corrente alla colonnina: il motore ronza e la benzina scende. ${n} litri.${P[k] > 0 ? ' Ce n\'è ancora.' : ' Era l\'ultima.'}`, '#8fb36a'); return true;
@@ -1594,13 +1585,13 @@ function openEquip(msg) {
   const slotBox = sl => {
     const name = EQ_SLOTS.find(x => x[0] === sl)[1], cur = equippedIn(sl);
     const opts = Object.keys(st.inv).filter(k => SLOT_OF[k] === sl);
-    const stat = k => { const it = ITEMS[k], p = []; if (it.warm) p.push(`calore +${it.warm}`); if (it.prot) p.push(`radiazioni −${Math.round(it.prot * 100)}%`); if (it.armor) p.push(`corazza ${Math.round(it.armor * 100)}%`); if (k === 'zaino') p.push(`+${ITEMS.zaino.vol} L, comodo fino a ${comfortKg()} kg`); return p.join(' · '); };
+    const stat = k => { const it = ITEMS[k], p = []; if (it.warm) p.push(`calore +${it.warm}`); if (it.prot) p.push(`radiazioni −${Math.round(it.prot * 100)}%`); if (it.armor) p.push(`corazza ${Math.round(it.armor * 100)}%`); if (k === 'zaino') p.push(`comodo fino a ${comfortKg()} kg`); return p.join(' · '); };
     return `<div class="slot2"><h6>${name}</h6>${opts.length ? `<div class="opts">${opts.map(k => `<button class="${k === cur ? 'on' : ''}" data-eq="${sl}:${k}" title="${esc(stat(k))}">${esc(ITEMS[k].n)}</button>`).join('')}${cur ? `<button data-eq="${sl}:" title="Togli">Togli</button>` : ''}</div>${cur ? `<div class="none">${esc(stat(cur)) || '&nbsp;'}</div>` : ''}` : sl === 'schiena' && st.packAt ? packNear() ? '<div class="opts"><button data-packup="1">Rimetti lo zaino in spalla</button></div>' : '<div class="none">lo zaino è posato a terra, più in là</div>' : '<div class="none">niente da indossare qui</div>'}</div>`;
   };
   const html = `${msg ? `<p class="mvmsg" role="status">${esc(msg)}</p>` : ''}<div class="eqwrap"><div class="eqcol">${L2[0].map(slotBox).join('')}${L2[2].map(slotBox).join('')}</div>
     <div class="eqfig"><canvas id="eqcv" width="400" height="520" aria-label="Il tuo personaggio"></canvas></div><div class="eqcol">${L2[1].map(slotBox).join('')}</div></div>
-    <div class="eqstats"><span>Calore dei vestiti <b>${warmGear()}</b></span><span>Protezione dalle radiazioni <b>${Math.round(protGear() * 100)}%</b> all'aperto</span><span>Corazza <b>${Math.round(armor() * 100)}%</b></span><span>Peso comodo <b>${comfortKg()} kg</b> · spazio <b>${volCap()} L</b></span></div>
-    <p class="k">Ciò che indossi pesa ma non occupa spazio nello zaino. Gli oggetti nuovi si indossano da soli se quella zona è libera.</p>`;
+    <div class="eqstats"><span>Calore dei vestiti <b>${warmGear()}</b></span><span>Protezione dalle radiazioni <b>${Math.round(protGear() * 100)}%</b> all'aperto</span><span>Corazza <b>${Math.round(armor() * 100)}%</b></span><span>Peso comodo <b>${comfortKg()} kg</b>, massimo <b>${capacity()} kg</b></span></div>
+    <p class="k">Ciò che indossi non conta nel peso che porti. Gli oggetti nuovi si indossano da soli se quella zona è libera.</p>`;
   openModal('Equipaggiamento', html, b => {
     b.closest('.mbox').classList.add('wide');
     b.querySelectorAll('[data-eq]').forEach(x => x.onclick = () => { const [sl, k] = x.dataset.eq.split(':'); if (!k && sl === 'schiena') return openEquip(packDown() || 'Hai posato lo zaino a terra, con tutto dentro.'); if (k) st.eq[sl] = k; else delete st.eq[sl]; fai(1); openEquip(); });
@@ -1653,11 +1644,11 @@ function movePlaces() {
   const P = [], M = LOAD_MAIN;
   P.push({ id: 'inv', h: equippedIn('schiena') ? 'Nello zaino e nelle tasche' : 'In mano e nelle tasche', empty: 'Vuoto.', btn: 'Prendi', ok: () => true,
     all: () => Object.fromEntries(Object.keys(st.inv).filter(k => spareOf(k) > 0 && ITEMS[k]).map(k => [k, spareOf(k)])),
-    room: (k, q) => { const had = st.inv[k]; let n = 0; // si prova ad aggiungerne uno alla volta: un vestito che indosserai non occupa posto
-      const w0 = weight(), v0 = volume(), wears = wouldWear(k); if (wears) st.eq[SLOT_OF[k]] = k; // ciò che non pesa o non occupa posto lo prendi anche se sei già al limite
-      while (n < q) { st.inv[k] = (had || 0) + n + 1; const w = weight(), v = volume(); if (w > w0 + 1e-6 && w > capacity() + 1e-6 || v > v0 + 1e-6 && v > volCap() + 1e-6) break; n++; }
+    room: (k, q) => { const had = st.inv[k]; let n = 0; // si prova ad aggiungerne uno alla volta: un vestito che indosserai non pesa
+      const w0 = weight(), wears = wouldWear(k); if (wears) st.eq[SLOT_OF[k]] = k; // ciò che non pesa lo prendi anche se sei già al limite
+      while (n < q) { st.inv[k] = (had || 0) + n + 1; const w = weight(); if (w > w0 + 1e-6 && w > capacity() + 1e-6) break; n++; }
       if (had) st.inv[k] = had; else delete st.inv[k]; if (wears) delete st.eq[SLOT_OF[k]]; return n; },
-    full: k => ITEMS[k].w && weight() + ITEMS[k].w > capacity() ? 'Troppo peso: non riesci a portare altro.' : `Non c'è più spazio${equippedIn('schiena') ? ' nello zaino' : ': ti serve uno zaino'}.`,
+    full: () => `Troppo peso: ${equippedIn('schiena') ? 'più di così non riesci a portare' : 'senza zaino più di così non riesci a portare'}.`,
     take: (k, q) => add(k, -q), put: (k, q) => add(k, q) });
   P.push({ id: 'worn', h: 'Addosso', empty: 'Niente.', all: () => Object.fromEntries([...worn(), ...(has('armonica') ? ['armonica'] : [])].map(k => [k, 1])), ok: () => false, take: k => add(k, -1) });
   P.push({ id: 'gnd', h: 'A terra, vicino a te', btn: 'A terra', ok: () => true, hideEmpty: true,
@@ -1699,7 +1690,7 @@ function movePlaces() {
   return P;
 }
 // togliersi lo zaino: quello che resta deve stare nelle tasche e nelle mani
-function packOffNo() { const s = st.eq.schiena; delete st.eq.schiena; st.inv[s]--; const no = volume() > volCap() + 1e-6 || weight() > capacity() + 1e-6; st.inv[s]++; st.eq.schiena = s; return no ? 'Prima svuota lo zaino: senza, tutta quella roba non la tieni.' : ''; }
+function packOffNo() { const s = st.eq.schiena; delete st.eq.schiena; st.inv[s]--; const no = overLoad(); st.inv[s]++; st.eq.schiena = s; return no ? 'Prima svuota lo zaino: senza, tutta quella roba non la tieni.' : ''; }
 // sposta fino a q pezzi di k; ritorna quanti ne ha spostati e, se non tutti, perché
 function moveStuff(from, to, k, q) {
   q = Math.min(q, from.all()[k] || 0); if (q <= 0) return [0, ''];
@@ -1707,18 +1698,8 @@ function moveStuff(from, to, k, q) {
   const n = to.room(k, q), why = n < q ? to.full(k) : ''; if (n > 0) { from.take(k, n); to.put(k, n); }
   return [n, why];
 }
-// prendi q pezzi di k; se nello zaino non ci stanno ma hai una mano libera, uno lo tieni in mano
-function takeToMe(from, k, q) {
-  const inv = movePlaces()[0], [n, why] = moveStuff(from, inv, k, q);
-  if (n || !handTry(inv, k)) return [n, why];
-  st.hand = k; from.take(k, 1); add(k, 1);
-  return [1, q > 1 ? why : '', `${ITEMS[k].n}: lo zaino è pieno, quindi lo tieni in mano.`];
-}
-const overLoad = () => volume() > volCap() + 1e-6 || weight() > capacity() + 1e-6;
-function handTry(inv, k) { // starebbe in mano?
-  if (!handFree() || volOf(k) > HAND_L) return false;
-  const old = st.hand; st.hand = k; const ok = inv.room(k, 1) > 0; st.hand = old; return ok;
-}
+const takeToMe = (from, k, q) => moveStuff(from, movePlaces()[0], k, q);
+const overLoad = () => weight() > capacity() + 1e-6; // conta solo il peso, non l'ingombro
 // ---------- usare le cose da dove sono: dal cavallo, da una cassa, da un bagagliaio, da terra ----------
 const nearPlaces = () => movePlaces().filter(p => p.id !== 'inv' && p.id !== 'worn');
 const nearWith = k => nearPlaces().find(p => p.all()[k] > 0);
@@ -1728,7 +1709,7 @@ const useHeld = k => ['visore', 'radio_mil', 'binocolo', 'carte_gioco', 'guida_r
 const canUse = k => useOnce(k) || useHeld(k) || !!BOMB[k] || k === 'fumogeno' || !!MOUNT[k];
 const useLbl = k => { const it = ITEMS[k]; return it.cat === 'acqua' ? 'Bevi' : it.cat === 'cibo' ? 'Mangia' : it.book ? 'Leggi' : BOMB[k] || k === 'fumogeno' ? 'Lancia' : k === 'visore' ? (nvgOn() ? 'Spegni' : 'Accendi') : PLAY[k] ? 'Suona' : k === 'carte_gioco' ? 'Gioca' : k === 'guida_rifugi' ? 'Consulta' : k === 'binocolo' ? 'Osserva' : CANNE[k] ? 'Pesca' : k === 'radio_mil' || k === 'stereo' || CASSETTE[k] ? 'Ascolta' : MOUNT[k] ? 'Piazza' : k === 'drone' ? 'Fai volare' : 'Usa'; };
 function useNear(from, k, again) { // again: ridisegna il pannello da cui arrivi, se è ancora aperto
-  if (useHeld(k)) { const [n, , hand] = takeToMe(from, k, 1); if (!n) return roomPanel(from, k, again); if (hand) log(hand); return useItem(k); }
+  if (useHeld(k)) { if (!takeToMe(from, k, 1)[0]) return roomPanel(from, k, again); return useItem(k); }
   const src = [[from, k]]; if (k === 'powerbank' && !has('drone')) { const p = nearWith('drone'); if (p) src.push([p, 'drone']); } // ricarica il drone anche se è rimasto sul cavallo
   const before = { ...st.inv };
   for (const [p, i] of src) { p.take(i, 1); add(i, 1); }
@@ -1741,7 +1722,7 @@ const LEAVE = ['varie', 'risorsa', 'vestito', 'attrezzo', 'cibo', 'acqua', 'medi
 function swapOptions(from, k) {
   const P = movePlaces(), inv = P[0], onPile = from.id === 'gnd' || /^-?\d+,-?\d+$/.test(from.key) && tileAt(...from.key.split(',').map(Number), st.mods).o === O.BAG;
   const to = [from, ...P.filter(p => p.btn && p.id !== 'inv' && p.id !== from.id && p.id !== from.key && 'c' + from.key !== p.id && !(p.id === 'pack' && from.key === st.packAt) && !(p.id === 'gnd' && onPile))].filter(p => p.btn);
-  const fits = (j, n) => { st.inv[j] -= n; const ok = inv.room(k, 1) > 0 || handTry(inv, k); st.inv[j] += n; return ok; }, out = [];
+  const fits = (j, n) => { st.inv[j] -= n; const ok = inv.room(k, 1) > 0; st.inv[j] += n; return ok; }, out = [];
   for (const [j, q] of Object.entries(inv.all())) {
     if (j === k || !fits(j, q)) continue;
     let a = 1, b = q; while (a < b) { const m = a + b >> 1; if (fits(j, m)) b = m; else a = m + 1; } // il minimo che basta
@@ -1751,18 +1732,18 @@ function swapOptions(from, k) {
   return out.sort((p, q) => (p[0] === st.wield) - (q[0] === st.wield) || LEAVE.indexOf(ITEMS[p[0]].cat) - LEAVE.indexOf(ITEMS[q[0]].cat) || p[1] - q[1]);
 }
 function roomPanel(from, k, again) {
-  const L2 = swapOptions(from, k), nm = ITEMS[k].n, why = movePlaces()[0].full(k), row = ([j, n, dest], i) => `<div class="it"><div>${esc(ITEMS[j].n)}${n > 1 ? ' ×' + n : ''}<small>${fmtN((ITEMS[j].w || 0) * n)} kg · ${j === st.wield ? 'in mano' : fmtN(volOf(j) * n) + ' L'}</small></div><div class="row">${dest.map((p, d) => `<button data-sw="${i}|${d}">${p.btn}</button>`).join('')}</div></div>`;
+  const L2 = swapOptions(from, k), nm = ITEMS[k].n, why = movePlaces()[0].full(k), row = ([j, n, dest], i) => `<div class="it"><div>${esc(ITEMS[j].n)}${n > 1 ? ' ×' + n : ''}<small>${fmtN((ITEMS[j].w || 0) * n)} kg${j === st.wield ? ' · in mano' : ''}</small></div><div class="row">${dest.map((p, d) => `<button data-sw="${i}|${d}">${p.btn}</button>`).join('')}</div></div>`;
   const html = `<p>${esc(why)}</p><p class="need">${loadTxt()}.</p>`
     + (useOnce(k) ? `<div class="list"><div class="it"><div>${useLbl(k)} senza prenderlo<small>Lo usi da dov'è, e quel che resta rimane lì.</small></div><div class="row"><button class="pri" id="useHere">${useLbl(k)}</button></div></div></div>` : '')
-    + (L2.length ? `<h4>${useOnce(k) ? 'Oppure scegli' : 'Scegli'} cosa lasciare al suo posto</h4><p class="k">Un clic: lasci quello e prendi ${esc(nm.toLowerCase())}.</p><div class="mvh"></div><div class="list">${L2.map(row).join('')}</div>` : '<p>Nessuna cosa, da sola, libera abbastanza posto: lasciane più di una e riprova.</p>')
+    + (L2.length ? `<h4>${useOnce(k) ? 'Oppure scegli' : 'Scegli'} cosa lasciare al suo posto</h4><p class="k">Un clic: lasci quello e prendi ${esc(nm.toLowerCase())}.</p><div class="mvh"></div><div class="list">${L2.map(row).join('')}</div>` : '<p>Nessuna cosa, da sola, ti alleggerisce abbastanza: lasciane più di una e riprova.</p>')
     + '<div class="row" style="margin-top:10px"><button id="noSwap">Lascia perdere</button></div>';
-  openModal(`Non ci sta: ${nm}`, html, b => {
+  openModal(`Troppo peso: ${nm}`, html, b => {
     b.scrollTop = 0;
     b.querySelector('#noSwap').onclick = () => again();
     const u = b.querySelector('#useHere'); if (u) u.onclick = () => useNear(from, k, again);
     b.querySelectorAll('[data-sw]').forEach(x => x.onclick = () => {
       const [i, d] = x.dataset.sw.split('|'), [j, n, dest] = L2[i], p = dest[d]; add(j, -n); p.put(j, n);
-      const [, , hand] = takeToMe(from, k, 1), m = `Lasci ${ITEMS[j].n.toLowerCase()}${n > 1 ? ' ×' + n : ''}${p.id === 'gnd' ? ' a terra' : ''} e prendi ${nm.toLowerCase()}.${hand ? ' Lo tieni in mano.' : ''}`;
+      takeToMe(from, k, 1); const m = `Lasci ${ITEMS[j].n.toLowerCase()}${n > 1 ? ' ×' + n : ''}${p.id === 'gnd' ? ' a terra' : ''} e prendi ${nm.toLowerCase()}.`;
       log(m); again(m);
     });
   });
@@ -1771,21 +1752,20 @@ const myHorses = () => [[st.horse || st.parkedHorse, st.horse ? null : horseNpc(
 let mvQty = 1, mvMsg = '', mvSel = ''; // quanti pezzi per volta (0: tutti), l'ultima cosa successa, la riga aperta («colonna|oggetto»)
 const INV_CATS = { cibo: 'Cibo', acqua: 'Bevande', medicina: 'Medicine', attrezzo: 'Attrezzi', difesa: 'Armi e difesa', vestito: 'Vestiti e protezioni', risorsa: 'Materiali', varie: 'Varie' };
 const isWeapon = k => WEAPONS.some(([w]) => w === k);
-// quello che hai addosso: i vestiti, l'armonica in tasca, l'arma impugnata e ciò che tieni in mano perché lo zaino è pieno
+// quello che hai addosso: i vestiti, l'armonica in tasca, l'arma impugnata
 function onMe() { wielded(); const held = Object.keys(st.inv).filter(k => inHand(k) && !isWorn(k)); return { worn: [...worn(), ...(has('armonica') ? ['armonica'] : [])], held }; }
-// indossa o impugna una cosa che hai già; se quel che ti togli non sta nello zaino, resta tutto com'era. Ritorna il perché, o ''
+// indossa o impugna una cosa che hai già; se quel che ti togli pesa troppo, resta tutto com'era. Ritorna il perché, o ''
 function wearIt(k) {
   const sl = SLOT_OF[k], o = sl ? st.eq : st, i = sl || 'wield', old = o[i], over = overLoad();
-  o[i] = k; if (overLoad() && !over) { if (old) o[i] = old; else delete o[i]; return `${ITEMS[old]?.n || 'Quello che hai addosso'} nello zaino non ci sta.`; }
+  o[i] = k; if (overLoad() && !over) { if (old) o[i] = old; else delete o[i]; return `${ITEMS[old]?.n || 'Quello che hai addosso'}: nello zaino pesa troppo.`; }
   if (sl) fai(1); return '';
 }
-// togli un capo o riponi l'arma: finisce nello zaino, se ci sta
+// togli un capo o riponi l'arma: finisce nello zaino, se non pesa troppo
 function stowIt(k) {
   if (k === 'armonica') return 'L\'armonica sta sempre in tasca.';
   if (k === equippedIn('schiena')) return 'Per toglierti lo zaino, posalo a terra.';
-  if (!isWorn(k) && k === st.hand) return 'Lo zaino è pieno: lo tieni in mano finché non fai posto.';
   const sl = isWorn(k) && SLOT_OF[k]; if (sl) delete st.eq[sl]; else st.wield = 'pugni';
-  if (overLoad()) { if (sl) st.eq[sl] = k; else st.wield = k; return 'Nello zaino non ci sta.'; }
+  if (overLoad()) { if (sl) st.eq[sl] = k; else st.wield = k; return 'Nello zaino pesa troppo.'; }
   if (sl) fai(1); return '';
 }
 // una cosa passa da una colonna all'altra (me, inv, h1, h2, più pack: lo zaino posato, e gnd: a terra). Ritorna che cosa è successo, o null se si è aperto l'elenco di cosa lasciare
@@ -1795,8 +1775,8 @@ function invMove(from, to, k, again) {
   if (from === 'me' && to === 'inv') return stowIt(k) || (SLOT_OF[k] ? `Ti togli: ${nm}.` : `Riponi: ${nm}.`);
   if (to === 'me') {
     if (!SLOT_OF[k] && !isWeapon(k)) return 'Addosso vanno solo i vestiti, le protezioni e l\'arma in mano.';
-    if (!mine) { const old = st.wield; if (!SLOT_OF[k]) st.wield = k; // un'arma va subito in mano: non le serve posto nello zaino
-      const [n] = takeToMe(by(from), k, 1); if (!n || !SLOT_OF[k] && overLoad()) { if (n) { add(k, -1); by(from).put(k, 1); } st.wield = old; roomPanel(by(from), k, again); return null; } if (st.hand === k) st.hand = null; }
+    if (!mine) { const old = st.wield; if (!SLOT_OF[k]) st.wield = k;
+      if (!takeToMe(by(from), k, 1)[0]) { st.wield = old; roomPanel(by(from), k, again); return null; } }
     if (isWorn(k)) return `Indossi: ${nm}.`;
     const no = wearIt(k); updateAbar(); return no ? (mine ? no : `Prendi: ${nm}. ${no}`) : `${SLOT_OF[k] ? 'Indossi' : 'Impugni'}: ${nm}.`;
   }
@@ -1805,10 +1785,10 @@ function invMove(from, to, k, again) {
   const src = by(from === 'me' ? isWorn(k) ? 'worn' : 'inv' : from), dst = by(to); if (!src || !dst) return 'Non è più nei paraggi.';
   if (!dst.ok(k)) return dst.full(k);
   const q = from === 'me' ? 1 : Math.min(mvQty || Infinity, from === 'inv' ? spareOf(k) - (inHand(k) ? 1 : 0) : Infinity);
-  const [n, why, hand] = to === 'inv' ? takeToMe(src, k, q) : moveStuff(src, dst, k, q);
+  const [n, why] = to === 'inv' ? takeToMe(src, k, q) : moveStuff(src, dst, k, q);
   if (!n && to === 'inv') { roomPanel(src, k, again); return null; }
   const what = `${nm}${n > 1 ? ' ×' + n : ''}`;
-  return [hand || n && (to === 'gnd' ? `Posi a terra: ${what}. Lo riprendi con E o clic destro sul mucchietto.` : to === 'inv' ? `Prendi: ${what}.` : `${dst.btn}: ${what}.`), why].filter(Boolean).join(' ');
+  return [n && (to === 'gnd' ? `Posi a terra: ${what}. Lo riprendi con E o clic destro sul mucchietto.` : to === 'inv' ? `Prendi: ${what}.` : `${dst.btn}: ${what}.`), why].filter(Boolean).join(' ');
 }
 function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; back: il cavallo da cui sei arrivato
   if (!keep) { mvMsg = ''; mvSel = ''; gev('inv'); }
@@ -1818,7 +1798,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
     if (c === 'me' && k === packOn) return '<button data-packdown="1">Posalo a terra con tutto dentro</button>';
     if (canUse(k) || k === 'pasta' && c !== 'h1' && c !== 'h2') B.push(`<button data-use="1">${useLbl(k)}</button>`);
     if (c === 'me' && k === 'armonica') return B.join('') + '<span class="need">Sempre in tasca</span>';
-    if (c === 'me') { if (!hold || k === st.wield) mv('inv', hold ? 'Riponi' : 'Togli'); }
+    if (c === 'me') { mv('inv', hold ? 'Riponi' : 'Togli'); }
     else { if (c !== 'inv') mv('inv', 'Prendi'); if (SLOT_OF[k]) mv('me', 'Indossa'); else if (isWeapon(k)) mv('me', 'Impugna'); }
     for (const h of horses) if (h.id !== c && h.ok(k)) mv(h.id, h.btn);
     if (pack && c !== 'pack' && c !== 'me') mv('pack', 'Nello zaino');
@@ -1839,7 +1819,7 @@ function openInventory(keep, back) { // keep: ridisegna senza tornare in cima; b
   const Q = [[1, '1'], [5, '5'], [0, 'Tutti']].map(([v, t]) => `<button data-qty="${v}" class="${mvQty === v ? 'on' : ''}" aria-pressed="${mvQty === v}">${t}</button>`).join('');
   const html = `<div class="ivbar"><div class="tabs"><span>Quanti per volta</span>${Q}</div><p class="mvmsg" role="status">${esc(mvMsg) || '<span class="k">Trascina una cosa da una colonna all\'altra, o cliccala per vedere cosa puoi farci.</span>'}</p></div>
     <div class="iv4">${col('me', 'Addosso', `${worn().length} capi · corazza ${Math.round(armor() * 100)}%`, me, '<button data-equip="1">Cambia vestiti</button>')}
-    ${col('inv', packOn ? 'Nello zaino' : 'Nelle tasche', `<span title="${esc(loadTxt())}">${fmtN(weight())} kg${weight() > comfortKg() ? ', sei carico' : ''} (comodo fino a ${comfortKg()}, massimo ${capacity()}) · ${Math.round(volume())}/${volCap()} L</span>`, bag, pack ? '<button data-packup="1">Rimetti lo zaino in spalla</button>' : packOn ? '<button data-packdown="1" title="A terra, con tutto dentro: poi lo rimetti in spalla da qui">Posa lo zaino</button>' : '')}
+    ${col('inv', packOn ? 'Nello zaino' : 'Nelle tasche', `<span title="${esc(loadTxt())}">${fmtN(weight())} kg${weight() > comfortKg() ? ', sei carico' : ''} (comodo fino a ${comfortKg()}, massimo ${capacity()})</span>`, bag, pack ? '<button data-packup="1">Rimetti lo zaino in spalla</button>' : packOn ? '<button data-packdown="1" title="A terra, con tutto dentro: poi lo rimetti in spalla da qui">Posa lo zaino</button>' : '')}
     ${hcol('h1', 'Sul cavallo principale', main, npc(main), 'Non hai un cavallo.')}
     ${hcol('h2', 'Sul cavallo secondario', st.cargoHorse, npc(st.cargoHorse), 'Non hai un secondo cavallo: puoi legarne un altro dietro al primo, per il trasporto.')}</div>
     <div class="ivfoot"><div class="ivgnd" data-col="gnd">Trascina qui per posare a terra</div>${miss ? `<span class="need">Della tua roba di casa ti ${miss === 1 ? 'manca ancora una cosa' : `mancano ancora ${miss} cose`}: fruga negli armadi, in bagno, in dispensa e nel ripostiglio.</span>` : ''}
@@ -2095,7 +2075,7 @@ function homeGearPanel() {
   openModal('La tua roba', `<p>Ti siedi un momento sul gradino della cucina. Poi ti guardi intorno, e cominci a ragionare.</p>
     <p>In casa ci sono cose utili di tutti i giorni: i vestiti pesanti, gli scarponi, una torcia, lo zaino. E poi c'è l'altra roba. Quella che per anni hai comprato quasi per scherzo, la sera, dopo aver guardato un video di bushcraft di troppo: il machete, i tomahawk, la pala pieghevole, il sacco a pelo da spedizione, il fornelletto a legna, il paracord. In famiglia ti prendevano in giro. Sta quasi tutta nel ripostiglio al piano terra, chiuso a chiave.</p>
     <p>Adesso non ride più nessuno. Provi a ricordare dove tenevi tutto:</p>${homeMemory()}
-    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Peso e spazio nello zaino contano: con lo zaino porti comodo 26 kg, fino a 40 a fatica, e per un tratto breve anche 60. Quello che indossi e le munizioni non contano.</p>`);
+    <p class="need">Ogni mobile va rovistato al buio e costa minuti. Fuori ci sono posti di blocco di carabinieri e polizia: non farti vedere. Il peso conta: con lo zaino porti comodo 26 kg, fino a 40 a fatica, e per un tratto breve anche 60. Quello che indossi e le munizioni non contano.</p>`);
 }
 // terzo pannello: trovata la roba, prima di uscire ti viene in mente il maneggio
 const DIR8 = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'];
@@ -3764,7 +3744,7 @@ function openContainer(k, name, items, canDeposit) {
   const P = movePlaces(), herd = P.filter(p => p.horse), by = id => P.find(p => p.id === id);
   const mine = p => Object.entries(p.all()).filter(([id, n]) => n > 0 && ITEMS[id]).map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${fmtN((ITEMS[id].w || 0) * n)} kg</small></div><div class="row"><button data-put="${p.id}|${id}|1">Lascia</button>${n > 1 ? `<button data-put="${p.id}|${id}|${n}">Tutti</button>` : ''}</div></div>`).join('') || '<p class="need">Vuoto.</p>';
   let html = `<div class="cols"><div><div class="mvh"><h4>${esc(name)}</h4></div><div class="list">` +
-    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg · ${(volOf(id) * n).toFixed(1)} L</small></div><div class="row">${useOnce(id) ? `<button data-usec="${id}">${useLbl(id)}</button>` : ''}<button data-take="${id}">Prendi</button>${herd.filter(p => p.ok(id)).map(p => `<button data-load="${p.id}|${id}">${n > 1 ? 'Tutti s' + p.btn.slice(1) : p.btn}</button>`).join('')}</div></div>`).join('') : '<p class="need">Vuoto.</p>') +
+    (list.length ? list.map(([id, n]) => `<div class="it"><div>${esc(ITEMS[id].n)} ×${n}<small>${(ITEMS[id].w * n).toFixed(2).replace(/\.?0+$/, '')} kg${k.startsWith('vc') ? ` · ${(volOf(id) * n).toFixed(1)} L` : ''}</small></div><div class="row">${useOnce(id) ? `<button data-usec="${id}">${useLbl(id)}</button>` : ''}<button data-take="${id}">Prendi</button>${herd.filter(p => p.ok(id)).map(p => `<button data-load="${p.id}|${id}">${n > 1 ? 'Tutti s' + p.btn.slice(1) : p.btn}</button>`).join('')}</div></div>`).join('') : '<p class="need">Vuoto.</p>') +
     `</div>${list.length ? '<div class="row" style="margin-top:10px"><button class="pri" id="takeAll">Prendi tutto</button></div>' : ''}</div>`;
   if (canDeposit) html += `<div><h4>Il tuo zaino</h4><p class="k">Lascia qui quello che non ti serve: lo ritrovi quando torni.</p><div class="list">${mine(P[0])}</div>${herd.map(p => `<h4>${p.h}</h4><div class="list">${mine(p)}</div>`).join('')}</div>`;
   else html += `<div><h4>Il tuo carico</h4><p class="need">${loadTxt()}</p></div>`;
@@ -3778,9 +3758,9 @@ function openContainer(k, name, items, canDeposit) {
     const again = () => { if (!clearBag()) openContainer(k, name, items, canDeposit); };
     const take = (id, one) => { // one: hai scelto proprio questa cosa, quindi se non ci sta si propone uno scambio
       if (!(items[id] > 0)) return;
-      const [n, why, hand] = one ? takeToMe(src, id, ITEMS[id].vol ? 1 : items[id]) : moveStuff(src, movePlaces()[0], id, ITEMS[id].vol ? 1 : items[id]);
+      const [n, why] = takeToMe(src, id, id === 'zaino' ? 1 : items[id]);
       if (!n && one) { roomPanel(src, id, again); return true; }
-      if (hand) log(hand); if (why && !warned) { warned = true; log(why); }
+      if (why && !warned) { warned = true; log(why); }
     };
     b.querySelectorAll('[data-take]').forEach(x => x.onclick = () => { if (!take(x.dataset.take, true)) again(); });
     b.querySelectorAll('[data-usec]').forEach(x => x.onclick = () => useNear(src, x.dataset.usec, again));
@@ -7943,9 +7923,9 @@ const packNo = () => !equippedIn('schiena') ? 'Non hai uno zaino in spalla.' : s
 const packNear = () => !!st.packAt && inReach(...st.packAt.split(',').map(Number)); // lo zaino posato è a portata di mano
 function packDown() { // ritorna perché non si può, o ''
   const no = packNo(); if (no) { log(no); return no; }
-  const keep = new Set(worn().filter(k => k !== 'zaino')), w = wielded(), h = handFree() ? null : st.hand; keep.add('armonica'); // sta in tasca
+  const keep = new Set(worn().filter(k => k !== 'zaino')), w = wielded(); keep.add('armonica'); // sta in tasca
   const k = dropSpot(st.x, st.y, inReach, true); // su una casella tutta sua
-  for (const [id, n] of Object.entries(st.inv)) { const q = id === 'zaino' ? n : n - (keep.has(id) ? 1 : 0) - (id === w ? 1 : 0) - (id === h && !keep.has(id) ? 1 : 0); if (q > 0) { add(id, -q); putAt(k, id, q); } }
+  for (const [id, n] of Object.entries(st.inv)) { const q = id === 'zaino' ? n : n - (keep.has(id) ? 1 : 0) - (id === w ? 1 : 0); if (q > 0) { add(id, -q); putAt(k, id, q); } }
   st.packAt = k; fai(1);
   log('Posi lo zaino a terra. Ti senti leggero: addosso hai solo i vestiti e quello che hai in mano. Rimettilo in spalla quando vuoi (clic destro sullo zaino).', '#8fb36a');
   return '';
@@ -8525,7 +8505,7 @@ function binoHorizon() {
 function startBino() {
   if (pesca) endPesca();
   if (bino || combat || modalOpen || perf || view !== 'local' || st.hp <= 0) return;
-  if (!has('binocolo')) { const p = nearWith('binocolo'); if (p) { const [n, , hand] = takeToMe(p, 'binocolo', 1); if (!n) return roomPanel(p, 'binocolo', closeModal); if (hand) log(hand); } } // è sul cavallo, o a terra qui accanto
+  if (!has('binocolo')) { const p = nearWith('binocolo'); if (p) { if (!takeToMe(p, 'binocolo', 1)[0]) return roomPanel(p, 'binocolo', closeModal); } } // è sul cavallo, o a terra qui accanto
   if (!has('binocolo')) return log('Non hai un binocolo. Lo tenevano cacciatori ed escursionisti: armerie, negozi sportivi, baite, rifugi.');
   if (isPocket(st.x) || computeEnv().b) return log('Da qui dentro non vedi abbastanza: il binocolo serve all\'aperto.');
   if (st.drive) return log('Mentre guidi non puoi: scendi dal mezzo (E).');
@@ -10007,7 +9987,7 @@ function loadGame(data) {
   if (combat) { combat = null; show('combat', false); }
   if (pesca) { pesca = null; show('pesca', false); }
   sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null; lagoC.clear(); cieloQ = uCielo(); uccA = null; volatili.clear();
-  st = JSON.parse(JSON.stringify(data)); delete st.depo; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); bkVecchia(); bkSiti(); notteVecchia(); campiSiti(); abbC.clear(); pezziCaricati().forEach(armiPezzo); falcoVecchia(); bandeVecchie();
+  st = JSON.parse(JSON.stringify(data)); delete st.depo; delete st.hand; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); bkVecchia(); bkSiti(); notteVecchia(); campiSiti(); abbC.clear(); pezziCaricati().forEach(armiPezzo); falcoVecchia(); bandeVecchie();
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì
     const x = Math.floor(st.x), y = Math.floor(st.y), q = N4DIR.map(([a, c]) => [x + a, y + c]).find(([a, c]) => passable(a, c)); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; } }
@@ -10082,7 +10062,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { via: () => openViaNord(), isolaIdea: () => isolaIdea(), ind: { indizio, strade: () => realMapData().roads.filter(r => /^(primary|secondary|tertiary)/.test(r[0])).map(r => r[2]), chiedi: p => tellNews(p, {}), radio: () => openRadio(), voce: k => scegliVoce(captaCtx(), {}, k), step: () => { indT = 1; indiziStep(0); }, zona: zonaDi, vero: luogoVero, noto: luogoNoto, mete: () => goalsList(), go: g => goalGo(g), st: () => st, carica: s => loadGame(s) }, pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: k => dovePescare(k), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, volume, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, goalsTutti, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { via: () => openViaNord(), isolaIdea: () => isolaIdea(), ind: { indizio, strade: () => realMapData().roads.filter(r => /^(primary|secondary|tertiary)/.test(r[0])).map(r => r[2]), chiedi: p => tellNews(p, {}), radio: () => openRadio(), voce: k => scegliVoce(captaCtx(), {}, k), step: () => { indT = 1; indiziStep(0); }, zona: zonaDi, vero: luogoVero, noto: luogoNoto, mete: () => goalsList(), go: g => goalGo(g), st: () => st, carica: s => loadGame(s) }, pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: k => dovePescare(k), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, goalsTutti, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { lago: { step: () => { lagoT = 0; lagoStep(1); }, S: () => lagoS(), panel: n => paperaPanel(n), gruppi: () => [...lagoC.values()].filter(Boolean), centro } });
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uccA, nasce: k => uNasce(cieloQ, uccMondo(), k), via: () => { cieloQ = uCielo(); }, S: () => falcoS(), open: id => openFalco(id), selvatico: b => selvaticoPanel(b), nutri: b => nutri(cieloQ.stormi.find(f => f.uc.includes(b)), b, pastiPer(b.k, skl('falconeria'))), manda: (m, c, a) => manda(m, c, a), esca: (k, c) => esca(k, c), lezione: (m, c, k) => lezione(m, c, k), volatile: m => volatile(m), ora: () => falcoOra(), step: dt => uccelliStep(dt), azioni: () => contextActions(), fischia: () => richiama() } });
@@ -10099,7 +10079,7 @@ Object.assign(window.dbg, { armi: () => ({ scelte: st.armi, viste: st.armiViste,
 Object.assign(window.dbg, { capt: { ctx: () => captaCtx(), capta: () => capta(), ora: () => captaOra(), cerca: () => captaCerca(), st: () => captaSt(), scegli: scegliVoce, open: e => openRadio(e) } });
 Object.assign(window.dbg, { tiri: { aim: n => startAim(n), get stato() { return aim; }, shoot: () => aimShoot(), end: () => endAim(), lista: () => tiriDaPrendere(), spend: (k, s) => trapSpend(k, s), startCombat: n => startCombat(n, 'player'), endCombat: h => endCombat(h) }, openSoli: () => openSoli(), soli: () => soli, soliNo: () => soliNo(), calm: () => calm() });
 Object.assign(window.dbg, { openPlay: k => openPlay(k), startPerf: (i, m, n) => startPerf(i, m, n), perf: () => perf, openWait: () => openWait(), doWait: n => doWait(n) });
-Object.assign(window.dbg, { roba: { volume: () => volume(), volCap: () => volCap(), hand: () => st.hand, inv: () => openInventory(), box: (k, n, o) => openContainer(k, n, o, true), places: () => movePlaces(), mezzi: () => [...vlive.values()] } });
+Object.assign(window.dbg, { roba: { inv: () => openInventory(), box: (k, n, o) => openContainer(k, n, o, true), places: () => movePlaces(), mezzi: () => [...vlive.values()] } });
 Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino(), bino: () => bino, binoNext: k => binoNext(k), binoLook: (x, y) => { binoLook(x, y); bino.go = null; } });
 Object.assign(window.dbg, { soc: { st: () => st, vern: () => { const v = [...vern.values()].find(v => v); return v && [v.x, v.y]; }, crollo: () => crollo(), bande: r => bandeTutte(r), bandaQui: () => bandaQui(), bandaStep: () => bandaStep(), crolloStep: () => crolloStep(), cpStep: () => cpStep(), cpList: r => cpList(r), milActive: c => milActive(c), milPanel: n => milPanel(n), cpVicino: () => cpVicino(), cpFruga: c => cpFruga(c), fuochi: () => fuochiQui(), fuochiStep: () => fuochiStep(), fuochiMappa: b => fuochiMappa(b), fuochiCitta: () => fuochiCitta(), bandExtra: (...a) => bandExtra(...a), spawnGroup: (...a) => spawnGroup(...a), personPanel: n => personPanel(n.person, n), tellNews: p => tellNews(p), bandaPersa: n => bandaPersa(n), openDiary: () => openDiary(), raggio, prob: probIncendio, casaDi: q => casaDi(q), fuocoNo: b => fuocoNo(b), computeEnv: () => computeEnv(), tierQui: () => tierQui() }, openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });

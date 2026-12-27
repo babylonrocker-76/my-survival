@@ -597,12 +597,14 @@ Object.assign(ITEMS, {
   lama: { n: 'Lama grezza', cat: 'risorsa', w: 0.3, d: 'Metallo affilato al banco: serve per coltelli e lance.' },
   innesco: { n: 'Innesco elettrico', cat: 'risorsa', w: 0.05, d: 'Batteria, interruttore e cavi: un circuito che fa scattare qualcosa a distanza.' },
   composto: { n: 'Composto instabile', cat: 'risorsa', w: 1.5, d: 'Ottenuto da prodotti agricoli e chimici. Instabile: lontano dal fuoco.' },
+  guanto_falco: { n: 'Guanto da falconiere', cat: 'attrezzo', w: 0.4, d: 'Cuoio doppio fino al gomito, coi geti da legare alle zampe. Per avvicinare e tenere i rapaci: vale come i guanti, e sul pugno si spaventano la metà delle volte. Basta averlo con te.' },
   molotov: { n: 'Molotov', cat: 'difesa', w: 0.8, d: 'Bottiglia incendiaria. Si lancia fino a 8 m: brucia chi è vicino al punto d\'impatto e mette in fuga gli animali. Molto rumorosa.' },
   carica: { n: 'Carica esplosiva', cat: 'difesa', w: 2, d: 'Fa saltare qualsiasi porta chiusa a chiave, o si lancia fino a 6 m. Si sente a chilometri.' },
 });
 RECIPES.push(
   { out: { cuoio: 1 }, in: { pelle: 1, sale: 1 }, tools: ['coltello'], cat: 'Materiali', label: 'Concia la pelle (cuoio)' },
   { out: { guanti: 1 }, in: { cuoio: 2, corda: 1 }, tools: ['coltello'], skill: ['bricolage', 1], cat: 'Materiali', label: 'Guanti di cuoio' },
+  { out: { guanto_falco: 1 }, in: { cuoio: 3, corda: 1 }, tools: ['coltello'], skill: ['falconeria', 1], cat: 'Attrezzi', label: 'Guanto da falconiere' },
   { out: { lama: 1 }, in: { rottame: 2 }, tools: ['martello'], near: 'banco', skill: ['bricolage', 1], cat: 'Materiali', label: 'Ricava una lama dal rottame' },
   { out: { coltello: 1 }, in: { lama: 1, legno: 1, nastro: 1 }, cat: 'Attrezzi', label: 'Coltello artigianale' },
   { out: { machete: 1 }, in: { lama: 2, legno: 1, cuoio: 1 }, near: 'banco', skill: ['bricolage', 3], cat: 'Attrezzi', label: 'Machete artigianale' },

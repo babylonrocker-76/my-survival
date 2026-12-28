@@ -237,7 +237,7 @@ export function sfxImpact(id, cosa, dove) {
 }
 // corpo a corpo: [i suoni del colpo a segno con volume e tono, tono del fendente nell'aria (basso = arma pesante)]
 const MISCHIA = {
-  pugni: [[['pugno', 1, 1]], 1.25], coltello: [[['lama', .8, 1.15]], 1.4], machete: [[['lama', 1.1, .95]], 1.1], lancia: [[['lama', 1, .9]], 1.05],
+  pugni: [[['pugno', 1, 1]], 1.25], coltello: [[['lama', .8, 1.15]], 1.4], machete: [[['lama', 1.1, .95]], 1.1], spada_castellano: [[['lama', 1.2, .85]], 1.15], lancia: [[['lama', 1, .9]], 1.05],
   piccozza: [[['lama', .8, 1.1], ['corpo', .5, 1.2]], 1.1], tomahawk: [[['lama', .9, .95], ['corpo', .5, 1.1]], 1.15],
   ascia: [[['lama', .9, .8], ['corpo', .9, .9]], .85], ascia_pietra: [[['corpo', 1.1, .9], ['lama', .4, .75]], .85],
   mazza: [[['corpo', 1.2, .85], ['accetta-legno', .35, .8]], .9], pala_pieghevole: [[['pala', 1, 1.1], ['corpo', .7, 1]], .95],

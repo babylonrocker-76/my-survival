@@ -6,7 +6,7 @@ import { landAt, hash, rng, TILE, insisti } from './world.js';
 import { WORLD } from './data.js';
 import { rifInBox } from './rifugi.js';
 import { moliInPiu, allunga, MOLO_W } from './moli.js';
-import { isolaPezzo, guardaGiardino, suIsola, distIsola, suolo } from './isola.js';
+import { isolaPezzo, guardaGiardino, portaQui, suIsola, distIsola, suolo } from './isola.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
 const bucket = new Map();         // "lx,ly" -> { r: [], a: [], w: [], b: [], p: [] }
@@ -198,7 +198,7 @@ function nearestRoad(x, y, maxD = 80) {
 
 // ---------- le caselle di un edificio reale (generate una volta, coerenti tra i lotti) ----------
 // Da fuori è pieno: muri, finestre e una porta sola verso la strada. Dentro c'è un ambiente a parte (interiors.js).
-const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0, isola: 0, faro: 0 };
+const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0, isola: 0, faro: 0, castello: 0, osservatorio: 0, mulino: 0 };
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // un edificio diverso da b sopra questa casella?
 function otherAt(b, x, y) {
@@ -226,10 +226,10 @@ function buf(b) {
   const cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, nr = nearestRoad(cx, cy);
   let dvx = 0, dvy = 1; if (nr) { const l = Math.hypot(nr[1] - cx, nr[2] - cy) || 1; dvx = (nr[1] - cx) / l; dvy = (nr[2] - cy) / l; }
   { const v = guardaGiardino(kind); if (v) [dvx, dvy] = v; }
-  const cands = [];
+  const cands = [], pq = portaQui(kind);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (wall(x, y)) for (const out of N4) {
     if (M(x + out[0], y + out[1])) continue; const flat = M(x - out[0], y - out[1]) && M(x + out[1], y + out[0]) && M(x - out[1], y - out[0]);
-    cands.push([(x0 + x + .5 - cx) * dvx + (y0 + y + .5 - cy) * dvy - (flat ? 0 : 6), x, y, out]);
+    cands.push([pq ? -Math.hypot(x0 + x + .5 - pq[0], y0 + y + .5 - pq[1]) - (out[0] * dvx + out[1] * dvy < 0 ? 9 : 0) : (x0 + x + .5 - cx) * dvx + (y0 + y + .5 - cy) * dvy - (flat ? 0 : 6), x, y, out]);
   }
   cands.sort((a, c) => c[0] - a[0]);
   const free = ([, x, y, [a, c]]) => { for (let d = 1; d <= 3; d++) if (otherAt(b, x0 + x + a * d, y0 + y + c * d)) return false; return true; };
@@ -313,7 +313,7 @@ export function realFill(lot) {
       if (t === 'area' ? !pip(p, px, py) : !p.some((q, k) => k && segDist(px, py, p[k - 1][0], p[k - 1][1], q[0], q[1])[0] <= h)) continue;
       g[i] = pietra ? G.CONC : G.WOOD; o[i] = 0; if (lot.over) lot.over[i] = 0; } }
   // 4c. l'isola di Pescarenico: il giardino, i vialetti e i grandi alberi (isola.js)
-  if (distIsola(x0 + L / 2, y0 + L / 2) < 80) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) if (!real[y * L + x] && suIsola(x0 + x + .5, y0 + y + .5)) [g[y * L + x], o[y * L + x]] = suolo(x0 + x, y0 + y, G, O);
+  if (distIsola(x0 + L / 2, y0 + L / 2) < 80) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) if (!real[y * L + x] && suIsola(x0 + x + .5, y0 + y + .5)) [g[y * L + x], o[y * L + x]] = suolo(x0 + x, y0 + y, G, O, K.S);
   // 5. edifici
   lot.blds = []; lot.solid = new Uint8Array(L * L);
   for (const bi of B.b) {

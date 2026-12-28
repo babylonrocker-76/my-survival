@@ -185,6 +185,12 @@ export const GUIDE = [
     <li>Fuori: <b>orto e serra</b>, l'<b>aiuola delle erbe</b> medicinali, il <b>frutteto</b> di meli, il <b>pascolo</b> recintato con due capre da mungere, il <b>pollaio</b> con le uova, la <b>tettoia dei cavalli</b> con fieno e acqua, il <b>pontile</b> per il kayak e per un barcone.</li>
     <li>Con gli <b>infissi</b> a posto un fuoco scalda tutta la casa. Con il fuoco o la corrente la doccia è calda. Quando nevica, pulisci i <b>pannelli solari</b>.</li>
     <li>Qui non arrivano animali né gente di passaggio. Dei predoni con una barca possono ancora provarci, ma di rado: le <b>difese sulla riva</b> li scoraggiano quasi del tutto.</li></ul>` },
+  { id: 'castello', t: 'Il castello sull\'isola', when: g => g.nearIsola,
+    b: `<ul><li>Sull'isola, dietro la casa, c'è un <b>castello</b>: è già in piedi, si esplora e basta. Più di venti stanze attorno a una corte, quattro torri, e i <b>sotterranei</b>: la scala è in cantina.</li>
+    <li>Il <b>terrazzo</b> è al primo piano: la scala è nelle gallerie, ai lati della sala del trono. Da lassù la vista si allarga e chi si avvicina, uomini e bestie, è segnato al bordo dello schermo con la distanza. A terra non ti raggiunge nessuno.</li>
+    <li>In fondo ai sotterranei un <b>portale</b> chiede <b>tre sigilli</b>. Uno è nel <b>labirinto di siepi</b>, uno nell'<b>osservatorio</b> in mezzo al bosco, uno nel <b>mulino</b> sull'acqua. Dietro c'è la stanza del tesoro.</li>
+    <li>Quello che usi con <b>E</b>: il <b>pozzo</b> (bevi e riempi le bottiglie), la <b>vasca</b>, l'<b>organo</b>, il <b>trono</b>, i <b>bracieri</b>, l'<b>alambicco</b> per l'elisir, le <b>scale delle torri</b> per conoscere i dintorni, la <b>macina</b> (farina ogni giorno), il <b>telescopio</b> (che tempo farà).</li>
+    <li>Il <b>molo di pietra</b> è sulla riva ovest, fra il castello e il tempietto, dove l'acqua è larga: ci accosti il barcone, lo ormeggi e scendi a piedi.</li></ul>` },
   { id: 'falconeria', steps: [['Apri la Falconeria (Maiusc+K) e lascia un\'esca per un corvo', g => g.ev.uccello], ['Insegnagli «Vola in alto e segnala»: due lezioni', g => g.ev.volo], ['Mandalo in volo e leggi cosa ha visto', g => g.ev.volo]],
     t: 'Corvi, falchi e aquile', when: g => g.animali >= 3 && (g.inv.pane || g.inv.carne || g.inv.cracker),
     b: `<p>Un uccello che si fida di te vede quello che tu non puoi vedere. Si comincia da un <b>corvo</b> o da una <b>cornacchia</b>.</p>

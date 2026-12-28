@@ -374,6 +374,21 @@ Object.assign(ITEMS, {
   zuppa_pesce: { n: 'Zuppa di pesce', cat: 'cibo', w: 0.6, food: [42, 14, 10], rad: 4, d: 'Calda, densa: sazia e disseta.' },
   pesce_affumicato: { n: 'Pesce affumicato', cat: 'cibo', w: 0.25, food: [28, -5, 6], rad: 4, d: 'Dura settimane.' },
   // valori (baratto futuro)
+  // le cose del castello
+  sigillo_sole: { n: 'Sigillo del Sole', cat: 'varie', w: 0.1, d: 'Un disco d\'oro con un volto e dodici raggi. Sul bordo: «Tre lune e tre soli non aprono, tre sigilli sì». Va nel portale dei sotterranei.' },
+  sigillo_luna: { n: 'Sigillo della Luna', cat: 'varie', w: 0.1, d: 'Un disco d\'argento annerito, con una falce sottile. Va nel portale dei sotterranei.' },
+  sigillo_acqua: { n: 'Sigillo dell\'Acqua', cat: 'varie', w: 0.1, d: 'Un disco di vetro azzurro, freddo anche in tasca. Va nel portale dei sotterranei.' },
+  spada_castellano: { n: 'Spada del castellano', cat: 'difesa', w: 1.4, d: 'Un metro d\'acciaio che nessuno ha lasciato arrugginire. Silenziosa, arriva lontano: è la migliore arma da mischia che ci sia.' },
+  cotta_maglia: { n: 'Cotta di maglia', cat: 'vestito', w: 7, armor: 0.45, warm: 3, d: 'Migliaia di anelli. Pesa, ma ferma lame, morsi e una parte dei colpi.' },
+  elmo_cavaliere: { n: 'Elmo del cavaliere', cat: 'vestito', w: 2, armor: 0.22, warm: 2, d: 'Acciaio, un pennacchio rosso, una fessura per gli occhi. Tiene più di un elmetto.' },
+  mantello_lupo: { n: 'Mantello di lupo', cat: 'vestito', w: 2.5, warm: 34, prot: 0.08, d: 'Pelliccia folta e una fibbia d\'argento. Tiene più caldo di qualsiasi giacca.' },
+  lanterna_castello: { n: 'Lanterna del guardiano', cat: 'attrezzo', w: 0.8, d: 'Ottone e vetro spesso, col suo olio. Illumina tutto intorno, e lontano (T per accenderla e spegnerla).' },
+  corno: { n: 'Corno da caccia', cat: 'attrezzo', w: 0.6, d: 'Un suono che gela il sangue: chi ti dà la caccia nei paraggi, uomini e bestie, scappa. Poi per mezza giornata ti manca il fiato per rifarlo.' },
+  astrolabio: { n: 'Astrolabio', cat: 'attrezzo', w: 0.5, d: 'Sole, stelle, ore. Con lui e un\'occhiata al cielo sai che tempo farà.' },
+  elisir: { n: 'Elisir del castellano', cat: 'medicina', w: 0.2, d: 'Verde, amaro, bruciante. Rimette in piedi: ferite, stanchezza e una parte della dose. Lo rifai con l\'alambicco del castello.' },
+  erbario: { n: 'Erbario del castellano', cat: 'varie', w: 0.8, book: 1, d: 'Duecento piante disegnate a mano, e a cosa servono (Usa).' },
+  corona: { n: 'Corona', cat: 'varie', w: 0.4, d: 'Oro, granati, una perla mancante. Non serve a niente, e chiunque darebbe quello che ha per averla.' },
+  calice: { n: 'Calice d\'oro', cat: 'varie', w: 0.3, d: 'Pesante, cesellato. Vale uno scambio importante.' },
   oro: { n: 'Oggetti d\'oro', cat: 'varie', w: 0.05, d: 'Fedi, catenine. Forse un giorno serviranno a barattare.' },
   sigarette: { n: 'Sigarette', cat: 'varie', w: 0.001, d: 'Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po\' la fame).' },
   alcol: { n: 'Alcol denaturato', cat: 'risorsa', w: 0.5, d: 'Disinfetta e brucia.' },
@@ -384,6 +399,9 @@ Object.assign(STRUCTS, {
   muro_mattoni: { n: 'Muro di mattoni', wall: 1, shield: 0.2, d: 'Solido: schermatura migliore dei sacchi.' },
   filo: { n: 'Barriera di filo spinato', wall: 1, d: 'Tiene lontano chi non è invitato.' },
   grammofono: { n: 'Grammofono', d: 'Un grammofono a manovella, con la tromba d\'ottone. Quattro dischi, qualche graffio, nessuna pila.' },
+  // il castello dell'isola: si trovano lì, non si costruiscono (castello.js)
+  ...Object.fromEntries(Object.entries({ armatura: 'Armatura', monete: 'Mucchio d\'oro', botte: 'Botte', alambicco: 'Alambicco', scala_giu: 'Scala per i sotterranei', scala_su: 'Scala per la cantina', scala_torre: 'Scala della torre', scala_terrazzo: 'Scala per il terrazzo', statua: 'Statua', pozzo: 'Pozzo', stendardo: 'Stendardo', vasca: 'Vasca di marmo', sarcofago: 'Sarcofago', organo: 'Organo', portale: 'Portale di pietra', colonna: 'Colonna', forziere: 'Forziere', trono: 'Trono', telescopio: 'Telescopio', macina: 'Macina' }).map(([k, n]) => [k, { n, d: '' }])),
+  braciere: { n: 'Braciere', light: 7, d: '' },
   solare: { n: 'Impianto solare', light: 8, d: 'Luce e corrente senza carburante (E per accendere).' },
 });
 
@@ -457,6 +475,10 @@ export const BUILDINGS = {
   isola: { n: 'La casa sull\'isola', d: 'Una casa dell\'Ottocento, lunga e bassa, su un\'isola privata in mezzo al fiume. Abbandonata da sessant\'anni: si rimette a posto un lavoro alla volta.', sh: 0.25, roof: '#8f4e37', dims: [28, 29, 17, 18, 0], floor: 'WOOD', layout: 'rooms', rooms: [], loot: {} },
   faro: { n: 'Il Faro', d: 'La torretta sulla punta sud dell\'isola, tonda come la prua di una nave, con una cantina sotto.', sh: 0.2, roof: '#7d4a38', dims: [7, 8, 7, 8, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
     loot: { bancale: ['faro_materiali', 'Bancale coperto da un telo'], scaffale: ['faro_scaffale', 'Scaffale della cantina'], attrezzi: ['faro_attrezzi', 'Banco del giardiniere'], scrivania: ['faro_scrivania', 'Scrittoio'] } },
+  castello: { n: 'Il castello sull\'isola', d: 'Mura spesse due metri, quattro torri, una corte sotto una vetrata, stanze su stanze e sotto, scavati nella roccia, i sotterranei. Nessuno lo segna sulle carte.', sh: 0.08, roof: '#6f6c66', dims: [22, 24, 22, 24, 0], floor: 'CONC', layout: 'rooms', rooms: [],
+    loot: { armadio: ['castello_armadio', 'Armadio di noce'], cassetto: ['castello_cassetto', 'Cassettone'], dispensa: ['castello_dispensa', 'Dispensa'], scaffale: ['castello_scaffale', 'Scaffale'], attrezzi: ['castello_armi', 'Rastrelliera'], farmacia: ['castello_erbe', 'Scaffale delle erbe'], bancale: ['castello_materiali', 'Casse e materiali'], scrivania: ['castello_scrivania', 'Scrittoio'], bagno: ['castello_bagno', 'Mobile da toeletta'] } },
+  osservatorio: { n: 'L\'osservatorio', d: 'Una cupola di rame in mezzo al bosco, con un telescopio d\'ottone.', sh: 0.3, roof: '#2f6a5c', dims: [8, 9, 8, 9, 0], floor: 'CONC', layout: 'rooms', rooms: [], loot: { scrivania: ['castello_scrivania', 'Tavolo dell\'astronomo'] } },
+  mulino: { n: 'Il mulino ad acqua', d: 'La ruota gira ancora, spinta dall\'Adda, e fa girare la macina.', sh: 0.35, roof: '#7a4a36', dims: [6, 7, 6, 7, 0], floor: 'CONC', layout: 'rooms', rooms: [], loot: { bancale: ['mulino_sacchi', 'Sacchi del mugnaio'], scaffale: ['castello_scaffale', 'Scaffale del mugnaio'] } },
   barcone: { n: 'Barcone', d: 'Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.', sh: 0.4, roof: '#7a5a3c', dims: [30, 31, 11, 12, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
     loot: { armadio: ['barcone_armadio', 'Armadio di bordo'], cassetto: ['barcone_cassetto', 'Cassetto'], dispensa: ['barcone_cambusa', 'Cambusa'], frigo: ['barcone_frigo', 'Frigorifero di bordo'], bagno: ['bagno', 'Mobiletto del bagno'], scaffale: ['barcone_cambusa', 'Scaffale della cambusa'], bancale: ['barcone_stiva', 'Casse in stiva'], attrezzi: ['barcone_attrezzi', 'Banco di sala macchine'] } },
   armeria: { n: 'Armeria', d: 'Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.', sh: 0.4, roof: '#5f5a52', dims: [9, 12, 8, 10, 0], floor: 'TILES', layout: 'shop',
@@ -665,6 +687,17 @@ Object.assign(ITEMS, {
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
 // i barconi di Lecco: chi li teneva era ben fornito
 Object.assign(LOOT, {
+  // il castello, l'osservatorio e il mulino dell'isola
+  castello_armadio: [['coperta', .5, 1, 2], ['stoffa', .7, 2, 5], ['giacca', .2, 1, 1], ['guanti', .3, 1, 1], ['berretto', .3, 1, 1], ['cuoio', .3, 1, 2]],
+  castello_cassetto: [['fiammiferi', .5, 1, 3], ['stoffa', .5, 1, 3], ['oro', .35, 1, 2], ['carte_gioco', .15, 1, 1], ['batteria', .3, 1, 3]],
+  castello_dispensa: [['fagioli', .7, 1, 3], ['riso', .6, 1, 2], ['farina', .5, 1, 2], ['sale', .5, 1, 1], ['miele', .5, 1, 1], ['biscotti', .4, 1, 2]],
+  castello_scaffale: [['corda', .5, 1, 2], ['bottiglia', .6, 1, 3], ['fagioli', .4, 1, 2], ['vino', .4, 1, 1], ['semi', .4, 1, 2], ['chiodi', .5, 6, 14]],
+  castello_armi: [['frecce', .7, 5, 10], ['dardi', .6, 4, 8], ['arco', .3, 1, 1], ['lancia', .4, 1, 1], ['coltello', .4, 1, 1], ['ascia', .3, 1, 1]],
+  castello_erbe: [['erbe_med', .9, 1, 3], ['alcol', .5, 1, 1], ['bende', .5, 1, 2], ['bottiglia', .6, 1, 2], ['disinfettante', .4, 1, 1]],
+  castello_materiali: [['asse', .7, 3, 7], ['chiodi', .7, 10, 20], ['mattoni', .5, 3, 6], ['legno', .7, 2, 4], ['cemento', .25, 1, 1], ['vetro', .4, 1, 3]],
+  castello_scrivania: [['carta', .7, 1, 4], ['lampadina', .3, 1, 1], ['bussola', .2, 1, 1], ['fiammiferi', .5, 1, 2], ['oro', .2, 1, 1]],
+  castello_bagno: [['bende', .5, 1, 2], ['disinfettante', .4, 1, 1], ['antidolorifici', .4, 1, 2], ['stoffa', .5, 1, 2]],
+  mulino_sacchi: [['farina', .8, 1, 3], ['semi', .5, 1, 2], ['corda', .4, 1, 1], ['asse', .4, 1, 3]],
   // il Faro dell'isola di Pescarenico: gli attrezzi dell'ultimo giardiniere, e quello che serviva a cominciare i lavori
   faro_materiali: [['asse', 1, 6, 9], ['mattoni', 1, 4, 6], ['chiodi', 1, 12, 20], ['cemento', .6, 1, 1], ['plastica', 1, 1, 2]],
   faro_scaffale: [['corda', .9, 1, 2], ['vetro', .8, 2, 3], ['viti', .8, 4, 8], ['vino', .8, 1, 3], ['bottiglia', .8, 1, 3], ['semi', .7, 1, 2], ['tubo', .6, 1, 1]],

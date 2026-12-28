@@ -3,6 +3,7 @@
 // Qui ci sono la forma, il giardino, i lavori con cui la si rimette a posto e il disegno; la logica sta in game.js.
 // Tutte le misure sono in caselle (1 casella = 1 m), a partire dal centro dell'isola: x verso est, y verso sud.
 import { hash, toKm, TILE } from './world.js';
+import { EDIFICI, PORTE, SPECIALI, BOSCO, PORTONE, TEMPIETTO, MOLO, occupato, sulSentiero, siepe, SIEPI, drawRuota, drawColonne } from './castello.js';
 
 export const ISOLA = [45.847036, 9.394533]; // il centro (lat, lon)
 // la riva, come nella mappa vera: serve anche a riconoscere l'isola nei pezzi di mappa in arrivo
@@ -25,13 +26,16 @@ const lungoRiva = (x, y) => { let d = 1e9; for (let i = 0, j = RIVA.length - 1; 
 export function isolaPezzo(t, T) {
   const [cx, cy] = centro(), x0 = t.tile[0] * T, y0 = t.tile[1] * T, mid = r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [(a + c) / 2, (b + d) / 2]; };
   for (const w of t.water) if (w[0] === 'area' && pip(w[1], cx, cy) && !w[2]?.some(h => pip(h, cx, cy))) (w[2] ||= []).push(chiudi(qui(RIVA)));
-  const B = t.buildings.filter(b => suIsola(...mid(b[1]))).sort((a, b) => b[2] - a[2]);
+  const B = t.buildings.filter(b => !SPECIALI.has(b[0]) && suIsola(...mid(b[1]))).sort((a, b) => b[2] - a[2]);
   if (B.length) { B[0][0] = 'isola'; for (const b of B.slice(1)) b[0] = b === B[1] ? 'faro' : 'box'; }
   const mia = cx >= x0 && cx < x0 + T && cy >= y0 && cy < y0 + T;
   if (mia && !B.length) t.buildings.push(['isola', chiudi(qui(CASA)), 178]);
   if (mia && B.length < 2) t.buildings.push(['faro', chiudi(qui(FARO)), 35]);
+  if (mia) for (const [k, p, a] of EDIFICI) t.buildings.push([k, chiudi(qui(p)), a]); // il castello, l'osservatorio, il mulino (castello.js)
 }
-export const guardaGiardino = k => k === 'isola' ? [-.5, -.87] : k === 'faro' ? [-1, .1] : null; // da che parte sta la porta: qui non ci sono strade
+export const guardaGiardino = k => k === 'isola' ? [-.5, -.87] : k === 'faro' ? [-1, .1] : PORTE[k] || null; // da che parte sta la porta: qui non ci sono strade
+
+export const portaQui = k => k === 'castello' ? qui([PORTONE])[0] : null; // un punto preciso, dove la facciata è fatta di più pezzi
 
 // il giardino: dove passano i vialetti, dove vanno l'orto, la tettoia dei cavalli, i pannelli e il pontile
 export const ORTO = { x: 6, y: -22, w: 3, h: 2 }, STALLA = { x: -15, y: -40, w: 8, h: 4 }, PANNELLI = [[17, 11], [15, 9]], PONTILE = [[29, 4], [45, 1]];
@@ -51,19 +55,29 @@ export const RACCOLTI = {
 };
 const VIALI = [[[23, 13], [18, 5], [11, -10], [5, -19], [-6, -31], [-11, -34]], [[18, 5], [30, 4]], [[23, 13], [16, 18], [19, 27], [31, 43]]];
 const liberi = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 2.6)) && [ORTO, STALLA, POLLAIO, FRUTTETO, ERBE].every(r => x < r.x - 3 || x > r.x + r.w + 3 || y < r.y - 3 || y > r.y + r.h + 3) && seg(x, y, [24.5, 15], [35, 40]) > 6.5 && Math.hypot(x - 36, y - 43) > 6 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
+const bosca = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 1.5)) && [STALLA, POLLAIO, PASCOLO, FRUTTETO].every(r => x < r.x - 1 || x > r.x + r.w + 1 || y < r.y - 1 || y > r.y + r.h + 1) && seg(x, y, [24.5, 15], [35, 40]) > 4.9 && Math.hypot(x - 36, y - 43) > 5.2 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
 let alberi = null; // i grandi alberi del giardino: solo dove il gioco ne riconosce uno (vedi `grande` in casetta.js), ben distanti
 function piante() {
   if (alberi) return alberi; const [cx, cy] = centro(), S = [];
   for (let y = -46; y <= 44; y++) for (let x = -40; x <= 40; x++) if (hash(cx + x, cy + y, 1301) < .025 && pip(RIVA, x + .5, y + .5) && lungoRiva(x + .5, y + .5) > 2.4 && liberi(x + .5, y + .5)) S.push([hash(cx + x, cy + y, 1311), x, y]);
   const out = []; for (const [, x, y] of S.sort((a, b) => a[0] - b[0])) if (!out.some(q => Math.hypot(q[0] - x, q[1] - y) < 7.5)) out.push([x, y]);
-  return alberi = new Set(out.map(q => (cx + q[0]) + ',' + (cy + q[1])));
+  // via quelli dove ora c'è una costruzione. La scelta qui sopra resta quella di sempre: gli alberi delle partite in corso non si spostano
+  const V = out.filter(([x, y]) => !occupato(x + .5, y + .5, 2) && !sulSentiero(x + .5, y + .5, 2.2)), F = [];
+  for (let y = -46; y <= 46; y++) for (let x = -42; x <= 40; x++) if (BOSCO(x, y) && bosca(x + .5, y + .5) && pip(RIVA, x + .5, y + .5) && lungoRiva(x + .5, y + .5) > 1.3 && !occupato(x + .5, y + .5, 1.4) && !sulSentiero(x + .5, y + .5, 1.5)) F.push([hash(cx + x, cy + y, 1408), x, y]);
+  for (const [, x, y] of F.sort((a, b) => a[0] - b[0])) if (!V.some(q => Math.hypot(q[0] - x, q[1] - y) < (hash(y, x, 1414) < .55 ? 1.42 : 2.3))) V.push([x, y]); // il bosco: fitto, con qualche radura
+  return alberi = new Set(V.map(q => (cx + q[0]) + ',' + (cy + q[1])));
 }
 // terreno e piante di una casella dell'isola: [g, o]
-export function suolo(tx, ty, G, O) {
+export function suolo(tx, ty, G, O, S) {
   const [cx, cy] = centro(), x = tx - cx + .5, y = ty - cy + .5, d = lungoRiva(x, y), h = hash(tx, ty, 1312);
+  const q = siepe(tx - cx, ty - cy); if (q) return q === '#' ? [G.GRASS, O.HEDGE] : [G.GRAVEL, q === '*' ? S('statua') : 0];
   if (piante().has(tx + ',' + ty)) return [G.GRASS, O.TREE];
+  if (Math.hypot(x - TEMPIETTO.x, y - TEMPIETTO.y) < TEMPIETTO.r) return [G.CONC, 0];
+  if (sulSentiero(x, y)) return [G.GRAVEL, 0];
   if (VIALI.some(v => v.some((p, i) => i && seg(x, y, v[i - 1], p) < 1))) return [G.GRAVEL, 0];
   if (d < 1.1) return [G.GRAVEL, h < .06 ? O.ROCK : h < .16 ? O.BUSH : 0];
+  if (occupato(x, y, 1)) return [G.GRASS, 0];
+  if (BOSCO(x, y)) return [G.GRASS, h < .1 ? O.BUSH : h > .985 ? O.ROCK : 0];
   return [G.GRASS, d < 3 && h < .2 && liberi(x, y) ? O.BUSH : h < .012 && liberi(x, y) ? O.BUSH : 0];
 }
 
@@ -142,6 +156,7 @@ function drawVivo(c, X, Y, s, up, io, snow, bestia) { // aiuola, meli, recinti, 
 }
 export function drawIsola(c, r, I, b, io, snow, bestia) {
   const [cx, cy] = centro(), s = r.s, X = x => (x + cx) * s - r.ox, Y = y => (y + cy) * s - r.oy, up = I?.up || {};
+  drawRuota(c, X, Y, s); drawColonne(c, X, Y, s, (x, y, d) => io(x + cx, y + cy, d));
   c.save();
   if (b && !up.tetto) { // il tetto sfondato: si vedono le travi
     const p = b.poly.slice(0, 4), l = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), corto = l < 12, [o, u, v] = corto ? [p[0], p[2], p[1]] : [p[0], p[1], p[3]], at = (i, j) => corto ? [p[0][0] + (p[3][0] - p[0][0]) * i + (p[1][0] - p[0][0]) * j, p[0][1] + (p[3][1] - p[0][1]) * i + (p[1][1] - p[0][1]) * j] : [o[0] + (u[0] - o[0]) * i + (v[0] - o[0]) * j, o[1] + (u[1] - o[1]) * i + (v[1] - o[1]) * j], G = q => [q[0] * s - r.ox, q[1] * s - r.oy];

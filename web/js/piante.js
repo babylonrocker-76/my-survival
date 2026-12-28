@@ -13,6 +13,7 @@
 //                   X angolo in alto a sinistra di un'auto (2 x 4 caselle, le altre sono x)
 //
 // a: [area minima, area massima] dell'edificio reale (m²) per cui la pianta è adatta. Senza "a" va sempre bene.
+import { PIANTE_ISOLA } from './castello.js';
 export const PIANTE = {
   casa: [
     { a: [0, 130], r: { 1: 'camera', 2: 'bagno', 3: 'camera', 4: 'corridoio', 5: 'cucina', 6: 'soggiorno' }, m: `
@@ -303,6 +304,7 @@ W.............................W
 #LL.7..#TT...GG#Q...y#K......S#
 ####WW########W##EEE###WW######` },
   ],
+  ...PIANTE_ISOLA, // il castello, l'osservatorio, il mulino (castello.js)
   isola: [ // la casa dell'isola: camera, bagno, camera degli ospiti, magazzino; corridoio; cucina, soggiorno, officina; la veranda. È vuota: la arredano i lavori (isola.js)
     { fisso: 1, r: { 1: 'camera', 2: 'bagno', 3: 'camera', 4: 'magazzino', 5: 'corridoio', 6: 'cucina', 7: 'soggiorno', 8: 'officina', 9: 'veranda' }, m: `
 ###W##W##W####W##W####W##W###

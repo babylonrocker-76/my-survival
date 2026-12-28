@@ -55,7 +55,8 @@ export const RACCOLTI = {
 };
 const VIALI = [[[23, 13], [18, 5], [11, -10], [5, -19], [-6, -31], [-11, -34]], [[18, 5], [30, 4]], [[23, 13], [16, 18], [19, 27], [31, 43]]];
 const liberi = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 2.6)) && [ORTO, STALLA, POLLAIO, FRUTTETO, ERBE].every(r => x < r.x - 3 || x > r.x + r.w + 3 || y < r.y - 3 || y > r.y + r.h + 3) && seg(x, y, [24.5, 15], [35, 40]) > 6.5 && Math.hypot(x - 36, y - 43) > 6 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
-const bosca = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 1.5)) && [STALLA, POLLAIO, PASCOLO, FRUTTETO].every(r => x < r.x - 1 || x > r.x + r.w + 1 || y < r.y - 1 || y > r.y + r.h + 1) && seg(x, y, [24.5, 15], [35, 40]) > 4.9 && Math.hypot(x - 36, y - 43) > 5.2 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
+const nelPascolo = (x, y) => x > PASCOLO.x + 2 && x < PASCOLO.x + PASCOLO.w - 2 && y > PASCOLO.y + 2 && y < PASCOLO.y + PASCOLO.h - 2; // il bosco entra anche qui, più rado: le bestie pascolano fra i tronchi, lo steccato resta libero
+const bosca = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 1.5)) && (Math.abs(x - PASCOLO.x - PASCOLO.w / 2) > PASCOLO.w / 2 + 1 || Math.abs(y - PASCOLO.y - PASCOLO.h / 2) > PASCOLO.h / 2 + 1 || nelPascolo(x, y) && (x > STALLA.x + STALLA.w + 1.5 || x < STALLA.x - 1.5 || y > STALLA.y + STALLA.h + 1.5)) && [POLLAIO, FRUTTETO].every(r => x < r.x - 1 || x > r.x + r.w + 1 || y < r.y - 1 || y > r.y + r.h + 1) && seg(x, y, [24.5, 15], [35, 40]) > 4.9 && Math.hypot(x - 36, y - 43) > 5.2 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
 let alberi = null; // i grandi alberi del giardino: solo dove il gioco ne riconosce uno (vedi `grande` in casetta.js), ben distanti
 function piante() {
   if (alberi) return alberi; const [cx, cy] = centro(), S = [];
@@ -63,8 +64,8 @@ function piante() {
   const out = []; for (const [, x, y] of S.sort((a, b) => a[0] - b[0])) if (!out.some(q => Math.hypot(q[0] - x, q[1] - y) < 7.5)) out.push([x, y]);
   // via quelli dove ora c'è una costruzione. La scelta qui sopra resta quella di sempre: gli alberi delle partite in corso non si spostano
   const V = out.filter(([x, y]) => !occupato(x + .5, y + .5, 2) && !sulSentiero(x + .5, y + .5, 2.2)), F = [];
-  for (let y = -46; y <= 46; y++) for (let x = -42; x <= 40; x++) if (BOSCO(x, y) && bosca(x + .5, y + .5) && pip(RIVA, x + .5, y + .5) && lungoRiva(x + .5, y + .5) > 1.3 && !occupato(x + .5, y + .5, 1.4) && !sulSentiero(x + .5, y + .5, 1.5)) F.push([hash(cx + x, cy + y, 1408), x, y]);
-  for (const [, x, y] of F.sort((a, b) => a[0] - b[0])) if (!V.some(q => Math.hypot(q[0] - x, q[1] - y) < (hash(y, x, 1414) < .55 ? 1.42 : 2.3))) V.push([x, y]); // il bosco: fitto, con qualche radura
+  for (let y = -46; y <= 46; y++) for (let x = -42; x <= 40; x++) if (BOSCO(x, y) && bosca(x + .5, y + .5) && pip(RIVA, x + .5, y + .5) && lungoRiva(x + .5, y + .5) > 1.3 && !occupato(x + .5, y + .5, 1.4) && !sulSentiero(x + .5, y + .5, 1.5)) F.push([hash(hash(x, y, 1408) * 1e6 | 0, x * 7 + y * 31, 1409), x, y]);
+  for (const [, x, y] of F.sort((a, b) => a[0] - b[0])) if (!V.some(q => Math.hypot(q[0] - x, q[1] - y) < (nelPascolo(x + .5, y + .5) ? 1.45 + hash(y, x, 1415) * .8 : hash(y, x, 1414) < .75 ? 1.42 : 2.1))) V.push([x, y]); // il bosco: fitto, con qualche radura
   return alberi = new Set(V.map(q => (cx + q[0]) + ',' + (cy + q[1])));
 }
 // terreno e piante di una casella dell'isola: [g, o]

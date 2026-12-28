@@ -23,7 +23,7 @@ export function sulTerrazzo(x, y, m = 0) { const p = x - A0[0], q = y - A0[1], a
 // (sulla riva di ponente, dove l'Adda è larga e profonda: a levante il canale è stretto e una barca di venti metri ci si gira a fatica)
 export const MOLO = [[-9.4, -9.6], [-23.5, 1.1]], MOLO_L = 3;
 // il bosco fitto, alle due estremità
-export const BOSCO = (x, y) => x < -27.6 && y < -20 || x < -14 && y > -28 && y < -10 && !(x > -18 && y < -20) || y > 17 || x > 15.5 && y < -23;
+export const BOSCO = (x, y) => x < -27.6 && y < -20 || x < -14 && y > -28 && y < -10 && !(x > -18 && y < -20) || y > 17 || y < -27.6 || x > 15.5 && y < -23;
 export const SIEPI = { x: 2, y: -33, w: 13, h: 9, statua: [8, -29], m: `
 #############
 #.....#.....#

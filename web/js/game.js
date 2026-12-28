@@ -5912,7 +5912,7 @@ function drawIncendi(c, s, rox, roy, now, buio) {
   if (!crollo()) return; const w = wx(), m = 20 * s;
   for (const I of Object.values(st.incendi || {})) { if (st.t < I.t0) continue; const f = forzaFuoco(I, st.t); for (const q of I.B) { const b = casaDi(q); if (b.x1 * s - rox < -m || b.y1 * s - roy < -m || b.x0 * s - rox > W + m || b.y0 * s - roy > H + m) continue; drawFiamme(c, b, rox, roy, s, now, f, bruciata(I, st.t), w.wind, buio); } }
   if (bino) return; let n = 0;
-  for (const f of [...fuochiQui()].sort((a, b) => Math.hypot(a.px - gx(), a.py - gy()) - Math.hypot(b.px - gx(), b.py - gy()))) { const x = f.px * s - rox, y = f.py * s - roy, d = Math.hypot(f.px - gx(), f.py - gy()); if (x > 20 && y > 20 && x < W - 20 && y < H - 20) continue; if (d > 1600 * Math.max(.3, 1 - w.fog) || n >= 3) break; drawLontano(c, W, H, Math.atan2(y - H / 2, x - W / 2), d, Math.max(.3, forzaFuoco(f, st.t)), buio, now, `Incendio · ${fmtDist(Math.round(d / 10) * 10)}`); n++; }
+  for (const f of [...fuochiQui()].sort((a, b) => Math.hypot(a.px - gx(), a.py - gy()) - Math.hypot(b.px - gx(), b.py - gy()))) { const x = f.px * s - rox, y = f.py * s - roy, d = Math.hypot(f.px - gx(), f.py - gy()); if (x > 20 && y > 20 && x < W - 20 && y < H - 20) continue; if (d > 2500 * Math.max(.3, 1 - w.fog) || n >= 3) break; drawLontano(c, W, H, Math.atan2(y - H / 2, x - W / 2), d, Math.max(.3, forzaFuoco(f, st.t)), buio, now, `Incendio · ${fmtDist(Math.round(d / 10) * 10)}`); n++; }
 }
 // ================= OSTILI: pattuglie e predoni =================
 let spawnT = 0;

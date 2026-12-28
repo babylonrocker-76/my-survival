@@ -1,24 +1,25 @@
 // Gli incendi dopo il collasso: dal settimo giorno, sempre più spesso, nelle città e dove girano sbandati e predoni.
 // Dove e quando scoppiano è deciso dal posto e dall'ora (esagoni da 1 km, turni da 12 ore), così mappe e gioco concordano.
 // Qui la probabilità e i disegni; quali case bruciano e cosa succede sta in game.js (cerca «GLI INCENDI»).
-import { hash, hexCenter, SUB } from './world.js';
+import { hash, hexCenter, landAt, SUB } from './world.js';
 import { CROLLO } from './societa.js';
 
-const TURNO = 720;
+const TURNO = 720, PMAX = .8;
 export const BRACI = 180; // minuti di fumo e braci dopo che il fuoco è finito
 // quanto è probabile, in un turno. g: giorni dall'attacco; costruito: quanta parte dell'esagono è abitata; destr: danni dell'esplosione
 export function probIncendio(g, costruito, banda, destr) {
   if (g < CROLLO || costruito < .08) return 0;
-  const cresce = Math.min(1, (g - CROLLO) / 13); // da rari al settimo giorno a frequenti al ventesimo
-  return Math.min(.5, (.03 + .11 * cresce) * Math.min(1.3, .25 + costruito * 1.6) * (banda ? 2.4 : 1) * (1 + .5 * destr));
+  const cresce = Math.min(1, (g - CROLLO) / 10); // da qualcuno al settimo giorno a dappertutto al diciassettesimo
+  return Math.min(PMAX, (.18 + .32 * cresce) * Math.min(1.6, costruito * 2.4) * (banda ? 1.6 : 1) * (1 + .5 * destr)); // in una città, al giorno 12, quasi sempre brucia qualcosa in vista
 }
 // l'incendio dell'esagono (q, r) al minuto t, o null. dati(cx, cy): [costruito, c'è una banda, danni]
 export function incendioIn(q, r, t, seme, dati) {
-  const h = (i, s) => hash(q * 53 + i, r * 29 - i * 3, (seme % 7919) + s * 7), off = Math.floor(h(1, 0) * TURNO), s = Math.floor((t + off) / TURNO), t0 = s * TURNO - off + h(2, s) * 150, t1 = t0 + 270 + h(3, s) * 260;
+  const h = (i, s) => hash(q * 53 + i, r * 29 - i * 3, (seme % 7919) + s * 7), off = Math.floor(h(1, 0) * TURNO), s = Math.floor((t + off) / TURNO), t0 = s * TURNO - off + h(2, s) * 150, t1 = t0 + 360 + h(3, s) * 200;
   if (t < t0 || t > t1 + BRACI || t0 < CROLLO * 1440 + 360) return null;
-  const [cx, cy] = hexCenter(q, r, SUB), k = h(4, s); if (k > .5) return null;
+  const [cx, cy] = hexCenter(q, r, SUB), k = h(4, s); if (k > PMAX) return null;
   const g = t0 / 1440; if (k >= probIncendio(g, ...dati(cx, cy))) return null;
-  return { id: `${q},${r},${s}`, x: cx + (h(5, s) - .5) * SUB * 1.1, y: cy + (h(6, s) - .5) * SUB * 1.1, t0, t1, n: 1 + Math.floor(h(7, s) * (1.2 + 2.4 * Math.min(1, (g - CROLLO) / 10))) };
+  let x, y; for (let i = 0; i < 8; i++) { x = cx + (h(5 + i * 10, s) - .5) * SUB * 1.1; y = cy + (h(6 + i * 10, s) - .5) * SUB * 1.1; if (landAt(x, y) === 50) break; } // dove ci sono le case, non in mezzo al lago o al bosco
+  return { id: `${q},${r},${s}`, x, y, t0, t1, n: 1 + Math.floor(h(7, s) * (1.2 + 2.4 * Math.min(1, (g - CROLLO) / 10))) };
 }
 // quanto è forte il fuoco (0-1) al minuto t
 export const bruciata = (f, t) => Math.max(.1, Math.min(1, (t - f.t0) / (f.t1 - f.t0) * 1.6)); // quanta parte della casa è presa
@@ -67,7 +68,7 @@ export function drawFiamme(c, b, ox, oy, s, now, f, k, vento, buio) {
 export function drawLontano(c, W, H, a, d, f, buio, now, testo) {
   const near = Math.max(0, 1 - d / 1600), S = sprites(), gx = W / 2 + Math.cos(a) * Math.max(W, H) * .62, gy = H / 2 + Math.sin(a) * Math.max(W, H) * .62, R = Math.max(W, H) * (.3 + near * .28), k = (.05 + buio * .3) * (.35 + near * .65) * f * (.92 + .08 * Math.sin(now / 170 + d));
   c.save(); if (k > .01) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(gx, gy, 0, gx, gy, R); g.addColorStop(0, `rgba(255,110,30,${k})`); g.addColorStop(1, 'rgba(200,50,10,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
-  if (testo) { const q = Math.min(W, H) * .44, x = Math.max(24, Math.min(W - 24, W / 2 + Math.cos(a) * q * 1.3)), y = Math.max(40, Math.min(H - 40, H / 2 + Math.sin(a) * q));
+  if (testo) { const q = Math.min(W, H) * .44, x = Math.max(24, Math.min(W - 24, W / 2 + Math.cos(a) * q * 1.3)), y = Math.max(40, Math.min(H - 140, H / 2 + Math.sin(a) * q));
     for (let i = 0; i < 5; i++) { const p = (now / 4200 + i / 5) % 1; c.globalAlpha = Math.min(1, p * 4) * (1 - p) * .9; dot(c, S.fumo, x + p * 12, y - 6 - p * 30, 6 + p * 13); }
     c.globalAlpha = 1; fiammella(c, x, y, 11, now); c.font = '600 13px "IBM Plex Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const w = c.measureText(testo).width / 2, tx = Math.max(8 + w, Math.min(W - 8 - w, x)); c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.strokeText(testo, tx, y + 26); c.fillStyle = '#ffc796'; c.fillText(testo, tx, y + 26); }
   c.restore();

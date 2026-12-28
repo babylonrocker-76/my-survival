@@ -2797,7 +2797,8 @@ function drawZone(cv2, k, mosso) {
       if (m.home || ZONE_LABEL[m.k] || ARMI[m.k]) continue; const t = m.c === 'place' ? m.n : `${m.n} (${hhmm(m.t)})`, w = c.measureText(t).width / 2; if (put.some(([a, b, q]) => Math.abs(a - x) < q + w + 4 && Math.abs(b - y) < 14)) continue; put.push([x, y, w]); if (m.c === 'danger' || m.c === 'people') segni.push({ x: x - w, y: y - 9, w: w * 2, h: 32 });
       c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(t, x, y + 18); c.fillText(t, x, y + 18); }
   }
-  for (const b of Object.values(st.boats || {})) { if (b.gone || b.su) continue; const x = X(b.x), y = Y(b.y); if (fuori(x, y, 6)) continue; c.fillStyle = '#1d3f66'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.lineTo(x + 5, y + 5); c.lineTo(x - 5, y + 5); c.closePath(); c.moveTo(x, y - 1); c.lineTo(x, y - 9); c.lineTo(x + 6, y - 1); c.closePath(); c.stroke(); c.fill(); } // le barche che hai usato
+  for (const b of Object.values(st.boats || {})) { if (b.gone || b.su) continue; const x = X(b.x), y = Y(b.y); if (fuori(x, y, 6)) continue; c.fillStyle = '#1d3f66'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.lineTo(x + 5, y + 5); c.lineTo(x - 5, y + 5); c.closePath(); c.moveTo(x, y - 1); c.lineTo(x, y - 9); c.lineTo(x + 6, y - 1); c.closePath(); c.stroke(); c.fill();
+    if (isBarge(b) && (b.vis || b === barges().filter(q => !q.vis).pop())) { const t = b.vis ? `«${b.name}»` : 'Barconi'; c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(245,238,224,.9)'; c.strokeText(t, x, y + 19); c.fillText(t, x, y + 19); } } // le barche che hai usato, e i barconi
   // la rotta a tappe (bussola da orienteering); la tappa di adesso è l'obiettivo e la segna drawMete
   const P = routePts(); if (P.length > 1 && hasOrient()) {
     c.strokeStyle = '#7a1fa2'; c.lineWidth = 3; c.setLineDash([]); c.lineJoin = 'round'; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke();
@@ -5915,6 +5916,16 @@ function drawIncendi(c, s, rox, roy, now, buio) {
   if (bino) return; let n = 0;
   for (const f of [...fuochiQui()].sort((a, b) => Math.hypot(a.px - gx(), a.py - gy()) - Math.hypot(b.px - gx(), b.py - gy()))) { const x = f.px * s - rox, y = f.py * s - roy, d = Math.hypot(f.px - gx(), f.py - gy()); if (x > 20 && y > 20 && x < W - 20 && y < H - 20) continue; if (d > 2500 * Math.max(.3, 1 - w.fog) || n >= 3) break; drawLontano(c, W, H, Math.atan2(y - H / 2, x - W / 2), d, Math.max(.3, forzaFuoco(f, st.t)), buio, now, `Incendio · ${fmtDist(Math.round(d / 10) * 10)}`); n++; }
 }
+// Il barcone più vicino (o il tuo, se ci sei già salito) quando è fuori dallo schermo: dalla riva è troppo al largo per vederlo
+const BARGE_VISTA = 700;
+function drawBargeMark(c, s, rox, roy) {
+  if (!st.barges || bino || isPocket(st.x) || bargeOn()) return; const d = b => Math.hypot(b.x - st.x, b.y - st.y), L2 = barges().sort((a, b) => d(a) - d(b)), b = L2.find(b => b.vis) || L2[0];
+  if (!b || d(b) > BARGE_VISTA) return; const x = b.x * s - rox, y = b.y * s - roy; if (x > 0 && y > 0 && x < W && y < H - 110) return;
+  const cx = W / 2, cy = H / 2, a = Math.atan2(y - cy, x - cx), t = `${b.vis ? `«${b.name}»` : 'Barconi'} · ${fmtDist(Math.round(d(b) / 5) * 5)}`; c.save(); c.font = '600 13px "IBM Plex Sans",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+  const w = c.measureText(t).width + 44, hw = w / 2 + 18, k = Math.min((cx - hw) / Math.max(1e-6, Math.abs(Math.cos(a))), (Math.sin(a) > 0 ? cy - 150 : cy - 120) / Math.max(1e-6, Math.abs(Math.sin(a)))), px = cx + Math.cos(a) * k, py = cy + Math.sin(a) * k;
+  c.fillStyle = 'rgba(16,24,30,.88)'; c.strokeStyle = '#e8d27a'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(px - w / 2, py - 15, w, 30, 8); c.fill(); c.stroke();
+  c.fillStyle = '#e8d27a'; c.save(); c.translate(px - w / 2 + 18, py); c.rotate(a); c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -7); c.lineTo(-2, 0); c.lineTo(-6, 7); c.closePath(); c.fill(); c.restore(); c.fillStyle = '#f3ecd9'; c.fillText(t, px - w / 2 + 34, py + .5); c.restore();
+}
 // ================= OSTILI: pattuglie e predoni =================
 let spawnT = 0;
 // dentro un edificio sei nascosto: chi sta fuori non ti vede. Chi si nasconde in casa, a sua volta, non guarda la strada
@@ -6713,13 +6724,16 @@ function bargeSpot(x0, y0, ang, R, far = 0) { // il posto più vicino dove un ba
   return null;
 }
 function bargeSite(dt) { // la prima volta che arrivi da quelle parti
-  if ((bargeT -= dt) > 0) return; bargeT = 1; kayakSite(); barcaRitrova(1); if (st.barges || isPocket(st.x)) return;
+  if ((bargeT -= dt) > 0) return; bargeT = 1; kayakSite(); barcaRitrova(1); if (isPocket(st.x) || bargeOn()) return;
   const T = d => { const [x, y] = toKm(d.lon, d.lat); return [x / TILE, y / TILE]; }, P = BARGES.map(T); if (Math.hypot(P[0][0] - gx(), P[0][1] - gy()) > 700) return;
   if (P.some(([x, y]) => [[0, 0], [60, 60], [-60, 60], [60, -60], [-60, -60]].some(([a, c]) => !realCovers(Math.floor((x + a) / L), Math.floor((y + c) / L)) && !osmFail.has(Math.floor((x + a) / OSM_TILE) + ',' + Math.floor((y + c) / OSM_TILE))))) return;
-  st.barges = 1;
-  P.forEach(([x, y], i) => { const sp = bargeSpot(x, y, BARGES[i].ang, 200, 20); if (!sp) return; const b = bTouch(newBarge(i, ...sp));
-    for (const [id, o] of blive) if (!st.boats[id] && boatDist(b, o.x, o.y) < 7) blive.delete(id); });
-  env = null; save();
+  // manca, o è finito in secca perché la mappa vera è arrivata dopo: si (ri)mette al suo posto, anche in una partita già iniziata. Quelli già abitati non si toccano
+  const no = P.map((_, i) => i).filter(i => { const b = st.boats?.['barcone' + i]; return !b || b.lock && !b.vis && !hullWet(b.x, b.y, b.ang); }); if (!no.length) return;
+  st.barges = 1; let n = 0;
+  for (const i of no) { const old = st.boats?.['barcone' + i], sp = bargeSpot(...P[i], BARGES[i].ang, 240, 20) || bargeSpot(...P[i], BARGES[i].ang, 240, 8); if (!sp) continue; n++;
+    const b = old ? Object.assign(old, { x: sp[0], y: sp[1] }) : bTouch(newBarge(i, ...sp));
+    for (const [id, o] of blive) if (!st.boats[id] && boatDist(b, o.x, o.y) < 7) blive.delete(id); }
+  if (n < no.length) bargeT = 20; if (n) { env = null; save(); }
 }
 // Due kayak tirati in secco, uno sul lungolago e uno a Malgrate, accanto ai moli: per arrivare ai barconi non serve nuotare
 const KAYAK_RIVA = [[45.85408, 9.38835], [45.85358, 9.37475]];
@@ -6821,7 +6835,7 @@ function bargeStep(dt) { // dopo il movimento, anche da sotto coperta
   for (const b of barges()) { const t = b.tow && boatOf(b.tow); if (b.tow && (!t || t.gone || t.id === st.boat || t.id === st.drag)) { b.tow = null; continue; } // presa dalla riva: non è più a poppa, e non ci deve tornare da sola
     if (!t) continue; const sp = accanto(b, t); if (sp) { [t.x, t.y] = sp; t.ang = b.ang; } }
   for (const b of barges()) { const t = deckOf(b); if (!t) { b.deck = null; continue; } t.su = b.id; t.x = b.x; t.y = b.y; t.ang = b.ang; } // quella issata va dove va il barcone
-  if (!on && !isPocket(st.x)) for (const b of barges()) if (!b.seen && Math.hypot(b.x - st.x, b.y - st.y) < 130) { b.seen = 1; if (!st.bargeTold) { st.bargeTold = 1; sting('discover'); log('Al largo del lungolago ci sono tre barconi enormi, incatenati alle boe. Nessuna passerella: per salirci bisogna arrivarci dall\'acqua, a nuoto o con una barca.', '#e8d27a'); save(); } }
+  if (!on && !isPocket(st.x)) for (const b of barges().sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))) if (!b.seen && Math.hypot(b.x - st.x, b.y - st.y) < 350) { b.seen = 1; if (!st.bargeTold) { st.bargeTold = 1; sting('discover'); log(`Al largo del lungolago, a ${Math.round(Math.hypot(b.x - st.x, b.y - st.y) / 10) * 10} m verso ${dirOf(b.x - st.x, b.y - st.y)}, ci sono dei barconi enormi, incatenati alle boe. Nessuna passerella: per salirci bisogna arrivarci dall\'acqua, a nuoto o con una barca. Segui l\'indicazione sul bordo dello schermo.`, '#e8d27a'); save(); } }
 }
 function bargeDrift(b, w, here) { // senza ormeggio e a motore spento il vento lo porta via, piano, finché non trova la riva
   if (moored(b) || b.on || w.wind < .15 || Math.hypot(b.x - gx(), b.y - gy()) > 1200 || !realCovers(Math.floor(b.x / L), Math.floor(b.y / L))) return;
@@ -9968,6 +9982,7 @@ function render(dt) {
     if (nitritoDa && !isPocket(st.x) && !bino) nitritoSegno(s, rox, roy, nowT);
     for (const cp of isPocket(st.x) ? [] : cpList(260)) { const off = cpCarOff(cp); if (!off) continue; const m = { ...cp, x: cp.x + Math.cos(cp.ang) * off, y: cp.y + Math.sin(cp.ang) * off }; drawFlashGlow(ctx, m, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark))); } // l'auto che se ne va a sirene spiegate
     if (!e.b) drawIncendi(ctx, s, rox, roy, nowT, Math.max(0, Math.min(darkMax, dark)));
+    if (!e.b) drawBargeMark(ctx, s, rox, roy);
     for (const cp of cps) { // lampeggianti: sopra il buio, e un segnale al bordo dello schermo quando sono lontani
       const x = cp.x * s - rox, y = cp.y * s - roy, d = Math.hypot(cp.x - st.x, cp.y - st.y);
       if (x > -200 && y > -200 && x < W + 200 && y < H + 200) drawFlashGlow(ctx, cp, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark)));

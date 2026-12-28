@@ -27,7 +27,7 @@ export const MIGLIORIE = {
 };
 export const misura = h => MISURE[h.lv];
 // un punto è sulla piattaforma?
-export const sopra = (h, x, y, m = 0) => { const M = misura(h); return Math.abs(x - h.x - .5) <= M.w / 2 + m && Math.abs(y - h.y - .5) <= M.h / 2 + m; };
+export const sopra = (h, x, y, m = 0) => { if (h.sopra) return h.sopra(x, y, m); const M = misura(h); return Math.abs(x - h.x - .5) <= M.w / 2 + m && Math.abs(y - h.y - .5) <= M.h / 2 + m; };
 // quanta ricaduta arriva fin lì (1 = come a terra) e quanto del vento e del freddo resta fuori
 export const schermo = h => h.up.pareti ? .45 : h.up.tetto ? .65 : .85;
 

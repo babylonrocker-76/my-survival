@@ -24,10 +24,11 @@ export function pocketCorner(tx, ty) {
 
 const LETTERE = { A: 'ARMADIO', F: 'FRIGO', D: 'DISPENSA', C: 'CASSETTO', B: 'BAGNO', S: 'SCAFFALE', P: 'FARMACIA', T: 'ATTREZZI', K: 'BANCALE', R: 'SCRIVANIA', Z: 'SACRESTIA', Y: 'RIFUGIO',
   L: 'BED', t: 'TABLE', s: 'SEDIA', g: 'SGABELLO', d: 'SOFA', p: 'PEW', b: 'COUNTER', r: 'CASSA', a: 'ALTAR', c: 'STOVE', l: 'LAVELLO', w: 'WC', v: 'DOCCIA', u: 'LAVATRICE', q: 'TV', j: 'LIBRERIA',
-  y: 'PIANTA', m: 'CAFFE', N: 'FORNO', n: 'LAVAGNA', k: 'CARRELLO', o: 'TROUGH', h: 'HAY', f: 'FENCE', X: 'CAR', x: 'CAR', W: 'WINDOW', E: 'USCITA', Q: 'QUADRO', G: 'MOTORE', '#': 'WALL' };
-const CASE = new Set(['casa', 'villa', 'casa_tua', 'cascina', 'baita', 'rifugio_alpino', 'bivacco', 'barcone', 'isola', 'faro']);
+  y: 'PIANTA', m: 'CAFFE', N: 'FORNO', n: 'LAVAGNA', k: 'CARRELLO', o: 'TROUGH', h: 'HAY', f: 'FENCE', X: 'CAR', x: 'CAR', W: 'WINDOW', E: 'USCITA', Q: 'QUADRO', G: 'MOTORE', '#': 'WALL', '~': 'WALL' };
+const CASE = new Set(['casa', 'villa', 'casa_tua', 'cascina', 'baita', 'rifugio_alpino', 'bivacco', 'barcone', 'isola', 'faro']), PIETRA = new Set(['castello', 'osservatorio', 'mulino']);
 const PAV_STANZA = { cucina: 'TILES', bagno: 'TILES', cantina: 'CONC', ripostiglio: 'CONC', magazzino: 'CONC', archivio: 'CONC', garage: 'CONC', rimessa: 'CONC', officina: 'CONC', fienile: 'DIRT', scuderia: 'DIRT',
-  serra: 'DIRT', veranda: 'TILES', rifugio: 'CONC', caveau: 'CONC', blindata: 'CONC', armeria: 'CONC', camera: 'WOOD', ufficio: 'WOOD', studio: 'WOOD', selleria: 'WOOD', sacrestia: 'WOOD', cella: 'CONC', ricovero: 'CONC' };
+  serra: 'DIRT', veranda: 'TILES', rifugio: 'CONC', caveau: 'CONC', blindata: 'CONC', armeria: 'CONC', camera: 'WOOD', ufficio: 'WOOD', studio: 'WOOD', selleria: 'WOOD', sacrestia: 'WOOD', cella: 'CONC', ricovero: 'CONC',
+  trono: 'TILES', cappella: 'TILES', galleria: 'TILES', laboratorio: 'TILES', tesoro: 'TILES', biblioteca: 'WOOD', salone: 'WOOD', torre: 'CONC', sotterraneo: 'CONC', cripta: 'CONC', cortile: 'GRAVEL' };
 
 const cache = new Map(); // pianta -> righe di testo
 const righe = p => { let r = cache.get(p); if (!r) cache.set(p, r = p.m.trim().split('\n')); return r; };
@@ -61,23 +62,24 @@ export function makeInterior(b, K, dup = 0, z = 0, stalla = false) {
   const ch = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? '#' : R[y][flip ? w - 1 - x : x];
   const g = new Uint8Array(w * h), o = new Uint8Array(w * h), cars = [], lots = { armadio: [], scaffale: [], cassetto: [], bancale: [] };
   // le stanze: tutto quello che si raggiunge senza passare da muri, porte e varchi
-  const room = new Int16Array(w * h).fill(-1), rooms = [], CHIUDE = '#WE+*_';
+  const room = new Int16Array(w * h).fill(-1), rooms = [], CHIUDE = p.s ? '#WE+_/~' : '#WE+*_';
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (room[y * w + x] >= 0 || CHIUDE.includes(ch(x, y))) continue;
     const q = [[x, y]], rm = { t: 'stanza', x0: x, y0: y, x1: x, y1: y }, id = rooms.push(rm) - 1; room[y * w + x] = id;
     for (let i = 0; i < q.length; i++) { const [cx, cy] = q[i], d = ch(cx, cy);
-      if (d >= '1' && d <= '9') rm.t = p.r[d] || rm.t;
+      if (p.r?.[d]) rm.t = p.r[d];
       rm.x0 = Math.min(rm.x0, cx); rm.x1 = Math.max(rm.x1, cx); rm.y1 = Math.max(rm.y1, cy);
       for (const [a, c] of N4) { const nx = cx + a, ny = cy + c; if (room[ny * w + nx] < 0 && !CHIUDE.includes(ch(nx, ny))) { room[ny * w + nx] = id; q.push([nx, ny]); } } }
   }
-  const base = stalla ? G.DIRT : G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
+  const base = stalla ? G.DIRT : G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : PIETRA.has(kind) ? G.CONC : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
   for (const rm of rooms) rm.g = rm.t === 'soggiorno' && hash(b.x0, b.y0, 883) < .3 ? G.CARPET : G[PAV_STANZA[rm.t]] || base;
   let start = null, locked = false;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const c = ch(x, y), i = y * w + x; let r = room[i];
     if (r < 0) for (const [a, d] of N4) { const nx = x + a, ny = y + d; if (nx >= 0 && ny >= 0 && nx < w && ny < h && room[ny * w + nx] >= 0) { r = room[ny * w + nx]; break; } } // sotto porte e muri: il pavimento della stanza accanto
     g[i] = r >= 0 ? rooms[r].g : base;
-    if (LETTERE[c]) o[i] = O[LETTERE[c]];
+    if (p.s?.[c]) o[i] = K.S(p.s[c]); // gli arredi del castello
+    else if (LETTERE[c]) o[i] = O[LETTERE[c]];
     else if (c === '+') o[i] = kind === 'casa_tua' || hash(b.x0 + x, b.y0 + y, 884) < .55 ? O.DOOR_OPEN : O.DOOR;
     else if (c === 'J' && foc.camino) o[i] = K.CAMINO;
     else if (c === 'H' && foc.stufa) o[i] = K.STUFA;

@@ -201,7 +201,7 @@ export const SKILLS = {
 };
 export const MANUALS = {
   manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione', 'pesca'],
-  manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'],
+  manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'], erbario: ['raccolta', 'soccorso', 'coltivazione'],
 };
 
 export function levelOf(xp) { let l = 0; for (let i = 1; i < LEVELS.length; i++) if (xp >= LEVELS[i]) l = i; return l; }

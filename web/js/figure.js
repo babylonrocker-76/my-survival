@@ -9,7 +9,7 @@ function shade(hex, k) {
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 // colori dei capi: maglia/maglione e pantaloni
 const TOPS = { abiti_lavoro: ['#3d4757', '#2a2e36'], vestiti_inv: ['#6a5140', '#3b4033'], mimetica: ['#5d6340', '#4d5336'] };
-const EXTS = { giacca: '#4e5a3a', giacca_lavoro: '#4a4d53', tuta: '#c9ab2e', tuta_ignifuga: '#a4844a', tuta_nbc: '#5b6345', poncho: '#3c4836' };
+const EXTS = { giacca: '#4e5a3a', giacca_lavoro: '#4a4d53', tuta: '#c9ab2e', tuta_ignifuga: '#a4844a', tuta_nbc: '#5b6345', poncho: '#3c4836', mantello_lupo: '#6b625a' };
 
 export function drawFigure(c, W, H, eq, wield) {
   const u = H / 100, cx = W / 2, X = v => cx + v * u, Y = v => v * u;
@@ -146,19 +146,19 @@ export function drawFigure(c, W, H, eq, wield) {
   }
   // giubbotto antiproiettile
   if (eq.corazza) {
-    const v = '#363b2e';
+    const v = eq.corazza === 'cotta_maglia' ? '#858c93' : '#363b2e';
     shape([[-10.8, 23], [-6.8, 21], [0, 26.6], [6.8, 21], [10.8, 23], [11.3, 37], [11, 50], [0, 51.6], [-11, 50], [-11.3, 37]], v, { k: .6 });
     for (const x of [-8.8, -3, 2.8]) { shape([[x, 40], [x + 5.6, 40], [x + 5.6, 47.4], [x, 47.4]], shade(v, 1.12), { k: .25, lw: .3 }); stroke([[x + .3, 41.6], [x + 5.3, 41.6]], 'rgba(0,0,0,.45)', .35); }
     for (let y = 26; y < 38; y += 2.2) stroke([[-7.4, y + 4], [7.4, y + 4]], 'rgba(0,0,0,.25)', .25);
   }
   // poncho: copre busto e braccia
-  if (ext === 'poncho') {
+  if (ext === 'poncho' || ext === 'mantello_lupo') {
     shape([[-4.2, 19], [-12, 20.8], [-18.6, 30], [-21.8, 58], [-11, 62], [0, 63], [11, 62], [21.8, 58], [18.6, 30], [12, 20.8], [4.2, 19]], EXT, { k: .7 });
     for (const x of [-15, -6, 6, 15]) curve(x * .35, 24, x * .8, 40, x, 60, 'rgba(0,0,0,.22)', .5);
     shape([[-5, 18.8], [0, 21.8], [5, 18.8], [5.2, 21], [0, 23.8], [-5.2, 21]], shade(EXT, .8), { k: .5, lw: .3 });
   }
   // spallacci dello zaino
-  if (eq.schiena && ext !== 'poncho') {
+  if (eq.schiena && ext !== 'poncho' && ext !== 'mantello_lupo') {
     for (const s of [-1, 1]) { shape([[s * 5.8, 19.6], [s * 9.4, 19.8], [s * 9.6, 30], [s * 9, 44.6], [s * 6.6, 44.6], [s * 7, 30]], '#2e3723', { k: .6, lw: .3 }); shape([[s * 7.1, 38.6], [s * 9.2, 38.6], [s * 9.2, 40.6], [s * 7.1, 40.6]], '#151515', { k: .2, lw: .2 }); }
     stroke([[-7.6, 33], [7.6, 33]], '#1f2618', .8); shape([[-1.2, 32.2], [1.2, 32.2], [1.2, 33.8], [-1.2, 33.8]], '#111', { k: .2, lw: .2 });
   }
@@ -166,7 +166,7 @@ export function drawFigure(c, W, H, eq, wield) {
   // ---- braccia e mani ----
   const handC = eq.mani ? '#262628' : SKIN;
   const handAt = s => [s * (15.7 + bulk * .45), 55.6];
-  if (ext !== 'poncho') for (const s of [-1, 1]) {
+  if (ext !== 'poncho' && ext !== 'mantello_lupo') for (const s of [-1, 1]) {
     const b = bulk * .45, ap = [[s * (11.6 + b * .5), 23.6, 3.3 + bulk * .5], [s * (13.6 + b), 31, 3 + bulk * .45], [s * (14.6 + b), 39.5, 2.7 + bulk * .4], [s * (15.3 + b), 46.5, 2.45 + bulk * .35], [s * (15.6 + b), 51.4, 2.2 + bulk * .3]];
     if (sleeveC) {
       shape(limbPts(ap), sleeveC, { k: .9, hi: s < 0 ? .24 : .1, lo: s < 0 ? .3 : .5 });
@@ -229,6 +229,9 @@ export function drawFigure(c, W, H, eq, wield) {
     shape([[-8, 8.4], [-7.6, 2.6], [-4, -.8], [0, -1.6], [4, -.8], [7.6, 2.6], [8, 8.4]], '#56613f', { k: .8 });
     shape([[-8.8, 7.2], [8.8, 7.2], [8.8, 9.2], [-8.8, 9.2]], '#465134', { k: .4, lw: .3 });
     stroke([[-6.2, 9], [[-5, 16], [0, 18.6]], [[5, 16], [6.2, 9]]], 'rgba(25,25,20,.7)', .4);
+  } else if (head === 'elmo_cavaliere') {
+    shape([[-8.2, 17.5], [-8.4, 7], [-7, 1.4], [-3.4, -1.6], [0, -2.2], [3.4, -1.6], [7, 1.4], [8.4, 7], [8.2, 17.5], [4.4, 20], [2, 11.5], [0, 10.6], [-2, 11.5], [-4.4, 20]], '#a9b0b6', { k: .6 });
+    shape([[-7, 7.6], [7, 7.6], [7, 9], [-7, 9]], '#23272b', { k: .3, lw: .2 }); curve(0, -2, 5, -9, 11, -4, '#a3282a', 2.2);
   } else if (head === 'cappello') {
     oval(0, 6.8, 10.6, 2.3, '#5e4f35'); oval(0, 6.4, 10, 1.7, '#6b5a3c');
     shape([[-5.7, 6.8], [-5.6, 2], [-3, .2], [0, -.2], [3, .2], [5.6, 2], [5.7, 6.8]], '#7b6848', { k: .8 });
@@ -252,7 +255,7 @@ export function drawFigure(c, W, H, eq, wield) {
 }
 function drawWeapon(c, X, Y, u, hx, hy, w, paint, poly, rrect, line) {
   if (!w || w === 'pugni') return;
-  const LONG = ['fucile', 'carabina', 'fucile_ass', 'balestra', 'pompa'], AXE = ['ascia', 'tomahawk', 'piccozza', 'ascia_pietra'], BLADE = ['machete', 'coltello'];
+  const LONG = ['fucile', 'carabina', 'fucile_ass', 'balestra', 'pompa'], AXE = ['ascia', 'tomahawk', 'piccozza', 'ascia_pietra'], BLADE = ['machete', 'spada_castellano', 'coltello'];
   if (w === 'pistola') { paint(poly([[hx - 1, hy - 1.4], [hx - 7.6, hy - 1.4], [hx - 7.6, hy + .8], [hx - 1, hy + .8]]), '#232323', hx - 8, hx); paint(rrect(hx - 1.6, hy - .6, 2.2, 4, .5), '#2d2a27', hx - 2, hx + 1); return; }
   if (w === 'arco_compound') { c.beginPath(); c.moveTo(X(hx - 2), Y(hy - 17)); c.quadraticCurveTo(X(hx - 8), Y(hy), X(hx - 2), Y(hy + 17)); c.strokeStyle = '#2b2f2b'; c.lineWidth = 1.7 * u; c.stroke(); line([[hx - 2, hy - 17], [hx - 2, hy + 17]], '#d8d0c0', .25); for (const k of [-17, 17]) paint(rrect(hx - 3.4, hy + k - 1.4, 2.8, 2.8, 1.4), '#6a6f73', hx - 4, hx); return; }
   if (w === 'arco') { c.beginPath(); c.moveTo(X(hx - 2), Y(hy - 22)); c.quadraticCurveTo(X(hx - 9), Y(hy), X(hx - 2), Y(hy + 22)); c.strokeStyle = '#6b4a2a'; c.lineWidth = 1.2 * u; c.stroke(); line([[hx - 2, hy - 22], [hx - 2, hy + 22]], '#d8d0c0', .25); return; }

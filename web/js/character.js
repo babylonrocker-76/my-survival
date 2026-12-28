@@ -27,6 +27,7 @@ function drawWeapon(c, w, hx, hy, u) {
       for (const k of [-1, 1]) { c.fillStyle = '#6a6f73'; c.beginPath(); c.arc(hx + u * .08, hy + k * u * .25, u * .05, 0, 7); c.fill(); }
       cap(c, hx + u * .08, hy - u * .25, hx + u * .08, hy + u * .25, 1, '#ddd'); break;
     case 'pistola': rr(c, hx - u * .02, hy - u * .04, u * .24, u * .08, u * .02, '#1f1f1f'); break;
+    case 'spada_castellano': rr(c, hx - u * .12, hy - u * .03, u * .14, u * .06, u * .02, '#5a2a22'); rr(c, hx + u * .02, hy - u * .14, u * .05, u * .28, u * .02, '#c9a24a'); c.fillStyle = '#dfe4e7'; c.beginPath(); c.moveTo(hx + u * .07, hy - u * .045); c.lineTo(hx + u * .78, hy - u * .03); c.lineTo(hx + u * .86, hy); c.lineTo(hx + u * .78, hy + u * .03); c.lineTo(hx + u * .07, hy + u * .045); c.fill(); c.fillStyle = 'rgba(60,70,80,.45)'; c.fillRect(hx + u * .1, hy - u * .008, u * .62, u * .016); break;
     case 'machete': rr(c, hx - u * .06, hy - u * .03, u * .1, u * .06, u * .02, '#2a2a2a'); c.fillStyle = '#c3c7c9'; c.beginPath(); c.moveTo(hx + u * .04, hy - u * .04); c.lineTo(hx + u * .5, hy - u * .06); c.quadraticCurveTo(hx + u * .56, hy, hx + u * .48, hy + u * .05); c.lineTo(hx + u * .04, hy + u * .03); c.fill(); break;
     case 'coltello': rr(c, hx - u * .04, hy - u * .025, u * .08, u * .05, u * .015, '#3b2a1d'); c.fillStyle = '#d0d3d5'; c.beginPath(); c.moveTo(hx + u * .04, hy - u * .025); c.lineTo(hx + u * .24, hy); c.lineTo(hx + u * .04, hy + u * .025); c.fill(); break;
     case 'ascia': case 'ascia_pietra':

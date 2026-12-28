@@ -18,7 +18,8 @@ import { drawMount } from './npc.js';
 import { drawBoat } from './barche.js';
 import { grande, drawTronco } from './casetta.js';
 import { drawBargeObj } from './barcone.js';
-import { drawGrammofono, rifatta, suRecinto } from './isola.js';
+import { drawGrammofono, rifatta, suRecinto, suIsola, centro } from './isola.js';
+import { SPECIALI, TESORO, siepe, drawSpeciale, drawSiepe, drawPavimento, drawArredoCastello } from './castello.js';
 import { innevato, drawAbeteInnevato, drawNeveChioma, drawNeveTerra } from './neve.js';
 
 const GROUND = {
@@ -108,7 +109,7 @@ function drawObj(c, o, px, py, tx, ty, lot) {
       for (let k = 0; k < 5; k++) { const a = k * 1.26 + h * 6, d = s * .16; c.fillStyle = k & 1 ? '#3a4d2d' : '#435a33'; c.beginPath(); c.arc(px + s / 2 + Math.cos(a) * d, py + s / 2 + Math.sin(a) * d, s * .24, 0, 7); c.fill(); }
       c.fillStyle = '#56703f'; c.beginPath(); c.arc(px + s * .42, py + s * .4, s * .16, 0, 7); c.fill();
       if (innevato(lot)) drawNeveChioma(c, px + s / 2, py + s / 2, s * .38, tx, ty); break; }
-    case O.HEDGE: { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px + s * .2, py + s * .25, s, s - 2);
+    case O.HEDGE: { if (suIsola(tx + .5, ty + .5)) { const [a, d] = centro(); if (siepe(tx - a, ty - d) === '#') { drawSiepe(c, px, py, s, tx, ty, (i, j) => siepe(tx - a + i, ty - d + j) === '#'); break; } } c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px + s * .2, py + s * .25, s, s - 2);
       c.fillStyle = '#30432a'; c.fillRect(px, py + 1, s, s - 2);
       for (let k = 0; k < 4; k++) { c.fillStyle = k & 1 ? '#3b5331' : '#46603a'; c.beginPath(); c.arc(px + s * (.2 + k * .22), py + s * (.42 + hash(tx, ty, k) * .16), s * .22, 0, 7); c.fill(); }
       c.fillStyle = 'rgba(160,180,110,.25)'; c.fillRect(px + s * .2, py + s * .25, s * .3, s * .1); break; }
@@ -213,7 +214,7 @@ function drawFurniture(c, o, px, py, s, tx, ty) {
     case O.STOVE: box(c, px, py, s, '#9a9c9e', 2); c.fillStyle = '#333'; for (const [a2, b2] of [[.3, .3], [.7, .3], [.3, .66], [.7, .66]]) { c.beginPath(); c.arc(px + s * a2, py + s * b2, s * .12, 0, 7); c.fill(); }
       c.fillStyle = '#ccc'; for (let k = 0; k < 4; k++) c.fillRect(px + (5 + k * 4) * q, py + s - 5 * q, 2 * q, 2 * q); break;
     default:
-      if (o >= O.STRUCT) { let id = STRUCT_IDS[o - O.STRUCT]; if (id === 'fuoco' && !structLookup(tx, ty)) id = 'fuoco_spento'; if (id === 'camino' || id === 'stufa') drawFocolare(c, id, px, py, s, !!structLookup(tx, ty), backLookup(tx, ty), tx); else if (TRAPS[id]) drawTrap(c, id, px, py, s, trapLookup(tx, ty)); else drawStruct(c, id, px, py, s); }
+      if (o >= O.STRUCT) { let id = STRUCT_IDS[o - O.STRUCT]; if (id === 'fuoco' && !structLookup(tx, ty)) id = 'fuoco_spento'; if (id === 'camino' || id === 'stufa') drawFocolare(c, id, px, py, s, !!structLookup(tx, ty), backLookup(tx, ty), tx); else if (TRAPS[id]) drawTrap(c, id, px, py, s, trapLookup(tx, ty)); else drawStruct(c, id, px, py, s, tx, ty); }
   }
 }
 
@@ -243,7 +244,8 @@ function drawFocolare(c, id, px, py, s, lit, d = 0, seed = 0) {
   }
   c.restore();
 }
-export function drawStruct(c, id, px, py, s) {
+export function drawStruct(c, id, px, py, s, tx = 0, ty = 0) {
+  if (drawArredoCastello(c, id, px, py, s, tx, ty)) return;
   if (TRAPS[id]) return drawTrap(c, id, px, py, s);
   switch (id) {
     case 'fuoco': {
@@ -424,6 +426,8 @@ export function drawLocal(c, W, H, st, mods, extra) {
     }
   }
   if (extra.ghost) { c.globalAlpha = .55; drawStruct(c, extra.ghost.id, extra.ghost.x * s - ox, extra.ghost.y * s - oy, s); c.globalAlpha = 1; c.strokeStyle = extra.ghost.ok ? '#e8d27a' : '#d04a3a'; c.strokeRect(extra.ghost.x * s - ox + .5, extra.ghost.y * s - oy + .5, s - 1, s - 1); }
+  if (!pocket && Math.hypot(camX - centro()[0], camY - centro()[1]) < 110) { const [a, d] = centro(); drawPavimento(c, x => (x + a) * s - ox, y => (y + d) * s - oy, s); } // il tempietto
+  if (extra.inBuilding?.kind === 'castello' && extra.inBuilding.pocket) { const b = extra.inBuilding, [a, d] = TESORO.porta, [x0, y0, x1, y1] = TESORO.r; if (tileAtR(b.x0 + a, b.y0 + d, mods).o >= O.STRUCT) { c.fillStyle = '#15120f'; c.fillRect((b.x0 + x0) * s - ox, (b.y0 + y0) * s - oy, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s); } }
   if (extra.ground) extra.ground(c, { ox, oy, s }); // cavi stesi per terra, spie e fumo dei generatori: sotto il giocatore e sotto i tetti
   // giocatore
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
@@ -445,6 +449,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if (b.canopy) drawCanopy(c, b, ox, oy, s, [camX * s - ox, camY * s - oy]);
     if ((b.noRoof && b.kind !== 'cantiere') || b === inB || (inB && b.x0 === inB.x0 && b.y0 === inB.y0)) continue;
     if (b.poly) { // edifici reali: il tetto segue la sagoma vera
+      if (SPECIALI.has(b.kind)) { drawSpeciale(c, b, centro(), ox, oy, s, innevato(lot) || extra.snow > .2); roofDoors(c, b, ox, oy, s, mods); continue; }
       c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
       drawBuildingTop(c, b, ox, oy, s, lot.destr, innevato(lot) || extra.snow > .2); c.restore();
       c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = Math.max(1, s * .06); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.stroke();
@@ -535,7 +540,7 @@ function floorPat(c, g) {
   else return (floorPats[k] = null);
   return (floorPats[k] = c.createPattern(cv, 'repeat'));
 }
-const WALL_IN = { barcone: '#a9794c', capannone: '#9a9c9e', box: '#9a9c9e', fienile: '#8a7055', maneggio: '#8a7055', chiesa: '#d8cfbd' };
+const WALL_IN = { castello: '#b9b1a1', osservatorio: '#c9c0ae', mulino: '#b3a68f', barcone: '#a9794c', capannone: '#9a9c9e', box: '#9a9c9e', fienile: '#8a7055', maneggio: '#8a7055', chiesa: '#d8cfbd' };
 function drawInterior(c, b, ox, oy, s, mods) {
   const { E, ang } = bgeom(b), P = b.poly;
   const poly = () => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); };
@@ -612,12 +617,13 @@ function drawPocket(c, b, ox, oy, s, tAt) {
   drawArredi(c, b, ox, oy, s, tAt, (o, s2, tx, ty) => drawFurniture(c, o, 0, 0, s2, tx, ty));
   // muri
   each((x, y, o) => { if (o !== O.WALL && o !== O.WINDOW && !(DOORS.has(o))) return; if (DOORS.has(o)) return; c.fillStyle = wcol; c.fillRect(X(x) - .5, Y(y) - .5, s + 1, s + 1); });
+  if (b.kind === 'castello') each((x, y, o) => { if (o === O.WALL && [-1, 0, 1].every(i => [-1, 0, 1].every(j => isW(x + i, y + j)))) { c.fillStyle = '#15120f'; c.fillRect(X(x) - .5, Y(y) - .5, s + 1, s + 1); } }); // la roccia fra il castello e i sotterranei
   each((x, y, o) => { if (o !== O.WALL && o !== O.WINDOW) return; const e = Math.max(1.5, s * .09);
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { if (isW(x + dx, y + dy)) continue; c.fillStyle = '#4a4038';
       if (dy) c.fillRect(X(x) - .5, dy < 0 ? Y(y) : Y(y) + s - e, s + 1, e); else c.fillRect(dx < 0 ? X(x) : X(x) + s - e, Y(y) - .5, e, s + 1); } });
   // finestre: nello spessore del muro, dritte lungo la parete
   const sani = b.kind === 'isola' && rifatta('infissi');
-  each((x, y, o) => { if (o !== O.WINDOW) return; const hz = isW(x - 1, y) && isW(x + 1, y), broken = !sani && hash(x & 4095, y & 4095, 4) < .15;
+  each((x, y, o) => { if (o !== O.WINDOW) return; const hz = isW(x - 1, y) && isW(x + 1, y), broken = !sani && !SPECIALI.has(b.kind) && hash(x & 4095, y & 4095, 4) < .15;
     c.save(); c.translate(X(x) + s / 2, Y(y) + s / 2); if (!hz) c.rotate(Math.PI / 2); c.fillStyle = '#f4efe4'; c.fillRect(-s / 2 - .5, -s * .3, s + 1, s * .6);
     const g = c.createLinearGradient(0, -s * .2, 0, s * .2); g.addColorStop(0, '#b3cedb'); g.addColorStop(1, '#5f8294'); c.fillStyle = g; c.fillRect(-s * .46, -s * .2, s * .92, s * .4); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(-s * .4, -s * .14, s * .2, s * .28); c.fillStyle = '#f4efe4'; c.fillRect(-s * .025, -s * .2, s * .05, s * .4);
     if (broken) { c.fillStyle = 'rgba(18,24,28,.7)'; c.beginPath(); c.moveTo(-s * .3, -s * .2); c.lineTo(s * .3, -s * .15); c.lineTo(s * .1, s * .2); c.lineTo(-s * .15, s * .1); c.fill(); }
@@ -663,6 +669,12 @@ function drawDecor(c, b, ox, oy, s, tAt) {
     else { c.fillStyle = '#8a7a62'; c.fillRect(-s * .18, -s * .12, s * .36, s * .24); c.strokeStyle = '#5c4f3e'; c.lineWidth = 1; c.strokeRect(-s * .18, -s * .12, s * .36, s * .24); } // scatola
     c.restore(); };
   for (const r of b.rooms || []) {
+    if (b.kind === 'castello' && r.t === 'trono') { rug((r.x0 + r.x1 + 1) / 2 - 1.5, r.y0 + .4, 3, r.y1 - r.y0 + .6, '#8c2430', '#d9b15a'); continue; }
+    if (b.kind === 'castello' && r.t === 'cortile') { // quattro prati, e l'acciottolato fra l'uno e l'altro
+      for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = 4.6, h = 4.4, x = r.x0 + .3 + i * (r.x1 - r.x0 + .4 - w), y = r.y0 + .3 + j * (r.y1 - r.y0 + .4 - h); c.fillStyle = '#8f8a7e'; c.fillRect(px(x) - s * .12, py(y) - s * .12, (w + .24) * s, (h + .24) * s); c.fillStyle = '#4f6e36'; c.fillRect(px(x), py(y), w * s, h * s);
+        for (let k = 0; k < 60; k++) { c.fillStyle = k % 9 ? k & 1 ? '#5d7f40' : '#456230' : ['#e9e2c4', '#d98a94', '#c9b13f'][k % 3]; c.fillRect(px(x + .1 + hash(k, i * 2 + j, 1412) * (w - .3)), py(y + .1 + hash(k, i * 2 + j, 1413) * (h - .3)), s * .1, s * (k % 9 ? .2 : .1)); } }
+      continue; }
+    if (b.kind === 'castello' && (r.t === 'biblioteca' || r.t === 'cappella')) rug((r.x0 + r.x1 + 1) / 2 - 1, r.y0 + 2, 2, r.y1 - r.y0 - 2, r.t === 'cappella' ? '#3b3f6b' : '#6a2f2a', '#c9a36a');
     const w = r.x1 - r.x0 + 1, h = r.y1 - r.y0 + 1;
     let tb = null; for (let y = r.y0; y <= r.y1 && !tb; y++) for (let x = r.x0; x <= r.x1; x++) if (tAt(x, y).o === O.TABLE && b.inside(x, y)) { tb = [x, y]; break; }
     if ((r.t === 'soggiorno' || r.t === 'camera') && w >= 4 && h >= 4) {
@@ -673,7 +685,7 @@ function drawDecor(c, b, ox, oy, s, tAt) {
     if (r.t === 'bagno') { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (free(x, y) && hash(x, y, 13) < .2) { rug(x + .15, y + .2, .7, .5, '#7d97a8', '#e8eef2'); y = r.y1 + 1; break; } }
     if (!b.pocket && tb && (r.t === 'soggiorno' || r.t === 'cucina')) for (const [dx, dy, a] of [[-1, 0, -Math.PI / 2], [1, 0, Math.PI / 2], [0, -1, 0], [0, 1, Math.PI]]) if (free(tb[0] + dx, tb[1] + dy)) chair(tb[0] + dx, tb[1] + dy, a + Math.PI);
     if (!b.pocket && (r.t === 'soggiorno' || r.t === 'ufficio')) { const cs = [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]]; const [x, y] = cs[Math.floor(hash(r.x0, r.y1, 14) * 4)]; if (free(x, y)) plant(x, y); }
-    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const k = hash(x, y, 15); if (k < .09 && b.kind !== 'barcone' && !(b.kind === 'isola' && rifatta('sgombero')) && free(x, y) && !(tb && Math.abs(x - tb[0]) + Math.abs(y - tb[1]) <= 1)) junk(x, y, k / .09); }
+    for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const k = hash(x, y, 15); if (k < .09 && b.kind !== 'barcone' && !SPECIALI.has(b.kind) && !(b.kind === 'isola' && rifatta('sgombero')) && free(x, y) && !(tb && Math.abs(x - tb[0]) + Math.abs(y - tb[1]) <= 1)) junk(x, y, k / .09); }
   }
 }
 // porta vista dall'alto, nel sistema del muro (asse x lungo il muro, y attraverso)
@@ -717,7 +729,7 @@ function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
   const gAt = (x, y) => groundAt(Math.floor(x), Math.floor(y), mods);
   c.save();
   // gli edifici restano fuori dal disegno delle strade
-  c.beginPath(); c.rect(0, 0, c.canvas.width, c.canvas.height);
+  c.beginPath(); c.rect(0, 0, c.canvas.width * 4, c.canvas.height * 4); // con la vista allargata (in auto, dal terrazzo) l'area è più grande dello schermo
   const seenB = new Set();
   for (const lot of lotsV) for (const b of lot.blds) if (b.poly && !seenB.has(b)) { seenB.add(b); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); }
   c.clip('evenodd');

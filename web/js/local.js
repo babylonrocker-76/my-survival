@@ -7,6 +7,7 @@ import { isPocket, geo, pocketCorner, makeInterior } from './interiors.js';
 import { fillCentro, fillCampo, fillGrande } from './centro.js';
 import { fillBunker } from './bunker.js';
 import { BARGE_DUP, bargeOut } from './barcone.js';
+import { ARREDI } from './castello.js';
 import { realInit, realCovers, realFill, realHome, roadDirAt, roadAngleAt } from './real.js';
 
 export const L = 30; // lato del lotto in caselle (m)
@@ -36,12 +37,12 @@ export const OBJ_NAME = {
 export const STRUCT_IDS = ['fuoco', 'giaciglio', 'letto', 'banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'raccoglitore', 'stufa', 'trappola', 'orto', 'rifugio', 'generatore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio',
   'laccio', 'pietra', 'nassa', 'gabbia', 'cappio', 'frusta', 'frusta_lama', 'fossa', 'tagliola', 'chiodi', 'rete_strappo', 'filo_barattoli', 'allarme_filo', 'filo_arco', 'filo_balestra', 'filo_pistola', 'filo_fucile', 'filo_pompa', 'filo_carabina', 'filo_molotov', 'filo_granata', 'filo_carica',
   'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'luci', 'stufetta', 'piastra', 'pompa', 'cb', 'allarme',
-  'camino', 'grammofono'];
-const CASELLE = { O, G, CAMINO: O.STRUCT + STRUCT_IDS.indexOf('camino'), STUFA: O.STRUCT + STRUCT_IDS.indexOf('stufa') };
+  'camino', 'grammofono', ...ARREDI]; // si aggiunge solo in fondo: i salvataggi tengono il numero
+const CASELLE = { O, G, CAMINO: O.STRUCT + STRUCT_IDS.indexOf('camino'), STUFA: O.STRUCT + STRUCT_IDS.indexOf('stufa'), S: id => O.STRUCT + STRUCT_IDS.indexOf(id) };
 
 const BLOCK = new Set([1, 2, 3, 18, 4, 6, 8, 9, 10, 12, 13, 14, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]);
 export function blocks(o) {
-  if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio', 'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'stufetta', 'piastra', 'pompa', 'cb', 'camino', 'grammofono'].includes(STRUCT_IDS[o - O.STRUCT]);
+  if (o >= O.STRUCT) return ['banco', 'cassa', 'barricata', 'muro_legno', 'sacchi', 'stufa', 'generatore', 'raccoglitore', 'tenda', 'muro_mattoni', 'filo', 'solare', 'bersaglio', 'generatore_p', 'pannello_p', 'accumulo', 'accu_auto', 'stufetta', 'piastra', 'pompa', 'cb', 'camino', 'grammofono', ...ARREDI].includes(STRUCT_IDS[o - O.STRUCT]);
   return BLOCK.has(o);
 }
 export const isDoor = o => o === 3 || o === 17 || o === 18 || o === 19;
@@ -168,7 +169,7 @@ export function dropLots(x0, y0, x1, y1) {
   for (const [k, lot] of lots) { const p = lot.pocket ? 2 * L : 0, X = geo(lot.lx * L), Y = geo(lot.ly * L); if (X + L + p > x0 && X - p < x1 && Y + L + p > y0 && Y - p < y1) lots.delete(k); }
   for (const [k, n] of inners) { const b = n.out; if (b.x1 >= x0 && b.x0 <= x1 && b.y1 >= y0 && b.y0 <= y1) inners.delete(k); }
 }
-function initReal() { realInit({ O, G, L, BTYPES }); }
+function initReal() { realInit({ O, G, L, BTYPES, S: CASELLE.S }); }
 export function getLot(lx, ly, mods) {
   const k = lx + ',' + ly;
   let lot = lots.get(k);

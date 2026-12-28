@@ -29,6 +29,36 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Banco del giardiniere**: Pala (100%) · Martello (100%) · Sega (70%) · Chiodi (100%, 10-20) · Chiave inglese (50%)
 - **Scrittoio**: Lampada LED (60%) · Fiammiferi (80%, 1-2) · Coperta (60%) · Mazzo di carte (40%) · Lampadine e portalampada (40%)
 
+### Il castello sull'isola
+
+Mura spesse due metri, quattro torri, una corte sotto una vetrata, stanze su stanze e sotto, scavati nella roccia, i sotterranei. Nessuno lo segna sulle carte.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Armadio di noce**: Coperta (50%, 1-2) · Stoffa (70%, 2-5) · Giaccone invernale (20%) · Guanti imbottiti (30%) · Berretto di lana (30%) · Cuoio (30%, 1-2)
+- **Cassettone**: Fiammiferi (50%, 1-3) · Stoffa (50%, 1-3) · Oggetti d'oro (35%, 1-2) · Mazzo di carte (15%) · Batterie (30%, 1-3)
+- **Dispensa**: Scatoletta di fagioli (70%, 1-3) · Riso (60%, 1-2) · Farina (50%, 1-2) · Sale (50%) · Barattolo di miele (50%) · Biscotti (40%, 1-2)
+- **Scaffale**: Corda (50%, 1-2) · Bottiglia vuota (60%, 1-3) · Scatoletta di fagioli (40%, 1-2) · Bottiglia di vino (40%) · Semi (40%, 1-2) · Chiodi (50%, 6-14)
+- **Rastrelliera**: Frecce (70%, 5-10) · Dardi per balestra (60%, 4-8) · Arco ricurvo (30%) · Lancia (40%) · Coltello (40%) · Ascia (30%)
+- **Scaffale delle erbe**: Erbe medicinali (90%, 1-3) · Alcol denaturato (50%) · Bende (50%, 1-2) · Bottiglia vuota (60%, 1-2) · Disinfettante (40%)
+- **Casse e materiali**: Asse di legno (70%, 3-7) · Chiodi (70%, 10-20) · Mattoni (50%, 3-6) · Ciocco di legno (70%, 2-4) · Sacco di cemento (25%) · Vetro (40%, 1-3)
+- **Scrittoio**: Carta (70%, 1-4) · Lampadine e portalampada (30%) · Bussola (20%) · Fiammiferi (50%, 1-2) · Oggetti d'oro (20%)
+- **Mobile da toeletta**: Bende (50%, 1-2) · Disinfettante (40%) · Antidolorifici (40%, 1-2) · Stoffa (50%, 1-2)
+
+### L'osservatorio
+
+Una cupola di rame in mezzo al bosco, con un telescopio d'ottone.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Tavolo dell'astronomo**: Carta (70%, 1-4) · Lampadine e portalampada (30%) · Bussola (20%) · Fiammiferi (50%, 1-2) · Oggetti d'oro (20%)
+
+### Il mulino ad acqua
+
+La ruota gira ancora, spinta dall'Adda, e fa girare la macina.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Sacchi del mugnaio**: Farina (80%, 1-3) · Semi (50%, 1-2) · Corda (40%) · Asse di legno (40%, 1-3)
+- **Scaffale del mugnaio**: Corda (50%, 1-2) · Bottiglia vuota (60%, 1-3) · Scatoletta di fagioli (40%, 1-2) · Bottiglia di vino (40%) · Semi (40%, 1-2) · Chiodi (50%, 6-14)
+
 ### Barcone
 
 Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.
@@ -352,7 +382,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Fucile a pompa | difesa | 3.3 kg | Calibro 12, devastante da vicino. Usa cartucce. |
 | Arco compound | difesa | 1.8 kg | Carrucole e mirino: più potente e preciso dell'arco ricurvo, sempre silenzioso. Usa frecce, che si recuperano. |
 | Ottica di precisione | difesa | 0.4 kg | Si monta da sola su carabina e balestra: la carabina arriva a 100 m invece di 60, la balestra a 50 invece di 35, con il 10% di precisione in più. |
-| Moderatore di suono | difesa | 0.3 kg | Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45. |
+| Moderatore di suono | difesa | 0.3 kg | Si monta da solo su pistola e carabina: lo sparo si sente a 15 metri invece che a 45, e chi non ti ha visto non capisce da dove arriva. |
 | Munizioni 9 mm | difesa | 0 kg |  |
 | Cartucce cal. 12 | difesa | 0 kg |  |
 | Munizioni da carabina | difesa | 0 kg |  |
@@ -421,6 +451,20 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Pesce alla brace | cibo | 0.35 kg | La pelle croccante, la carne bianca che si stacca dalla lisca. |
 | Zuppa di pesce | cibo | 0.6 kg | Calda, densa: sazia e disseta. |
 | Pesce affumicato | cibo | 0.25 kg | Dura settimane. |
+| Sigillo del Sole | varie | 0.1 kg | Un disco d'oro con un volto e dodici raggi. Sul bordo: «Tre lune e tre soli non aprono, tre sigilli sì». Va nel portale dei sotterranei. |
+| Sigillo della Luna | varie | 0.1 kg | Un disco d'argento annerito, con una falce sottile. Va nel portale dei sotterranei. |
+| Sigillo dell'Acqua | varie | 0.1 kg | Un disco di vetro azzurro, freddo anche in tasca. Va nel portale dei sotterranei. |
+| Spada del castellano | difesa | 1.4 kg | Un metro d'acciaio che nessuno ha lasciato arrugginire. Silenziosa, arriva lontano: è la migliore arma da mischia che ci sia. |
+| Cotta di maglia | vestito | 7 kg | Migliaia di anelli. Pesa, ma ferma lame, morsi e una parte dei colpi. |
+| Elmo del cavaliere | vestito | 2 kg | Acciaio, un pennacchio rosso, una fessura per gli occhi. Tiene più di un elmetto. |
+| Mantello di lupo | vestito | 2.5 kg | Pelliccia folta e una fibbia d'argento. Tiene più caldo di qualsiasi giacca. |
+| Lanterna del guardiano | attrezzo | 0.8 kg | Ottone e vetro spesso, col suo olio. Illumina tutto intorno, e lontano (T per accenderla e spegnerla). |
+| Corno da caccia | attrezzo | 0.6 kg | Un suono che gela il sangue: chi ti dà la caccia nei paraggi, uomini e bestie, scappa. Poi per mezza giornata ti manca il fiato per rifarlo. |
+| Astrolabio | attrezzo | 0.5 kg | Sole, stelle, ore. Con lui e un'occhiata al cielo sai che tempo farà. |
+| Elisir del castellano | medicina | 0.2 kg | Verde, amaro, bruciante. Rimette in piedi: ferite, stanchezza e una parte della dose. Lo rifai con l'alambicco del castello. |
+| Erbario del castellano | varie | 0.8 kg | Duecento piante disegnate a mano, e a cosa servono (Usa). |
+| Corona | varie | 0.4 kg | Oro, granati, una perla mancante. Non serve a niente, e chiunque darebbe quello che ha per averla. |
+| Calice d'oro | varie | 0.3 kg | Pesante, cesellato. Vale uno scambio importante. |
 | Oggetti d'oro | varie | 0.05 kg | Fedi, catenine. Forse un giorno serviranno a barattare. |
 | Sigarette | varie | 0.001 kg | Le tue, e anche moneta di scambio. Si fumano dallo zaino (calmano e tolgono un po' la fame). |
 | Alcol denaturato | risorsa | 0.5 kg | Disinfetta e brucia. |

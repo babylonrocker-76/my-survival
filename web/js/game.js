@@ -10244,8 +10244,8 @@ function setZoom(z) { z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z))); if (z =
 let stablePicked = false, homePicked = false;
 const pezzoJson = r => { if (r.ok) return r.json(); if (r.status === 429) freno.colpito(r); return Promise.reject(r.status); }; // il 429 non è un pezzo che manca: si richiede più tardi
 const osmPend = new Map(), osmFail = new Map(); let osmAcc = 9, osmWaitT = 0, osmWaiting = false;
-function osmFetch(tx, ty) {
-  const k = tx + ',' + ty; if (tileLoaded(tx, ty) || osmPend.has(k) || (osmFail.get(k) || 0) > performance.now() || osmPend.size >= 3 || !freno.libero()) return;
+function osmFetch(tx, ty, subito) { // subito: è il pezzo sotto i tuoi piedi, e il gioco è fermo ad aspettarlo. Non fa la fila dietro a quelli lontani, che possono metterci minuti
+  const k = tx + ',' + ty; if (tileLoaded(tx, ty) || osmPend.has(k) || (osmFail.get(k) || 0) > performance.now() || osmPend.size >= 3 && !subito || !freno.libero()) return;
   osmPend.set(k, performance.now());
   fetch(`osm/${tx}_${ty}.json` + (WORLD ? `?o=${START.lat},${START.lon}` : '')).then(pezzoJson).then(t => {
     if (!addTile(t)) return;
@@ -10288,17 +10288,17 @@ function osmTick(dt) {
   else osmWaiting = !here && pending;
   osmWaitT = osmWaiting ? osmWaitT + dt : 0; if (osmWaiting) endBino();
   if ((osmAcc += dt) < (osmWaiting ? 0.3 : 1.5)) return; osmAcc = 0;
-  for (const [tx, ty] of osmTiles(gx(), gy(), st.drive ? 4200 : st.horse ? 3200 : 2400)) osmFetch(tx, ty);
+  for (const [tx, ty] of osmTiles(gx(), gy(), st.drive ? 4200 : st.horse ? 3200 : 2400)) osmFetch(tx, ty, osmWaiting && mine.some(([a, b]) => a === tx && b === ty));
   if (!osmPend.size && hasDetailMap()) cartaQuadri(gx() - 6000, gy() - 6000, gx() + 6000, gy() + 6000).forEach(cartaFetch); // la carta attorno a te si prepara mentre giochi
 }
 // dopo che il terreno è cambiato sotto i piedi (un pezzo di mappa appena arrivato): mai dentro un muro
 function unstickPlayer() {
-  if (isPocket(st.x) && osmTiles(gx(), gy(), 40).some(([a, b]) => !tileLoaded(a, b) && !osmFail.has(a + ',' + b))) return; // l'edificio in cui sei è in un pezzo che deve ancora arrivare
+  if (osmTiles(gx(), gy(), 40).some(([a, b]) => !tileLoaded(a, b) && !osmFail.has(a + ',' + b))) return; // il pezzo in cui sei deve ancora arrivare: sotto c'è il terreno provvisorio, e spostarti adesso ti farebbe perdere la casa o la barca in cui eri
   if (isPocket(st.x)) { if (!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)) goOut(); return; }
   if (outerAt(Math.floor(st.x), Math.floor(st.y))) return; // era in casa: doorStep lo porta dentro
   if (!collide(st.x, st.y)) return;
   if (st.horse) { const sp = horseSpot(st.x, st.y, 20); if (sp) { [st.x, st.y] = sp; path = null; } return; }
-  for (let r = 0.5; r <= 20; r += 0.5) { const n = Math.ceil(r * 8); for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r; if (!collide(x, y)) { st.x = x; st.y = y; path = null; return; } } }
+  for (let r = 0.5; r <= 20; r += 0.5) { const n = Math.ceil(r * 8); for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r; if (!collide(x, y)) { st.x = x; st.y = y; path = null; const b = myBoat(); if (b) { b.x = x; b.y = y; } return; } } } // la barca viene con te
 }
 // quando esci dal raggio dell'impulso (o ci rientri) te ne accorgi: lampioni, un'insegna, un'auto che passa
 let empT = 0;
@@ -10311,16 +10311,22 @@ function empTick(dt) {
   if (!inside) log(saidOnce('empOut') ? 'Qualcosa è cambiato: la spia rossa di un allarme lampeggia su una facciata, un\'auto in un cortile ha ancora le luci di cortesia accese. Sei uscito dal raggio dell\'impulso, a 40 km dalle esplosioni. Da qui in avanti l\'elettronica che trovi può funzionare.' : 'Sei fuori dal raggio dell\'impulso: l\'elettronica che trovi qui può funzionare.', '#8fb36a');
   else log('Rientri nel raggio dell\'impulso: qui ogni chip è bruciato.', '#a79f90');
 }
+// Un errore in un fotogramma non deve fermare il gioco per sempre: si riparte dal fotogramma dopo, e il registro dice cosa è successo (una volta per ogni errore)
+const guasti = new Set();
+function guasto(err) {
+  const k = String(err?.message || err); if (guasti.has(k)) return; guasti.add(k); console.error(err);
+  const dove = /(\w+) ?(?:\(|@)[^\n]*?:(\d+:\d+)\)?/.exec(err?.stack || ''); if (st) log(`Errore del gioco: ${k}${dove ? ` (${dove[1]} ${dove[2]})` : ''}. La partita continua: se qualcosa non va, segnalalo con questa scritta.`, '#d04a3a');
+}
+function prova(f, dt) { try { f(dt); return true; } catch (err) { guasto(err); return false; } }
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
-  if (view === 'local' && st) osmTick(dt);
-  if (view === 'local' && st) { empTick(dt); guideTick(); }
-  if (view === 'local' && !osmWaiting) stepLocal(dt);
-  if (perf && !(osmWaiting && view === 'local')) perfTick(dt);
-  if (pesca && !(osmWaiting && view === 'local')) pescaTick(dt);
-  if (ster) sterTick(dt);
-  render(dt);
   requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - lastT) / 1000 || 0); lastT = now;
+  if (view === 'local' && st) { prova(osmTick, dt); prova(empTick, dt); prova(guideTick); }
+  if (view === 'local' && !osmWaiting) prova(stepLocal, dt);
+  if (perf && !(osmWaiting && view === 'local')) prova(perfTick, dt);
+  if (pesca && !(osmWaiting && view === 'local')) prova(pescaTick, dt);
+  if (ster) prova(sterTick, dt);
+  if (!prova(render, dt)) resize(); // un disegno interrotto a metà lascia ritagli e trasformazioni: la tela si azzera
 }
 function stepLocal(dt) {
   if (modalOpen || combat) return;
@@ -10815,7 +10821,7 @@ function beginGame(fresh) {
   }
   if (tuaArmonica()) setTimeout(() => log('In fondo a una tasca ritrovi la tua armonica a bocca. Quando devi aspettare, suonala: virgola (,).', '#e8d27a'), 2200);
   isolaMolo(); ensureEq(); buildSprites(zoom); document.querySelector('#panel .ptitle').textContent = heroName();
-  view = 'local'; hudVisible(true); updateHud();
+  view = 'local'; show('side', false); hudVisible(true); updateHud(); // caricando dalla mappa, il suo pannello non resta davanti
   const card = $('daycard'); $('daytxt').textContent = `Giorno ${day()}`; $('daysub').textContent = fresh ? `${heroName()} · 19 dicembre 2026, ore 16:15` : `Bentornato, ${heroName()}`;
   card.style.opacity = 1; show('daycard', true);
   setTimeout(() => { card.style.opacity = 0; setTimeout(() => show('daycard', false), 1300); }, 1600);
@@ -10854,6 +10860,7 @@ function loadGame(data) {
   if (combat) { combat = null; show('combat', false); }
   if (pesca) { pesca = null; show('pesca', false); }
   sterStop(); isolaZitto(); clearLots(); clearNpcs(); resetCheckpoints(); cpById.clear(); keys = {}; path = null; action = null; aim = null; endBino(); place = null; env = null; waterC.k = ''; waterWas = 0; setAlto(null); odC.x = 1e9; sasq = null; lagoC.clear(); cieloQ = uCielo(); uccA = null; volatili.clear(); blive.clear(); bseen.clear(); bScanT = 0;
+  osmFail.clear(); osmWaitT = 0; // se prima il server non rispondeva, i pezzi di mappa si richiedono subito
   st = JSON.parse(JSON.stringify(data)); delete st.depo; delete st.hand; if (!st.indizi) storiaVecchia(); if (/^I barconi sul/.test(st.goal?.n)) st.goal = null; setSite(st.centroLot); bkVecchia(); bkSiti(); notteVecchia(); campiSiti(); scontroOra = null; traccianti = []; abbC.clear(); pezziCaricati().forEach(armiPezzo); falcoVecchia(); bandeVecchie();
   beginGame(false);
   if (isPocket(st.x) && isFocolare(STRUCT_IDS[tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).o - O.STRUCT])) { // salvataggi di prima dei camini: eri proprio lì

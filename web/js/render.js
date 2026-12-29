@@ -15,7 +15,7 @@ import { drawMoli } from './moli.js';
 import { hash, hexCenter, hexCorners, SUB, TILE, pixToHex } from './world.js';
 import { VEH as VEHD } from './vehicles.js';
 import { drawMount } from './npc.js';
-import { drawBoat } from './barche.js';
+import { drawBoat, drawSagoma } from './barche.js';
 import { grande, drawTronco } from './casetta.js';
 import { drawBargeObj } from './barcone.js';
 import { drawGrammofono, rifatta, suRecinto, suIsola, centro } from './isola.js';
@@ -399,6 +399,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) { const g = lot.g[(y - by) * L + (x - bx)]; if (NAT.has(g)) drawNeveTerra(c, x * s - ox, y * s - oy, s, x, y, lot.elev, g === G.SNOW); }
   }
   if (!pocket) drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1);
+  ponti = pocket ? [] : trovaPonti(lotsV, mods, tx0, ty0, tx1, ty1);
   if (extra.snow > 0) drawSnowCover(c, W, H, extra.snow, ox, oy, s); // la neve caduta copre prati, campi e strade
   // interni degli edifici reali: pavimenti continui, muri dritti lungo la sagoma vera, tramezzi sottili
   const vecB = extra.inBuilding && extra.inBuilding.poly ? extra.inBuilding : null;
@@ -433,13 +434,22 @@ export function drawLocal(c, W, H, st, mods, extra) {
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
   if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2, 0, 7); c.fill(); } }
   for (const v of extra.vehicles || []) drawVehicle(c, v, v.x * s - ox, v.y * s - oy, s);
-  for (const [b, o] of extra.boats || []) drawBoat(c, b, b.x * s - ox, b.y * s - oy, s, o);
-  if (!extra.driving) {
-  if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
-  drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
-  if (extra.water) drawInWater(c, camX * s - ox, camY * s - oy, s, st.dir, extra.water, !!extra.mount, extra.moving);
-  }
-  if (extra.crew) extra.crew(c, camX * s - ox, camY * s - oy, s);
+  const R = { ox, oy, s }, boats = extra.boats || [], mia = boats.find(([, o]) => o.crew);
+  const io = () => {
+    if (!extra.driving) {
+      if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
+      drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
+      if (extra.water) drawInWater(c, camX * s - ox, camY * s - oy, s, st.dir, extra.water, !!extra.mount, extra.moving);
+    }
+    if (extra.crew) extra.crew(c, camX * s - ox, camY * s - oy, s);
+  };
+  const barca = ([b, o]) => drawBoat(c, b, b.x * s - ox, b.y * s - oy, s, o), basso = !!(mia || extra.water); // basso: sei al livello dell'acqua
+  sottoPonti(c, R, () => { for (const q of boats) if (q[1].sotto) barca(q); if (basso) io(); });
+  ombraPonti(c, R);
+  if (mia && ponti.length) { // la tua barca sotto il ponte non si vede: resta un contorno tratteggiato, per sapere dove sei
+    c.save(); c.beginPath(); for (const q of ponti) pontePath(c, q, R); c.clip(); drawSagoma(c, mia[0], mia[0].x * s - ox, mia[0].y * s - oy, s); c.restore(); }
+  for (const q of boats) if (!q[1].sotto) barca(q);
+  if (!basso) io();
   // tetti (nascosti per l'edificio in cui si trova il giocatore)
   const inB = extra.inBuilding;
   const seenB = new Set();
@@ -723,6 +733,32 @@ export function drawInWater(c, x, y, s, dir, depth, horse, moving) {
   c.lineWidth = Math.max(1, s * .05);
   for (let i = 0; i < 3; i++) { const k = (t * (moving ? .9 : .4) + i / 3) % 1; c.strokeStyle = `rgba(200,225,235,${(1 - k) * .45})`; c.beginPath(); c.ellipse(moving ? -rx * .3 * k : 0, 0, rx * (.8 + k * .8), ry * (.8 + k * .8), 0, 0, 6.283); c.stroke(); }
   c.restore();
+}
+// ponti: i pezzi di strada che passano sull'acqua, come quadrilateri in caselle. Li prepara drawLocal a ogni scena.
+let ponti = [], ombre = []; // ombre: la striscia d'acqua lungo il bordo in ombra di ogni ponte
+function trovaPonti(lotsV, mods, tx0, ty0, tx1, ty1) {
+  ombre = []; const M = new Map(); for (const l of lotsV) if (l.over) M.set(l.lx + ',' + l.ly, l); if (!M.size) return [];
+  const over = (x, y) => { const lx = Math.floor(x / L), ly = Math.floor(y / L); return !!M.get(lx + ',' + ly)?.over[(Math.floor(y) - ly * L) * L + Math.floor(x) - lx * L]; }, out = [];
+  for (const r of realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8)) { if (r.f === 't') continue; const [cls, wd, p] = r;
+    for (let k = 1; k < p.length; k++) { const a = p[k - 1], b = p[k]; if (Math.max(a[0], b[0]) < tx0 - 8 || Math.min(a[0], b[0]) > tx1 + 8 || Math.max(a[1], b[1]) < ty0 - 8 || Math.min(a[1], b[1]) > ty1 + 8) continue;
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!l) continue; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, n = Math.ceil(l), o = wd / 2 + 1;
+      const gAt = q => groundAt(Math.floor((a[0] + b[0]) / 2 - uy * q), Math.floor((a[1] + b[1]) / 2 + ux * q), mods), h = wd / 2 + (roadHasWalk(cls) && (gAt(o) === G.WALK || gAt(-o) === G.WALK) ? 2.45 : 1.25), lato = ux - uy * .7 > 0 ? 1 : -1; // con i marciapiedi il ponte è più largo
+      let j0 = -1;
+      for (let j = 0; j <= n; j++) { const t = (j + .5) / n * l, x = a[0] + ux * t, y = a[1] + uy * t, on = j < n && [0, .42, -.42].some(q => over(x - uy * wd * q, y + ux * wd * q)); if (on && j0 < 0) j0 = j; if (on || j0 < 0) continue;
+        const t0 = j0 / n * l, t1 = j / n * l, quad = L => L.map(([t, q]) => [a[0] + ux * t - uy * q, a[1] + uy * t + ux * q]); j0 = -1;
+        out.push(quad([[t0 - .8, h], [t1 + .8, h], [t1 + .8, -h], [t0 - .8, -h]])); // un po' di margine, come i parapetti
+        const om = quad([[t0, lato * h], [t1, lato * h], [t1, lato * (h + 1.1)], [t0, lato * (h + 1.1)]]); ombre.push(lato > 0 ? om : om.reverse()); } } }
+  return out;
+}
+const pontePath = (c, q, r) => { q.forEach(([x, y], i) => i ? c.lineTo(x * r.s - r.ox, y * r.s - r.oy) : c.moveTo(x * r.s - r.ox, y * r.s - r.oy)); c.closePath(); };
+// disegna quello che sta al livello dell'acqua: dove c'è un ponte resta coperto. r: { ox, oy, s }
+export function sottoPonti(c, r, fn) {
+  if (!ponti.length) return fn();
+  c.save(); for (const q of ponti) { c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5); pontePath(c, q, r); c.clip('evenodd'); }
+  fn(); c.restore();
+}
+function ombraPonti(c, r) { // l'ombra del ponte sull'acqua e su chi ci passa sotto: fa vedere che il ponte sta più in alto
+  if (ponti.length) sottoPonti(c, r, () => { c.fillStyle = 'rgba(8,16,26,.34)'; c.beginPath(); for (const q of ombre) pontePath(c, q, r); c.fill(); });
 }
 function drawRealRoads(c, lotsV, ox, oy, s, mods, tx0, ty0, tx1, ty1) {
   const roads = realRoadsIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8), moli = realMoliIn(tx0 - 8, ty0 - 8, tx1 + 8, ty1 + 8); if (!roads.length && !moli.length) return;

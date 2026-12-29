@@ -2285,7 +2285,7 @@ function goalsList() { // visto: ci sei già stato
   if (isolaNota()) { const [x, y] = centro(), k = st.isola ? Object.keys(st.isola.up).length : 0, vista = st.isola?.vista || giaStato('isola');
     add2('isola', k ? 'La tua casa sull\'isola' : vista ? 'L\'isola sul fiume' : 'L\'isola che ricordi', k ? `${k} lavori fatti su ${Object.keys(OPERE).length}. Intorno, solo acqua.` : vista ? 'Una casa abbandonata, alberi enormi, nessun ponte. Rimessa a posto sarebbe un rifugio dove nessuno arriva a piedi. Serve una barca, o cinquanta metri a nuoto.' : 'In mezzo al fiume, dove finisce il lago. Il punto preciso non lo ricordi: segui la riva finché non la vedi.', vista || k ? [x, y] : [x + 260, y + 380], k);
     if (!vista && !k) G2[G2.length - 1].r = 900;
-    if (st.castello?.visto && !st.castello.tesoro) { const n = Object.keys(SIGILLI).filter(castSig).length, b = castB(); add2('castello', 'Il castello sull\'isola', n === 3 ? 'Hai i tre sigilli: aprono il portale in fondo ai sotterranei.' : `Una rovina da rimettere in piedi: venti stanze, le torri, i sotterranei. ${st.castello.portale ? `Il portale là sotto chiede tre sigilli: ne hai ${n}.` : 'Nessuno ci entra da una vita.'}`, b ? [b.front?.[0] ?? b.door[0], b.front?.[1] ?? b.door[1]] : [x, y], st.castello.dentro); } }
+    if (st.castello?.visto && !st.castello.tesoro) { const n = Object.keys(SIGILLI).filter(castSig).length, b = castB(); add2('castello', 'Il castello sull\'isola', n === 3 ? 'Hai i tre sigilli: aprono il portale in fondo ai sotterranei.' : `Una rovina da rimettere in piedi: venti stanze, le torri, i sotterranei. ${st.castello.portale ? `Il portale là sotto chiede tre sigilli: ne hai ${n}.` : 'Nessuno ci entra da una vita.'}`, b ? castPorta(b) : [x, y], st.castello.dentro); } }
   const vicino = p => p && distTo(p[0], p[1]) < 15000, cav = st.horse || st.parkedHorse; // i posti di tutti i giorni contano finché sono a portata
   const m = st.stableAt || nearestBld(['maneggio'], undefined, conosci)?.[0];
   if (vicino(m) && (!cav || giaStato('maneggio', m))) add2('maneggio', 'Il maneggio', cav ? 'Fieno, biada e l\'abbeveratoio per il cavallo.' : 'I cavalli chiusi nei box: un cavallo è il modo più veloce per spostarti. Nella selleria ci sono selle e borse.', m);
@@ -2633,7 +2633,8 @@ function goalGo(g) { // da adesso si va lì
 // Le mete da segnare sulle carte, dalla più vicina (prima le nuove; i posti già visitati che non sono più una meta solo entro 3 km), e l'obiettivo di adesso (all'inizio è sempre casa, come per la freccia)
 function meteCarta() {
   const vesti = m => { const d = Math.hypot(m.x - gx(), m.y - gy()); return { ...m, ic: iconaDi(m.id), col: coloreDi(m.id), km: d / 1000, dist: metaDist(m) }; };
-  const mete = goalsTutti().map(vesti).filter(m => !m.ex || m.km < 3).sort((a, b) => !!a.visto - !!b.visto || a.km - b.km);
+  let tutte = []; try { tutte = goalsTutti(); } catch (err) { guasto(err); } // una meta sbagliata non deve lasciare vuota la carta
+  const mete = tutte.map(vesti).filter(m => !m.ex || m.km < 3).sort((a, b) => !!a.visto - !!b.visto || a.km - b.km);
   const g = st.homeAt && !st.home ? { x: st.homeAt[0], y: st.homeAt[1] } : st.goal; if (!g) return { mete, goal: null };
   let goal = mete.find(m => Math.hypot(m.x - g.x, m.y - g.y) < 2);
   if (!goal) { goal = vesti({ id: g.rif ? 'rifugio' : g.wp !== undefined ? 'tappa' : 'punto', n: g.n, why: '', x: g.x, y: g.y, z: g.z, r: g.r }); if (g.wp !== undefined) goal.num = g.wp + 1; }
@@ -6973,6 +6974,8 @@ function isolaGira() { if (!isolaIn() || perf || ster) return isolaZitto(); gram
 // Mura, torri, venti stanze, i sotterranei, il molo (pianta, lavori e disegno in castello.js). È una rovina: si restaura un lavoro alla volta, come la casa.
 // st.castello: { v: sistemato in questa partita (2: senza osservatorio, mulino, labirinto e tempietto), up: i lavori fatti, rov: i calcinacci ci sono stati, visto, dentro, sig: i sigilli trovati, portale: l'hai visto, tesoro, preso: le cose già prese, g: quando hai usato cosa, fuochi: i bracieri }
 const TERRAZZO = 'terrazzo', castS = () => st.castello ||= { sig: {}, preso: {}, g: {} }, castUp = k => !!st.castello?.up?.[k];
+// dove si entra: la porta di un edificio si sa solo quando il suo terreno è stato generato. Appena caricata una partita, da lontano, non c'è ancora
+const castPorta = b => { if (!b.front) getLot(Math.floor(b.x0 / L), Math.floor(b.y0 / L), st.mods); return b.front || bCenter(b); };
 const castB = () => realBldsOf('castello')[0] || null, castSig = k => !!st.castello?.sig?.[k];
 const castIn = () => { const b = isPocket(st.x) && !st.below && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); return b && SPECIALI.has(b.kind) ? b : null; };
 const castOggi = k => { const C = castS(); if (C.g[k] === day()) return false; C.g[k] = day(); return true; }; // una volta al giorno

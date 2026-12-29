@@ -17,7 +17,7 @@ import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, hotOdds, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
-import { ventoLago, andatura, spinta, scottaAuto, rotta, drawRaffiche, drawIndicatore, MORTO } from './vela.js';
+import { ventoLago, andatura, spinta, scottaAuto, rotta, drawRaffiche, drawIndicatore, sullIndicatore, scottaDaMouse, morto, regge } from './vela.js';
 import { SCALA_ALTA, SUL_TERRAZZO, sulTerrazzo, MOLO, MOLO_L, SPECIALI, TOLTI, OPERE_CASTELLO, RECUPERO_CASTELLO, OPERA_DI, ROTTO, TETTI, macerieCastello, segnaRestauri, ARREDI, FORZIERI, SIGILLI, trova, occupato, dentroMura, segnaBracieri } from './castello.js';
 import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { PASCOLO_R, ACQUA_R, cercaIntorno, pascoloStep as pascoloPasso } from './pascolo.js';
@@ -1479,6 +1479,7 @@ function contextActions() {
       const t = issabile(g), k = deckOf(g); if (t) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(10)} min`, '', () => bargeAct(g, 'issa')]); else if (k && !g.on) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva, ${durata(5)} min`, '', () => bargeAct(g, 'kayak')]); } }
     const b = g ? null : myBoat(); if (b) {
     if (b.fill > 25) A.push(['drop', 'Svuota la barca', `Acqua dentro: ${Math.round(b.fill)}%`, '', () => boatAct(b, 'bail'), true]);
+    { const g = barconeVicino(b); if (g) A.push(['boat', `Lega al barcone «${g.name}» e sali`, legaTxt(g, b), '', () => boardBarge(g)]); }
     velaAzioni(A, b);
     A.push(['boat', `${boatN(b)}: comandi e carico`, b.vela ? 'Clic sull\'acqua per la rotta, A e D per il timone' : b.on ? `Motore acceso · ${fmtN(b.fuel)} l` : boatOars(b) ? 'Clic sulla riva per approdare' : 'Senza remi: vai con le mani', 'Clic dx', () => boatPanel(b)]);
     if (b.eng > 0 && b.fuel > 0 && !b.vela) A.push(['use', b.on ? 'Spegni il fuoribordo' : 'Avvia il fuoribordo', 'Si sente da lontano', '', () => boatAct(b, b.on ? 'off' : 'start')]); }
@@ -4975,7 +4976,7 @@ function openHelp() {
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
   <tr><td>Pesca</td><td>Maiusc+E vicino all'acqua, su un molo, in barca o sul ponte di un barcone. Servono una canna (anche un ramo con lenza e amo) e un'esca: vermi, pane, polenta, carne, pesce o un cucchiaino. Quando il galleggiante va giù premi Spazio o clicca per ferrare; poi tieni premuto per tirare e molla quando il pesce scappa, prima che la barra arrivi al rosso. Clic destro sull'acqua: lanci lì. Muoviti o premi Esc per smettere.</td></tr>
-  <tr><td>Barche a vela</td><td>V issa o ammaina la vela. Clic sull'acqua per la rotta (controvento bordeggia da sola), oppure A e D per il timone, W e S per tirare e mollare la scotta, X per lasciarla regolare da sé. Contro il vento non si va; sotto i ponti si passa solo con la vela giù.</td></tr>
+  <tr><td>Barche a vela</td><td>V issa o ammaina la vela. Clic sull'acqua per la rotta (controvento bordeggia da sola), oppure A e D per il timone, W e S per tirare e mollare la scotta (col mouse: trascina il pallino sulla barra «Scotta» in alto), X per lasciarla regolare da sé. Contro il vento non si va; sotto i ponti si passa solo con la vela giù.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
   <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi. All'inizio esce solo qualche nota; più ti eserciti con uno strumento, più canzoni impari. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
   <tr><td>Maiusc+N</td><td>Lo stereo a pile, se ne trovi uno (raro, come le musicassette): scegli la cassetta e il lato, e la musica ti accompagna mentre cammini, lavori o aspetti. Servono ${PILE_ST} batterie ogni ${PILE_ORE} ore. Ti stanchi meno, dopo 20 minuti sei rilassato, e la gente onesta si fida di più; ma ad alto volume ti sentono fino a ${VOLUMI.alto.r} m, a basso ${VOLUMI.basso.r}. Le cassette «Dalla radio» fanno sentire vere radio web e chiedono internet.</td></tr>
@@ -6720,7 +6721,7 @@ function boatMinute() { // un minuto di gioco a bordo: l'acqua che entra, gli sp
   const b = myBoat(); if (!b || isBarge(b)) return;
   const w = wx().wind; if (w > .6) st.wet = Math.min(60, (st.wet || 0) + (w - .5) * (b.type === 'kayak' || b.type === 'zattera' ? 1.6 : .8) * (1 - rainProt()));
   const f0 = b.fill; b.fill = Math.max(0, b.fill + leakOf(b, boatKg(b)));
-  if (b.vela && !b.strappo && !b.terz && vento().kmh > 58 && Math.random() < .05) { b.strappo = 1; log('Uno schiocco: la vela si apre lungo una cucitura. Spinge meno della metà. Si rattoppa con stoffa e nastro.', '#d0643a'); }
+  if (b.vela && !b.strappo && !b.terz && skl('vela') < 5 && vento().kmh > 58 && Math.random() < .05) { b.strappo = 1; log('Uno schiocco: la vela si apre lungo una cucitura. Spinge meno della metà. Si rattoppa con stoffa e nastro.', '#d0643a'); }
   if (f0 < 50 && b.fill >= 50) log('La barca è mezza piena d\'acqua: svuotala o torna a riva.', '#d0643a');
   if (f0 < 80 && b.fill >= 80) { log('L\'acqua arriva quasi al bordo: stai affondando!', '#d04a3a'); if (wakeUp === false) wakeUp = 'boat'; }
   if (b.fill >= 100) sinkBoat(b);
@@ -6747,6 +6748,7 @@ function boatPanel(b) {
     `Animali: ${d.dog ? 'il cane sale con te, i cavalli ti seguono a nuoto' : 'cane e cavalli ti seguono a nuoto'}`, b.lock ? '<strong>Incatenata a un palo</strong>' : ''].filter(Boolean).join('<br>');
   if (on) {
     A.push(['exit', 'Scendi a riva', landing() ? 'E' : 'Avvicinati alla riva', !!landing()]);
+    { const g = barconeVicino(b); if (g) A.push(['lega', `Lega al barcone «${g.name}» e sali a bordo`, legaTxt(g, b), true]); }
     if (d.vela) { A.push(b.vela ? ['giu', 'Ammaina la vela', 'V. Poi si va a remi o a motore, e si passa sotto i ponti', true] : ['su', 'Issa la vela', b.on ? 'Prima spegni il motore' : 'V', !b.on]);
       A.push(['terz', b.terz ? 'Sciogli i terzaroli: tutta vela' : 'Prendi i terzaroli: riduci la vela', b.terz ? 'Più velocità' : 'Col vento forte la barca sbanda meno', true]);
       if (b.vela) A.push(['scotta', b.man ? 'La scotta si regola da sola' : 'Regola tu la scotta', b.man ? 'X. Sempre giusta, senza pensarci' : 'X. Con W la tiri, con S la molli', true]); }
@@ -6776,7 +6778,7 @@ function boatAct(b, a) {
   if (a === 'board') return boardBoat(b);
   if (a === 'travasa') { const g = trainaChi(b); return g ? travasoPanel(g, () => boatPanel(b)) : done(0); }
   if (a === 'slega') { slega(b); save(); return done(1, `Molli la cima: ${boatLow(b)}, non più al traino.`); }
-  if (a === 'lega') { const g = barges().find(o => boatDist(o, b.x, b.y) < 14); if (!g || !lega(g, b)) return done(0); bargeStep(0); save(); return done(5, `Tiri la cima fino al «${g.name}» e la leghi a poppa: ${boatLow(b)}.`, '#8fb36a'); }
+  if (a === 'lega') { const g = barges().find(o => boatDist(o, b.x, b.y) < 14); if (g && st.boat === b.id) return boardBarge(g); if (!g || !lega(g, b)) return done(0); bargeStep(0); save(); return done(5, `Tiri la cima fino al «${g.name}» e la leghi a poppa: ${boatLow(b)}.`, '#8fb36a'); }
   if (a === 'solo') { closeModal(); return lasciaAnimali() && boardBoat(b); }
   if (a === 'exit') { closeModal(); return leaveBoat(); }
   if (a === 'free') { b.lock = false; done(10, 'Fai leva finché l\'anello non cede: la catena cade in acqua. La barca è libera.', '#8fb36a'); return noise(25, 'Il rumore della catena'); }
@@ -6787,7 +6789,7 @@ function boatAct(b, a) {
   if (a === 'su' || a === 'giu') { closeModal(); return velaSuGiu(b); }
   if (a === 'terz') { closeModal(); return terzaroli(b); }
   if (a === 'scotta') { closeModal(); return scottaMano(b); }
-  if (a === 'cuci') { add('stoffa', -2); add('nastro', -1); b.strappo = 0; train('bricolage', 2); return done(25, 'Due toppe di stoffa, nastro da tutti e due i lati: la vela tiene di nuovo.', '#8fb36a'); }
+  if (a === 'cuci') { add('stoffa', -2); add('nastro', -1); b.strappo = 0; train('bricolage', 2); train('vela', 3); return done(25, 'Due toppe di stoffa, nastro da tutti e due i lati: la vela tiene di nuovo.', '#8fb36a'); }
   if (a === 'takeoar') { b.oar = false; add(d.oar, 1); return done(0, d.oar === 'remi' ? 'Prendi i remi.' : 'Prendi la pagaia.'); }
   if (a === 'putoar') { b.oar = true; add(d.oar, -1); return done(0, d.oar === 'remi' ? 'Lasci i remi a bordo.' : 'Lasci la pagaia a bordo.'); }
   if (a === 'cargo') { closeModal(); return openContainer('vb' + b.id, boatN(b), b.cargo, true); }
@@ -6807,24 +6809,24 @@ const velaQui = () => { const b = myBoat(); return !!b && !!BOATS[b.type].vela &
 let ventoC = { t: -1, s: null, v: null };
 const vento = () => { if (ventoC.t !== st.t || ventoC.s !== st) ventoC = { t: st.t, s: st, v: ventoLago(wxSeed(), st.t, wx()) }; return ventoC.v; };
 const ventoTxt = () => { const v = vento(); return v.kmh < 3 ? 'adesso non c\'è vento' : `${v.nome} da ${v.verso}, ${Math.round(v.kmh)} km/h`; };
-const velaO = b => ({ terz: b.terz, rotta: b.strappo });
+const velaO = b => ({ terz: b.terz, rotta: b.strappo, lv: skl('vela') }), zonaMorta = () => morto(skl('vela'));
 const andaA = b => Math.abs(angD(vento().da, b.ang)) * 180 / Math.PI;
 function velaSuGiu(b) {
   if (b.vela) { b.vela = 0; path = null; action = null; log('Molli la drizza e la vela scende: la raccogli sul boma e abbatti l\'albero.'); return; }
   if (b.on) return log('Prima spegni il motore.'); if (pesca) return;
   if (lotOver(Math.floor(st.x), Math.floor(st.y))) return log('Sotto il ponte non c\'è posto per l\'albero: prima esci.');
   const v = vento(), d = BOATS[b.type]; path = null; action = null; b.vela = 1; b.man = 0;
-  Object.assign(VS, { v: boatV / KMH, helm: 0, heel: 0, giu: 0, S: {}, meta: null, r: angD(v.da, b.ang), a: andaA(b), fermo: 0 }); b.scotta = scottaAuto(d, VS.a, v.kmh, velaO(b)); VS.nome = v.kmh < 3 ? 'Bonaccia' : andatura(VS.a);
+  Object.assign(VS, { v: boatV / KMH, helm: 0, heel: 0, giu: 0, S: {}, meta: null, r: angD(v.da, b.ang), a: andaA(b), fermo: 0 }); b.scotta = scottaAuto(d, VS.a, v.kmh, velaO(b)); VS.nome = v.kmh < 3 ? 'Bonaccia' : andatura(VS.a, zonaMorta());
   log(`Issi la vela. ${v.kmh < 3 ? 'Pende floscia: non c\'è un filo di vento. Aspetta, o vai a remi.' : `Si gonfia: ${ventoTxt()}.`}`, '#8fb36a');
-  if (saidOnce('velaHow')) log('Clicca sull\'acqua per andarci: se la meta è controvento la barca bordeggia da sola, a zig zag. Oppure A e D per il timone, W e S per tirare e mollare la scotta, X perché si regoli da sé. Lo spicchio rosso è la direzione da cui viene il vento: lì dentro la vela sbatte e ti fermi.', '#e8d27a');
-  if (v.kmh > d.vela.h * .9 && !b.terz) log('È tanto vento per tutta la vela: prendi i terzaroli.', '#e0a060');
+  if (saidOnce('velaHow')) log('Clicca sull\'acqua per andarci: se la meta è controvento la barca bordeggia da sola, a zig zag. Oppure A e D per il timone, W e S (o il mouse, trascinando il pallino bianco in alto) per tirare e mollare la scotta, X perché si regoli da sé. Lo spicchio rosso è la direzione da cui viene il vento: lì dentro la vela sbatte e ti fermi.', '#e8d27a');
+  if (v.kmh > regge(d, skl('vela')) * .9 && !b.terz) log('È tanto vento per tutta la vela: prendi i terzaroli.', '#e0a060');
 }
 function terzaroli(b) { b.terz = b.terz ? 0 : 1; log(b.terz ? 'Abbassi la vela di un terzo e leghi i matafioni: meno spinta, ma la barca sta più dritta.' : 'Sciogli i terzaroli: tutta la vela al vento.'); }
 function scottaMano(b) { b.man = b.man ? 0 : 1; log(b.man ? 'Tieni tu la scotta: W la tiri, S la molli. La tacca verde è dove la vela rende di più.' : 'La scotta si regola da sola sull\'andatura.'); }
 function velaAzioni(A, b) {
   if (!BOATS[b.type].vela) return;
-  if (!b.on) A.push(['boat', b.vela ? 'Ammaina la vela' : 'Issa la vela', b.vela ? `${VS.nome} · ${VS.a < MORTO ? 'la vela sbatte: poggia' : b.man ? 'scotta a mano' : 'scotta da sola'}` : ventoTxt(), 'V', () => velaSuGiu(b)]);
-  if (b.vela && (b.terz || vento().kmh > BOATS[b.type].vela.h * .7)) A.push(['boat', b.terz ? 'Sciogli i terzaroli' : 'Prendi i terzaroli', b.terz ? 'Tutta la vela' : 'Troppo vento: riduci la vela', '', () => terzaroli(b), VS.heel > .95]);
+  if (!b.on) A.push(['boat', b.vela ? 'Ammaina la vela' : 'Issa la vela', b.vela ? `${VS.nome} · ${VS.a < zonaMorta() ? 'la vela sbatte: poggia' : b.man ? 'scotta a mano' : 'scotta da sola'}` : ventoTxt(), 'V', () => velaSuGiu(b)]);
+  if (b.vela && (b.terz || vento().kmh > regge(BOATS[b.type], skl('vela')) * .7)) A.push(['boat', b.terz ? 'Sciogli i terzaroli' : 'Prendi i terzaroli', b.terz ? 'Tutta la vela' : 'Troppo vento: riduci la vela', '', () => terzaroli(b), VS.heel > .95]);
 }
 function velaLibera(x0, y0, x1, y1) { const D = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(D / .8); for (let i = 1; i <= n; i++) if (!sailable(Math.floor(x0 + (x1 - x0) * i / n), Math.floor(y0 + (y1 - y0) * i / n))) return false; return true; }
 function velaRotta(b, v, dt) { // il timoniere: segue il percorso, taglia dove può, bordeggia controvento. Torna { ang, piano } o null
@@ -6836,26 +6838,26 @@ function velaRotta(b, v, dt) { // il timoniere: segue il percorso, taglia dove p
     if (VS.k < 0 && !startPath(fine[0], fine[1], false, pathRun)) return null; }
   VS.meta = Math.atan2(ey - st.y, ex - st.x);
   const [tx, ty] = path[Math.max(0, Math.min(VS.k, path.length - 1))], dx = tx + .5 - st.x, dy = ty + .5 - st.y, lib = q => a => velaLibera(st.x, st.y, st.x + Math.cos(a) * q, st.y + Math.sin(a) * q), corto = 6 + VS.v * .5;
-  const R = rotta(VS.S, dx, dy, v.da, lib(corto), dt);
+  const R = rotta(VS.S, dx, dy, v.da, lib(corto), dt, skl('vela'));
   if (D < 9 && VS.k === path.length - 1 || VS.k < 2 && !R.bordo) return { ang: Math.atan2(dy, dx), piano: Math.max(1.8, D * 1.1), rema: true }; // gli ultimi metri: d'abbrivio e con due colpi di remo
   if (R.bordo && !lib(4)(R.ang)) return { ang: Math.atan2(dy, dx), piano: 1.8, rema: true }; // stretto fra due rive: non c'è posto per bordeggiare
   if (R.bordo && saidOnce('bordo')) log('La meta è controvento: si va di bolina, un bordo da una parte e uno dall\'altra. Il percorso è più lungo, ma è l\'unico.', '#9ac3e0');
   return { ang: R.ang, piano: D < 25 ? 3 + D * .5 : 99 };
 }
 function velaStep(dt, mx, my) { // un passo di navigazione; torna true se la barca si muove
-  const b = myBoat(), d = BOATS[b.type], v = vento(), o = velaO(b), G1 = Math.PI / 180, id = b.id;
+  const b = myBoat(), d = BOATS[b.type], v = vento(), o = velaO(b), G1 = Math.PI / 180, id = b.id, lv = skl('vela');
   if (mx) { path = null; action = null; VS.S = {}; }
   if (my) { if (!b.man) { b.man = 1; if (saidOnce('scotta')) log('Tieni tu la scotta: W la tiri, S la molli. La tacca verde è dove la vela rende di più. X e si regola da sola.', '#e8d27a'); } b.scotta = Math.max(8, Math.min(90, b.scotta + my * 40 * dt)); }
   const N = mx ? null : velaRotta(b, v, dt); if (st.boat !== id || !b.vela) return false; if (!path) VS.meta = null;
   // timone: gira quanto più la barca corre; quasi ferma, la si gira col remo e la vela a collo
-  const gir = d.vela.giro * Math.max(.3, Math.min(1, VS.v / 5)); let h = mx; if (N) h = Math.max(-1, Math.min(1, angD(N.ang, b.ang) * 3));
+  const gir = d.vela.giro * (1 + .05 * lv) * Math.max(.3, Math.min(1, VS.v / 5)); let h = mx; if (N) h = Math.max(-1, Math.min(1, angD(N.ang, b.ang) * 3));
   VS.helm += (h - VS.helm) * Math.min(1, dt * 7); b.ang = angD(b.ang + VS.helm * gir * dt, 0);
   const r = angD(v.da, b.ang), a = Math.abs(r) / G1, prima = VS.r; VS.r = r; VS.a = a; if (Math.abs(r) > .02 && Math.abs(r) < 3.12) VS.lato = -Math.sign(r);
   const cambio = Math.sign(r) !== Math.sign(prima) && prima !== 0;
   if (!b.man) { const t = scottaAuto(d, a, v.kmh, o); b.scotta += Math.max(-50 * dt, Math.min(50 * dt, t - b.scotta)); }
-  const F = spinta(d, a, v.kmh, b.scotta, o); VS.ok = F.ok; VS.sb = F.sbatte; VS.nome = v.kmh < 3 ? 'Bonaccia' : andatura(a);
+  const F = spinta(d, a, v.kmh, b.scotta, o); VS.ok = F.ok; VS.sb = F.sbatte; VS.nome = v.kmh < 3 ? 'Bonaccia' : andatura(a, zonaMorta());
   if (cambio && a < 60 && v.kmh >= 3 && saidOnce('virata')) log('Viri: la prua attraversa il vento e la vela passa dall\'altra parte. Serve un po\' di velocità, o resti fermo controvento.', '#9ac3e0');
-  if (cambio && a > 120 && v.kmh > 24 && b.man && b.scotta > 40) { VS.v *= .55; VS.heel = 1.15; sfxStep('wood', true); log('Strambi con la scotta mollata: il boma attraversa la barca di schianto e ti sfiora la testa. Prima di girare la poppa al vento, tira la vela al centro (W).', '#d0643a'); if (v.kmh > 45 && !b.strappo && Math.random() < .25) { b.strappo = 1; log('La vela si è strappata.', '#d0643a'); } }
+  if (cambio && a > 120 && v.kmh > 24 && b.man && b.scotta > 40 && lv < 4) { VS.v *= .55; VS.heel = 1.15; sfxStep('wood', true); log('Strambi con la scotta mollata: il boma attraversa la barca di schianto e ti sfiora la testa. Prima di girare la poppa al vento, tira la vela al centro (W).', '#d0643a'); if (v.kmh > 45 && !b.strappo && lv < 5 && Math.random() < .25) { b.strappo = 1; log('La vela si è strappata.', '#d0643a'); } }
   VS.heel += (F.heel - VS.heel) * Math.min(1, dt * 1.6);
   if (VS.heel > 1) { // troppo vento per quella vela
     VS.giu += dt; if (saidOnce('sbanda')) log('La barca si sdraia: molla la scotta (S), metti la prua più verso il vento o prendi i terzaroli.', '#d0643a');
@@ -6874,16 +6876,29 @@ function velaStep(dt, mx, my) { // un passo di navigazione; torna true se la bar
       else if (VS.v > 6 && !N) { b.cond = Math.max(5, b.cond - 4); sfxStep('wood', true); log('Tocchi la riva di slancio: lo scafo struscia sui sassi.', '#e0a060'); } }
     VS.v *= Math.max(0, 1 - dt * 6); }
   if (N) { VS.fermo = fatto < .15 * dt ? VS.fermo + dt : 0; if (VS.fermo > 8) { VS.fermo = 0; path = null; action = null; log('Così non si passa: gira la prua, o ammaina la vela e vai a remi.', '#e0a060'); } }
+  if (VS.v > 1.5 && fatto > passo * .5 && (VS.xp = (VS.xp || 0) + dt) > 20) { VS.xp = 0; train('vela', !N || b.man ? 2 : 1); }
   return VS.v > .3;
 }
 function scuffia(b) { // la deriva si rovescia: a mollo, la si raddrizza e si riparte bagnati
-  b.vela = 0; b.fill = Math.min(70, (b.fill || 0) + 45); VS.v = VS.heel = VS.giu = boatV = 0; path = null; action = null; st.wet = 100; st.warm = Math.max(0, st.warm - 14); st.stam = Math.max(0, (st.stam ?? 50) - 35);
-  log('Scuffia! La barca si rovescia e finisci nell\'acqua gelida. Ti aggrappi alla deriva, la raddrizzi e ti issi a bordo: sei fradicio, e la barca è mezza piena. Svuotala e asciugati, in fretta.', '#d04a3a'); fai(6);
+  const k = skl('vela') >= 3 ? .5 : 1; b.vela = 0; b.fill = Math.min(70, (b.fill || 0) + 45 * k); VS.v = VS.heel = VS.giu = boatV = 0; path = null; action = null; st.wet = 100; st.warm = Math.max(0, st.warm - 14 * k); st.stam = Math.max(0, (st.stam ?? 50) - 35);
+  log('Scuffia! La barca si rovescia e finisci nell\'acqua gelida. Ti aggrappi alla deriva, la raddrizzi e ti issi a bordo: sei fradicio, e la barca ha imbarcato acqua. Svuotala e asciugati, in fretta.', '#d04a3a'); train('vela', 3); fai(6);
 }
-const velaVista = b => BOATS[b.type].vela ? b.vela ? { su: true, lato: VS.lato, ap: Math.min(b.scotta, Math.max(3, VS.a)), a: VS.a, sb: VS.sb || vento().kmh < 3, heel: VS.heel, terz: b.terz, rotta: b.strappo } : { su: false } : null;
+const velaVista = b => BOATS[b.type].vela ? b.vela ? { su: true, lato: VS.lato, ap: Math.min(b.scotta, Math.max(3, VS.a)), a: VS.a, m: zonaMorta(), sb: VS.sb || vento().kmh < 3, heel: VS.heel, terz: b.terz, rotta: b.strappo } : { su: false } : null;
+const indX = () => Math.round(W / 2 - 131);
+// col mouse: trascini il pallino della scotta (o clicchi sulla barra), e un clic sulla scritta la fa tornare a regolarsi da sola
+let tiraScotta = false;
+const suIndicatore = e => velaQui() && view === 'local' && !modalOpen && !bino && !aim && !pesca ? sullIndicatore(cvX(e), e.clientY, indX(), 14) : null;
+function scottaMouse(e) { const b = velando(); if (!b) return; b.man = 1; b.scotta = scottaDaMouse(cvX(e), indX()); }
+function clicIndicatore(e) { // true: il clic era sull'indicatore, e non dà la rotta
+  const q = suIndicatore(e), b = velando(); if (!q) return false; if (e.button !== 0) return true;
+  if (!b) { velaSuGiu(myBoat()); return true; }
+  if (q === 'scotta') { tiraScotta = true; scottaMouse(e); if (saidOnce('scotta')) log('Tieni tu la scotta: a sinistra la tiri, a destra la molli. La tacca verde è dove la vela rende di più. Clic su «Scotta a mano» e si regola da sola.', '#e8d27a'); } else if (q === 'auto') scottaMano(b);
+  return true;
+}
+addEventListener('mousemove', e => { if (tiraScotta) scottaMouse(e); }); addEventListener('mouseup', () => { tiraScotta = false; });
 function velaIndica(c) {
   const b = myBoat(), v = vento(), a = b.vela ? VS.a : andaA(b), r = angD(v.da, b.ang);
-  drawIndicatore(c, Math.round(W / 2 - 131), 14, { giu: !b.vela, da: v.da, ang: b.ang, a, nome: b.vela ? VS.nome : 'Vela ammainata', kmh: b.vela ? VS.v : boatV / KMH, vento: v, lato: b.vela ? VS.lato : -Math.sign(r) || 1, ap: b.vela ? Math.min(b.scotta, Math.max(3, a)) : 0, sc: b.scotta || 0, ok: VS.ok, sb: VS.sb, heel: VS.heel, terz: b.terz, meta: VS.meta });
+  drawIndicatore(c, indX(), 14, { man: b.man, giu: !b.vela, da: v.da, ang: b.ang, a, m: zonaMorta(), nome: b.vela ? VS.nome : 'Vela ammainata', kmh: b.vela ? VS.v : boatV / KMH, vento: v, lato: b.vela ? VS.lato : -Math.sign(r) || 1, ap: b.vela ? Math.min(b.scotta, Math.max(3, a)) : 0, sc: b.scotta || 0, ok: VS.ok, sb: VS.sb, heel: VS.heel, terz: b.terz, meta: VS.meta });
 }
 function launchRaft(tx, ty) { // la zattera si costruisce sulla riva, a un passo dall'acqua
   const b = { id: 'z' + Math.round(st.t) + '_' + tx + '_' + ty, type: 'zattera', x: tx + .5, y: ty + .5, ang: st.dir, c: BOATS.zattera.cols[0], cond: 90, fill: 0, cargo: {}, oar: false, lock: false, eng: 0 };
@@ -7308,7 +7323,11 @@ function fila(b) { // le barche legate a poppa; nelle partite di prima ce n'era 
 }
 const trainaChi = t => barges().find(g => fila(g).includes(t)) || null; // il barcone che la traina
 function slega(t) { const g = trainaChi(t); if (g) g.tows = g.tows.filter(id => id !== t.id); return g; }
-function lega(b, t) { if (fila(b).length >= FILA_MAX) return false; slega(t); bTouch(t); t.on = false; t.vela = 0; t.alto = false; if (st.drag === t.id) st.drag = null; b.tows.push(t.id); return true; }
+const barconeVicino = b => barges().filter(g => boatDist(g, b.x, b.y) < 14).sort((p, q) => boatDist(p, b.x, b.y) - boatDist(q, b.x, b.y))[0]; // dalla barca su cui sei: a portata di cima
+const legaTxt = (g, b) => fila(g).length < FILA_MAX ? `${boatN(b)}: resta a poppa e viene dove va lui${BOATS[b.type].vela ? ', con la vela giù' : ''}` : !deckOf(g) && BOATS[b.type].deck ? 'A poppa non c\'è più posto: la issi a bordo' : `A poppa ce ne sono già ${FILA_MAX}: resta libera lì accanto`;
+function lega(b, t) { if (fila(b).length >= FILA_MAX) return false; slega(t); bTouch(t); t.on = false; t.vela = 0; t.alto = false; if (st.drag === t.id) st.drag = null; b.tows.push(t.id);
+  if (BOATS[t.type].vela) { t.x = b.x - Math.cos(b.ang) * 40; t.y = b.y - Math.sin(b.ang) * 40; } // lunga e con l'albero: filaStep la mette dritta dietro, non di traverso contro la poppa
+  return true; }
 // quelle che si possono legare: libere, in acqua o sulla riva, a portata di cima dal barcone
 const legabili = b => [...blive.values()].filter(t => !isBarge(t) && !t.gone && !t.su && !t.lock && t.id !== st.boat && boatDist(b, t.x, t.y) < 14 && !trainaChi(t) && launchSpot(t)).sort((p, q) => boatDist(b, p.x, p.y) - boatDist(b, q.x, q.y));
 const trainoK = b => 1 - .04 * fila(b).length, trainoL = b => 1 + .06 * fila(b).length; // chi traina va un po' più piano e beve di più
@@ -7539,7 +7558,7 @@ function bargePanel(b) {
     `Motore diesel: <strong>${b.eng < 0 ? 'guasto' : b.on ? 'acceso' : 'funziona'}</strong>, meccanico, senza un chip · ${d.mot} km/h · gasolio <strong>${fmtN(b.fuel)} / ${d.tank} l</strong> (${Math.floor(b.fuel / d.cons * 100)} km)`,
     `Batterie: <strong>${fmtN(b.batt * .05)} / ${fmtN(battMax(b) * .05)} kWh</strong> · ${PAN0 + (b.pan || 0)} pannelli, ora ${Math.round(panK(b) * sunK(sunElev(st.t), wx()) * 50)} watt${b.dirt > .12 ? ` (<strong>coperti al ${Math.round(b.dirt * 100)}%</strong>)` : ''} · acqua dolce: <strong>${Math.round(b.h2o)} / ${H2O_MAX} l</strong>`,
     `Fieno: <strong>${b.hay} razioni</strong> · carico ${fmtN(sumKg(b.cargo))} kg${F.length ? ` · al traino: ${F.map(boatLow).join(', ')}` : ''}${deckOf(b) ? ` · issato a bordo: ${boatLow(deckOf(b))}` : ''}${hs.length ? ` · a bordo: ${esc(hs.map(r => r.name).join(', '))}` : ''}`].join('<br>');
-  if (!on) A.push(['board', 'Sali a bordo', st.boat ? 'Leghi la tua barca a poppa' : waterHere() ? 'Dalla scaletta di poppa' : near ? 'Dalla riva' : 'Senza passerella: ci si arriva solo dall\'acqua', near]);
+  if (!on) A.push(['board', myBoat() ? `Lega la tua barca e sali a bordo` : 'Sali a bordo', myBoat() ? legaTxt(b, myBoat()) : waterHere() ? 'Dalla scaletta di poppa' : near ? 'Dalla riva' : 'Senza passerella: ci si arriva solo dall\'acqua', near]);
   else {
     if (low) A.push(['sopra', 'Sali al timone', 'Sul ponte', true]); else A.push(['sotto', 'Scendi sotto coperta', 'E', true]);
     A.push(b.on ? ['off', 'Spegni il motore', 'Si sente da lontano', true] : ['start', 'Avvia il diesel', b.eng < 0 ? 'È guasto' : b.fuel <= 0 ? 'Il serbatoio è vuoto' : b.batt < 4 ? 'Batterie a terra: aspetta il sole sui pannelli' : 'Preriscaldi le candelette e giri la chiave', b.eng > 0 && b.fuel > 0 && b.batt >= 4]);
@@ -10884,6 +10903,7 @@ cv.addEventListener('mousedown', e => {
   if (pesca) { if (e.button === 0) premiPesca(); if (e.button === 2) rilancia(cvX(e), e.clientY); return; }
   if (bino) { if (e.button === 0) binoGoal(); if (e.button === 2) endBino(); return; }
   if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
+  if (clicIndicatore(e)) return;
   if (e.button === 0 && onLandB(cvX(e), e.clientY)) return landDrone();
   if (e.button === 0 && onRadar(cvX(e), e.clientY)) return openScout();
   if (e.button === 0) onLeftClick(cvX(e), e.clientY, e.shiftKey || e.detail >= 2); // doppio clic: corre
@@ -10892,6 +10912,7 @@ cv.addEventListener('mousedown', e => {
 cv.addEventListener('mousemove', e => {
   if (view !== 'local') { hoverMouse = null; return; }
   if (aim?.lock) { const [ax, ay] = aim.from ||= [cvX(e), e.clientY]; if (Math.hypot(cvX(e) - ax, e.clientY - ay) > 8) aim.lock = null; } // muovi il mouse: torni a mirare a mano
+  const ind = suIndicatore(e); cv.style.cursor = tiraScotta || ind === 'scotta' ? 'ew-resize' : ind === 'auto' || ind && !velando() ? 'pointer' : ''; if (ind || tiraScotta) { hoverMouse = null; hoverTile = null; hoverNpc = null; return; }
   hoverMouse = [cvX(e), e.clientY];
   const p = screenToTile(cvX(e), e.clientY);
   hoverNpc = p ? npcAtPoint(p[0], p[1]) : null;

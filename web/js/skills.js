@@ -128,6 +128,13 @@ export const SKILLS = {
     fx: ['Sai usare gli attrezzi di base', 'Impari la stufa, i guanti di cuoio e le lame', 'Al banco lavori il 20% più in fretta', 'Impari a fare un machete; smontando una struttura recuperi tre quarti dei materiali', 'Al banco lavori il 40% più in fretta', 'Al banco lavori il 60% più in fretta; smontando una struttura recuperi tutto'],
     st: [['Tempo di un lavoro al banco', min(15, 15, 12, 12, 9, 6)], ['Materiali smontando una struttura', ['50%', '50%', '50%', '75%', '75%', '100%']], ['Rottami da una vecchia stufa', ['5', '5', '5', '7', '7', '7']], ['Riparazione di un kayak', ['+25%', '+29%', '+33%', '+37%', '+41%', '+45%']]],
     ic: '<path d="M14 6l4 4M3 21l9-9M12 4l2-2 6 6-2 2M9 7l3-3 5 5-3 3z"/>' },
+  vela: { n: 'Vela', b: 'tecnica', at: [2, 2],
+    d: 'Leggi il vento e senti la barca: vai più veloce, risali meglio il vento e reggi anche le raffiche.',
+    tip: 'Col clic la barca va da sola e impari piano. Tenendo tu il timone o la scotta impari il doppio.',
+    how: [['Raddrizzi la deriva dopo una scuffia', '3'], ['Rattoppi una vela', '3'], ['Navighi per 20 secondi col timone o la scotta in mano', '2'], ['Navighi per 20 secondi lasciando fare alla barca', '1']],
+    fx: ['Sai issare la vela e tenere una rotta', 'A ogni livello vai il 3% più veloce, giri più in fretta e la barca regge più vento', 'Risali il vento più stretto: bordi più corti di bolina', 'Se la deriva si rovescia la raddrizzi subito: metà dell\'acqua a bordo e metà del freddo', 'Stringi ancora di più il vento; il boma non ti sorprende più quando strambi', 'La vela non si strappa più, nemmeno in piena bufera'],
+    st: [['Velocità a vela', ['base', '+3%', '+6%', '+9%', '+12%', '+15%']], ['Zona morta, da ogni lato del vento', ['38°', '38°', '35°', '35°', '32°', '32°']], ['Vento che la deriva regge a tutta vela', ['38 km/h', '40 km/h', '43 km/h', '45 km/h', '47 km/h', '49 km/h']], ['Acqua a bordo dopo una scuffia', ['45%', '45%', '45%', '22%', '22%', '22%']]],
+    ic: '<path d="M11 3v13M11 4c4 2 6.500 6 7 11h-7M9 7c-2 2-3.500 5-4 8h4M3 17h18l-2.500 4h-13z"/>' },
   scasso: { n: 'Scasso', b: 'tecnica', at: [0, 2],
     d: 'Apri le porte chiuse a chiave, dove il bottino è quasi sempre intatto.',
     tip: 'Il grimaldello non fa rumore e il cacciavite pochissimo. Ascia, piede di porco e spallate si sentono da lontano.',
@@ -201,7 +208,7 @@ export const SKILLS = {
 };
 export const MANUALS = {
   manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione', 'pesca'],
-  manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'], erbario: ['raccolta', 'soccorso', 'coltivazione'],
+  manuale_vela: ['vela'], manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'], erbario: ['raccolta', 'soccorso', 'coltivazione'],
 };
 
 export function levelOf(xp) { let l = 0; for (let i = 1; i < LEVELS.length; i++) if (xp >= LEVELS[i]) l = i; return l; }

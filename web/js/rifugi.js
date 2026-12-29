@@ -48,14 +48,22 @@ export function segno(c, x, y, biv, s = 1) { // casetta rossa: rifugio; botte ar
   if (biv) { c.moveTo(-5, 4.5); c.lineTo(-5, 0); c.arc(0, 0, 5, Math.PI, 0); c.lineTo(5, 4.5); } else { c.moveTo(-5, 5); c.lineTo(-5, -1); c.lineTo(0, -6); c.lineTo(5, -1); c.lineTo(5, 5); }
   c.closePath(); c.lineWidth = 2.4; c.strokeStyle = '#fff8e6'; c.stroke(); c.fillStyle = biv ? '#d9781f' : '#b3261e'; c.fill(); c.restore();
 }
-// v: vista { cx, cy, sc }; o: { me: [kx, ky], list: rifugi da mostrare, top: i primi in classifica, sel, goal, bmp: { c, box } }
+// la mappa satellitare, scritta pixel per pixel e sfumata: copiarla con drawImage da un'altra tela su alcuni PC non disegna niente
+function terreno(c, W, H, v, { d, w: mw, h: mh, box: b }) {
+  const w = c.canvas.width, h = c.canvas.height, img = c.createImageData(w, h), D = img.data, kx = mw / (b.x1 - b.x0), ky = mh / (b.y1 - b.y0);
+  for (let y = 0, o = 0; y < h; y++) { const fy = (((y + .5) * H / h - H / 2) / v.sc + v.cy - b.y0) * ky - .5, j = Math.floor(fy), t = fy - j;
+    for (let x = 0; x < w; x++, o += 4) { const fx = (((x + .5) * W / w - W / 2) / v.sc + v.cx - b.x0) * kx - .5, i = Math.floor(fx), u = fx - i; D[o + 3] = 255;
+      if (i < 0 || j < 0 || i >= mw - 1 || j >= mh - 1) { D[o] = 233; D[o + 1] = 223; D[o + 2] = 198; continue; }
+      const p = (j * mw + i) * 4, q = p + mw * 4; for (let n = 0; n < 3; n++) D[o + n] = (d[p + n] * (1 - u) + d[p + 4 + n] * u) * (1 - t) + (d[q + n] * (1 - u) + d[q + 4 + n] * u) * t; } }
+  c.putImageData(img, 0, 0);
+}
+// v: vista { cx, cy, sc }; o: { me: [kx, ky], list: rifugi da mostrare, top: i primi in classifica, sel, goal, bmp: { d, w, h, box }: i pixel della mappa }
 export function disegnaGuida(c, W, H, v, o) {
   const X = x => (x - v.cx) * v.sc + W / 2, Y = y => (y - v.cy) * v.sc + H / 2;
   const line = P => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); };
-  c.fillStyle = '#e9dfc6'; c.fillRect(0, 0, W, H);
-  const b = o.bmp.box; c.imageSmoothingEnabled = true;
-  c.save(); line(BORDO); c.closePath(); c.clip(); c.drawImage(o.bmp.c, X(b.x0), Y(b.y0), (b.x1 - b.x0) * v.sc, (b.y1 - b.y0) * v.sc); c.fillStyle = 'rgba(243,232,205,.36)'; c.fillRect(0, 0, W, H); c.restore();
-  c.save(); c.globalAlpha = .22; c.drawImage(o.bmp.c, X(b.x0), Y(b.y0), (b.x1 - b.x0) * v.sc, (b.y1 - b.y0) * v.sc); c.restore(); // fuori regione: appena accennato
+  terreno(c, W, H, v, o.bmp);
+  c.beginPath(); c.rect(0, 0, W, H); BORDO.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.fillStyle = 'rgba(233,223,198,.78)'; c.fill('evenodd'); // fuori regione: appena accennato
+  line(BORDO); c.closePath(); c.fillStyle = 'rgba(243,232,205,.28)'; c.fill();
   line(BORDO); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = '#6b4a2a'; c.lineWidth = 1.6; c.stroke();
   c.textAlign = 'center'; c.textBaseline = 'middle';
   const put = [], text = (t, x, y, font, col, force) => { // un nome solo se non copre gli altri

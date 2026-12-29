@@ -12,7 +12,7 @@ import { ctxPannello } from './compat.js';
 const S3 = Math.sqrt(3);
 
 // --------- bitmap colorata della mappa reale ----------
-let mainBmp = null, mainBox = null;
+let mainBmp = null, mainPx = null, mainBox = null;
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 export function buildMainBitmap() {
   const Lr = map.layers.main;
@@ -29,12 +29,12 @@ export function buildMainBitmap() {
     d[i * 4] = Math.min(255, p[0] * k); d[i * 4 + 1] = Math.min(255, p[1] * k); d[i * 4 + 2] = Math.min(255, p[2] * k * (k < 1 ? 1.08 : 1)); d[i * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  mainBmp = c;
+  mainBmp = c; mainPx = d;
   const [x0, y0] = toKm(Lr.w, Lr.n), [x1, y1] = toKm(Lr.e, Lr.s);
   mainBox = { x0, y0, x1, y1 };
 }
 
-export const mainBitmap = () => ({ c: mainBmp, box: mainBox });
+export const mainBitmap = () => ({ d: mainPx, w: mainBmp.width, h: mainBmp.height, box: mainBox });
 
 // --------- info esagoni principali (calcolata una volta) ----------
 const bigInfo = new Map();

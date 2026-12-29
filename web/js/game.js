@@ -2705,7 +2705,7 @@ function openZoneMap() {
   const orient = hasOrient(), me = () => [gx(), gy()];
   if (!orient) zoneRoute = false;
   const strada = (col, t, tratto) => `<span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M2 5h30" stroke="#5a5044" stroke-width="${tratto ? 0 : 7}"/><path d="M2 5h30" stroke="${col}" stroke-width="${tratto ? 2.5 : 4.5}" stroke-dasharray="${tratto || ''}"/></svg>${t}</span>`;
-  const html = `<div class="zg"><div class="zl"><div class="zm" id="zbox"><canvas id="zmap" aria-label="Carta della zona"></canvas>
+  const html = `<div class="zg"><div class="zl"><div class="zm" id="zbox"><canvas id="zfondo" aria-hidden="true"></canvas><canvas id="zmap" aria-label="Carta della zona"></canvas>
         <div class="zb"><button id="zIn" aria-label="Ingrandisci" title="Ingrandisci">+</button><button id="zOut" aria-label="Riduci" title="Riduci">−</button><button id="zMe" title="Torna dove sei tu">Tu</button></div><div id="zstato" role="status" hidden></div></div>
       <p class="need" id="zinfo"></p></div>
     <div class="zs"><div id="zcard"></div>${orient ? `<button id="zRte"></button><div id="zroute"></div>` : ''}
@@ -2718,7 +2718,7 @@ function openZoneMap() {
   openModal(has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
     b.closest('.mbox').classList.add('carta');
     const cv2 = b.querySelector('#zmap'), box = b.querySelector('#zbox'), q = id => b.querySelector('#' + id), k = Math.min(2, devicePixelRatio || 1);
-    zone = { ...meteCarta(), sel: null, W: box.clientWidth, H: box.clientHeight, x: gx(), y: gy(), R: 1000, hit: [], base: null };
+    zone = { ...meteCarta(), sel: null, W: box.clientWidth, H: box.clientHeight, x: gx(), y: gy(), R: 1000, hit: [], base: null, fondo: q('zfondo') };
     zoneHover = null;
     const aMisura = () => { zone.W = box.clientWidth; zone.H = box.clientHeight; cv2.width = zone.W * k; cv2.height = zone.H * k; zone.base = null; }; aMisura();
     const casa = () => { const g = zone.goal; if (g && g.km < 6) zoneFit([me(), [g.x, g.y]]); else { [zone.x, zone.y] = me(); zone.R = 1000; } };
@@ -2800,15 +2800,17 @@ function routeTable(b, redraw) {
   box.querySelector('#rClr').onclick = () => { st.route = []; if (st.goal?.wp !== undefined) st.goal = null; save(); redraw(); };
 }
 // Il fondo (terreno, strade, case) si disegna una volta per inquadratura; mentre trascini o fai zoom si sposta quello di prima.
+// Sta su una tela sua, sotto quella dei segnaposti: copiarlo da una tela all'altra con drawImage su alcuni PC non disegna niente.
 function drawZone(cv2, k, mosso) {
   const c = ctxPannello(cv2), { W, H } = zone, sc = zoneSc();
   let B = zone.base;
   if (!B || !mosso && (B.x !== zone.x || B.y !== zone.y || B.sc !== sc)) {
-    const cv = B?.cv || document.createElement('canvas'); cv.width = W * k; cv.height = H * k; const g = ctxPannello(cv); g.setTransform(k, 0, 0, k, 0, 0);
-    zoneBase(g, W, H, sc, k); B = zone.base = { cv, x: zone.x, y: zone.y, sc };
+    const cv = zone.fondo; cv.width = W * k; cv.height = H * k; const g = ctxPannello(cv); g.setTransform(k, 0, 0, k, 0, 0);
+    try { zoneBase(g, W, H, sc, k); } catch (err) { guasto(err); } // i segnaposti si vedono lo stesso
+    B = zone.base = { x: zone.x, y: zone.y, sc };
   }
-  c.setTransform(k, 0, 0, k, 0, 0); c.fillStyle = '#e4dcc4'; c.fillRect(0, 0, W, H);
-  { const f = sc / B.sc; c.drawImage(B.cv, W / 2 + (B.x - zone.x) * sc - W * f / 2, H / 2 + (B.y - zone.y) * sc - H * f / 2, W * f, H * f); }
+  zone.fondo.style.transform = B.x === zone.x && B.y === zone.y && B.sc === sc ? '' : `translate(${(B.x - zone.x) * sc}px, ${(B.y - zone.y) * sc}px) scale(${sc / B.sc})`;
+  c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
   const segni = []; // dove ci sono già segni di pericoli e persone: le targhette non li coprono
   const X = x => (x - zone.x) * sc + W / 2, Y = y => (y - zone.y) * sc + H / 2, me = [X(gx()), Y(gy())], fuori = (x, y, m = 0) => x < m || y < m || x > W - m || y > H - m;
   drawTerritori(c, zoneNote(), st.t / 1440, x => X(x / TILE), y => Y(y / TILE), sc / TILE);

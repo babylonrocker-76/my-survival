@@ -17,7 +17,7 @@ import { RIFUGI, rifById, rifAtLot, quota, valuta, ORDINI, DIFFICOLTA, LOMBARDIA
 import { wxAt, wxSit, wxNext, wxLabel, feltT, WX_T0 } from './weather.js';
 import { VEH, makeVeh, vehForBld, rimorchioForBld, canTow, roadCarsAlong, vehPts, vehHas, vehTiles, cantStart, hotOdds, vmax, roadsFor, TRACKS } from './vehicles.js';
 import { BOATS, YOU_KG, DOG_KG, CELL, boatChance, makeBoat, cellRoll, cellSeed, cellPoint, leakOf, hullTxt, boatKmh, boatDist, drawCrew } from './barche.js';
-import { SCALA_ALTA, SUL_TERRAZZO, sulTerrazzo, MOLO, MOLO_L, TEMPIETTO, SIEPI, SPECIALI, ARREDI, FORZIERI, SIGILLI, trova, occupato, dentroMura, segnaBracieri } from './castello.js';
+import { SCALA_ALTA, SUL_TERRAZZO, sulTerrazzo, MOLO, MOLO_L, SPECIALI, TOLTI, OPERE_CASTELLO, RECUPERO_CASTELLO, OPERA_DI, ROTTO, TETTI, macerieCastello, segnaRestauri, ARREDI, FORZIERI, SIGILLI, trova, occupato, dentroMura, segnaBracieri } from './castello.js';
 import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { PASCOLO_R, ACQUA_R, cercaIntorno, pascoloStep as pascoloPasso } from './pascolo.js';
 import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
@@ -1249,6 +1249,7 @@ function computeEnv() {
     if (s.id === 'rifugio' && d <= 1.5) shelter = Math.min(shelter, skl('ripari') >= 5 ? .02 : STRUCTS.rifugio.shelter);
   }
   if (bonusShield) shelter *= Math.max(0.25, 1 - 0.12 * bonusShield);
+  if (b?.pocket && !nearBanco) for (let y = -4; y <= 4 && !nearBanco; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x, y) <= 4 && tileAt(tx + x, ty + y, st.mods).o === O.STRUCT + STRUCT_IDS.indexOf('banco')) { nearBanco = true; break; } // un banco che c'era già (il magazzino dell'isola, il castello)
   const outside = radBaseAt(kx, ky) * decay(hoursSinceBlast()) * arrival();
   const protect = b ? 0 : protGear();
   const iod = st.t < st.iodUntil ? 0.5 : 1;
@@ -1466,6 +1467,7 @@ function contextActions() {
   if (!foe && pescaVicino()) A.push(['fish', 'Pesca', escheDi(mieCanne()[0]).length ? `${ITEMS[mieCanne()[0]].n}: scegli l'esca e lancia` : 'Ti manca un\'esca: cerca dei vermi', '⇧E', openPesca]);
   { const P = !foe && !st.drive ? papereMie().filter(n => distTo(n.x, n.y) < 12) : []; if (P.length) { const u = P.reduce((a, n) => a + riga(n).u, 0); A.push(['food', u ? `Raccogli le uova: ${u}` : `Le tue papere: ${P.length}`, u ? `${P.length} papere tue qui` : P[0].fila ? 'Ti seguono in fila' : 'Stanno qui', 'Clic dx', () => u ? uovaRaccogli(P) : paperaPanel(P[0])]); } }
   if (isolaB() && isolaQui()) A.push(['hammer', 'Isola: lavori', `${Object.keys(st.isola?.up || {}).length} fatti su ${Object.keys(OPERE).length}${isolaUp('acqua') ? ` · acqua ${Math.round(st.isola.h2o)} l` : ''}`, '', isolaPanel]);
+  if (castB() && isolaQui() && st.castello?.visto) A.push(['hammer', 'Castello: lavori', `${Object.keys(st.castello.up || {}).length} fatti su ${Object.keys(OPERE_CASTELLO).length}`, '', castPanel]);
   if (st.isola?.racc && isolaQui() && !isPocket(st.x)) for (const [k, R] of Object.entries(RACCOLTI)) if (inZona(R.r, st.x, st.y, 3) && isolaPronti(k)) A.push(['leaf', R.n, isolaConta(R, isolaPronti(k)), '', () => isolaRaccogli(k)]);
   { const g = bargeOn(); if (g) {
     A.push(['boat', st.below ? 'Quadro di bordo' : `Al timone del «${g.name}»`, `${g.on ? 'Motore acceso' : 'Motore spento'} · gasolio ${Math.round(g.fuel)} l · batterie ${fmtN(g.batt * .05)} kWh`, st.below ? '' : 'Clic dx', () => bargePanel(g)]);
@@ -2282,7 +2284,7 @@ function goalsList() { // visto: ci sei già stato
   if (isolaNota()) { const [x, y] = centro(), k = st.isola ? Object.keys(st.isola.up).length : 0, vista = st.isola?.vista || giaStato('isola');
     add2('isola', k ? 'La tua casa sull\'isola' : vista ? 'L\'isola sul fiume' : 'L\'isola che ricordi', k ? `${k} lavori fatti su ${Object.keys(OPERE).length}. Intorno, solo acqua.` : vista ? 'Una casa abbandonata, alberi enormi, nessun ponte. Rimessa a posto sarebbe un rifugio dove nessuno arriva a piedi. Serve una barca, o cinquanta metri a nuoto.' : 'In mezzo al fiume, dove finisce il lago. Il punto preciso non lo ricordi: segui la riva finché non la vedi.', vista || k ? [x, y] : [x + 260, y + 380], k);
     if (!vista && !k) G2[G2.length - 1].r = 900;
-    if (st.castello?.visto && !st.castello.tesoro) { const n = Object.keys(SIGILLI).filter(castSig).length, b = castB(); add2('castello', 'Il castello sull\'isola', n === 3 ? 'Hai i tre sigilli: aprono il portale in fondo ai sotterranei.' : `Venti stanze, le torri, i sotterranei. ${st.castello.portale ? `Il portale là sotto chiede tre sigilli: ne hai ${n}.` : 'Nessuno ci entra da una vita.'}`, b ? [b.front?.[0] ?? b.door[0], b.front?.[1] ?? b.door[1]] : [x, y], st.castello.dentro); } }
+    if (st.castello?.visto && !st.castello.tesoro) { const n = Object.keys(SIGILLI).filter(castSig).length, b = castB(); add2('castello', 'Il castello sull\'isola', n === 3 ? 'Hai i tre sigilli: aprono il portale in fondo ai sotterranei.' : `Una rovina da rimettere in piedi: venti stanze, le torri, i sotterranei. ${st.castello.portale ? `Il portale là sotto chiede tre sigilli: ne hai ${n}.` : 'Nessuno ci entra da una vita.'}`, b ? [b.front?.[0] ?? b.door[0], b.front?.[1] ?? b.door[1]] : [x, y], st.castello.dentro); } }
   const vicino = p => p && distTo(p[0], p[1]) < 15000, cav = st.horse || st.parkedHorse; // i posti di tutti i giorni contano finché sono a portata
   const m = st.stableAt || nearestBld(['maneggio'], undefined, conosci)?.[0];
   if (vicino(m) && (!cav || giaStato('maneggio', m))) add2('maneggio', 'Il maneggio', cav ? 'Fieno, biada e l\'abbeveratoio per il cavallo.' : 'I cavalli chiusi nei box: un cavallo è il modo più veloce per spostarti. Nella selleria ci sono selle e borse.', m);
@@ -2646,7 +2648,7 @@ const hasDetailMap = () => has('carta_topografica') || has('cartina_sentieri');
 const hasCompass = () => has('bussola') || has('bussola_or');
 const ZONE_AREA = { farmland: '#cfc79a', grass: '#b5c99a', meadow: '#b5c99a', garden: '#c2d0a2', park: '#a9c48e', residential: '#d8d0c4', industrial: '#c9c3cc', farmyard: '#d2c4a4', orchard: '#a8c48a', cemetery: '#b9c2ae', pitch: '#a9c995', school: '#dcc9b8', kindergarten: '#dcc9b8', plaza: '#ddd6cc' };
 const ZONE_ROAD = { tertiary: ['#f0b95a', 4.5], secondary: ['#f0b95a', 5], primary: ['#e39a50', 5.5], residential: ['#ffffff', 2.6], unclassified: ['#ffffff', 2.6], unknown: ['#f4f0e8', 2], service: ['#f4f0e8', 1.6], track: ['#94784f', 1.6, [5, 3]], path: ['#b0563c', 1.4, [3, 3]], footway: ['#b0563c', 1.2, [2, 3]], cycleway: ['#8a4fa0', 1.2, [4, 3]], living_street: ['#ffffff', 2.4], pedestrian: ['#f4f0e8', 1.8], bridleway: ['#8a6a40', 1.4, [3, 3]], trunk: ['#e39a50', 5.5], motorway: ['#d9783c', 6.5], steps: ['#b0563c', 1.2, [1, 2]], rail: ['#555', 2, [8, 4]] };
-const ZONE_LABEL = { isola: 'La casa sull\'isola', castello: 'Castello', osservatorio: 'Osservatorio', mulino: 'Mulino', maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio' };
+const ZONE_LABEL = { isola: 'La casa sull\'isola', castello: 'Castello', faro: 'Magazzino', maneggio: 'Maneggio', chiesa: 'Chiesa', bar: 'Bar', scuola: 'Scuola', ferramenta: 'Ferramenta', officina: 'Officina', vivaio: 'Vivaio' };
 let zone = null, zoneRoute = false, zoneHover = null; // zone: { x, y: centro (m), R: mezzo lato visibile (m), sel, W, H, mete, goal, hit, base }
 const hasOrient = () => has('bussola_or');
 // fattore del terreno per il passo a piedi fuori strada (ESA WorldCover)
@@ -2865,7 +2867,7 @@ function zoneBase(c, W, H, sc, k) {
     const mo = R > 4000 ? [] : tuttiMoli().filter(m => inView(m.box)); for (const [col, piu] of [['#fff', 2.5], ['#7a4e24', 0]]) for (const m of mo) { c.strokeStyle = c.fillStyle = col; c.lineWidth = Math.max(2.5, (m[3] || 1) * sc) + piu; poly(m[2], m[0] === 'area'); if (m[0] === 'area') c.fill(); c.stroke(); }
     if (R <= 1800) { // i luoghi che non sono già fra le mete: un puntino e il nome in piccolo
       c.font = '600 11px "IBM Plex Sans",sans-serif'; const messi = zone.mete.map(m => [X(m.x), Y(m.y)]);
-      for (const b of md.blds) { if (!ZONE_LABEL[b.kind] || (b.kind === 'isola' || SPECIALI.has(b.kind)) && !isolaNota()) continue; const [bx, by] = bCenter(b), x = X(bx), y = Y(by); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue;
+      for (const b of md.blds) { if (!ZONE_LABEL[b.kind] || (b.kind === 'isola' || b.kind === 'faro' || SPECIALI.has(b.kind)) && !isolaNota()) continue; const [bx, by] = bCenter(b), x = X(bx), y = Y(by); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue;
         messi.push([x, y]); c.fillStyle = '#5a3a2a'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill(); scritta(ZONE_LABEL[b.kind], x, y - 7, '#4a3a2c'); }
       for (const m of mo) { const x = X((m.box[0] + m.box[2]) / 2), y = Y((m.box[1] + m.box[3]) / 2); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue; messi.push([x, y]); scritta('Molo', x, y - 9, '#5f3b18'); } }
   }
@@ -6531,7 +6533,7 @@ function drawSwimmers(c, r) { // cani e cavalli in acqua: restano fuori la testa
     drawInWater(c, n.x * r.s - r.ox, n.y * r.s - r.oy, r.s * (big ? 1.15 : .8), n.dir, deep && big ? 2 : 1, big, n.moving); }
 }
 // ---------- l'isola di Pescarenico ----------
-// Un'isola vera nell'Adda, senza ponte: una casa abbandonata, il Faro, il giardino (isola.js ha la forma, i lavori e il disegno).
+// Un'isola vera nell'Adda, senza ponte: una casa abbandonata, il magazzino, il giardino (isola.js ha la forma, i lavori e il disegno).
 // st.isola: { up: i lavori fatti, h2o: litri in cisterna, hay: razioni nella mangiatoia, pompa: la pompa elettrica è accesa, rov: le macerie ci sono state }
 let isolaT = 0, gram = null; // gram: il disco che gira { mel, pl, mins }
 const isolaS = () => st.isola ||= { up: {}, h2o: 0, hay: 0, pompa: 1 };
@@ -6606,11 +6608,15 @@ function isolaCostruisci(id) {
 const ISOLA_FATTO = { pascolo: 'Due capre guardano da lontano, poi entrano dal cancello come se fosse sempre stato lì.', pollaio: 'Quattro galline arrivano di corsa al rumore del becchime.', frutteto: 'Fra qualche ora ci sono mele da cogliere.', erbe: 'L\'aria sa di salvia.', sgombero: 'Accanto all\'ingresso hai ammucchiato quello che si può riusare.', tetto: 'Dentro torna il silenzio: non senti più il vento.', infissi: 'Chiudi le imposte: la fiamma dell\'accendino non trema.', camino: 'La prima fiamma tira bene. Accendilo da vicino, con la E.', acqua: 'Dal lavello esce un filo d\'acqua, poi un getto limpido.', corrente: 'Manca solo qualcosa che dia corrente.', pannelli: 'Il cavo passa sotto la porta. Le lampade si accendono.', pontile: 'Da oggi le barche si legano qui.', musica: 'Giri la manovella: un fruscio, poi una chitarra.', stalla: 'Nella mangiatoia ci sono già sei razioni di fieno.', orto: 'Fra tre giorni il primo raccolto.' };
 const isolaAtt = k => has(k) || isolaScorte().some(([o]) => o[k] > 0);
 const isolaBuio = net => !canGive(net, 5);
+// una voce dell'elenco dei lavori, per la casa e per il castello: [0 si può fare, 1 manca qualcosa, 2 prima ce n'è un altro; html]
+function lavoroRiga(OP, up, id, S, attr) {
+  const U = OP[id], no = (U.dopo || []).filter(k => !up[k]).map(k => OP[k].n.toLowerCase()), ok = isolaQui() && !foesOnYou() && !no.length && U.att.every(isolaAtt) && bastano(S, U.in);
+  const need = [...Object.entries(U.in).map(([i, q]) => `<span class="${quanti(S, i) >= q ? 'ok' : 'no'}">${ITEMS[i].n} ${quanti(S, i)}/${q}</span>`), ...U.att.map(i => `<span class="${isolaAtt(i) ? 'ok' : 'no'}">attrezzo: ${ITEMS[i].n}</span>`)].join(' · ');
+  return [ok ? 0 : no.length ? 2 : 1, `<div class="it"><div>${U.n} (${fmtH(casaMins(U.mins) / 60)})<small>${U.d}</small><div class="need">${need}${no.length ? ` · <span class="no">prima: ${no.join(', ')}</span>` : ''}</div></div><div class="row"><button ${attr}${id}" ${ok ? 'class="pri"' : 'disabled'}>Fai</button></div></div>`];
+}
+const LAVORI_NOTA = on => on ? 'Valgono i materiali e gli attrezzi che hai addosso, quelli a terra, nei mobili e nelle casse dell\'isola (magazzino compreso), e quelli sulle barche accostate alla riva.' : 'Per lavorare devi essere sull\'isola.';
 function isolaPanel() {
   const I = isolaS(), b = isolaB(); if (!b) return; const S = isolaScorte(), on = isolaQui(), up = I.up, net = isolaNet(), cap = net ? capOf(net) : 0, fatti = Object.keys(OPERE).filter(k => up[k]), n = innerOf(b, st.mods), foe = foesOnYou();
-  const need = U => [...Object.entries(U.in).map(([i, q]) => `<span class="${quanti(S, i) >= q ? 'ok' : 'no'}">${ITEMS[i].n} ${quanti(S, i)}/${q}</span>`), ...U.att.map(i => `<span class="${isolaAtt(i) ? 'ok' : 'no'}">attrezzo: ${ITEMS[i].n}</span>`)].join(' · ');
-  const opera = id => { const U = OPERE[id], no = (U.dopo || []).filter(k => !up[k]).map(k => OPERE[k].n.toLowerCase()), ok = on && !foe && !no.length && U.att.every(isolaAtt) && bastano(S, U.in);
-    return [ok ? 0 : no.length ? 2 : 1, `<div class="it"><div>${U.n} (${fmtH(casaMins(U.mins) / 60)})<small>${U.d}</small><div class="need">${need(U)}${no.length ? ` · <span class="no">prima: ${no.join(', ')}</span>` : ''}</div></div><div class="row"><button data-is="up:${id}" ${ok ? 'class="pri"' : 'disabled'}>Fai</button></div></div>`]; };
   const row = (id, l, d, ok, btn) => `<div class="it"><div>${l}<small>${d}</small></div><div class="row"><button data-is="${id}" ${ok && on ? '' : 'disabled'}>${btn}</button></div></div>`;
   let html = `<p class="k">Lavori fatti: <strong>${fatti.length} su ${Object.keys(OPERE).length}</strong>${up.acqua ? ` · acqua: <strong>${Math.round(I.h2o)} / ${ACQUA_MAX} l</strong>` : ''}${up.stalla ? ` · fieno: <strong>${I.hay} razioni</strong>` : ''}${up.corrente ? ` · corrente: <strong>${cap ? `batterie al ${Math.round(stored(net) / cap * 100)}%` : 'nessuna'}</strong>` : ''}${isolaCaldo(n) ? ' · <strong>fuoco acceso</strong>' : ''}</p>`;
   const A = [];
@@ -6621,10 +6627,10 @@ function isolaPanel() {
   for (const [k, R] of Object.entries(RACCOLTI)) if (up[R.da]) { const q = isolaPronti(k); A.push(row('rac:' + k, R.n, q ? `Da prendere: ${isolaConta(R, q)}${R.vuoti && !has(R.vuoti) ? ' · ti serve una bottiglia vuota' : ''}` : `Niente per ora: torna fra ${Math.max(1, Math.ceil((R.ogni - (st.t - (I.racc?.[k] ?? st.t))) / 60))} ore`, q > 0 && !foe && (!R.vuoti || has(R.vuoti)), 'Prendi')); }
   if (up.corrente) A.push(row('quadro', 'Impianto elettrico', 'Pannelli, batterie, luci', isolaIn(), 'Apri'));
   if (A.length) html += `<div class="list">${A.join('')}</div>`;
-  const F = Object.keys(OPERE).filter(k => !up[k]).map(opera).sort((p, q) => p[0] - q[0]);
+  const F = Object.keys(OPERE).filter(k => !up[k]).map(k => lavoroRiga(OPERE, up, k, S, 'data-is="up:')).sort((p, q) => p[0] - q[0]);
   html += F.length ? `<h4>Lavori da fare</h4><div class="list">${F.map(f => f[1]).join('')}</div>` : '<p>Non manca più niente: questa è casa.</p>';
   if (fatti.length) html += `<p class="need">Già fatto: ${fatti.map(k => OPERE[k].n.toLowerCase()).join(', ')}.</p>`;
-  html += `<p class="need">${on ? 'Valgono i materiali e gli attrezzi che hai addosso, quelli a terra, nei mobili e nelle casse dell\'isola, e quelli sulle barche accostate alla riva.' : 'Per lavorare devi essere sull\'isola.'}</p>`;
+  html += `<p class="need">${LAVORI_NOTA(on)}</p>`;
   openModal('La casa sull\'isola', html, x => x.querySelectorAll('[data-is]').forEach(e => e.onclick = () => isolaAct(e.dataset.is)));
 }
 // ---------- quello che l'isola dà da sola: uova, latte, mele, erbe ----------
@@ -6674,6 +6680,8 @@ function isolaMinute() { // la pompa, i dischi: la pompa lavora anche quando non
 }
 function isolaEnv(e) { // com'è vivere qui, per computeEnv
   if (!suIsola(gx(), gy()) || st.boat || st.below) return; e.isola = true; const up = st.isola?.up || {};
+  if (e.b?.kind === 'castello') { // senza tetti piove dentro; con gli infissi un fuoco scalda le stanze. I sotterranei restano com'erano
+    if (st.y < e.b.y0 + TETTI) { if (!castUp('tetto')) e.shelter = Math.max(e.shelter, .4); const q = Object.entries(st.structs).filter(([k, s]) => isFocolare(s.id) && s.until > st.t && e.b.inside(...k.split(',').map(Number))).length; if (q) e.heat = Math.max(e.heat, castUp('infissi') ? 10 + Math.min(q, 3) * 5 : 4); } return; }
   if (e.b?.kind !== 'isola') { if (!e.b && e.where === 'all\'aperto') { e.where = 'sull\'isola'; const R = STALLA, [cx, cy] = centro(); if (up.stalla && st.x > cx + R.x && st.x < cx + R.x + R.w && st.y > cy + R.y && st.y < cy + R.y + R.h) { e.shelter *= .7; e.where = 'sotto la tettoia'; } } return; }
   if (!up.tetto) e.shelter = Math.max(e.shelter, .35);
   const fuochi = Object.entries(st.structs).filter(([k, s]) => isFocolare(s.id) && s.until > st.t && e.b.inside(...k.split(',').map(Number))).length;
@@ -6697,25 +6705,23 @@ function isolaSuona(mel) {
 function isolaZitto() { if (!gram) return; gram.pl?.stop(.6); gram = null; if (!ster) duckMusic(1); }
 function isolaGira() { if (!isolaIn() || perf || ster) return isolaZitto(); gram.pl?.pump(); }
 // ---------- il castello dell'isola ----------
-// Mura, torri, venti stanze, i sotterranei; e fuori l'osservatorio, il mulino, il labirinto, il tempietto, il molo (piante, posti e disegno in castello.js).
-// st.castello: { v: sistemato in questa partita, visto, dentro, sig: i sigilli trovati, portale: l'hai visto, tesoro, preso: le cose già prese, g: quando hai usato cosa, fuochi: i bracieri }
-const TERRAZZO = 'terrazzo', castS = () => st.castello ||= { sig: {}, preso: {}, g: {} };
+// Mura, torri, venti stanze, i sotterranei, il molo (pianta, lavori e disegno in castello.js). È una rovina: si restaura un lavoro alla volta, come la casa.
+// st.castello: { v: sistemato in questa partita (2: senza osservatorio, mulino, labirinto e tempietto), up: i lavori fatti, rov: i calcinacci ci sono stati, visto, dentro, sig: i sigilli trovati, portale: l'hai visto, tesoro, preso: le cose già prese, g: quando hai usato cosa, fuochi: i bracieri }
+const TERRAZZO = 'terrazzo', castS = () => st.castello ||= { sig: {}, preso: {}, g: {} }, castUp = k => !!st.castello?.up?.[k];
 const castB = () => realBldsOf('castello')[0] || null, castSig = k => !!st.castello?.sig?.[k];
 const castIn = () => { const b = isPocket(st.x) && !st.below && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); return b && SPECIALI.has(b.kind) ? b : null; };
 const castOggi = k => { const C = castS(); if (C.g[k] === day()) return false; C.g[k] = day(); return true; }; // una volta al giorno
 const castCalma = h => { st.calmUntil = Math.max(st.calmUntil || 0, st.t + h * 60); }, bene = m => { log(m, '#8fb36a'); return true; };
 function castStep() { // ogni secondo
   if (Math.abs(gx() - centro()[0]) > 400 || Math.abs(gy() - centro()[1]) > 400) return; const b = castB(); if (!b) return;
-  const C = castS(); segnaBracieri(C.fuochi > st.t); if (!C.v) castSistema();
-  if (isPocket(st.x) || st.below) return; const [cx, cy] = centro(), x = st.x - cx, y = st.y - cy, d = Math.hypot(...bCenter(b).map((v, i) => v - [st.x, st.y][i]));
-  if (!C.visto && d < 48) { C.visto = 1; sting('discover'); save(); log('Guardi meglio: quella macchia di edera e di rovi non è un\'altura. Sono torri. In mezzo all\'isola c\'è un castello, con le mura che scendono nell\'acqua e la porta socchiusa.', '#e8d27a'); }
-  if (!st.boat && Math.hypot(x - TEMPIETTO.x, y - TEMPIETTO.y) < 2 && !foesOnYou() && castOggi('tempietto')) { castCalma(5); st.energy = Math.min(100, st.energy + 6); bene('Ti fermi in mezzo alle colonne. Qui il vento gira al largo e il fiume si sente appena: respiri piano, e per un po\' la testa tace.'); }
-  if (!st.boat && !C.lab && x > SIEPI.x && x < SIEPI.x + SIEPI.w && y > SIEPI.y && y < SIEPI.y + SIEPI.h) { C.lab = 1; log('Le siepi sono più alte di te e si chiudono alle spalle. In mezzo spunta la testa di una statua.', '#e8d27a'); }
+  const C = castS(); segnaBracieri(C.fuochi > st.t); if ((C.v || 0) < 2) castSistema(); if (!C.rov) castRovina(b);
+  if (isPocket(st.x) || st.below) return; const d = Math.hypot(...bCenter(b).map((v, i) => v - [st.x, st.y][i]));
+  if (!C.visto && d < 48) { C.visto = 1; sting('discover'); save(); log('Guardi meglio: quella macchia di edera e di rovi non è un\'altura. Sono torri. In mezzo all\'isola c\'è un castello, o quello che ne resta: i tetti sfondati, le torri mozze, le mura che scendono nell\'acqua.', '#e8d27a'); }
 }
 // la prima volta in una partita: dove adesso c'è una costruzione non deve restare niente e nessuno
 function castSistema() {
-  const C = castS(), [cx, cy] = centro(); C.v = 1; const xy = k => k.split(',').map(Number);
-  const sotto = k => { if (!/^-?\d+,-?\d+$/.test(k)) return false; const [x, y] = xy(k); return !isPocket(x) && Math.abs(x - cx) < 60 && Math.abs(y - cy) < 60 && occupato(x + .5 - cx, y + .5 - cy, .8); };
+  const C = castS(), [cx, cy] = centro(), prima = !C.v; C.v = 2; castTolti(); const xy = k => k.split(',').map(Number);
+  const sotto = k => { if (!prima || !/^-?\d+,-?\d+$/.test(k)) return false; const [x, y] = xy(k); return !isPocket(x) && Math.abs(x - cx) < 60 && Math.abs(y - cy) < 60 && occupato(x + .5 - cx, y + .5 - cy, .8); };
   const roba = [...new Set([...Object.keys(st.structs), ...Object.keys(st.cont)].filter(sotto))].map(k => ({ k, s: st.structs[k], c: st.cont[k], o: st.mods[k]?.[1] ?? O.BAG, pack: st.packAt === k }));
   for (const { k } of roba) { delete st.structs[k]; delete st.cont[k]; } for (const o of [st.mods, st.picked]) for (const k of Object.keys(o)) if (sotto(k)) delete o[k];
   dropLots(cx - 60, cy - 60, cx + 60, cy + 60);
@@ -6731,30 +6737,77 @@ function castSistema() {
   for (const q of [st, horseNpc(), cargoNpc(), dogNpc(), ...npcs]) if (q && !(q === st && (st.boat || st.drive || st.su || st.below)) && !isPocket(q.x) && Math.hypot(q.x - cx, q.y - cy) < 70 && suIsola(q.x, q.y) && !walkable(Math.floor(q.x), Math.floor(q.y))) [q.x, q.y] = findSpot(Math.floor(q.x), Math.floor(q.y), false).map(v => v + .5);
   if (roba.length) { netsC = null; netsTouch(); } env = null; path = null; save();
 }
+// Le partite di prima: osservatorio e mulino non ci sono più, e il magazzino ha un'altra pianta. Quello che ci avevi lasciato si
+// ritrova vicino all'ingresso (per i primi due, del castello), e chi era là dentro ne esce
+function castTolti() {
+  const [cx, cy] = centro(), tile = k => k.split(',').map(Number), num = k => /^-?\d+,-?\d+$/.test(k), F = realBldsOf('faro')[0], cb = castB();
+  const via = (x, y) => { if (!isPocket(x)) return false; const [a, b] = pocketCorner(Math.floor(x), Math.floor(y)); return TOLTI.some(([p, q]) => Math.abs(a - cx - p) <= 3 && Math.abs(b - cy - q) <= 3); };
+  const nelFaro = F && !st.isola?.mag ? (x, y) => { if (!isPocket(x)) return false; const [a, b] = pocketCorner(Math.floor(x), Math.floor(y)); return a === F.x0 && b === F.y0; } : () => false;
+  for (const [qui, b, dove] of [[via, cb, 'nel castello, appena oltre il portone'], [nelFaro, F, 'nel magazzino, vicino all\'ingresso']]) {
+    if (!b) continue; const mie = o => Object.keys(o || {}).filter(k => num(k) && qui(...tile(k))), sciolta = {}, metti = o => { for (const [i, q] of Object.entries(o)) if (q > 0) sciolta[i] = (sciolta[i] || 0) + q; }, n = innerOf(b, st.mods);
+    for (const k of mie(st.tiri)) { metti(st.tiri[k].in); Object.values(st.tiri[k].terra).forEach(metti); delete st.tiri[k]; }
+    for (const [k, r] of Object.entries(st.barr || {})) if (r.ks.some(q => qui(...tile(q)))) { for (const m of ['a', 'l']) if (r[m]) metti(BARR[m].in); delete st.barr[k]; }
+    for (const k of mie(st.structs)) if (!(st.mods[k]?.[1] >= O.STRUCT)) delete st.structs[k]; // gli arredi che c'erano già
+    const structs = mie(st.structs), pack = mie(st.cont).filter(k => k === st.packAt); for (const k of mie(st.cont)) if (k !== st.packAt && !st.structs[k]) { metti(st.cont[k]); delete st.cont[k]; }
+    const moved = rimettiRoba(b, n, structs, pack, () => { for (const o of [st.mods, st.picked]) for (const k of mie(o)) delete o[k]; dropLots(b.x0, b.y0, b.x1, b.y1); }, sciolta);
+    const fuori = b === cb ? findSpot(b.front[0], b.front[1], false).map(v => v + .5) : inSpot(n), sposta = q => { [q.x, q.y] = fuori; };
+    if (Array.isArray(st.dog?.tied) && qui(...st.dog.tied)) st.dog.tied = fuori.slice();
+    for (const q of [...npcs, ...st.bodies || [], st.parkedHorse, st.cargoHorse]) if (q && q.x != null && qui(q.x, q.y)) { sposta(q); q.trail = null; }
+    if (isPocket(st.x) && !st.below && qui(st.x, st.y)) { sposta(st); st.shut = null; action = null; dest = null; closeModal(); }
+    if (moved) log(`Quello che avevi lasciato qui sull'isola adesso è ${dove}.`, '#e8d27a');
+  }
+  if (F) isolaS().mag = 1; netsC = null;
+}
+function castRovina(b) { // la prima volta: calcinacci dappertutto, e niente che funzioni
+  const C = castS(), n = innerOf(b, st.mods); if (!n) return; C.rov = 1; C.up ||= {}; C.fuochi = 0; segnaBracieri(false); segnaRestauri(C.up);
+  for (const [x, y] of trova('castello', '^')) delete st.structs[(n.x0 + x) + ',' + (n.y0 + y)];
+  for (const [x, y] of macerieCastello()) { const X = n.x0 + x, Y = n.y0 + y; if (!tileAt(X, Y, st.mods).o && !(Math.hypot(st.x - X - .5, st.y - Y - .5) < 1)) setTile(X, Y, null, O.RUBBLE); }
+  if (st.su === TERRAZZO) terrGiu(true); if (C.dentro) log('Il castello è una rovina: tetti sfondati, torri mozze, quasi niente che funzioni. «Castello: lavori», qui a destra, dice cosa serve per rimetterlo in piedi.', '#e8d27a'); env = null; save();
+}
+// i lavori: uno alla volta, come quelli della casa
+function castCostruisci(id) {
+  const U = OPERE_CASTELLO[id], C = castS(), b = castB(), S = isolaScorte(), up = C.up ||= {};
+  if (!U || up[id] || !b || !isolaQui() || !U.att.every(isolaAtt) || !bastano(S, U.in) || (U.dopo || []).some(k => !up[k])) return;
+  if (foesOnYou()) return log('Con qualcuno addosso non puoi metterti a lavorare.', '#d0643a');
+  const n = innerOf(b, st.mods), inn = (x, y) => n.inside(x, y) && x > n.x0 && y > n.y0 && x < n.x1 && y < n.y0 + TETTI; closeModal(); path = null; spendi(S, U.in); sfxHammer(6); up[id] = 1; segnaRestauri(up);
+  if (id === 'sgombero') { const M = macerieCastello(); let q = 0; for (const [x, y] of M) if (tileAt(n.x0 + x, n.y0 + y, st.mods).o === O.RUBBLE) { setTile(n.x0 + x, n.y0 + y, null, 0); q++; }
+    const p = isolaMetti(n.start[0] - 2, n.start[1], 'BAG', inn), K = Math.max(.4, q / M.length); if (p) st.cont[p + ''] = Object.fromEntries(Object.entries(RECUPERO_CASTELLO).map(([i, m]) => [i, Math.ceil(m * K)])); }
+  env = null; st.stats.built++; gev('b_castello'); train('ripari', 6); passTime(casaMins(U.mins)); save(); log(`Castello: ${U.n[0].toLowerCase() + U.n.slice(1)}, fatto. ${U.ok}`, '#8fb36a');
+  if (Object.keys(OPERE_CASTELLO).every(k => up[k]) && !C.finito) { C.finito = 1; sting('home'); log('Bandiere sulle torri, fuoco nei camini, acqua nel pozzo. Un castello in mezzo a un fiume, e l\'hai rimesso in piedi tu.', '#e8d27a'); save(); }
+  if (st.hp > 0) castPanel();
+}
+function castPanel() {
+  const C = castS(), up = C.up || {}, tutte = Object.keys(OPERE_CASTELLO), fatti = tutte.filter(k => up[k]), S = isolaScorte(), F = tutte.filter(k => !up[k]).map(k => lavoroRiga(OPERE_CASTELLO, up, k, S, 'data-ca="')).sort((p, q) => p[0] - q[0]);
+  openModal('Il castello', `<p class="k">Lavori fatti: <strong>${fatti.length} su ${tutte.length}</strong></p>${F.length ? `<h4>Lavori da fare</h4><div class="list">${F.map(f => f[1]).join('')}</div>` : '<p>Non manca più niente: il castello è di nuovo in piedi.</p>'}${fatti.length ? `<p class="need">Già fatto: ${fatti.map(k => OPERE_CASTELLO[k].n.toLowerCase()).join(', ')}.</p>` : ''}<p class="need">${LAVORI_NOTA(isolaQui())}</p>`, x => x.querySelectorAll('[data-ca]').forEach(e => e.onclick = () => castCostruisci(e.dataset.ca)));
+}
+function castRotto(id) { // quella cosa va prima rimessa a posto? true: gestito qui
+  if (!ROTTO[id] || castUp(OPERA_DI[id]) || castIn()?.kind !== 'castello' || st.y > innerOf(castB(), st.mods).y0 + TETTI && id !== 'braciere') return false;
+  log(`${ROTTO[id]} Va rimesso a posto: «Castello: lavori», ${OPERE_CASTELLO[OPERA_DI[id]].n.toLowerCase()}.`, '#d0643a'); return true;
+}
 function castEntra(b) {
   if (!SPECIALI.has(b.kind)) return; const C = castS(), k = 'in_' + b.kind; if (C[k]) return; C[k] = 1; C.visto = 1; if (b.kind === 'castello') C.dentro = 1; sting('discover');
-  log({ castello: 'La porta cede senza un cigolio. Armature lungo le pareti, stendardi, polvere spessa come neve: qui non entra nessuno da una vita. Davanti a te una corte col suo pozzo; più in là, la sala del trono.', osservatorio: 'Rame, ottone, un odore d\'olio. Il telescopio punta ancora verso l\'alto, come se chi lo usava dovesse tornare stanotte.', mulino: 'La ruota batte l\'acqua e tutto il pavimento trema piano. La macina gira ancora.' }[b.kind], '#e8d27a');
-  if (b.kind === 'castello') log('Di sopra c\'è un terrazzo: la scala è nelle gallerie ai lati della sala del trono. Dalla cantina, invece, si scende.', '#e8d27a'); save();
+  log({ castello: 'La porta cede e resta appesa a un cardine. Travi cadute, calcinacci, erba che cresce dove il tetto non c\'è più: qui non entra nessuno da una vita. Davanti a te una corte col suo pozzo; più in là, quella che era la sala del trono.' }[b.kind], '#e8d27a');
+  if (b.kind === 'castello') log('I muri però reggono: si può rimettere in piedi. «Castello: lavori», qui a destra, dice da dove cominciare. Dalla cantina si scende nei sotterranei.', '#e8d27a'); save();
 }
-const STATUE = ['«A mio figlio: il tesoro non è l\'oro, è chi torna a casa.»', 'Una donna con una brocca. Sul piedistallo: «L\'Acqua macina, e custodisce».', 'Un cavaliere con un occhio solo puntato in alto: «La Luna sta dove si guarda il cielo».', 'Un carceriere che ride. Qualcuno ha inciso sotto: «Il Sole è in mezzo alle siepi».', 'Il castellano, a grandezza naturale, le mani aperte: «Prendi. Dove sono io non serve».'];
+const STATUE = ['«A mio figlio: il tesoro non è l\'oro, è chi torna a casa.»', 'Una donna con una brocca. Sul piedistallo: «L\'Acqua custodisce quello che le dai: cala il secchio».', 'Un cavaliere con un occhio solo puntato in alto: «La Luna sta in cima alla torre».', 'Un carceriere che ride. Qualcuno ha inciso sotto: «Il Sole siede dove sedeva il signore».', 'Il castellano, a grandezza naturale, le mani aperte: «Prendi. Dove sono io non serve».'];
 const DETTI = ['Una falce d\'oro: lo stemma di chi viveva qui. La stessa che sta sul portale, là sotto.', 'Il tessuto si sbriciola appena lo tocchi. Il filo d\'oro no.', 'Un drago d\'acqua che si morde la coda. L\'Adda, forse.'];
 // tutto quello che si usa con E. true: gestito qui
 function castUsa(id, tx, ty) {
-  if (!ARREDI.includes(id)) return false; const C = castS(), b = castIn(), k = tx + ',' + ty, no = m => { log(m, '#d0643a'); return true; }, nr = c => b ? trova(b.kind, c).findIndex(([x, y]) => b.x0 + x === tx && b.y0 + y === ty) : 0;
+  if (castRotto(id)) return true; if (!ARREDI.includes(id)) return false; const C = castS(), b = castIn(), k = tx + ',' + ty, no = m => { log(m, '#d0643a'); return true; }, nr = c => b ? trova(b.kind, c).findIndex(([x, y]) => b.x0 + x === tx && b.y0 + y === ty) : 0;
   const scala = (c, t) => { const [x, y] = trova('castello', c)[0], da = [st.x, st.y], [px, py] = [b.x0 + x, b.y0 + y], q = [[1, 0], [0, 1], [0, -1], [-1, 0]].find(([i, j]) => walkable(px + i, py + j)); [st.x, st.y] = [px + q[0] + .5, py + q[1] + .5]; crossed(da); log(t); return true; };
   switch (id) {
-    case 'statua': if (!b) { if (!castSig('sigillo_sole')) return castTrova('sigillo_sole', 'Ai piedi della statua, sotto l\'edera, una nicchia. Dentro c\'è un disco d\'oro con un volto e dodici raggi.'); log('La statua guarda verso il castello. La nicchia ai suoi piedi è vuota.'); return true; }
-      log(STATUE[nr('?')] || STATUE[0], '#e8d27a'); return true;
+    case 'statua': log(STATUE[nr('?')] || STATUE[0], '#e8d27a'); return true;
     case 'armatura': log(['Un\'armatura vuota, o almeno lo speri.', 'Alzi la visiera: dentro, un nido di topi.', 'Il guanto di ferro stringe ancora l\'alabarda. Non la molla.'][Math.floor(hash(tx & 1023, ty & 1023, 1409) * 3)]); return true;
     case 'stendardo': log(DETTI[Math.floor(hash(tx & 1023, ty & 1023, 1410) * 3)]); return true;
     case 'colonna': log('Granito, liscio e gelido.'); return true;
     case 'monete': { const q = 2 + Math.floor(hash(tx & 1023, ty & 1023, 1411) * 3); setTile(tx, ty, null, 0); add('oro', q); return bene(`Affondi le mani nel mucchio: ${q} oggetti d'oro.`); }
     case 'botte': if (C.preso[k]) { log('Questa botte ormai è vuota.'); return true; } if (!has('bottiglia')) { log('Dentro c\'è ancora vino. Ti serve una bottiglia vuota.'); return true; }
       C.preso[k] = 1; add('bottiglia', -1); add('vino', 1); fai(3); return bene('Giri il rubinetto: vino scuro, invecchiato più di chiunque tu conosca. Riempi una bottiglia.');
-    case 'pozzo': { const m = st.inv.bottiglia || 0; st.water = 100; if (m) { add('bottiglia', -m); add('acqua_filtrata', m); } fai(4 + m); return bene(`Cali il secchio. L'acqua viene da sotto la roccia, limpida e ghiacciata: bevi${m ? ` e riempi ${m === 1 ? 'una bottiglia' : m + ' bottiglie'}` : ''}.`); }
+    case 'pozzo': { if (!castSig('sigillo_acqua')) castTrova('sigillo_acqua', 'Il secchio torna su pesante. Sul fondo, in mezzo alla ghiaia, un disco di vetro azzurro, freddo come il fiume.'); const m = st.inv.bottiglia || 0; st.water = 100; if (m) { add('bottiglia', -m); add('acqua_filtrata', m); } fai(4 + m); return bene(`Cali il secchio. L'acqua viene da sotto la roccia, limpida e ghiacciata: bevi${m ? ` e riempi ${m === 1 ? 'una bottiglia' : m + ' bottiglie'}` : ''}.`); }
     case 'vasca': { if (foesOnYou()) return no('Non è il momento.'); const w = has('legno') ? ['legno', 1] : has('ramo', 2) ? ['ramo', 2] : null; if (!w) return no('Sotto la vasca c\'è il fornello, freddo. Servono un ciocco o due rami.');
       add(w[0], -w[1]); passTime(30); st.wet = 0; st.warm = Math.max(st.warm, 92); st.dose = Math.max(0, st.dose - 15); castCalma(5); return bene('Accendi il fornello, aspetti, ti immergi fino al mento. La cenere sale a galla e se ne va. Mezz\'ora in cui il mondo è solo acqua calda.'); }
-    case 'trono': if (castOggi('trono')) { fai(10); castCalma(8); st.energy = Math.min(100, st.energy + 8); if (!C.trono) { C.trono = 1; sting('home'); return bene('Ti siedi. Il velluto è liso, i braccioli consumati da altre mani. Dall\'altra parte della sala, nessuno. Re di un\'isola, di un fiume e di te stesso: non è poco.'); } return bene('Ti siedi sul trono e per dieci minuti non devi decidere niente.'); } log('Un re che resta seduto tutto il giorno dura poco.'); return true;
+    case 'trono': if (!castSig('sigillo_sole')) castTrova('sigillo_sole', 'Ti siedi e sotto il velluto qualcosa ti punge. Scuci la fodera: un disco d\'oro con un volto e dodici raggi.');
+      if (castOggi('trono')) { fai(10); castCalma(8); st.energy = Math.min(100, st.energy + 8); if (!C.trono) { C.trono = 1; sting('home'); return bene('Ti siedi. Il velluto è liso, i braccioli consumati da altre mani. Dall\'altra parte della sala, nessuno. Re di un\'isola, di un fiume e di te stesso: non è poco.'); } return bene('Ti siedi sul trono e per dieci minuti non devi decidere niente.'); } log('Un re che resta seduto tutto il giorno dura poco.'); return true;
     case 'organo': if (inAssalto() || foesOnYou()) return no('Non è il momento.'); castOrgano(); passTime(20); castCalma(8); train('musica', castOggi('organo') ? 5 : 1); return bene('Tiri i mantici, appoggi le mani. La prima nota fa tremare i vetri e la polvere cade dalle canne: il castello suona, dalle fondamenta.');
     case 'braciere': if (C.fuochi > st.t) { log(`I bracieri bruciano ancora per ${fmtH((C.fuochi - st.t) / 60)}.`); return true; } if (!stoveOk({ has: q => q === 'fornello_bio' || has(q) })) return no('Per accendere i bracieri servono un ramo, o un ciocco, e qualcosa per fare fuoco.');
       if (has('ramo')) add('ramo', -1); else add('legno', -1); fiammifero({ has, take: (q, n) => add(q, -n) }); C.fuochi = st.t + 720; for (const [x, y] of trova('castello', '^')) st.structs[(b.x0 + x) + ',' + (b.y0 + y)] = { id: 'braciere', t: st.t, until: C.fuochi }; segnaBracieri(true); fai(6);
@@ -6764,11 +6817,9 @@ function castUsa(id, tx, ty) {
     case 'scala_su': return scala('(', 'Risali in cantina.');
     case 'scala_terrazzo': terrSu(); return true;
     case 'scala_torre': castTorre(); return true;
-    case 'sarcofago': case 'forziere': { const c = id === 'forziere' ? '[' : ',', i = nr(c); if (!st.cont[k]) { fai(id === 'forziere' ? 2 : 20); st.cont[k] = id === 'forziere' ? { ...FORZIERI[b?.kind]?.[i] } : [{ oro: 6, calice: 1 }, { oro: 4, elisir: 1 }][i] || {}; if (id === 'sarcofago') log('Spingi il coperchio con tutto il peso. Dentro, un signore del Quattrocento e quello che volle portare con sé.'); for (const s of Object.keys(SIGILLI)) if (st.cont[k][s]) { delete st.cont[k][s]; castTrova(s, s === 'sigillo_luna' ? 'In cima al forziere dell\'astronomo, avvolto nel velluto, un disco d\'argento con una falce sottile.' : 'Sotto i sacchi del mugnaio, un disco di vetro azzurro, freddo come il fiume.'); } }
+    case 'sarcofago': case 'forziere': { const c = id === 'forziere' ? '[' : ',', i = nr(c); if (!st.cont[k]) { fai(id === 'forziere' ? 2 : 20); st.cont[k] = id === 'forziere' ? { ...FORZIERI[b?.kind]?.[i] } : [{ oro: 6, calice: 1 }, { oro: 4, elisir: 1 }][i] || {}; if (id === 'sarcofago') log('Spingi il coperchio con tutto il peso. Dentro, un signore del Quattrocento e quello che volle portare con sé.'); }
       openContainer(k, id === 'forziere' ? 'Forziere' : 'Sarcofago', st.cont[k], true); return true; }
-    case 'telescopio': castCielo('Appoggi l\'occhio al telescopio e giri lentamente la cupola.'); return true;
-    case 'macina': { if (!castOggi('macina')) { log('La tramoggia è vuota. Domani ci sarà altra farina.'); return true; } add('farina', 2); fai(15); return bene('Svuoti la tramoggia: due sacchetti di farina, tiepida di macina. Domani ce ne sarà ancora.'); }
-    case 'portale': { C.portale = 1; const S = Object.keys(SIGILLI), m = S.filter(s => !castSig(s)); if (m.length) { save(); openModal('Il portale', `<p>Una lastra di pietra, senza serratura. Al centro tre incavi tondi: un sole, una falce, un'onda.</p><div class="list">${S.map(s => `<div class="it"><div>${ITEMS[s].n}<small>${castSig(s) ? 'Ce l\'hai' : `Forse è ${SIGILLI[s]}`}</small></div></div>`).join('')}</div>`); return true; }
+    case 'portale': { C.portale = 1; const S = Object.keys(SIGILLI), m = S.filter(s => !castSig(s)); if (m.length) { save(); openModal('Il portale', `<p>Una lastra di pietra, senza serratura. Al centro tre incavi tondi: un sole, una falce, un'onda.</p><div class="list">${S.map(s => `<div class="it"><div>${ITEMS[s].n}<small>${castSig(s) ? 'Ce l\'hai' : `Dev'essere ${SIGILLI[s]}`}</small></div></div>`).join('')}</div>`); return true; }
       setTile(tx, ty, null, 0); C.tesoro = 1; fai(5); for (const s of S) if (has(s)) add(s, -1); sting('home'); noise(12, 'La pietra che scorre'); save(); return bene('I tre sigilli scattano al loro posto. Per un attimo niente, poi la lastra scivola nel muro con un rombo lungo. Dietro, qualcosa luccica.'); }
   }
   return false;
@@ -6782,6 +6833,7 @@ function castDistilla() {
 function castTorre() { // dalla cima di una torre: i dintorni finiscono sulla mappa
   const [sq, sr] = pixToHex(gx() * TILE, gy() * TILE, SUB), giro = (n, f) => { for (let q = -n; q <= n; q++) for (let r = Math.max(-n, -q - n); r <= Math.min(n, -q + n); r++) f(key(sq + q, sr + r)); }; let nuovi = 0; st.nearSub ||= {};
   if (dayLight() > .3 && wx().fog < .5) { giro(3, k => { if (!st.seenSub[k]) { st.seenSub[k] = 1; nuovi++; } }); giro(6, k => { st.nearSub[k] = 1; }); }
+  if (!castSig('sigillo_luna')) castTrova('sigillo_luna', 'In cima, incastrato fra due merli, un disco d\'argento annerito con una falce sottile. Chissà da quanto guarda il cielo.');
   fai(6); st.energy = Math.max(0, st.energy - 1); bene(dayLight() <= .3 ? 'Dalla cima della torre, buio. Qualche fuoco lontano, e il fiume che respira.' : wx().fog >= .5 ? 'In cima alla torre sei dentro la nebbia: non si vede niente.' : `Dalla cima della torre vedi Lecco sventrata, il lago, il Resegone, i ponti. ${nuovi ? 'Memorizzi strade e sentieri: i dintorni adesso li conosci (mappa, M).' : 'Niente di nuovo sulle strade che conosci.'}`);
 }
 function castCielo(t) { fai(8); if (hourOf() < 6 || hourOf() > 20) castCalma(4); openModal('Il cielo', `<p>${t}</p><p>${esc(forecastText().replace(/^\.\.\..*?\.\.\. (?=Adesso)/, '').replace(/\.\.\. chi è all'aperto.*$/, '.').replace(/ in pianura/g, ''))}</p><p class="need">${hourOf() < 6 || hourOf() > 20 ? 'Fra le nubi si apre uno squarcio: Orione, enorme, al suo posto. Almeno quello.' : 'Le nubi corrono da ovest. Leggi il vento, l\'umidità, il colore dell\'orizzonte.'}</p>`); }
@@ -6790,14 +6842,14 @@ function castOrgano() { // cinque accordi lunghi, canne d'organo: la fondamental
   [[110, 220, 261.6, 329.6], [87.3, 220, 261.6, 349.2], [130.8, 196, 261.6, 329.6], [98, 196, 246.9, 293.7], [110, 220, 277.2, 329.6]].forEach((ac, i) => { const t = t0 + i * 2.1, d = i === 4 ? 4.5 : 2.2; for (const f of ac) for (const [m, v] of [[1, 1], [2, .5], [3, .22], [4, .12]]) { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .08); g.gain.setValueAtTime(v, t + d - .25); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(V); o.start(t); o.stop(t + d + .05); } });
 }
 function castArredo(o) { // letti e libri del castello
-  const b = castIn(); if (!b) return false;
-  if (o === O.BED) { sleep(1, b.kind === 'castello' ? 'scosti le tende del letto a baldacchino e sprofondi' : 'ti stendi'); return true; }
+  const b = castIn(); if (!b) return false; const rotto = Object.keys(ROTTO).find(k => O[k] === o); if (rotto && castRotto(rotto)) return true;
+  if (o === O.BED) { sleep(1, 'scosti le tende del letto a baldacchino e sprofondi'); return true; }
   if (o === O.LIBRERIA) { if (inAssalto()) return true; const s = ['soccorso', 'raccolta', 'bricolage', 'fuoco', 'tiro', 'cucina'][day() % 6], n = castOggi('libri'); passTime(60); castCalma(4); if (n) train(s, 5); return bene(n ? `Un'ora fra i volumi del castellano: ${SKILLS[s].n.toLowerCase()}. Qualcosa ti resta in testa.` : 'Un\'ora fra pagine miniate, draghi e santi. Ti riposa.'); }
   return false;
 }
 function castOggetto(k) { // gli oggetti speciali, usati dallo zaino. true: gestito qui
   if (k === 'elisir') { add(k, -1); add('bottiglia', 1); st.hp = Math.min(100, st.hp + 45); st.energy = Math.min(100, st.energy + 30); st.dose = Math.max(0, st.dose - 150); st.bleed = 0; st.warm = Math.min(100, st.warm + 15); castCalma(3); return bene('Brucia fino allo stomaco, poi un calore che arriva alle dita. Le ferite smettono di pulsare.'); }
-  if (k === 'astrolabio') { closeModal(); if (isPocket(st.x) && castIn()?.kind !== 'osservatorio') { log('Per usarlo devi vedere il cielo.'); return true; } castCielo('Allinei la rete delle stelle, giri la lancetta, leggi i segni sul bordo.'); return true; }
+  if (k === 'astrolabio') { closeModal(); if (isPocket(st.x)) { log('Per usarlo devi vedere il cielo.'); return true; } castCielo('Allinei la rete delle stelle, giri la lancetta, leggi i segni sul bordo.'); return true; }
   if (k === 'corno') { closeModal(); const C = castS(); if (C.corno > st.t) { log(`Hai ancora il fiato corto: riprova fra ${fmtH((C.corno - st.t) / 60)}.`); return true; } C.corno = st.t + 720; castCorno(); let q = 0;
     for (const n of npcs) if (n.hp > 0 && !n.cp && !n.follow && !n.tame && !n.hname && n.state !== 'friend' && (n.state === 'chase' || isFoe(n)) && n.type !== 'agente' && n.person?.kind !== 'militare' && isPocket(n.x) === isPocket(st.x) && distTo(n.x, n.y) < 60) { n.state = 'flee'; n.scared = true; q++; }
     fai(1); return bene(q ? `Un suono basso, antico, che rimbalza sui muri e sull'acqua. ${q === 1 ? 'Chi ti cercava si ferma, poi scappa' : `Scappano in ${q}`}.` : 'Un suono basso, antico, che rimbalza sulle montagne. Si alza uno stormo, poi torna il silenzio.'); }
@@ -9934,6 +9986,7 @@ function osmTick(dt) {
 }
 // dopo che il terreno è cambiato sotto i piedi (un pezzo di mappa appena arrivato): mai dentro un muro
 function unstickPlayer() {
+  if (isPocket(st.x) && osmTiles(gx(), gy(), 40).some(([a, b]) => !tileLoaded(a, b) && !osmFail.has(a + ',' + b))) return; // l'edificio in cui sei è in un pezzo che deve ancora arrivare
   if (isPocket(st.x)) { if (!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)) goOut(); return; }
   if (outerAt(Math.floor(st.x), Math.floor(st.y))) return; // era in casa: doorStep lo porta dentro
   if (!collide(st.x, st.y)) return;
@@ -10071,7 +10124,7 @@ function render(dt) {
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
-    segnaFatti(st.isola);
+    segnaFatti(st.isola); segnaRestauri(st.castello?.up);
     const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: drawPower, sotto: (c, r) => { drawSasq(c, r); drawUccelli(c, r, false); }, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() && !pesca ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino && !pesca ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && !pesca && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
@@ -10575,7 +10628,7 @@ Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rif
 Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
-Object.assign(window.dbg, { castello: { S: () => castS(), qui: () => castIn(), b: castB, inn: () => innerOf(castB(), st.mods), usa: (id, x, y) => castUsa(id, x, y), su: () => terrSu(), giu: () => scendi(), vedi: () => vedetta.T, guarda: () => { terrVedi(); terrGuarda(); }, entra: k => goIn(realBldsOf(k)[0]), esci: () => goOut(), go: (x, y) => { [st.x, st.y] = [x, y]; env = null; path = null; } } });
+Object.assign(window.dbg, { castello: { S: () => castS(), qui: () => castIn(), b: castB, inn: () => innerOf(castB(), st.mods), usa: (id, x, y) => castUsa(id, x, y), up: id => castCostruisci(id), panel: () => castPanel(), su: () => terrSu(), giu: () => scendi(), vedi: () => vedetta.T, guarda: () => { terrVedi(); terrGuarda(); }, entra: k => goIn(realBldsOf(k)[0]), esci: () => goOut(), go: (x, y) => { [st.x, st.y] = [x, y]; env = null; path = null; } } });
 Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
 Object.assign(window.dbg, { storia: { ABB, BK, punti: () => abbPunti(), guarda: k => abbGuarda(k), bivio: () => bkBivio(), visita: i => bkVisita(i), step: () => { bkT = 1; bkStep(0); abbStep(); }, pos: i => bkPos(i), traccia: (...a) => bkTraccia(...a), mil: id => PISTA.find(c => c.id === id), campi: () => campiAt(), grande: () => grandeAt(), morti: () => mortiQui(), centri: () => { centriT = 9; centriStep(0); } } });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });

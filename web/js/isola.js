@@ -1,9 +1,9 @@
 // L'Isola Viscontea, nell'Adda davanti a Pescarenico: un'isola vera, privata, abbandonata da sessant'anni. Una casa lunga e
-// bassa, una torretta sulla punta sud che chiamavano «il Faro», un giardino di alberi enormi, e nessun ponte.
+// bassa, una torretta sulla punta sud, magazzino e laboratorio dell'isola, un giardino di alberi enormi, e nessun ponte.
 // Qui ci sono la forma, il giardino, i lavori con cui la si rimette a posto e il disegno; la logica sta in game.js.
 // Tutte le misure sono in caselle (1 casella = 1 m), a partire dal centro dell'isola: x verso est, y verso sud.
 import { hash, toKm, TILE } from './world.js';
-import { EDIFICI, PORTE, SPECIALI, BOSCO, PORTONE, TEMPIETTO, MOLO, occupato, sulSentiero, siepe, SIEPI, drawRuota, drawColonne } from './castello.js';
+import { EDIFICI, PORTE, SPECIALI, BOSCO, PORTONE, MOLO, occupato, sulSentiero } from './castello.js';
 
 export const ISOLA = [45.847036, 9.394533]; // il centro (lat, lon)
 // la riva, come nella mappa vera: serve anche a riconoscere l'isola nei pezzi di mappa in arrivo
@@ -21,7 +21,7 @@ const seg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, 
 const lungoRiva = (x, y) => { let d = 1e9; for (let i = 0, j = RIVA.length - 1; i < RIVA.length; j = i++) d = Math.min(d, seg(x, y, RIVA[j], RIVA[i])); return d; };
 
 // ---------- nella mappa ----------
-// Un pezzo di mappa in arrivo: l'edificio grande diventa la casa dell'isola, quello tondo il Faro. Se nei dati mancano, o manca
+// Un pezzo di mappa in arrivo: l'edificio grande diventa la casa dell'isola, quello tondo il magazzino (kind 'faro'). Se nei dati mancano, o manca
 // l'isola in mezzo al fiume, si aggiungono: il posto c'è sempre.
 export function isolaPezzo(t, T) {
   const [cx, cy] = centro(), x0 = t.tile[0] * T, y0 = t.tile[1] * T, mid = r => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of r) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [(a + c) / 2, (b + d) / 2]; };
@@ -31,7 +31,7 @@ export function isolaPezzo(t, T) {
   const mia = cx >= x0 && cx < x0 + T && cy >= y0 && cy < y0 + T;
   if (mia && !B.length) t.buildings.push(['isola', chiudi(qui(CASA)), 178]);
   if (mia && B.length < 2) t.buildings.push(['faro', chiudi(qui(FARO)), 35]);
-  if (mia) for (const [k, p, a] of EDIFICI) t.buildings.push([k, chiudi(qui(p)), a]); // il castello, l'osservatorio, il mulino (castello.js)
+  if (mia) for (const [k, p, a] of EDIFICI) t.buildings.push([k, chiudi(qui(p)), a]); // il castello (castello.js)
 }
 export const guardaGiardino = k => k === 'isola' ? [-.5, -.87] : k === 'faro' ? [-1, .1] : PORTE[k] || null; // da che parte sta la porta: qui non ci sono strade
 
@@ -56,7 +56,7 @@ export const RACCOLTI = {
 const VIALI = [[[23, 13], [18, 5], [11, -10], [5, -19], [-6, -31], [-11, -34]], [[18, 5], [30, 4]], [[23, 13], [16, 18], [19, 27], [31, 43]]];
 const liberi = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 2.6)) && [ORTO, STALLA, POLLAIO, FRUTTETO, ERBE].every(r => x < r.x - 3 || x > r.x + r.w + 3 || y < r.y - 3 || y > r.y + r.h + 3) && seg(x, y, [24.5, 15], [35, 40]) > 6.5 && Math.hypot(x - 36, y - 43) > 6 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
 const nelPascolo = (x, y) => x > PASCOLO.x + 2 && x < PASCOLO.x + PASCOLO.w - 2 && y > PASCOLO.y + 2 && y < PASCOLO.y + PASCOLO.h - 2; // il bosco entra anche qui, più rado: le bestie pascolano fra i tronchi, lo steccato resta libero
-const bosca = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 1.5)) && (Math.abs(x - PASCOLO.x - PASCOLO.w / 2) > PASCOLO.w / 2 + 1 || Math.abs(y - PASCOLO.y - PASCOLO.h / 2) > PASCOLO.h / 2 + 1 || nelPascolo(x, y) && (x > STALLA.x + STALLA.w + 1.5 || x < STALLA.x - 1.5 || y > STALLA.y + STALLA.h + 1.5)) && [POLLAIO, FRUTTETO].every(r => x < r.x - 1 || x > r.x + r.w + 1 || y < r.y - 1 || y > r.y + r.h + 1) && seg(x, y, [24.5, 15], [35, 40]) > 4.9 && Math.hypot(x - 36, y - 43) > 5.2 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
+const bosca = (x, y) => VIALI.every(v => v.every((p, i) => !i || seg(x, y, v[i - 1], p) > 1.5)) && (Math.abs(x - PASCOLO.x - PASCOLO.w / 2) > PASCOLO.w / 2 + 1 || Math.abs(y - PASCOLO.y - PASCOLO.h / 2) > PASCOLO.h / 2 + 1 || nelPascolo(x, y) && (x > STALLA.x + STALLA.w + 1.5 || x < STALLA.x - 1.5 || y > STALLA.y + STALLA.h + 1.5)) && [POLLAIO, FRUTTETO, ORTO, ERBE].every(r => x < r.x - 1 || x > r.x + r.w + 1 || y < r.y - 1 || y > r.y + r.h + 1) && seg(x, y, [24.5, 15], [35, 40]) > 4.9 && Math.hypot(x - 36, y - 43) > 5.2 && PANNELLI.every(([a, b]) => Math.hypot(x - a, y - b) > 4);
 let alberi = null; // i grandi alberi del giardino: solo dove il gioco ne riconosce uno (vedi `grande` in casetta.js), ben distanti
 function piante() {
   if (alberi) return alberi; const [cx, cy] = centro(), S = [];
@@ -71,9 +71,7 @@ function piante() {
 // terreno e piante di una casella dell'isola: [g, o]
 export function suolo(tx, ty, G, O, S) {
   const [cx, cy] = centro(), x = tx - cx + .5, y = ty - cy + .5, d = lungoRiva(x, y), h = hash(tx, ty, 1312);
-  const q = siepe(tx - cx, ty - cy); if (q) return q === '#' ? [G.GRASS, O.HEDGE] : [G.GRAVEL, q === '*' ? S('statua') : 0];
   if (piante().has(tx + ',' + ty)) return [G.GRASS, O.TREE];
-  if (Math.hypot(x - TEMPIETTO.x, y - TEMPIETTO.y) < TEMPIETTO.r) return [G.CONC, 0];
   if (sulSentiero(x, y)) return [G.GRAVEL, 0];
   if (VIALI.some(v => v.some((p, i) => i && seg(x, y, v[i - 1], p) < 1))) return [G.GRAVEL, 0];
   if (d < 1.1) return [G.GRAVEL, h < .06 ? O.ROCK : h < .16 ? O.BUSH : 0];
@@ -157,7 +155,6 @@ function drawVivo(c, X, Y, s, up, io, snow, bestia) { // aiuola, meli, recinti, 
 }
 export function drawIsola(c, r, I, b, io, snow, bestia) {
   const [cx, cy] = centro(), s = r.s, X = x => (x + cx) * s - r.ox, Y = y => (y + cy) * s - r.oy, up = I?.up || {};
-  drawRuota(c, X, Y, s); drawColonne(c, X, Y, s, (x, y, d) => io(x + cx, y + cy, d));
   c.save();
   if (b && !up.tetto) { // il tetto sfondato: si vedono le travi
     const p = b.poly.slice(0, 4), l = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), corto = l < 12, [o, u, v] = corto ? [p[0], p[2], p[1]] : [p[0], p[1], p[3]], at = (i, j) => corto ? [p[0][0] + (p[3][0] - p[0][0]) * i + (p[1][0] - p[0][0]) * j, p[0][1] + (p[3][1] - p[0][1]) * i + (p[1][1] - p[0][1]) * j] : [o[0] + (u[0] - o[0]) * i + (v[0] - o[0]) * j, o[1] + (u[1] - o[1]) * i + (v[1] - o[1]) * j], G = q => [q[0] * s - r.ox, q[1] * s - r.oy];

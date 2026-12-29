@@ -473,12 +473,10 @@ LOOT.veterinario = LOOT.veterinario.filter(r => ITEMS[r[0]]); LOOT.carabinieri =
 // loot: { contenitore: [tabella, nome mostrato] }  — contenitori: scaffale, armadio, bancale, attrezzi, cassetto, scrivania, frigo, dispensa
 export const BUILDINGS = {
   isola: { n: 'La casa sull\'isola', d: 'Una casa dell\'Ottocento, lunga e bassa, su un\'isola privata in mezzo al fiume. Abbandonata da sessant\'anni: si rimette a posto un lavoro alla volta.', sh: 0.25, roof: '#8f4e37', dims: [28, 29, 17, 18, 0], floor: 'WOOD', layout: 'rooms', rooms: [], loot: {} },
-  faro: { n: 'Il Faro', d: 'La torretta sulla punta sud dell\'isola, tonda come la prua di una nave, con una cantina sotto.', sh: 0.2, roof: '#7d4a38', dims: [7, 8, 7, 8, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
-    loot: { bancale: ['faro_materiali', 'Bancale coperto da un telo'], scaffale: ['faro_scaffale', 'Scaffale della cantina'], attrezzi: ['faro_attrezzi', 'Banco del giardiniere'], scrivania: ['faro_scrivania', 'Scrittoio'] } },
+  faro: { n: 'Il magazzino', d: 'La torretta sulla punta sud dell\'isola, tonda come la prua di una nave: dentro c\'è il laboratorio, con gli attrezzi per tutti i lavori dell\'isola e i banchi, e accanto il deposito dei materiali.', sh: 0.2, roof: '#7d4a38', dims: [7, 8, 7, 8, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
+    loot: { bancale: ['faro_materiali', 'Bancale coperto da un telo'], scaffale: ['faro_scaffale', 'Scaffale dei materiali'], attrezzi: ['faro_attrezzi', 'Parete degli attrezzi'], cassetto: ['faro_minuteria', 'Cassettiera della minuteria'], armadio: ['faro_armadio', 'Armadio da lavoro'], scrivania: ['faro_scrivania', 'Scrittoio'] } },
   castello: { n: 'Il castello sull\'isola', d: 'Mura spesse due metri, quattro torri, una corte sotto una vetrata, stanze su stanze e sotto, scavati nella roccia, i sotterranei. Nessuno lo segna sulle carte.', sh: 0.08, roof: '#6f6c66', dims: [22, 24, 22, 24, 0], floor: 'CONC', layout: 'rooms', rooms: [],
     loot: { armadio: ['castello_armadio', 'Armadio di noce'], cassetto: ['castello_cassetto', 'Cassettone'], dispensa: ['castello_dispensa', 'Dispensa'], scaffale: ['castello_scaffale', 'Scaffale'], attrezzi: ['castello_armi', 'Rastrelliera'], farmacia: ['castello_erbe', 'Scaffale delle erbe'], bancale: ['castello_materiali', 'Casse e materiali'], scrivania: ['castello_scrivania', 'Scrittoio'], bagno: ['castello_bagno', 'Mobile da toeletta'] } },
-  osservatorio: { n: 'L\'osservatorio', d: 'Una cupola di rame in mezzo al bosco, con un telescopio d\'ottone.', sh: 0.3, roof: '#2f6a5c', dims: [8, 9, 8, 9, 0], floor: 'CONC', layout: 'rooms', rooms: [], loot: { scrivania: ['castello_scrivania', 'Tavolo dell\'astronomo'] } },
-  mulino: { n: 'Il mulino ad acqua', d: 'La ruota gira ancora, spinta dall\'Adda, e fa girare la macina.', sh: 0.35, roof: '#7a4a36', dims: [6, 7, 6, 7, 0], floor: 'CONC', layout: 'rooms', rooms: [], loot: { bancale: ['mulino_sacchi', 'Sacchi del mugnaio'], scaffale: ['castello_scaffale', 'Scaffale del mugnaio'] } },
   barcone: { n: 'Barcone', d: 'Una grande barca da lago ormeggiata al largo: cabine, salone, cucina, ricovero per i cavalli.', sh: 0.4, roof: '#7a5a3c', dims: [30, 31, 11, 12, 0], floor: 'WOOD', layout: 'rooms', rooms: [],
     loot: { armadio: ['barcone_armadio', 'Armadio di bordo'], cassetto: ['barcone_cassetto', 'Cassetto'], dispensa: ['barcone_cambusa', 'Cambusa'], frigo: ['barcone_frigo', 'Frigorifero di bordo'], bagno: ['bagno', 'Mobiletto del bagno'], scaffale: ['barcone_cambusa', 'Scaffale della cambusa'], bancale: ['barcone_stiva', 'Casse in stiva'], attrezzi: ['barcone_attrezzi', 'Banco di sala macchine'] } },
   armeria: { n: 'Armeria', d: 'Negozio di armi e caccia. Vetrine blindate, rastrelliere dietro il bancone.', sh: 0.4, roof: '#5f5a52', dims: [9, 12, 8, 10, 0], floor: 'TILES', layout: 'shop',
@@ -687,7 +685,7 @@ Object.assign(ITEMS, {
 LOOT.officina.push(['centralina', .35, 1, 1], ['ruota', .3, 1, 1], ['catene', .25, 1, 1], ['gasolio', .3, 2, 8]);
 // i barconi di Lecco: chi li teneva era ben fornito
 Object.assign(LOOT, {
-  // il castello, l'osservatorio e il mulino dell'isola
+  // il castello dell'isola
   castello_armadio: [['coperta', .5, 1, 2], ['stoffa', .7, 2, 5], ['giacca', .2, 1, 1], ['guanti', .3, 1, 1], ['berretto', .3, 1, 1], ['cuoio', .3, 1, 2]],
   castello_cassetto: [['fiammiferi', .5, 1, 3], ['stoffa', .5, 1, 3], ['oro', .35, 1, 2], ['carte_gioco', .15, 1, 1], ['batteria', .3, 1, 3]],
   castello_dispensa: [['fagioli', .7, 1, 3], ['riso', .6, 1, 2], ['farina', .5, 1, 2], ['sale', .5, 1, 1], ['miele', .5, 1, 1], ['biscotti', .4, 1, 2]],
@@ -697,11 +695,12 @@ Object.assign(LOOT, {
   castello_materiali: [['asse', .7, 3, 7], ['chiodi', .7, 10, 20], ['mattoni', .5, 3, 6], ['legno', .7, 2, 4], ['cemento', .25, 1, 1], ['vetro', .4, 1, 3]],
   castello_scrivania: [['carta', .7, 1, 4], ['lampadina', .3, 1, 1], ['bussola', .2, 1, 1], ['fiammiferi', .5, 1, 2], ['oro', .2, 1, 1]],
   castello_bagno: [['bende', .5, 1, 2], ['disinfettante', .4, 1, 1], ['antidolorifici', .4, 1, 2], ['stoffa', .5, 1, 2]],
-  mulino_sacchi: [['farina', .8, 1, 3], ['semi', .5, 1, 2], ['corda', .4, 1, 1], ['asse', .4, 1, 3]],
   // il Faro dell'isola di Pescarenico: gli attrezzi dell'ultimo giardiniere, e quello che serviva a cominciare i lavori
   faro_materiali: [['asse', 1, 6, 9], ['mattoni', 1, 4, 6], ['chiodi', 1, 12, 20], ['cemento', .6, 1, 1], ['plastica', 1, 1, 2]],
   faro_scaffale: [['corda', .9, 1, 2], ['vetro', .8, 2, 3], ['viti', .8, 4, 8], ['vino', .8, 1, 3], ['bottiglia', .8, 1, 3], ['semi', .7, 1, 2], ['tubo', .6, 1, 1]],
-  faro_attrezzi: [['pala', 1, 1, 1], ['martello', 1, 1, 1], ['sega', .7, 1, 1], ['chiodi', 1, 10, 20], ['chiave_inglese', .5, 1, 1]],
+  faro_attrezzi: [['pala', 1, 1, 1], ['martello', 1, 1, 1], ['sega', 1, 1, 1], ['chiave_inglese', 1, 1, 1], ['cacciavite', 1, 1, 1], ['chiodi', 1, 10, 20]],
+  faro_minuteria: [['viti', 1, 6, 12], ['chiodi', 1, 10, 18], ['cavi', .7, 1, 2], ['nastro', .5, 1, 1], ['filtro', .4, 1, 1]],
+  faro_armadio: [['guanti', .8, 1, 1], ['stoffa', 1, 2, 4], ['coperta', .6, 1, 1], ['corda', .8, 1, 2]],
   faro_scrivania: [['lampada', .6, 1, 1], ['fiammiferi', .8, 1, 2], ['coperta', .6, 1, 1], ['carte_gioco', .4, 1, 1], ['lampadina', .4, 1, 1]],
   barcone_armadio: [['coperta', .9, 1, 2], ['giacca', .5, 1, 1], ['stoffa', .5, 1, 3], ['corda', .35, 1, 1], ['poncho', .3, 1, 1]],
   barcone_cassetto: [['batteria', .5, 1, 4], ['torcia', .3, 1, 1], ['fiammiferi', .4, 1, 2], ['carte_gioco', .3, 1, 1], ['mappa_carta', .2, 1, 1], ['antidolorifici', .3, 1, 1], ['coltello', .3, 1, 1]],

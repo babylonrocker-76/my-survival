@@ -198,7 +198,7 @@ function nearestRoad(x, y, maxD = 80) {
 
 // ---------- le caselle di un edificio reale (generate una volta, coerenti tra i lotti) ----------
 // Da fuori è pieno: muri, finestre e una porta sola verso la strada. Dentro c'è un ambiente a parte (interiors.js).
-const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0, isola: 0, faro: 0, castello: 0, osservatorio: 0, mulino: 0 };
+const LOCK_P = { armeria: 1, carabinieri: .95, capannone: .55, box: .6, fienile: .15, maneggio: .3, chiesa: .3, bar: .5, ferramenta: .7, officina: .6, vivaio: .4, alimentari: .6, casa: .45, villa: .55, condominio: .5, cascina: .35, scuola: .6, ambulatorio: .7, banca: .95, rifugio_alpino: .35, bivacco: 0, casa_tua: 0, isola: 0, faro: 0, castello: 0 };
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // un edificio diverso da b sopra questa casella?
 function otherAt(b, x, y) {

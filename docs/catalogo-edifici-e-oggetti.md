@@ -19,14 +19,16 @@ Una casa dell'Ottocento, lunga e bassa, su un'isola privata in mezzo al fiume. A
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 
-### Il Faro
+### Il magazzino
 
-La torretta sulla punta sud dell'isola, tonda come la prua di una nave, con una cantina sotto.
+La torretta sulla punta sud dell'isola, tonda come la prua di una nave: dentro c'è il laboratorio, con gli attrezzi per tutti i lavori dell'isola e i banchi, e accanto il deposito dei materiali.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Bancale coperto da un telo**: Asse di legno (100%, 6-9) · Mattoni (100%, 4-6) · Chiodi (100%, 12-20) · Sacco di cemento (60%) · Telo di plastica (100%, 1-2)
-- **Scaffale della cantina**: Corda (90%, 1-2) · Vetro (80%, 2-3) · Viti e bulloni (80%, 4-8) · Bottiglia di vino (80%, 1-3) · Bottiglia vuota (80%, 1-3) · Semi (70%, 1-2) · Tubo di gomma (60%)
-- **Banco del giardiniere**: Pala (100%) · Martello (100%) · Sega (70%) · Chiodi (100%, 10-20) · Chiave inglese (50%)
+- **Scaffale dei materiali**: Corda (90%, 1-2) · Vetro (80%, 2-3) · Viti e bulloni (80%, 4-8) · Bottiglia di vino (80%, 1-3) · Bottiglia vuota (80%, 1-3) · Semi (70%, 1-2) · Tubo di gomma (60%)
+- **Parete degli attrezzi**: Pala (100%) · Martello (100%) · Sega (100%) · Chiave inglese (100%) · Cacciavite (100%) · Chiodi (100%, 10-20)
+- **Cassettiera della minuteria**: Viti e bulloni (100%, 6-12) · Chiodi (100%, 10-18) · Cavi elettrici (70%, 1-2) · Nastro adesivo (50%) · Filtro per acqua (40%)
+- **Armadio da lavoro**: Guanti imbottiti (80%) · Stoffa (100%, 2-4) · Coperta (60%) · Corda (80%, 1-2)
 - **Scrittoio**: Lampada LED (60%) · Fiammiferi (80%, 1-2) · Coperta (60%) · Mazzo di carte (40%) · Lampadine e portalampada (40%)
 
 ### Il castello sull'isola
@@ -43,21 +45,6 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Casse e materiali**: Asse di legno (70%, 3-7) · Chiodi (70%, 10-20) · Mattoni (50%, 3-6) · Ciocco di legno (70%, 2-4) · Sacco di cemento (25%) · Vetro (40%, 1-3)
 - **Scrittoio**: Carta (70%, 1-4) · Lampadine e portalampada (30%) · Bussola (20%) · Fiammiferi (50%, 1-2) · Oggetti d'oro (20%)
 - **Mobile da toeletta**: Bende (50%, 1-2) · Disinfettante (40%) · Antidolorifici (40%, 1-2) · Stoffa (50%, 1-2)
-
-### L'osservatorio
-
-Una cupola di rame in mezzo al bosco, con un telescopio d'ottone.
-Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
-
-- **Tavolo dell'astronomo**: Carta (70%, 1-4) · Lampadine e portalampada (30%) · Bussola (20%) · Fiammiferi (50%, 1-2) · Oggetti d'oro (20%)
-
-### Il mulino ad acqua
-
-La ruota gira ancora, spinta dall'Adda, e fa girare la macina.
-Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
-
-- **Sacchi del mugnaio**: Farina (80%, 1-3) · Semi (50%, 1-2) · Corda (40%) · Asse di legno (40%, 1-3)
-- **Scaffale del mugnaio**: Corda (50%, 1-2) · Bottiglia vuota (60%, 1-3) · Scatoletta di fagioli (40%, 1-2) · Bottiglia di vino (40%) · Semi (40%, 1-2) · Chiodi (50%, 6-14)
 
 ### Barcone
 

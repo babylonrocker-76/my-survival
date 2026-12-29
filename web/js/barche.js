@@ -133,6 +133,12 @@ function paddle(c, s, len, twin) {
   c.fillStyle = '#e0c48e'; for (const q of twin ? [-1, 1] : [1]) { c.beginPath(); c.ellipse(q * len * .47 * s, 0, s * .22, s * .1, 0, 0, 6.283); c.fill(); }
 }
 // sopra il personaggio: remi e pagaia in movimento. stroke = fase della vogata, rowing = sta remando
+// solo il contorno, tratteggiato: la barca coperta da un ponte
+export function drawSagoma(c, b, px, py, s) {
+  const d = BOATS[b.type], l = d.l * s, w = d.w * s; c.save(); c.translate(px, py); c.rotate(b.ang);
+  if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .3); }
+  c.setLineDash([s * .3, s * .25]); c.lineWidth = Math.max(1.2, s * .06); c.strokeStyle = 'rgba(214,232,240,.6)'; c.stroke(); c.restore();
+}
 export function drawCrew(c, b, px, py, s, stroke, rowing, oars) {
   const d = BOATS[b.type]; if (!d.oar || !oars || b.on) return;
   c.save(); c.translate(px, py); c.rotate(b.ang);

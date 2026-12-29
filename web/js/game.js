@@ -24,7 +24,7 @@ import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, 
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
-import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup, setShutLookup, setStallaLookup, doorPose } from './render.js';
+import { buildSprites, drawLocal, drawDarkness, drawAsh, drawRain, drawSnow, drawFog, drawSnowCover, drawPuddle, tileSize, drawInWater, sottoPonti, setStructLookup, setTrapLookup, setBackLookup, setDoorKnown, setBarrLookup, setShutLookup, setStallaLookup, doorPose } from './render.js';
 import { drawNitrito } from './stalla.js';
 import { isPocket, geo, pocketCorner } from './interiors.js';
 import { besideSpot, petFree, drawMount, drawDomestic } from './npc.js';
@@ -6641,7 +6641,7 @@ function boardBoat(b) {
   if (st.horse) { toggleHorse(); if (st.horse) return; }
   if (st.drag === b.id) st.drag = null;
   bTouch(b); const pushed = Math.hypot(sp[0] - b.x, sp[1] - b.y) > 1.2;
-  st.boat = st.boatLast = b.id; [st.x, st.y] = sp; b.x = st.x; b.y = st.y; boatV = 0; path = null; action = null; st.hidden = false; st.running = false; waterWas = 0; closeModal();
+  st.boat = st.boatLast = b.id; [st.x, st.y] = sp; b.x = st.x; b.y = st.y; b.alto = false; boatV = 0; path = null; action = null; st.hidden = false; st.running = false; waterWas = 0; closeModal();
   const w = swimmers(b), d = dogAboard(b), over = boatKg(b) > BOATS[b.type].load;
   log(`${pushed ? 'La spingi in acqua e sali' : 'Sali'}: ${boatLow(b)}.${boatOars(b) ? '' : ` Non hai ${BOATS[b.type].oar === 'remi' ? 'i remi' : 'una pagaia'}: vai avanti con le mani, pianissimo.`}${d ? ` ${st.dog.name} salta su con te.` : ''}${w.length ? ` ${w.map(n => n.state === 'friend' ? st.dog.name : n.hname).join(', ').replace(/, ([^,]*)$/, ' e $1')} ${w.length > 1 ? 'entrano' : 'entra'} in acqua e ti ${w.length > 1 ? 'seguono' : 'segue'} a nuoto.` : ''}`, '#8fb36a');
   if (over) log('È troppo carica: sta bassa sull\'acqua e ne imbarca. Alleggerisciti.', '#d0643a');
@@ -6720,6 +6720,7 @@ function dragStep() { // a terra: la barca ti segue tirata per la cima
   const b = boatOf(st.drag); if (!b || st.horse || st.drive || st.boat || isPocket(st.x) || Math.hypot(b.x - st.x, b.y - st.y) > 12) { st.drag = null; if (b) log('Lasci la barca.'); return; }
   const r = BOATS[b.type].l / 2 + .7, dx = st.x - b.x, dy = st.y - b.y, d = Math.hypot(dx, dy); if (d <= r) return;
   b.ang = Math.atan2(dy, dx); b.x = st.x - dx / d * r; b.y = st.y - dy / d * r;
+  b.alto = lotOver(Math.floor(b.x), Math.floor(b.y)); // la stai portando sopra un ponte
 }
 function boatPanel(b) {
   if (!b || b.gone) return; if (isBarge(b)) return bargePanel(b);
@@ -6775,11 +6776,17 @@ function launchRaft(tx, ty) { // la zattera si costruisce sulla riva, a un passo
   const sp = launchSpot(b); if (!sp) { log('Una zattera va costruita vicino all\'acqua, a pochi passi dalla riva.'); return false; }
   [b.x, b.y] = sp; bTouch(b); return true;
 }
-const boatsInView = k => isPocket(st.x) ? [] : [...blive.values()].filter(b => !b.gone && !b.su && Math.abs(b.x - st.x) < 160 / k && Math.abs(b.y - st.y) < 110 / k).map(b => { const me = b.id === st.boat; return [b, { afloat: me || tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER, wake: me ? Math.min(1, boatV / 6) : 0, crew: me, deck: isBarge(b) && deckOf(b) }]; });
+const boatsInView = k => isPocket(st.x) ? [] : [...blive.values()].filter(b => !b.gone && !b.su && Math.abs(b.x - st.x) < 160 / k && Math.abs(b.y - st.y) < 110 / k).map(b => { const me = b.id === st.boat; return [b, { afloat: me || tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER, wake: me ? Math.min(1, boatV / 6) : 0, crew: me, deck: isBarge(b) && deckOf(b), sotto: me || !b.alto && (tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER || lotOver(Math.floor(b.x), Math.floor(b.y))) }]; });
+// chi è al livello dell'acqua: chi nuota, chi è a bordo, e chi passa a nuoto sotto un ponte (n.sotto). Chi sul ponte ci è salito da terra resta sopra
+function inBasso(n) {
+  if (isPocket(n.x)) return false; const x = Math.floor(n.x), y = Math.floor(n.y);
+  if (!lotOver(x, y)) return n.sotto = tileAt(x, y, st.mods).g === G.WATER;
+  return n.sotto ??= !!(st.boat && (n.follow || n.state === 'friend')) || !!n.aboard;
+}
 function drawSwimmers(c, r) { // cani e cavalli in acqua: restano fuori la testa e la groppa
   if (isPocket(st.x)) return; const b = myBoat(), aboard = b && dogAboard(b);
-  for (const n of npcs) { if (n === aboard || n.aboard || n.hp <= 0 || !NPC_DEF[n.type].animal || Math.abs(n.x - st.x) > 60 || Math.abs(n.y - st.y) > 45) continue; const x = Math.floor(n.x), y = Math.floor(n.y); if (tileAt(x, y, st.mods).g !== G.WATER) continue;
-    const big = n.type === 'cavallo' || n.type === 'orso' || n.type === 'mucca', deep = [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, q]) => tileAt(x + a, y + q, st.mods).g === G.WATER);
+  for (const n of npcs) { if (n === aboard || n.aboard || n.hp <= 0 || !NPC_DEF[n.type].animal || Math.abs(n.x - st.x) > 60 || Math.abs(n.y - st.y) > 45) continue; const x = Math.floor(n.x), y = Math.floor(n.y); if (!inBasso(n)) continue;
+    const big = n.type === 'cavallo' || n.type === 'orso' || n.type === 'mucca', deep = [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, q]) => tileAt(x + a, y + q, st.mods).g === G.WATER || lotOver(x + a, y + q));
     drawInWater(c, n.x * r.s - r.ox, n.y * r.s - r.oy, r.s * (big ? 1.15 : .8), n.dir, deep && big ? 2 : 1, big, n.moving); }
 }
 // ---------- l'isola di Pescarenico ----------
@@ -10391,10 +10398,12 @@ function render(dt) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (puddleAt(x, y, pk)) drawPuddle(ctx, (x + .5) * r.s - r.ox, (y + .5) * r.s - r.oy, r.s, hash(x, y, 77), pk);
     }
     drawBodies(ctx, r.ox, r.oy, r.s, e.b); drawTiri(ctx, r.ox, r.oy, r.s, e.b);
-    if (!isPocket(st.x)) drawLead(ctx, r);
-    drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, bino?.draw); drawPresi(ctx, r.ox, r.oy, r.s, e.b, bino?.draw); drawSwimmers(ctx, r);
+    const chi = bino?.draw || npcs, bassi = chi.filter(inBasso), corda = !isPocket(st.x) && cargoNpc(), sottoCorda = corda && (st.boat || inBasso(corda));
+    if (corda && !sottoCorda) drawLead(ctx, r);
+    sottoPonti(ctx, r, () => { if (sottoCorda) drawLead(ctx, r); drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, bassi); drawSwimmers(ctx, r); });
+    drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, chi.filter(n => !bassi.includes(n))); drawPresi(ctx, r.ox, r.oy, r.s, e.b, bino?.draw);
     if (!isPocket(st.x) && distIsola(st.x + camOff[0], st.y + camOff[1]) < 170) drawIsola(ctx, r, st.isola, isolaB(), (x, y, d) => Math.hypot(st.x - x, st.y - y) < d, snowA, (x, y, n) => drawDomestic(ctx, x, y, r.s, n, 0));
-    drawAddosso(ctx, r);
+    if (st.boat) sottoPonti(ctx, r, () => drawAddosso(ctx, r)); else drawAddosso(ctx, r);
     drawAlberi(ctx, r, W / zoomK, H / zoomK, snowA);
     drawUccelli(ctx, r, true);
     if (st.su) drawCharacter(ctx, st.x * r.s - r.ox, st.y * r.s - r.oy, r.s, st.dir, look, anim);

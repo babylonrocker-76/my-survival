@@ -24,9 +24,9 @@ export const PORTI = [['Lecco', 45.8545, 9.3870, 0, 1], ['Garlate', 45.8085, 9.4
   ['Ossuccio', 45.9690, 9.1810, 4], ['Sala Comacina', 45.9630, 9.1700, 4], ['Colonno', 45.9560, 9.1580, 4], ['Lezzeno', 45.9465, 9.1900, 4], ['Nesso', 45.9125, 9.1540, 4], ['Brienno', 45.9115, 9.1350, 4], ['Careno', 45.8965, 9.1515, 4],
   ['Torriggia', 45.8915, 9.1455, 4], ['Laglio', 45.8810, 9.1420, 4], ['Pognana Lario', 45.8805, 9.1540, 4], ['Carate Urio', 45.8715, 9.1270, 4], ['Faggeto Lario', 45.8640, 9.1520, 4], ['Torno', 45.8590, 9.1140, 4], ['Moltrasio', 45.8605, 9.1015, 4], ['Blevio', 45.8410, 9.1000, 4], ['Cernobbio', 45.8410, 9.0790, 4]];
 export const H2O_MAX = 300, HAY_MAX = 20;
-export const USE = { eng: 20, luci: 1.2, stufa: .6, stufaL: .25, idleL: .8, pota: 4, potaL: 25 }; // batteria: % all'ora; gasolio e acqua: litri all'ora
+export const USE = { eng: 20, luci: 1.2, fari: 2, stufa: .6, stufaL: .25, idleL: .8, pota: 4, potaL: 25 }; // batteria: % all'ora; gasolio e acqua: litri all'ora
 
-export const newBarge = (i, x, y) => { const d = BARGES[i]; return { id: 'barcone' + i, slot: i, type: 'barcone', name: d.n, x, y, ang: d.ang, c: d.c, cond: d.cond, fill: 0, cargo: {}, oar: false, lock: true, eng: d.eng, fuel: d.fuel, batt: d.batt, h2o: 60, hay: 8, caffe: 14, luci: false, stufa: false }; };
+export const newBarge = (i, x, y) => { const d = BARGES[i]; return { id: 'barcone' + i, slot: i, type: 'barcone', name: d.n, x, y, ang: d.ang, c: d.c, cond: d.cond, fill: 0, cargo: {}, oar: false, lock: true, eng: d.eng, fuel: d.fuel, batt: d.batt, h2o: 60, hay: 8, caffe: 14, luci: false, fari: false, stufa: false }; };
 // il "fuori" dell'interno: un edificio finto, sempre allo stesso posto; dove si trova davvero lo dice la barca
 const outs = {};
 export function bargeOut(x, y) {
@@ -71,6 +71,8 @@ export function lungo(pts, f) { // il punto a una frazione f della rotta
 
 // ---------- disegno dall'alto (la prua verso +x, già centrato e girato). l, w in pixel, s = pixel per metro ----------
 // posti dei cavalli sul ponte, nel ricovero di prua: [x, y] in metri dal centro
+// le luci esterne: [x, y, raggio in metri, forza]. Due fari di coperta (prua e poppa), la lampada della timoneria e i fili di lampadine sui fianchi
+export const FARI = [[8.2, 0, 10, 1], [-8.9, 0, 9, 1], [.2, 0, 6, .95], [4.2, -2.3, 6.5, .85], [4.2, 2.3, 6.5, .85], [-4.8, -2.3, 6.5, .85], [-4.8, 2.3, 6.5, .85]];
 export const DECK = { horses: [[4.1, -1.05], [4.1, 1.05]], dog: [-.2, 1.3], boat: [-5, 2.55] }; // boat: il kayak issato, fuori dalla tuga lungo il fianco
 export function drawBarge(c, b, l, w, s, shade, o) {
   const R = (col, x, y, W, H) => { c.fillStyle = col; c.fillRect(x * s, y * s, W * s, H * s); }, rr = (col, x, y, W, H, r) => { c.fillStyle = col; c.beginPath(); c.roundRect(x * s, y * s, W * s, H * s, r * s); c.fill(); };
@@ -103,6 +105,10 @@ export function drawBarge(c, b, l, w, s, shade, o) {
   // poppa: la piattaforma a pelo d'acqua da cui salgono gli animali
   R('#5b6166', -9.75, -1.6, 1, 3.2); for (let y = -1.5; y < 1.5; y += .25) R('rgba(20,22,24,.5)', -9.7, y, .9, .06); R('#c8a24a', -9.75, -1.6, .08, 3.2);
   for (const q of [-1, 1]) line('#d9d5c8', .05, [-8.7, q * 2.3], [-1.6, q * 2.3], [6.6, q * 2.25]);
+  { const on = b.fari, L = (x, y, k, col) => { if (on) { c.fillStyle = col + '55'; c.beginPath(); c.arc(x * s, y * s, k * 2.4 * s, 0, 7); c.fill(); } c.fillStyle = on ? col : '#6d6a60'; c.beginPath(); c.arc(x * s, y * s, k * s, 0, 7); c.fill(); }; // luci esterne: lampadine ai fianchi, fari, luci di via
+    for (const q of [-1, 1]) for (let x = -8.2; x < 6.8; x += 1.5) L(x, q * 2.28, .08, '#ffe2a0');
+    for (const x of [8.2, -8.9]) { rr('#2b2f32', x - .2, -.28, .4, .56, .08); L(x, 0, .15, '#fff3cf'); } L(.2, 0, .12, '#ffe2a0');
+    L(7.2, -1.75, .12, '#ff4a3a'); L(7.2, 1.75, .12, '#4be06a'); }
   if (b.stufa || b.on) { const t = performance.now() / 1000; for (let i = 0; i < 6; i++) { const a = (t * .3 + i / 6) % 1; c.fillStyle = `rgba(${b.on ? '90,90,92' : '180,180,180'},${.3 * (1 - a)})`; c.beginPath(); c.arc((-2.6 - a * 2.4 - (o.wake || 0) * a * 3) * s, (.1 + Math.sin(i * 2 + t) * .15 * a) * s, s * (.18 + a * .55), 0, 7); c.fill(); } }
   if (b.moor && !b.lock) { const [mx, my] = b.moor, C = Math.cos(-b.ang), S = Math.sin(-b.ang), T = (x, y) => [(x - b.x) * C - (y - b.y) * S, (x - b.x) * S + (y - b.y) * C]; // le cime a riva, o la catena dell'ancora
     if (b.moor[2]) { const [x, y] = T(mx, my), q = Math.sign(y) || 1; for (const k of [-8.4, 7.3]) line('#d8cba6', .07, [k, q * 2.1 * (k > 0 ? .7 : 1)], [x + (k > 0 ? 1.2 : -1.2), y]); line('#8a6a44', .7, [Math.max(-8, Math.min(6.5, x)), q * 2.2], [x, y]); }

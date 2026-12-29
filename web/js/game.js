@@ -1462,6 +1462,7 @@ function contextActions() {
   if (st.bleed && (has('bende') || onMount('bende'))) A.push(['heal', 'Fascia la ferita', 'Stai sanguinando', 'Bende', () => { const p = !has('bende') && nearWith('bende'); p ? useNear(p, 'bende') : useItem('bende'); }, true]);
   else if (st.bleed) A.push(['warn', 'Stai sanguinando', 'Ti servono bende o un kit medico', '', null, true]);
   const tg = describeTarget(); if (tg && !isBarge(myBoat())) A.push(['use', tg.replace(/^E: /, '').replace(/ · Maiusc\+E.*/, ''), 'Davanti a te', 'E', 'e']);
+  if (!foe && !st.horse && !/roba a terra/.test(tg || '')) { const k = groundPiles()[0], c = k && st.cont[k]; if (c && Object.values(c).some(q => q > 0)) A.push(['hand', 'Guarda la roba a terra', robaTxt(c), '', () => { if (st.cont[k]) openContainer(k, 'Roba a terra', st.cont[k], true); }]); }
   shutActions(A); barrActions(A);
   if (!e.b && !st.horse) { const q = grandeVicino(st.x, st.y, 3.2), h = q && casettaA(...q); if (h) A.push(['tree', 'Sali sul rifugio', 'Lassù non ti raggiunge nessuno', '', () => sali(h), !!foe]); else if (q && scorta().has('martello')) A.push(['tree', 'Costruisci un rifugio su quest\'albero', 'È abbastanza grande: servono assi e chiodi', '', () => casettaPanel(...q)]); }
   if (nearWater() && !bargeOn()) A.push(['drop', has('bottiglia') ? 'Riempi una bottiglia o bevi' : 'Bevi dalla fonte', waterK() > 0.15 ? 'Radioattiva dopo la pioggia: non berla' : 'Acqua contaminata', 'Q', 'q']);
@@ -4993,7 +4994,7 @@ function openHelp() {
   <p class="need">Velocità di corsa rispetto al tuo passo (1×): tu ${(RUN / WALK).toFixed(1)}× · ${['agente', 'bandito', 'cane', 'branco', 'lupo', 'orso', 'cavallo', 'mucca'].map(t => `${NPC_DEF[t].p} ${(NPC_DEF[t].run / WALK).toFixed(1)}×`).join(' · ')}. Scarico e riposato puoi seminare agenti e predoni, ma non cani, lupi o orsi.</p>
   <h4>Sopravvivere</h4><p>Le prime 48 ore la ricaduta è al massimo: resta al chiuso, meglio in edifici solidi. Se piove, la pioggia porta giù la nube: sotto un tetto sei al sicuro, all'aperto no, e dopo restano pozzanghere radioattive e fiumi da cui non bere per giorni. Le radiazioni calano col tempo (circa 10 volte ogni 7 volte il tempo trascorso). Fuori serve un riparo dal freddo di dicembre: un fuoco, un giaccone, una coperta.</p>
   <h4>Camini e stufe</h4><p>Qualche casa in collina, molte cascine e tutte le case di montagna hanno un camino o una stufa a legna. Clic destro (o E): accendili con 2 rami e un accendino, poi aggiungi rami e ciocchi. Scaldano molto, anche le stanze accanto. Il camino illumina tutta la stanza ma consuma di più, e di notte la luce si nota da fuori; sulla brace arrostisci e scaldi l'acqua. Sulla stufa cucini di tutto, e da spenta si smonta con una chiave inglese o un martello, recuperando una parte dei pezzi.</p>
-  <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Frecce, dardi e tomahawk che tiri restano a terra, segnati in giallo: finito lo scontro passaci accanto e li riprendi. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire. Ogni combattimento affrontato insieme lo rende più forte per sempre.</p>
+  <h4>Combattimento</h4><p>Quando un nemico ti raggiunge, o quando attacchi (F o clic destro), si apre il combattimento a turni. Scegli l'azione con i numeri da 1 a 0, cambia bersaglio con Tab o le frecce, cambia arma cliccandola (costa il turno). Ogni scheda mostra distanza, danni e probabilità di colpire: le armi da lancio e le molotov servono a distanza, prima che ti arrivino addosso. Frecce, dardi e tomahawk che tiri restano a terra, segnati in giallo: finito lo scontro passaci accanto e li riprendi. Chi muore lascia accanto al corpo tutto quello che aveva, arma compresa: clic destro sul corpo o sul mucchietto. Se hai con te un cane, un lupo o un orso (non legato) combatte al tuo fianco: con A ti difende, con S attacca il bersaglio scelto, con D sta indietro. Dargli un ordine non costa il turno, ma può essere ferito e morire. Ogni combattimento affrontato insieme lo rende più forte per sempre.</p>
   <h4>Tiro a distanza</h4><p>Con un'arma da tiro in mano colpisci dalla mappa chi vedi, prima che ti arrivi addosso. Portata: ${Object.keys(REACH).map(k => `${ITEMS[k].n.toLowerCase()} ${REACH[k]} m`).join(', ')}. Con l'ottica di precisione la carabina arriva a ${REACH.carabina + SCOPE.carabina} m e la balestra a ${REACH.balestra + SCOPE.balestra} m. Tieni fermo il mirino finché il cerchio si stringe: la percentuale sale. Muri, alberi, siepi e auto coprono; nebbia e buio accorciano la vista: di notte vedi solo chi è illuminato (la tua torcia, un fuoco, i fari di un posto di blocco) o vicinissimo. Chi sa dove sei ti viene addosso, e se è armato risponde al fuoco.</p>
   <h4>Armi silenziose</h4><p>Arco, balestra, tomahawk da lancio, e pistola o carabina col moderatore di suono non rivelano chi tira. Se non ti hanno già visto, i nemici colpiti (e chi sta con loro) si guardano attorno e cercano lì vicino (un «?» sopra la testa), senza sapere dove sei: ti scoprono solo se ti vedono, quindi tira da lontano, dal buio o da nascosto. Vale anche nel combattimento a turni, finché sulla scheda c'è scritto «non ti ha visto». Se dopo qualche colpo non trovano nessuno, possono scappare. Il colpo col moderatore si sente entro 15 metri, ma non si capisce da dove viene. Uno sparo senza moderatore si sente a 45 metri e porta tutti da te.</p>
   <h4>Allenarsi al tiro</h4><p>Quando non ci sono nemici a tiro, prendi la mira (Spazio) e punta un albero, un ceppo, una balla di fieno o un bersaglio di paglia (Crea: 2 fieno, 4 rami, 1 corda), ad almeno 4 metri. Ogni colpo migliora la mano con quel tipo di arma: archi, balestre, pistole, fucili, carabine e tomahawk hanno ognuno i loro 5 livelli, e per ogni livello centri il 3% in più, fermi la mira prima e ricarichi più in fretta. Da lontano impari di più; dopo 30 colpi in un giorno rende meno. Frecce, dardi e tomahawk restano piantati nel bersaglio o a terra poco oltre, segnati da un cerchio giallo: passaci accanto e li raccogli, oppure clic destro e vai a prenderli (qualcuno si spezza, meno nella paglia). Le munizioni delle armi da fuoco invece si consumano, e lo sparo si sente. I livelli si vedono in Armi (B).</p>
@@ -5349,8 +5350,7 @@ function resaPanel(n) {
     ${row('via', 'Lascialo andare', 'Se ne va e non torna.', 'Lascia')}
     ${row('att', 'Attaccalo', 'È disarmato. La voce girerà.', 'Attacca')}</div>`, b => b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => {
     const a = x.dataset.r; closeModal(); if (n.hp <= 0 || !npcs.includes(n)) return; n.resaT = 40;
-    if (a === 'roba') { n.vuoto = 1; rendi(n); let q = 0; const L2 = n.person ? Object.entries(n.person.inv || {}) : DROPS[n.type].filter(([, p]) => Math.random() < p).map(([id, , a, c]) => [id, a + Math.floor(Math.random() * (c - a + 1))]);
-      for (const [id, v] of L2) if (v > 0) { dropAt(n.x, n.y, id, v); q++; } if (n.person) n.person.inv = {}; fai(1); return log(q ? 'Si svuota le tasche: la sua roba è a terra.' : 'Rovescia le tasche: vuote.', '#8fb36a'); }
+    if (a === 'roba') { const L2 = lasciaRoba(n); n.vuoto = 1; fai(1); return log(L2 ? `Si svuota le tasche. A terra, davanti a lui: ${L2}.` : 'Rovescia le tasche: vuote.', '#8fb36a'); }
     if (a === 'info') { n.chiesto = 1; fai(3); const bt = bandaVoce(); if (bt) { diaryAdd('notizia', bt, `${ndef(n).n}, dopo essersi arreso`); return log(`«${bt}» (È nel diario, J.)`, '#e8d27a'); } st.newsHeard = st.newsHeard || []; const free = freeNews(); if (!free.length) return log('«Non so altro, te lo giuro.»');
       const i = free[Math.random() * free.length | 0]; st.newsHeard.push(i); diaryAdd('notizia', NEWS[i], `${ndef(n).n}, dopo essersi arreso`); return log(`«${NEWS[i]}» (È nel diario, J.)`, '#e8d27a'); }
     if (a === 'via') { molla(n); setVia(n); return log('«Grazie... grazie.» Si alza e corre via senza voltarsi.', '#8fb36a'); }
@@ -5651,8 +5651,8 @@ function guerraFerisce(m, dmg, da) { // un colpo fra di loro: non c'entri tu, n�
   if (m.hp > 0) { const L2 = npcs.filter(q => q.group === m.group && q.hp > 0 && !q.ferito); if (!m.home && (m.hp < m.max * .25 && Math.random() < .3 || L2.length === 1 && m.sco && Math.random() < .5)) setVia(m); return; }
   const f = m.person?.faz;
   if (f && !m.cp && !npcs.some(q => q.ferito) && Math.random() < .5) { if (scontroOra) scontroOra.morti = (scontroOra.morti || 0) + 1; m.hp = 10; m.person.hp = 10; m.ferito = 1; m.gT = 0; m.moving = false; return; }
-  const sc = schieraMorto(m); m.hp = 0; fazCaduto(m); if (scontroOra) scontroOra.morti = (scontroOra.morti || 0) + 1; if (m.person) { m.person.dead = true; for (const [k, q] of Object.entries(m.person.inv || {})) if (q > 0) dropAt(m.x, m.y, k, q); }
-  addBody(m); Object.assign(st.bodies[st.bodies.length - 1], { faz: sc, guerra: 1 }); rendi(m); for (const [id, p, a, b] of DROPS[m.type]) if (Math.random() < p) dropAt(m.x, m.y, id, a + Math.floor(Math.random() * (b - a + 1)));
+  const sc = schieraMorto(m); m.hp = 0; fazCaduto(m); if (scontroOra) scontroOra.morti = (scontroOra.morti || 0) + 1; if (m.person) m.person.dead = true;
+  const b0 = addBody(m); Object.assign(b0, { faz: sc, guerra: 1 }); lasciaRoba(m, b0, Math.random() < .35); // spesso l'arma se la riprendono i compagni
   if (m.banda) { const B = BS(m.banda), b = bandaDi(m); if (b && (B.persi || 0) < b.forza - 1) B.persi = (B.persi || 0) + 1; } // non basta a farla sparire: quello tocca a te
 }
 const schieraMorto = n => n.person?.faz || (n.person?.kind === 'militare' ? 'l' : n.type === 'bandito' ? n.banda ? 'b' : 's' : '');
@@ -7611,7 +7611,7 @@ function npcStep(dt) {
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
     onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.cargoHorse.name, `Hanno ucciso ${st.cargoHorse.name}.`, luogo()); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.parkedHorse.name, `Hanno ucciso ${st.parkedHorse.name}.`, luogo()); caricoATerra(st.parkedHorse, n.x, n.y); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
-    friendBite: (dog, foe, dmg) => { dmg *= (1 + 0.15 * petLvl()) * (1 + petForza()); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); if (dog.lotta !== foe.group) { dog.lotta = foe.group; petCresce(dog); } for (const [id, p, a, b] of DROPS[foe.type]) if (Math.random() < p) dropAt(foe.x, foe.y, id, a + Math.floor(Math.random() * (b - a + 1))); } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
+    friendBite: (dog, foe, dmg) => { dmg *= (1 + 0.15 * petLvl()) * (1 + petForza()); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); if (dog.lotta !== foe.group) { dog.lotta = foe.group; petCresce(dog); } if (foe.person) foe.person.dead = true; { const L2 = lasciaRoba(foe, addBody(foe)); if (L2 && uomo(foe)) log(`Accanto al corpo: ${L2}.`, '#e8d27a'); } } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log(st.su ? st.su === TERRAZZO ? 'Hanno girato un po\' sotto le mura, senza trovare il modo di salire. Se ne vanno.' : 'Hanno girato un po\' sotto l\'albero, senza trovare il modo di salire. Se ne vanno.' : 'Ti hanno perso di vista.', st.su ? '#8fb36a' : undefined); },
     onCapture: capture,
     onContact: n => { if (mindContact(n)) return; if (isCombatant(n)) startCombat(n, 'enemy'); else if (n.type === 'agente') capture(n); },
@@ -7785,6 +7785,7 @@ function addBody(n, rad) { // chi muore in uno scontro (o sotto la pioggia radio
   if (NPC_DEF[n.type].animal && !rad) return;
   st.bodies = st.bodies || []; st.bodies.push({ id: 'k' + st.t + ':' + n.id, x: n.x, y: n.y, type: n.type, corps: n.corps, coat: n.coat, ang: n.dir + Math.PI, pid: n.person?.pid ?? n.id, fem: n.person?.fem, killed: !rad, rad: !!rad, look: n.look, ...(n.person?.faz ? { faz: n.person.faz } : {}) });
   if (st.bodies.length > 60) st.bodies.shift();
+  return st.bodies[st.bodies.length - 1];
 }
 function bodyLook(b) {
   if (b.look) return b.look;
@@ -7832,10 +7833,12 @@ function bodyPanel(b) {
   else { const m = b.pid % 2; desc = `${m ? 'Un uomo' : 'Una donna'} a terra, ${m ? 'rannicchiato' : 'rannicchiata'}, le mani sul viso. È ${m ? 'rimasto' : 'rimasta'} fuori sotto la pioggia della prima notte: la pelle è coperta di vesciche, i capelli cadono a ciocche. Forse cercava di tornare a casa.`; }
   let html = `<p>${desc}</p>`;
   if (!animal && !b.killed) html += `<div class="row" style="margin-top:10px"><button id="bL" ${looted ? 'disabled' : ''}>${looted ? 'Già frugato' : b.staff ? 'Prendi la radio' : 'Frugagli nelle tasche'}</button><button id="bG">Lascia stare</button></div>`;
-  else html += `<div class="row" style="margin-top:10px"><button id="bG">Lascia stare</button></div>`;
+  else { const k = !animal && robaDi(b); if (!animal) html += `<p class="k">${k ? `Accanto al corpo: ${esc(robaTxt(st.cont[k]))}.` : 'Non ha più niente con sé.'}</p>`;
+    html += `<div class="row" style="margin-top:10px">${k ? '<button class="pri" id="bR">Guarda la sua roba</button>' : ''}<button id="bG">Lascia stare</button></div>`; }
   if (!animal && !b.killed && saidOnce('bodyRad')) log('Toccare i corpi rimasti sotto la pioggia è pericoloso: la ricaduta è su di loro. Meglio con i guanti.', '#a79f90');
   openModal(animal ? 'Un animale morto' : 'Un corpo', html, el => {
     el.querySelector('#bG').onclick = () => closeModal();
+    el.querySelector('#bR')?.addEventListener('click', () => { const k = robaDi(b); closeModal(); if (k) openContainer(k, 'La roba del morto', st.cont[k], true); });
     el.querySelector('#bL')?.addEventListener('click', () => {
       st.bodyLoot[b.id] = 1; fai(3); if (!isWorn('guanti')) st.dose += 2 * DF().rad;
       const got = BODY_LOOT.filter(([, p]) => hash(b.pid, p * 100, 5) < p).map(([k]) => k).filter(k => ITEMS[k]);
@@ -7918,7 +7921,6 @@ function spawnStreet(ps, x, y) {
 }
 function personDown(n) {
   const p = n.person; if (!p || p.dead) return; p.dead = true;
-  for (const [k, q] of Object.entries(p.inv || {})) if (q > 0) dropAt(n.x, n.y, k, q);
   if (p.kind !== 'delinquente' && !n.hostile && !n.attackedYou) { racconta(st, 'innocente' + p.pid, 'Ho ucciso qualcuno che non mi aveva fatto niente. Non c\'è un modo migliore per scriverlo.', luogo()); st.rep = (st.rep || 0) - (p.child ? 4 : 2); log(p.child ? 'Hai ucciso un bambino. Non c\'è niente da dire.' : `${whoIs(p)} non si muove più. Non ti aveva fatto niente.`, '#d04a3a'); if (saidOnce('repBad')) log('La voce gira: chi è rimasto si fiderà meno di te.', '#a79f90'); }
 }
 // la voce gira: come hai trattato la gente cambia come ti accolgono gli altri
@@ -8815,13 +8817,53 @@ function hitNpc(n, dmg, what, kind = 'Colpisci', ignoto = false) { // ignoto: no
   if (n.type === 'orso') racconta(st, 'orso', 'Ho abbattuto un orso. Da vicino era più grande di quanto potessi immaginare.', luogo());
   cade(n);
 }
+// ---------- quello che un uomo ha con sé ----------
+// l'arma che gli vedi in mano (o quella con cui spara) e qualche colpo
+const ARMA_VERA = { spranga: 'piede_porco' }, COLPI = { pistola: ['mun9', 3, 9], carabina: ['mun_carabina', 2, 6], fucile: ['cartucce', 2, 5], fucile_ass: ['mun556', 5, 15] };
+function armiDi(n) {
+  if (n.person?.child) return []; armFoe(n);
+  const look = n.look || npcLook(n.type, n.id, n.corps, n.person, n.fascia), inMano = n.person?.kind === 'militare' ? 'fucile_ass' : n.person?.armed && !look.weapon ? n.person.gun ? 'pistola' : 'coltello' : look.weapon;
+  const w = [inMano, n.type === 'bandito' && n.gun ? fuocoDi(n) : null].map(k => ARMA_VERA[k] || k).filter(k => ITEMS[k]); return [...new Set(w)];
+}
+// lascia tutto in un mucchio solo, accanto al corpo e non sotto. Ritorna l'elenco, da scrivere nei messaggi ('' se non aveva niente)
+function lasciaRoba(n, corpo, armi = true) {
+  const o = {}, piu = (k, q) => { if (q > 0 && ITEMS[k]) o[k] = (o[k] || 0) + q; }, fra = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  if (n.refurtiva) { piu(...n.refurtiva); n.refurtiva = null; }
+  if (!n.vuoto) {
+    if (armi && !NPC_DEF[n.type].animal) for (const w of armiDi(n)) { piu(w, 1); if (COLPI[w]) piu(COLPI[w][0], fra(COLPI[w][1], COLPI[w][2])); }
+    for (const [k, q] of Object.entries(n.person?.inv || {})) piu(k, q); if (n.person) n.person.inv = {};
+    for (const [k, p, a, b] of DROPS[n.type]) if (Math.random() < p && !(o[k] && WEAPONS.some(w => w[0] === k))) piu(k, fra(a, b));
+  }
+  const L2 = Object.entries(o); if (!L2.length) return '';
+  const k = postoRoba(n.x, n.y, corpo?.ang ?? n.dir) || dropSpot(n.x, n.y); if (!k) return '';
+  for (const [id, q] of L2) putAt(k, id, q); if (corpo) corpo.roba = k;
+  return robaTxt(o);
+}
+const robaTxt = o => Object.entries(o).filter(([k, q]) => q > 0 && ITEMS[k]).map(([k, q]) => ITEMS[k].n.toLowerCase() + (q > 1 ? ` ×${q}` : '')).join(', ');
+function postoRoba(x, y, ang) { // la casella accanto al corpo, di fianco se si può: libera, raggiungibile, non coperta da un altro corpo
+  const L2 = [], X = Math.floor(x), Y = Math.floor(y);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const tx = X + dx, ty = Y + dy, k = tx + ',' + ty, t = tileAt(tx, ty, st.mods), ex = tx + .5 - x, ey = ty + .5 - y, d = Math.hypot(ex, ey);
+    if (d < .8 || t.o !== 0 && t.o !== O.BAG || k === st.packAt || groundBlocks(t.g) || t.g === G.WATER || !lineOfSight(x, y, tx + .5, ty + .5, st.mods)) continue;
+    if ((st.bodies || []).some(b => Math.hypot(b.x - tx - .5, b.y - ty - .5) < .8)) continue;
+    L2.push([k, d + Math.abs(ex * Math.cos(ang) + ey * Math.sin(ang)) / d]);
+  }
+  return L2.sort((a, b) => a[1] - b[1])[0]?.[0] || null;
+}
+function robaDi(b) { // il mucchio con la roba di un morto. Nelle partite di prima il corpo non sa dov'è: è il più vicino
+  const c = k => k !== st.packAt && tileAt(...k.split(',').map(Number), st.mods).o === O.BAG && Object.values(st.cont[k] || {}).some(q => q > 0);
+  if (b.roba && c(b.roba)) return b.roba;
+  const X = Math.floor(b.x), Y = Math.floor(b.y); let best = null, bd = 2.3;
+  for (let y = Y - 2; y <= Y + 2; y++) for (let x = X - 2; x <= X + 2; x++) { const k = x + ',' + y, d = Math.hypot(x + .5 - b.x, y + .5 - b.y); if (d < bd && c(k) && (d < 1.5 || lineOfSight(b.x, b.y, x + .5, y + .5, st.mods))) { bd = d; best = k; } }
+  return best;
+}
 function cade(n) { // è a terra: il corpo, la roba, la carne
   const D = NPC_DEF[n.type], Df = ndef(n);
   fazCaduto(n);
   if (n.person) { personDown(n); if (n.person.miss) missMorto(n.person); if (n.person.faz) fazColpito(n, true); } bandaPersa(n);
-  addBody(n); rendi(n);
-  log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.`, '#e8d27a'); animalGone(n);
-  if (!n.vuoto) for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(...(D.acqua ? aRiva(n) : [n.x, n.y]), id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
+  const b0 = addBody(n), roba = D.animal ? '' : lasciaRoba(n, b0); if (D.animal) rendi(n);
+  log(D.animal ? `${D.n}: morto.` : `${Df.n} a terra.${roba ? ` Accanto al corpo: ${roba}.` : ''}`, '#e8d27a'); animalGone(n);
+  if (D.animal && !n.vuoto) for (const [id, p, a, b] of DROPS[n.type]) if (Math.random() < p) dropAt(...(D.acqua ? aRiva(n) : [n.x, n.y]), id, a + Math.floor(Math.random() * (b - a + 1)) + (id === 'carne' ? [0, 1, 1, 2, 3, 4][skl('macellazione')] : 0));
   if (D.animal && DROPS[n.type].some(([id]) => id === 'carne')) { train('macellazione', 5); if (skl('macellazione') >= 2 && !D.acqua) dropAt(n.x, n.y, 'pelle', 1); }
 }
 // ================= TRAPPOLE =================
@@ -9182,6 +9224,15 @@ function drawTiri(c, ox, oy, s, inB) {
     const [x, y] = k.split(',').map(Number), X = (x + .5) * s - ox, Y = (y + .5) * s - oy; if (X < -60 || Y < -60 || X > c.canvas.width + 60 || Y > c.canvas.height + 60) continue;
     const b = buildingAt(x, y, st.mods); if (b && b !== inB) continue;
     (tiroGiu(k, r) ? drawFallen : drawStuck)(c, X, Y, s, r.a, n); }
+}
+// sopra il buio: un cerchio giallo sulla roba lasciata da chi è morto, finché non è finita
+function segnaRoba(s, rox, roy, inB) {
+  const fatti = new Set();
+  for (const b of st.bodies || []) {
+    if (!b.roba || fatti.has(b.roba) || !st.cont[b.roba] || distTo(b.x, b.y) > 40) continue; fatti.add(b.roba);
+    const [x, y] = b.roba.split(',').map(Number), bb = buildingAt(x, y, st.mods); if (bb && bb !== inB || tileAt(x, y, st.mods).o !== O.BAG) continue;
+    ctx.strokeStyle = 'rgba(232,210,122,.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc((x + .5) * s - rox, (y + .5) * s - roy, s * .48, 0, 6.283); ctx.stroke();
+  }
 }
 // sopra il buio e le chiome: un cerchio giallo su ogni freccia da riprendere, e ai bordi dello schermo da che parte è la più vicina
 function segnaTiri(s, rox, roy, now, inB) {
@@ -10525,7 +10576,7 @@ function render(dt) {
       ctx.save(); ctx.translate(cx * s - rox, cy * s - roy); ctx.rotate(Math.atan2(-oy2, -ox2)); ctx.globalAlpha = k; ctx.strokeStyle = lk ? '#e07a5a' : '#f0d68a'; ctx.lineWidth = Math.max(2, s * .11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); for (const q of [0, .28]) { ctx.moveTo((q - .3) * s, -s * .22); ctx.lineTo((q - .1) * s, 0); ctx.lineTo((q - .3) * s, s * .22); } ctx.stroke(); ctx.restore(); }
     missSegni(ctx, s, rox, roy, nowT); abbSegni(ctx, s, rox, roy, nowT); fazSegni(ctx, s, rox, roy, nowT);
-    if (st.tiri && !bino) segnaTiri(s, rox, roy, nowT, e.b);
+    if (!bino) segnaRoba(s, rox, roy, e.b); if (st.tiri && !bino) segnaTiri(s, rox, roy, nowT, e.b);
     if (nitritoDa && !isPocket(st.x) && !bino) nitritoSegno(s, rox, roy, nowT);
     for (const cp of isPocket(st.x) ? [] : cpList(260)) { const off = cpCarOff(cp); if (!off) continue; const m = { ...cp, x: cp.x + Math.cos(cp.ang) * off, y: cp.y + Math.sin(cp.ang) * off }; drawFlashGlow(ctx, m, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark))); } // l'auto che se ne va a sirene spiegate
     if (!e.b) drawIncendi(ctx, s, rox, roy, nowT, Math.max(0, Math.min(darkMax, dark)));

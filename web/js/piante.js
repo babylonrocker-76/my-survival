@@ -304,7 +304,7 @@ W.............................W
 #LL.7..#TT...GG#Q...y#K......S#
 ####WW########W##EEE###WW######` },
   ],
-  ...PIANTE_ISOLA, // il castello, l'osservatorio, il mulino (castello.js)
+  ...PIANTE_ISOLA, // il castello (castello.js)
   isola: [ // la casa dell'isola: camera, bagno, camera degli ospiti, magazzino; corridoio; cucina, soggiorno, officina; la veranda. È vuota: la arredano i lavori (isola.js)
     { fisso: 1, r: { 1: 'camera', 2: 'bagno', 3: 'camera', 4: 'magazzino', 5: 'corridoio', 6: 'cucina', 7: 'soggiorno', 8: 'officina', 9: 'veranda' }, m: `
 ###W##W##W####W##W####W##W###
@@ -326,17 +326,20 @@ W.............9.............W
 W...........................W
 #WWWWWWWWWWWWWEWWWWWWWWWWWWW#` },
   ],
-  faro: [ // la torretta: in basso la cantina, davanti una stanza sola
-    { fisso: 1, r: { 1: 'soggiorno', 2: 'cantina' }, m: `
-#######
-#K.S.T#
-#..2..#
-#.....#
-##_####
-#..1.R#
-W.....W
-#L....#
-###E###` },
+  faro: [ // il magazzino dell'isola: a sinistra il laboratorio e l'ingresso, a destra i materiali
+    { fisso: 1, s: { z: 'banco', i: 'stufa', M: 'cassa' }, r: { 1: 'officina', 2: 'magazzino', 3: 'soggiorno' }, m: `
+###W#W####W##W###
+#TT..C.#SS....SS#
+#......#........#
+W...1..+..KK....W
+#.zz.zz#........#
+#......#...2....#
+#C....R#........#
+###+####MM....MM#
+#i....A#........#
+W..3...#SS....SS#
+#L..tg.#....K...#
+####E############` },
   ],
   maneggio: [ // la scuderia: corsia al centro, box dei cavalli sui due lati, in fondo selleria e fienile
     { r: { 1: 'scuderia', 2: 'selleria', 3: 'fienile' }, m: `

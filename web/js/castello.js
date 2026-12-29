@@ -1,6 +1,7 @@
-// Il castello dell'isola di Pescarenico e le altre costruzioni speciali: l'osservatorio, il mulino, il labirinto, il tempietto.
-// Qui ci sono i posti, le piante, gli oggetti che si trovano dentro e il disegno; la logica sta in game.js («il castello»).
-// Il gioco: tre sigilli, uno nel labirinto, uno nell'osservatorio e uno nel mulino, aprono la stanza del tesoro nei sotterranei.
+// Il castello dell'isola di Pescarenico, e il molo.
+// Qui ci sono i posti, la pianta, i lavori di restauro, gli oggetti che si trovano dentro e il disegno; la logica sta in game.js («il castello»).
+// Quando lo scopri è una rovina: si rimette in piedi un lavoro alla volta, come la casa. Il gioco: tre sigilli nascosti (il trono,
+// una torre, il pozzo) aprono la stanza del tesoro nei sotterranei.
 // Misure in caselle dal centro dell'isola, come in isola.js.
 import { hash } from './world.js';
 
@@ -11,10 +12,6 @@ const loc = (a, t) => [A0[0] + U[0] * a - U[1] * t, A0[1] + U[1] * a + U[0] * t]
 const TORRI = [[TC, TC], [LA - TC, TC], [LA - TC, LT - TC], [TC, LT - TC]];
 const K0 = Math.acos(TC / TR); // dove la torre tonda incontra il muro
 export const CASTELLO = TORRI.flatMap(([a, t], i) => { const m = Math.PI * (1.25 + i * .5), h = Math.PI * .75 - (Math.PI / 2 - K0); return [0, 1, 2, 3, 4, 5].map(k => { const g = m - h + 2 * h * k / 5; return loc(a + Math.cos(g) * TR, t + Math.sin(g) * TR); }); });
-const OSS = [-33, -38], OR = 4.3;
-export const OSSERVATORIO = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [OSS[0] + Math.cos((k + .5) * Math.PI / 4) * OR, OSS[1] + Math.sin((k + .5) * Math.PI / 4) * OR]);
-export const MULINO = [[16.4, -14], [22.4, -14], [22.4, -7.5], [16.4, -7.5]];
-export const TEMPIETTO = { x: -11, y: -15.5, r: 3 };
 // il terrazzo al primo piano, sopra il mastio: [a, t] dei due angoli. SCALA_ALTA: la casella da cui esce la scala (lì non si cammina)
 const TER = [2.9, 10.4, 11.6, 16], [HX, HY] = loc(7.25, 11.1);
 export const SCALA_ALTA = [Math.floor(HX), Math.floor(HY)], SUL_TERRAZZO = loc(7.25, 13);
@@ -22,37 +19,27 @@ export function sulTerrazzo(x, y, m = 0) { const p = x - A0[0], q = y - A0[1], a
 // il molo di pietra: due capi e la larghezza. È già lì, e un barcone ci si accosta
 // (sulla riva di ponente, dove l'Adda è larga e profonda: a levante il canale è stretto e una barca di venti metri ci si gira a fatica)
 export const MOLO = [[-9.4, -9.6], [-23.5, 1.1]], MOLO_L = 3;
-// il bosco fitto, alle due estremità
-export const BOSCO = (x, y) => x < -27.6 && y < -20 || x < -14 && y > -28 && y < -10 && !(x > -18 && y < -20) || y > 17 || y < -27.6 || x > 15.5 && y < -23;
-export const SIEPI = { x: 2, y: -33, w: 13, h: 9, statua: [8, -29], m: `
-#############
-#.....#.....#
-#.#####.###.#
-#.#.#...#.#.#
-..#.#...#...#
-#.#.#####.###
-#...#.....#.#
-#.#...###...#
-#############`.trim().split('\n') };
-export const EDIFICI = [['castello', CASTELLO, 258], ['osservatorio', OSSERVATORIO, 52], ['mulino', MULINO, 39]];
+// il bosco fitto: tutta la parte nord dell'isola, la riva di ponente e i dintorni della villa
+export const BOSCO = (x, y) => y < -20 || x < -14 && y < -10 || x > 14.5 && y < -7 || y > 17;
+export const EDIFICI = [['castello', CASTELLO, 258]];
+// dove nelle prime partite c'erano un osservatorio e un mulino (l'angolo in alto a sinistra): chi ci aveva lasciato qualcosa lo ritrova
+export const TOLTI = [[-37, -42], [16, -14]];
 export const SPECIALI = new Set(EDIFICI.map(e => e[0]));
 export const PORTONE = loc(LA / 2, -.3); // in mezzo alla facciata, sotto la torre d'ingresso
-export const PORTE = { castello: [U[1], -U[0]], osservatorio: [.1, 1], mulino: [-1, 0] };
-export const SENTIERI = [[loc(LA / 2, -.5), [15.5, -1.5]], [[-7.2, -17.8], [-7.2, -12], MOLO[0]], [[-3.5, -28.5], [2, -28.5]], [[-3.5, -28.2], [-28, -28], [-32.5, -33.2]], [[12.5, -9.5], [16, -10.5]], [[5, -19], [-8.5, -17.6]]];
+export const PORTE = { castello: [U[1], -U[0]] };
+export const SENTIERI = [[loc(LA / 2, -.5), [15.5, -1.5]], [[5, -19], [-7.2, -17], [-7.2, -12], MOLO[0]]];
 const pip = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
 const seg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
 const vicino = (r, x, y, m) => pip(r, x, y) || r.some((p, i) => seg(x, y, p, r[(i + 1) % r.length]) < m);
 export const sulSentiero = (x, y, m = 1) => SENTIERI.some(v => v.some((p, i) => i && seg(x, y, v[i - 1], p) < m));
 // una casella presa da una costruzione, con un margine: qui non restano né alberi né roba lasciata a terra
-export const occupato = (x, y, m = 0) => EDIFICI.some(e => vicino(e[1], x, y, m)) || x > SIEPI.x - m && x < SIEPI.x + SIEPI.w + m && y > SIEPI.y - m && y < SIEPI.y + SIEPI.h + m || Math.hypot(x - TEMPIETTO.x, y - TEMPIETTO.y) < TEMPIETTO.r + m;
+export const occupato = (x, y, m = 0) => EDIFICI.some(e => vicino(e[1], x, y, m));
 export const dentroMura = (x, y, m = 0) => EDIFICI.some(e => vicino(e[1], x, y, m));
-export function siepe(x, y) { // x, y caselle intere: '#' siepe, '*' la statua, '.' passaggio, null fuori dal labirinto
-  const i = x - SIEPI.x, j = y - SIEPI.y; if (i < 0 || j < 0 || i >= SIEPI.w || j >= SIEPI.h) return null; return x === SIEPI.statua[0] && y === SIEPI.statua[1] ? '*' : SIEPI.m[j][i]; }
 
 // ---------- le piante ----------
 // Segni in più rispetto a piante.js: s dice che struttura fissa è (indici in local.js)
 const S = { '!': 'armatura', '$': 'monete', '%': 'botte', '&': 'alambicco', '(': 'scala_giu', ')': 'scala_su', '=': 'scala_torre', '?': 'statua', '^': 'braciere', '@': 'pozzo', ':': 'stendardo', ';': 'vasca', ',': 'sarcofago', '>': 'organo', '/': 'portale',
-  '|': 'colonna', '[': 'forziere', '{': 'trono', '<': 'telescopio', '}': 'macina', q: 'scala_terrazzo', e: 'camino', i: 'stufa', z: 'banco', M: 'cassa' };
+  '|': 'colonna', '[': 'forziere', '{': 'trono', q: 'scala_terrazzo', e: 'camino', i: 'stufa', z: 'banco', M: 'cassa' };
 export const BUIO = '~'; // roccia piena fra il castello e i sotterranei
 const R = { 1: 'trono', 2: 'cappella', 3: 'biblioteca', 4: 'cucina', 5: 'cantina', 6: 'cortile', 7: 'salone', 8: 'camera', 9: 'bagno', I: 'armeria', O: 'laboratorio', U: 'torre', V: 'galleria', 0: 'sotterraneo', '-': 'cripta', '"': 'tesoro' };
 export const PIANTE_ISOLA = {
@@ -116,28 +103,6 @@ W.......+.....I.+.............+...8...+.......W
 #################...[....?....[...#############
 #################$|$.!.....!.$|$.!#############
 ###############################################` }],
-  osservatorio: [{ fisso: 1, s: S, r: { 1: 'biblioteca' }, m: `
-###WWWWW###
-##.......##
-#..jj.jj..#
-W.........W
-W...|.|...W
-W....<....W
-W...|.|...W
-W.R.....t.W
-#..[..1.sy#
-##.......##
-####EEE####` }],
-  mulino: [{ fisso: 1, s: S, r: { 1: 'magazzino', 2: 'cantina' }, m: `
-##W####W###
-#KK..#SS..#
-#K.2.#..SK#
-#....#....#
-#%...+..}.W
-##_###....#
-W...1.....W
-#[..t..K..#
-####E######` }],
 };
 export const righeDi = k => PIANTE_ISOLA[k][0].m.trim().split('\n');
 export const trova = (k, c) => { const out = []; righeDi(k).forEach((r, y) => [...r].forEach((q, x) => { if (q === c) out.push([x, y]); })); return out; };
@@ -147,11 +112,64 @@ export const TESORO = { porta: trova('castello', '/')[0], r: [16, 54, 34, 58] };
 // ---------- cosa c'è nei forzieri ----------
 // nell'ordine in cui stanno nella pianta, dall'alto in basso
 export const FORZIERI = {
-  castello: [{ corno: 1, corda: 2 }, { astrolabio: 1, carta_topografica: 1 }, { mantello_lupo: 1, oro: 3 }, { cotta_maglia: 1, elmo_cavaliere: 1 }, { balestra: 1, dardi: 14 }, { lanterna_castello: 1, coperta: 2 }, { oro: 2, vino: 1 },
+  castello: [{ corno: 1, corda: 2 }, { astrolabio: 1, carta_topografica: 1, binocolo: 1 }, { mantello_lupo: 1, oro: 3 }, { cotta_maglia: 1, elmo_cavaliere: 1 }, { balestra: 1, dardi: 14 }, { lanterna_castello: 1, coperta: 2 }, { oro: 2, vino: 1 },
     { spada_castellano: 1, oro: 6 }, { corona: 1 }, { elisir: 3 }, { erbario: 1, oro: 4 }, { calice: 1, oro: 10 }, { oro: 12 }, { oro: 9, calice: 1 }],
-  osservatorio: [{ sigillo_luna: 1, binocolo: 1, batteria: 2 }], mulino: [{ sigillo_acqua: 1, farina: 5, corda: 1 }],
 };
-export const SIGILLI = { sigillo_sole: 'nel cuore del labirinto di siepi, ai piedi della statua', sigillo_luna: 'nell\'osservatorio, dove si guardano le stelle', sigillo_acqua: 'nel mulino, sulla riva di levante' };
+export const SIGILLI = { sigillo_sole: 'dove sedeva il signore del castello', sigillo_luna: 'in cima a una torre, dove si guarda il cielo', sigillo_acqua: 'in fondo al pozzo della corte' };
+
+// ---------- la rovina e i lavori ----------
+// Come OPERE in isola.js: in: materiali; att: attrezzi; mins: quanto ci vuole; dopo: cosa serve prima. ok: cosa cambia, a lavoro finito.
+// Le stanze e quello che contengono ci sono da subito, ma quasi niente funziona finché non lo rimetti a posto (OPERA_DI)
+export const RECUPERO_CASTELLO = { asse: 16, chiodi: 30, mattoni: 14, sasso: 20, rottame: 9, vetro: 3, stoffa: 4 };
+export const OPERE_CASTELLO = {
+  sgombero: { n: 'Sgombera le macerie', in: {}, att: ['pala'], mins: 240, d: 'Pietre, travi, vetri, nidi. Una stanza dopo l\'altra, mettendo da parte tutto quello che si può riusare.', ok: 'Accanto al portone hai ammucchiato quello che si può riusare.' },
+  mura: { n: 'Le mura', in: { mattoni: 10, sasso: 16, cemento: 2 }, att: ['martello'], mins: 300, dopo: ['sgombero'], d: 'Via l\'edera, richiudi le brecce, rialzi i merli caduti.', ok: 'Dalla riva adesso sembra di nuovo un castello.' },
+  tetto: { n: 'I tetti', in: { asse: 14, chiodi: 30, plastica: 3 }, att: ['martello', 'sega'], mins: 300, dopo: ['mura'], d: 'Travi nuove e ardesia sulle due ali, teli sotto. La pioggia e la ricaduta restano fuori.', ok: 'Per la prima volta da un secolo, dentro non piove.' },
+  infissi: { n: 'Portone, finestre e vetrata', in: { asse: 6, chiodi: 14, vetro: 6, rottame: 3 }, att: ['martello'], mins: 210, dopo: ['mura'], d: 'I vetri alle finestre, i cardini al portone, la vetrata sopra la corte: il caldo resta dentro.', ok: 'Il vento resta fuori, e la corte torna un giardino al coperto.' },
+  torri: { n: 'Le torri', in: { mattoni: 8, asse: 8, chiodi: 16, corda: 1 }, att: ['martello'], mins: 270, dopo: ['mura'], d: 'Rifai i gradini crollati e i tetti a cono. Dalla cima si vedono i dintorni.', ok: 'Le scale reggono. In cima hai issato le bandiere.' },
+  terrazzo: { n: 'Il terrazzo', in: { mattoni: 4, sasso: 8, cemento: 1, asse: 4 }, att: ['martello'], mins: 210, dopo: ['tetto'], d: 'Il pavimento è sfondato e la balaustra è caduta nel cortile. Da lì si tiene sotto controllo tutto il fiume.', ok: 'La scala nelle gallerie adesso porta di nuovo all\'aperto, sopra le mura.' },
+  pozzo: { n: 'Il pozzo', in: { corda: 2, asse: 3, rottame: 1 }, att: ['martello'], mins: 90, dopo: ['sgombero'], d: 'È pieno di pietre fino a metà. Lo svuoti, rifai la carrucola: acqua pulita, sempre.', ok: 'Sotto le pietre l\'acqua c\'è ancora. Cala il secchio.' },
+  trono: { n: 'La sala del trono', in: { asse: 4, chiodi: 8, stoffa: 6 }, att: ['martello'], mins: 150, dopo: ['tetto'], d: 'Il trono è rovesciato sotto una trave, gli stendardi sono stracci, le armature sparse per terra.', ok: 'Raddrizzi il trono in fondo al tappeto. Adesso manca solo qualcuno che ci si sieda.' },
+  camini: { n: 'Camini, stufa e bracieri', in: { mattoni: 6, cemento: 1, rottame: 3 }, att: ['martello'], mins: 180, dopo: ['tetto'], d: 'Le canne fumarie sono otturate e i bracieri spenti da sempre. Con gli infissi a posto un fuoco scalda le stanze.', ok: 'Il primo filo di fumo sale dritto.' },
+  camere: { n: 'Le camere', in: { asse: 8, chiodi: 16, stoffa: 6, coperta: 2 }, att: ['martello'], mins: 180, dopo: ['tetto'], d: 'I letti a baldacchino sono marci. Li rifai, con le tende e tutto.', ok: 'Si dorme da re.' },
+  bagno: { n: 'Il bagno', in: { tubo: 2, rottame: 3, viti: 4 }, att: ['chiave_inglese'], mins: 150, dopo: ['tetto', 'pozzo'], d: 'La vasca di marmo è intera, il fornello sotto e i tubi no.', ok: 'Un ciocco nel fornello e la vasca è pronta.' },
+  biblioteca: { n: 'Biblioteca e cappella', in: { asse: 8, chiodi: 12, stoffa: 2 }, att: ['martello'], mins: 180, dopo: ['tetto'], d: 'Raddrizzi gli scaffali e asciughi i libri che si salvano. Nella cappella rimetti i mantici all\'organo.', ok: 'Provi un tasto: dalle canne escono polvere, un ragno e una nota.' },
+  laboratorio: { n: 'Il laboratorio', in: { vetro: 3, tubo: 1, rottame: 2 }, att: ['cacciavite'], mins: 120, dopo: ['sgombero'], d: 'Ampolle nuove e una serpentina: l\'alambicco del castellano torna a distillare.', ok: 'Sullo scaffale ci sono ancora le ricette.' },
+};
+let fatti = {}; // i lavori fatti nella partita in corso
+export const segnaRestauri = up => { fatti = up || {}; }, restaurato = k => !!fatti[k];
+// quale lavoro rimette a posto quella cosa (nomi di O, o di struttura). Quello che non è qui funziona così com'è
+export const OPERA_DI = { BED: 'camere', SOFA: 'camere', ARMADIO: 'camere', CASSETTO: 'camere', LIBRERIA: 'biblioteca', PEW: 'biblioteca', ALTAR: 'biblioteca', organo: 'biblioteca', WC: 'bagno', LAVELLO: 'bagno', BAGNO: 'bagno', vasca: 'bagno', STOVE: 'camini', stufa: 'camini', camino: 'camini', braciere: 'camini',
+  TABLE: 'sgombero', SEDIA: 'sgombero', SGABELLO: 'sgombero', PIANTA: 'sgombero', FARMACIA: 'laboratorio', alambicco: 'laboratorio', trono: 'trono', stendardo: 'trono', armatura: 'trono', pozzo: 'pozzo', scala_torre: 'torri', scala_terrazzo: 'terrazzo' };
+// quello che finché è rotto non si usa (i mobili con dentro qualcosa invece si aprono), e cosa si vede
+export const ROTTO = { BED: 'Il baldacchino è crollato e il materasso è marcio.', LIBRERIA: 'Gli scaffali sono rovesciati, i libri una pasta sola.', WC: 'È spaccato, e i tubi non ci sono più.', LAVELLO: 'È spaccato, e i tubi non ci sono più.', organo: 'I mantici sono strappati: non esce nemmeno un fischio.', vasca: 'La vasca è intera, ma il fornello è sfondato e i tubi sono spariti.',
+  STOVE: 'La canna fumaria è otturata.', stufa: 'La canna fumaria è otturata.', camino: 'La canna fumaria è crollata dentro il camino.', braciere: 'Il braciere è rovesciato, pieno di foglie e acqua.', alambicco: 'Le ampolle sono in pezzi, la serpentina non c\'è più.', trono: 'Il trono è rovesciato sotto una trave. Da lì sotto spunta il velluto rosso.', pozzo: 'Il pozzo è pieno di pietre fino a metà e la carrucola è caduta dentro.', scala_torre: 'I primi gradini ci sono. Dal decimo in su c\'è il cielo.', scala_terrazzo: 'La scala sale fino a un mucchio di pietre: di sopra il pavimento del terrazzo è sfondato.' };
+// i calcinacci: caselle della pianta. Restano liberi i passaggi, le porte e i sotterranei, che la roccia ha protetto
+export function macerieCastello() {
+  const R = righeDi('castello'), out = []; for (let y = 1; y < TETTI; y++) for (let x = 1; x < R[y].length - 1; x++) if (R[y][x] === '.' && hash(x, y, 1420) < .17 && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => '+_E'.includes(R[y + j][x + i]))) out.push([x, y]); return out; }
+export const TETTI = 34; // da qui in giù (nella pianta) ci sono i sotterranei
+// i punti dove il tetto è sfondato: [x, y, raggio] nella pianta
+const BUCHI = [[4, 5, 2.2], [13, 11, 2], [21, 8, 2.6], [26, 4, 1.6], [34, 7, 2.2], [41, 4, 2], [3, 21, 2.2], [12, 17, 2.1], [34, 18, 2.3], [42, 13, 2], [42, 24, 2.2], [12, 32, 2.2], [25, 31, 2], [34, 30, 2.1], [4, 32, 1.8]];
+const macchia = (c, x, y, r, k, n = 11) => { c.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = r * (.72 + hash(i, k, 1421) * .45); i ? c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q) : c.moveTo(x + q, y); } c.closePath(); };
+const trave = (c, x, y, l, w, a) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-l / 2 + w * .4, -w / 2 + w * .5, l, w); c.fillStyle = '#4d3724'; c.fillRect(-l / 2, -w / 2, l, w); c.fillStyle = '#6d5136'; c.fillRect(-l / 2, -w / 2, l, w * .35); c.restore(); };
+function pietre(c, x, y, r, s, k, n = 9) { for (let i = 0; i < n; i++) { const a = hash(i, k, 1422) * 6.283, d = Math.sqrt(hash(k, i, 1423)) * r, q = s * (.14 + hash(i, k, 1424) * .2), u = x + Math.cos(a) * d, v = y + Math.sin(a) * d; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(u + q * .35, v + q * .4, q, q * .8, a, 0, 7); c.fill(); c.fillStyle = ['#8d887d', '#a39d91', '#767167', '#97896f'][i % 4]; c.beginPath(); c.ellipse(u, v, q, q * .75, a, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.ellipse(u - q * .2, v - q * .25, q * .5, q * .3, a, 0, 7); c.fill(); } }
+function edera(c, x, y, r, s, k, n = 16) { for (let i = 0; i < n; i++) { const a = hash(i, k, 1425) * 6.283, d = Math.sqrt(hash(k, i, 1426)) * r; c.fillStyle = ['#2f4d26', '#3d6230', '#4c7539', '#5b8444'][i % 4]; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, s * (.14 + hash(i, k, 1427) * .16), 0, 7); c.fill(); } }
+// dentro, dalla scena di render.js. nome(x, y): il nome della cosa che sta su quella casella, o null. muro(x, y): lì c'è un muro
+export function drawRovine(c, b, X, Y, s, nome, muro, sopra) {
+  const x0 = b.x0, y0 = b.y0;
+  if (sopra) { // sui muri: edera e crepe
+    if (!fatti.mura) for (let y = 0; y < TETTI; y++) for (let x = 0; x < b.w; x++) { const h = hash(x, y, 1428); if (h > .16 || !muro(x0 + x, y0 + y)) continue;
+      const u = X(x0 + x + .5), v = Y(y0 + y + .5); if (h < .09) edera(c, u, v, s * .75, s, x * 61 + y, 13); else { c.strokeStyle = 'rgba(40,32,26,.7)'; c.lineWidth = Math.max(1, s * .05); c.beginPath(); c.moveTo(u - s * .4, v - s * .4); c.lineTo(u - s * .05, v - s * .1); c.lineTo(u - s * .12, v + s * .14); c.lineTo(u + s * .35, v + s * .45); c.stroke(); } }
+    return; }
+  if (!fatti.sgombero) { c.fillStyle = 'rgba(74,64,48,.3)'; c.fillRect(X(x0), Y(y0), b.w * s, TETTI * s); // polvere, foglie, pietrisco
+    for (let y = 1; y < TETTI; y++) for (let x = 1; x < b.w - 1; x++) { const h = hash(x, y, 1429); if (h > .34 || muro(x0 + x, y0 + y)) continue; const u = X(x0 + x + hash(x, y, 1430)), v = Y(y0 + y + hash(y, x, 1430)); if (h < .1) pietre(c, u, v, s * .4, s * .6, x * 53 + y, 4); else for (let k = 0; k < 4; k++) { c.fillStyle = ['#7a5a2c', '#8f6f34', '#5d4a26', '#6c6a3a'][k]; c.beginPath(); c.ellipse(u + (hash(k, x, 1431) - .5) * s, v + (hash(k, y, 1432) - .5) * s, s * .1, s * .055, k * 2 + h * 20, 0, 7); c.fill(); } } }
+  for (let y = 0; y < TETTI; y++) for (let x = 0; x < b.w; x++) { const n = nome(x0 + x, y0 + y), op = n && OPERA_DI[n]; if (!op || fatti[op]) continue; // mobili sfasciati
+    const u = X(x0 + x), v = Y(y0 + y), k = x * 47 + y; c.fillStyle = 'rgba(46,38,28,.5)'; c.fillRect(u, v, s, s); trave(c, u + s * .5, v + s * .5, s * 1.05, s * .13, hash(x, y, 1433) * 3); if (hash(y, x, 1433) < .5) trave(c, u + s * .45, v + s * .6, s * .8, s * .11, hash(x, y, 1434) * 3); pietre(c, u + s * .5, v + s * .55, s * .42, s * .62, k, 4); }
+  if (!fatti.tetto) BUCHI.forEach(([x, y, r], k) => { const u = X(x0 + x + .5), v = Y(y0 + y + .5), R = r * s; // da dove il tetto è caduto entra la luce, e cresce l'erba
+    c.save(); macchia(c, u, v, R * 1.15, k); c.fillStyle = 'rgba(74,98,48,.5)'; c.fill(); macchia(c, u, v, R, k + 40); const g = c.createRadialGradient(u, v, 0, u, v, R * 1.15); g.addColorStop(0, 'rgba(206,222,226,.42)'); g.addColorStop(1, 'rgba(206,222,226,.08)'); c.fillStyle = g; c.fill();
+    c.strokeStyle = '#6f8f46'; c.lineWidth = Math.max(1, s * .05); c.beginPath(); for (let i = 0; i < 26; i++) { const a = hash(i, k, 1435) * 6.283, d = Math.sqrt(hash(k, i, 1436)) * R, p = u + Math.cos(a) * d, q = v + Math.sin(a) * d; c.moveTo(p, q); c.lineTo(p + (hash(i, k, 1437) - .5) * s * .25, q - s * .25); } c.stroke();
+    trave(c, u - R * .2, v, R * 1.7, s * .3, .5 + k); trave(c, u + R * .3, v + R * .2, R * 1.2, s * .24, 1.9 + k); pietre(c, u, v + R * .3, R * .7, s, k + 9, 9); c.restore(); });
+}
 
 // ---------- fuori: le costruzioni viste dall'alto ----------
 const luce = (c, x, y, r, a, b) => { const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
@@ -190,67 +208,68 @@ function terrazzo(c, s, neve) { // il primo piano del mastio: lastre di pietra, 
 // il tetto di una di queste costruzioni. cx, cy: il centro dell'isola
 // Il castello ha centinaia di pezzi e non cambia: si disegna una volta per misura, poi si copia. Le bandiere no: si muovono
 let foto = null;
+// i crolli visti dall'alto: un tetto con tre squarci e le travi in vista, una torre senza più il cono
+const BRECCE = [[4.6, .7, 1.1, 51], [10.6, .5, .8, 52], [.7, 6.4, 1.3, 53], [LA - .7, 9.4, 1.4, 54], [6.2, LT - .7, 1.2, 55], [.7, 12.6, 1, 56], [LA - .7, 5, .9, 57]];
+function sfondato(c, x, y, w, h, s, k) {
+  const o = w > h, l = o ? w : h, m = Math.min(w, h); for (const [q, r] of [[.2, .42], [.52, .5], [.84, .36]]) { const u = o ? x + l * q : x + w / 2, v = o ? y + h / 2 : y + l * q, R = Math.min(m * r * 1.15, s * 2.1); c.fillStyle = '#17130f'; macchia(c, u, v, R, k * 7 + q * 100 | 0); c.fill(); trave(c, u, v, R * 1.9, s * .22, k + q * 9); trave(c, u + R * .2, v + R * .3, R * 1.4, s * .17, k + q * 5 + 1); pietre(c, u, v + R * .5, R * .7, s * .8, k + q * 50 | 0, 5); }
+  edera(c, x + w * .15, y + h * .85, s * .9, s, k + 60, 16);
+}
+function mozza(c, x, y, r, s, neve, i) {
+  c.fillStyle = 'rgba(0,0,0,.34)'; c.beginPath(); c.arc(x + s * .35, y + s * .25, r, 0, 7); c.fill(); c.fillStyle = '#857f74'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#4c4943'; c.lineWidth = Math.max(1, s * .06); c.stroke();
+  for (let k = 0; k < 14; k++) if (hash(k, i, 1439) < .55) { c.save(); c.translate(x, y); c.rotate(k * 6.283 / 14); c.fillStyle = k & 1 ? '#a9a499' : '#9b968b'; c.fillRect(r - s * .42, -s * .22, s * .42, s * .44); c.restore(); }
+  c.fillStyle = '#1a1612'; macchia(c, x, y, r * .76, i + 70, 13); c.fill(); for (let k = 0; k < 5; k++) { const a = i + k * .5; c.fillStyle = `hsl(38,7%,${20 + k * 6}%)`; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r * .6, a, a + .45); c.fill(); } // i gradini che restano
+  trave(c, x, y, r * 1.5, s * .24, i * 1.3); trave(c, x + r * .1, y + r * .2, r * 1.1, s * .2, i * 1.3 + 1.2); pietre(c, x - r * .2, y + r * .35, r * .5, s, i + 80, 9); edera(c, x + r * .55 * Math.cos(i * 2), y + r * .55 * Math.sin(i * 2), r * .6, s, i + 90, 24);
+  if (neve) { c.fillStyle = 'rgba(238,243,248,.45)'; macchia(c, x - r * .2, y - r * .2, r * .5, i + 95); c.fill(); }
+}
 export function drawSpeciale(c, b, [cx, cy], ox, oy, s, neve) {
-  const T = ([x, y]) => [(x + cx) * s - ox, (y + cy) * s - oy], D = c.getTransform?.().a || 1, k = b.kind + s + ',' + D + !!neve;
-  if (b.kind !== 'castello') return tetto(c, b, T, s, neve);
+  const T = ([x, y]) => [(x + cx) * s - ox, (y + cy) * s - oy], D = c.getTransform?.().a || 1, k = b.kind + s + ',' + D + !!neve + Object.keys(fatti);
   const X = -10, Y = -7.5, W = 28, H = 27, o = T([X, Y]);
   if (foto?.k !== k) { const cv = document.createElement('canvas'), q = Math.min(1, 3000 / (W * s * D)); cv.width = Math.ceil(W * s * D * q); cv.height = Math.ceil(H * s * D * q); const x = cv.getContext('2d'); x.scale(D * q, D * q); tetto(x, b, ([u, v]) => [(u - X) * s, (v - Y) * s], s, neve); foto = { k, cv }; }
   c.drawImage(foto.cv, o[0], o[1], W * s, H * s);
-  for (const i of [0, 2, 3]) bandiera(c, ...T(loc(...TORRI[i])), s, i * 2);
+  if (fatti.torri) for (const i of [0, 2, 3]) bandiera(c, ...T(loc(...TORRI[i])), s, i * 2);
 }
 function bandiera(c, x, y, s, seme) { const w = Math.sin(performance.now() / 420 + seme) * .25; c.save(); c.translate(x, y); c.rotate(-.35); c.fillStyle = '#a3282a'; c.beginPath(); c.moveTo(0, -s * .08); c.quadraticCurveTo(s * .7, -s * (.35 + w), s * 1.5, -s * .1); c.lineTo(s * 1.15, s * .12); c.lineTo(s * 1.5, s * .42); c.quadraticCurveTo(s * .7, s * (.2 - w), 0, s * .4); c.fill(); c.fillStyle = '#e5c158'; c.fillRect(s * .35, -s * .1, s * .3, s * .3); c.restore(); }
 function tetto(c, b, T, s, neve) {
-  if (b.kind === 'castello') { c.save(); c.translate(...T(A0)); c.rotate(ANG); const M = (...v) => v.map(k => k * s);
+  c.save(); c.translate(...T(A0)); c.rotate(ANG); const M = (...v) => v.map(k => k * s);
     c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(...M(.9, .7, LA, LT)); c.fillStyle = '#6f6c66'; c.fillRect(...M(0, 0, LA, LT));
     c.fillStyle = neve ? '#c9cfd3' : '#8b8069'; c.fillRect(...M(1.3, 1.3, LA - 2.6, LT - 2.6)); // il cortile: acciottolato
     for (let k = 0; k < 150; k++) { c.fillStyle = k & 1 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.12)'; c.beginPath(); c.arc((1.5 + hash(k, 1, 1401) * (LA - 3)) * s, (1.5 + hash(k, 2, 1401) * 8.5) * s, s * .13, 0, 7); c.fill(); }
     c.fillStyle = '#5a7a3c'; for (const [a, t] of [[5, 4], [9.5, 4], [5, 7.6], [9.5, 7.6]]) { c.fillRect(...M(a - .8, t - .8, 1.6, 1.6)); c.fillStyle = '#48662f'; c.beginPath(); c.arc(a * s, t * s, s * .5, 0, 7); c.fill(); c.fillStyle = '#5a7a3c'; }
     c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(7.4 * s, 6 * s, s * .85, 0, 7); c.fill(); c.fillStyle = '#b3aea3'; c.beginPath(); c.arc(7.25 * s, 5.8 * s, s * .8, 0, 7); c.fill(); c.fillStyle = '#2c5672'; c.beginPath(); c.arc(7.25 * s, 5.8 * s, s * .5, 0, 7); c.fill();
-    c.fillStyle = 'rgba(176,214,228,.2)'; c.fillRect(...M(3.2, 2.6, LA - 6.4, 7.6)); c.strokeStyle = 'rgba(40,52,58,.75)'; c.lineWidth = s * .09; for (let k = 0; k <= 6; k++) { c.beginPath(); c.moveTo((3.2 + k * 1.35) * s, 2.6 * s); c.lineTo((3.2 + k * 1.35) * s, 10.2 * s); c.stroke(); } for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(3.2 * s, (2.6 + k * 1.9) * s); c.lineTo((LA - 3.2) * s, (2.6 + k * 1.9) * s); c.stroke(); } c.fillStyle = 'rgba(255,255,255,.13)'; for (const k of [0, 2, 5]) c.fillRect(...M(3.2 + k * 1.35, 2.6, .5, 7.6)); // la vetrata della corte
-    falda(c, ...M(.8, 3.6, 2.6, 7), s, neve); falda(c, ...M(LA - 3.4, 3.6, 2.6, 7), s, neve); // le due ali
-    terrazzo(c, s, neve);
+    c.fillStyle = fatti.infissi ? 'rgba(176,214,228,.2)' : 'rgba(0,0,0,0)'; c.fillRect(...M(3.2, 2.6, LA - 6.4, 7.6)); c.strokeStyle = 'rgba(40,52,58,.75)'; c.lineWidth = s * .09; for (let k = 0; k <= 6; k++) { c.beginPath(); c.moveTo((3.2 + k * 1.35) * s, 2.6 * s); c.lineTo((3.2 + k * 1.35) * s, 10.2 * s); c.stroke(); } for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(3.2 * s, (2.6 + k * 1.9) * s); c.lineTo((LA - 3.2) * s, (2.6 + k * 1.9) * s); c.stroke(); } if (fatti.infissi) { c.fillStyle = 'rgba(255,255,255,.13)'; for (const k of [0, 2, 5]) c.fillRect(...M(3.2 + k * 1.35, 2.6, .5, 7.6)); } // la vetrata della corte
+    else for (let k = 0; k < 24; k++) if (hash(k, 1, 1438) < .3) { c.fillStyle = 'rgba(176,214,228,.3)'; c.fillRect(...M(3.2 + k % 6 * 1.35, 2.6 + (k / 6 | 0) * 1.9, 1.35, 1.9)); } // qualche vetro ancora al suo posto
+    if (!fatti.sgombero) { edera(c, 5 * s, 8.4 * s, 2.2 * s, s, 11, 34); edera(c, 9.6 * s, 4 * s, 1.8 * s, s, 12, 26); pietre(c, 7 * s, 7.6 * s, 3 * s, s, 13, 22); }
+    for (const x of [.8, LA - 3.4]) { falda(c, ...M(x, 3.6, 2.6, 7), s, neve); if (!fatti.tetto) sfondato(c, x * s, 3.6 * s, 2.6 * s, 7 * s, s, x | 0); } // le due ali
+    terrazzo(c, s, neve); if (!fatti.terrazzo) { sfondato(c, TER[0] * s, TER[1] * s, (TER[2] - TER[0]) * s, (TER[3] - TER[1]) * s, s, 5); pietre(c, 4 * s, 11.4 * s, 1.4 * s, s, 31, 12); pietre(c, 10.4 * s, 15 * s, 1.5 * s, s, 32, 14); edera(c, 3.4 * s, 15.4 * s, 1.3 * s, s, 33, 26); }
     merli(c, 0, .65 * s, LA * s, .65 * s, s); merli(c, 0, (LT - .65) * s, LA * s, (LT - .65) * s, s); merli(c, .65 * s, 0, .65 * s, LT * s, s); merli(c, (LA - .65) * s, 0, (LA - .65) * s, LT * s, s);
-    c.fillStyle = '#a5a096'; c.fillRect(...M(LA / 2 - 2.1, -.1, 4.2, 2.6)); merli(c, (LA / 2 - 2.1) * s, 2.1 * s, (LA / 2 + 2.1) * s, 2.1 * s, s); c.fillStyle = '#8c2f2a'; for (const q of [-1.7, 1]) { c.fillRect(...M(LA / 2 + q, .1, .7, 1.4)); } c.fillStyle = '#e0bd5c'; for (const q of [-1.5, 1.2]) c.fillRect(...M(LA / 2 + q, .45, .3, .5));
-    TORRI.forEach(([a, t]) => torre(c, a * s, t * s, (TR - .02) * s, s, neve)); c.restore(); return; }
-  if (b.kind === 'osservatorio') { const [x, y] = T(OSS), r = OR * s; c.fillStyle = '#b9b3a6'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.arc(x + s * .25, y + s * .3, r * .8, 0, 7); c.fill();
-    c.fillStyle = luce(c, x, y, r * .8, '#9fd0bd', '#2f6a5c'); c.beginPath(); c.arc(x, y, r * .78, 0, 7); c.fill(); c.strokeStyle = 'rgba(16,52,44,.5)'; c.lineWidth = Math.max(1, s * .05); for (let k = 0; k < 12; k++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(k * .5236) * r * .78, y + Math.sin(k * .5236) * r * .78); c.stroke(); }
-    if (neve) { c.fillStyle = 'rgba(238,243,248,.6)'; c.beginPath(); c.arc(x, y, r * .6, 0, 7); c.fill(); }
-    c.save(); c.translate(x, y); c.rotate(-.9); c.fillStyle = '#14181c'; c.fillRect(0, -s * .42, r * .76, s * .84); c.fillStyle = '#c9a24a'; c.fillRect(s * .6, -s * .2, r * .72, s * .4); c.fillStyle = '#e9cf8a'; c.fillRect(s * .6, -s * .2, r * .72, s * .1); c.fillStyle = '#7fb8d6'; c.fillRect(r * .72 + s * .55, -s * .22, s * .1, s * .44); c.restore(); return; }
-  const [x, y] = T(MULINO[0]), [x1, y1] = T(MULINO[2]); falda(c, x, y, x1 - x, y1 - y, s, neve, 18); c.fillStyle = '#7c776e'; c.fillRect(x + s * .8, y + s * 1, s * 1, s * 1); c.fillStyle = '#1d1a18'; c.fillRect(x + s * 1.05, y + s * 1.25, s * .5, s * .5);
+    c.fillStyle = '#a5a096'; c.fillRect(...M(LA / 2 - 2.1, -.1, 4.2, 2.6)); merli(c, (LA / 2 - 2.1) * s, 2.1 * s, (LA / 2 + 2.1) * s, 2.1 * s, s); if (fatti.mura) { c.fillStyle = '#8c2f2a'; for (const q of [-1.7, 1]) { c.fillRect(...M(LA / 2 + q, .1, .7, 1.4)); } c.fillStyle = '#e0bd5c'; for (const q of [-1.5, 1.2]) c.fillRect(...M(LA / 2 + q, .45, .3, .5)); }
+    TORRI.forEach(([a, t], i) => (fatti.torri ? torre : mozza)(c, a * s, t * s, (TR - .02) * s, s, neve, i));
+    if (!fatti.mura) for (const [a, t, r, k] of BRECCE) { c.fillStyle = '#5d5548'; macchia(c, a * s, t * s, r * .8 * s, k); c.fill(); pietre(c, a * s, t * s, r * s, s, k, 15); edera(c, (a + .5) * s, (t + .8) * s, r * 1.1 * s, s, k + 3, 30); } // brecce ed edera
+    c.restore();
 }
-// quello che non è un edificio: la ruota del mulino, il tempietto
-export function drawRuota(c, X, Y, s) {
-  { const t = performance.now() / 1400, x0 = X(22.5), y0 = Y(-12.8), w = s * 3.6, h = s * 1.7; c.fillStyle = '#5a4330'; c.fillRect(x0 - s * .2, y0 + s * 1, w * .6, s * .3); c.fillStyle = 'rgba(8,24,36,.4)'; c.fillRect(x0 + s * .3, y0 + s * .5, w, h); // la ruota, vista di taglio: le pale salgono e scendono
-    c.fillStyle = '#6b4c30'; c.fillRect(x0 + s * .2, y0 + s * .2, w, s * .16); c.fillRect(x0 + s * .2, y0 + h, w, s * .16);
-    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI + t % (Math.PI / 9), p = (1 - Math.cos(a)) / 2, l = Math.sin(a); c.fillStyle = `hsl(28,38%,${20 + l * 22}%)`; c.fillRect(x0 + s * .2 + p * (w - s * .2), y0 + s * .3, s * (.1 + l * .22), h - s * .25); }
-    c.fillStyle = 'rgba(235,245,250,.5)'; for (let k = 0; k < 7; k++) { const q = (t * .7 + k / 7) % 1; c.beginPath(); c.arc(x0 + w + s * .2 + Math.sin(k * 9) * s * .25, y0 + s * .2 + q * s * 3, s * .13 * (1 - q * .6), 0, 7); c.fill(); } }
-}
-export function drawPavimento(c, X, Y, s) { // il pavimento del tempietto e le bitte del molo: sotto chi ci cammina
+export function drawPavimento(c, X, Y, s) { // le lastre e le bitte del molo: sotto chi ci cammina
   { const [[x0, y0], [x1, y1]] = MOLO, l = Math.hypot(x1 - x0, y1 - y0), u = (x1 - x0) / l, v = (y1 - y0) / l; // giunti fra le lastre, bitte di ferro, un anello di pietra in fondo
     c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = Math.max(1, s * .05); for (let k = 1.2; k < l; k += 1.4) { c.beginPath(); c.moveTo(X(x0 + u * k - v * 1.4), Y(y0 + v * k + u * 1.4)); c.lineTo(X(x0 + u * k + v * 1.4), Y(y0 + v * k - u * 1.4)); c.stroke(); }
     for (let k = 3; k < l; k += 3.4) for (const q of [-1.2, 1.2]) { const x = X(x0 + u * k - v * q), y = Y(y0 + v * k + u * q); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(x + s * .06, y + s * .08, s * .21, 0, 7); c.fill(); c.fillStyle = '#26282a'; c.beginPath(); c.arc(x, y, s * .2, 0, 7); c.fill(); c.fillStyle = '#4a4e51'; c.beginPath(); c.arc(x - s * .04, y - s * .05, s * .11, 0, 7); c.fill(); } }
-  { const { x, y, r } = TEMPIETTO, u = X(x), v = Y(y), R1 = r * s; c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(u + s * .2, v + s * .25, R1, 0, 7); c.fill(); for (const [k, q] of [[1, '#c9c4b8'], [.9, '#dcd7cb'], [.8, '#ece8de']]) { c.fillStyle = q; c.beginPath(); c.arc(u, v, R1 * k, 0, 7); c.fill(); }
-    c.strokeStyle = 'rgba(140,60,50,.55)'; c.lineWidth = s * .12; c.beginPath(); c.arc(u, v, R1 * .42, 0, 7); c.stroke(); for (let k = 0; k < 8; k++) { c.fillStyle = k & 1 ? 'rgba(140,60,50,.4)' : 'rgba(60,80,110,.4)'; c.beginPath(); c.moveTo(u, v); c.arc(u, v, R1 * .36, k * .785, k * .785 + .4); c.fill(); } }
-}
-export function drawColonne(c, X, Y, s, io) {
-  { const { x, y, r } = TEMPIETTO, u = X(x), v = Y(y), R1 = r * s;
-    const a0 = io(x, y, r) ? .25 : 1; c.save(); c.globalAlpha = a0; if (a0 === 1) { c.strokeStyle = '#d8d3c6'; c.lineWidth = s * .5; c.beginPath(); c.arc(u, v, R1 * .84, 0, 7); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = Math.max(1, s * .05); c.beginPath(); c.arc(u, v, R1 * .75, 0, 7); c.stroke(); } c.restore();
-    for (let k = 0; k < 8; k++) { const a = k * .785 + .39, p = u + Math.cos(a) * R1 * .84, q = v + Math.sin(a) * R1 * .84; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(p + s * .1, q + s * .12, s * .33, 0, 7); c.fill(); c.fillStyle = luce(c, p, q, s * .33, '#ffffff', '#aba595'); c.beginPath(); c.arc(p, q, s * .32, 0, 7); c.fill(); }
-    }
-}
-export function drawSiepe(c, px, py, s, tx, ty, h) { // una siepe potata del labirinto. h(dx, dy): di lì continua?
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(px + s * .14, py + s * .2, s, s); c.fillStyle = '#2f4f26'; c.fillRect(px - .5, py - .5, s + 1, s + 1);
-  for (let k = 0; k < 9; k++) { c.fillStyle = ['#3b6330', '#47753a', '#34582b'][k % 3]; c.beginPath(); c.arc(px + s * (.12 + hash(tx, ty, k) * .76), py + s * (.12 + hash(ty, tx, k) * .76), s * (.13 + hash(k, tx, 3) * .08), 0, 7); c.fill(); }
-  c.fillStyle = 'rgba(190,220,140,.25)'; if (!h(0, -1)) c.fillRect(px, py, s, s * .1); if (!h(-1, 0)) c.fillRect(px, py, s * .1, s); c.fillStyle = 'rgba(0,0,0,.35)'; if (!h(0, 1)) c.fillRect(px, py + s * .88, s, s * .12); if (!h(1, 0)) c.fillRect(px + s * .88, py, s * .12, s);
 }
 
 // ---------- dentro: gli arredi del castello ----------
+// (telescopio e macina non ci sono più: il posto resta, i salvataggi tengono il numero)
 export const ARREDI = ['armatura', 'monete', 'botte', 'alambicco', 'scala_giu', 'scala_su', 'scala_torre', 'scala_terrazzo', 'statua', 'braciere', 'pozzo', 'stendardo', 'vasca', 'sarcofago', 'organo', 'portale', 'colonna', 'forziere', 'trono', 'telescopio', 'macina'];
 const SI = new Set(ARREDI);
 let acceso = false; // i bracieri della partita in corso
 export const segnaBracieri = v => { acceso = v; };
 export function drawArredoCastello(c, id, px, py, s, tx, ty) {
-  if (!SI.has(id)) return false;
+  if (!SI.has(id)) return false; const op = OPERA_DI[id]; if (!op || fatti[op]) return arredo(c, id, px, py, s, tx, ty);
+  // rotto: di traverso, sbiadito, con le macerie addosso
+  const h = hash(tx & 1023, ty & 1023, 1440), giu = id === 'trono' || id === 'armatura' || id === 'braciere' || id === 'alambicco';
+  c.save(); c.translate(px + s * .5, py + s * .5); c.rotate(giu ? .5 + h * .9 : id === 'stendardo' ? (h - .5) * .7 : 0); arredo(c, id, -s * .5, -s * .5, s, tx, ty); c.restore();
+  c.fillStyle = 'rgba(66,56,42,.45)'; if (id === 'pozzo') { c.beginPath(); c.arc(px + s * .5, py + s * .5, s * .7, 0, 7); c.fill(); pietre(c, px + s * .5, py + s * .5, s * .42, s * 1.1, 77, 10); return true; }
+  c.fillRect(px, py, s, s); if (id === 'stendardo') { c.fillStyle = '#b9b1a1'; for (const k of [.2, .55]) { c.beginPath(); c.moveTo(px + s * k, py + s); c.lineTo(px + s * (k + .14), py + s * (.45 + h * .3)); c.lineTo(px + s * (k + .27), py + s); c.fill(); } return true; }
+  if (id === 'trono') { trave(c, px + s * .4, py + s * .8, s * 3, s * .3, .35); pietre(c, px + s * .5, py + s, s * 1.2, s, 78, 13); } else { trave(c, px + s * .5, py + s * .5, s * 1.05, s * .13, h * 3); pietre(c, px + s * .5, py + s * .6, s * .45, s * .65, tx & 1023, 5); }
+  return true;
+}
+function arredo(c, id, px, py, s, tx, ty) {
   const h = hash(tx, ty, 1405), R = (f, x, y, w, k) => { c.fillStyle = f; c.fillRect(px + x * s, py + y * s, w * s, k * s); }, O = (f, x, y, r, q = r) => { c.fillStyle = f; c.beginPath(); c.ellipse(px + x * s, py + y * s, r * s, q * s, 0, 0, 7); c.fill(); }, L = (f, w, ...p) => { c.strokeStyle = f; c.lineWidth = w * s; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(px + x * s, py + y * s) : c.moveTo(px + x * s, py + y * s)); c.stroke(); }, t = performance.now() / 1000;
   switch (id) {
     case 'armatura': O('rgba(0,0,0,.35)', .55, .58, .4, .34); R('#4a3626', .12, .16, .76, .7); O('#7d868e', .24, .5, .15, .2); O('#7d868e', .76, .5, .15, .2); O('#a9b2b9', .5, .5, .28, .22); O('#c9d0d5', .5, .46, .16); R('#2b3036', .4, .5, .2, .05); L('#a3282a', .09, [.5, .34], [.5, .12]); L('#8a6a44', .06, [.92, .02], [.92, .95]); L('#c9d0d5', .09, [.92, .02], [.92, .2]); break;
@@ -270,8 +289,6 @@ export function drawArredoCastello(c, id, px, py, s, tx, ty) {
     case 'colonna': O('rgba(0,0,0,.35)', .58, .6, .42); R('#8c877d', .1, .1, .8, .8); c.fillStyle = luce(c, px + s * .5, py + s * .5, s * .38, '#ded9cd', '#8d887d'); c.beginPath(); c.arc(px + s * .5, py + s * .5, s * .37, 0, 7); c.fill(); break;
     case 'forziere': R('rgba(0,0,0,.35)', .12, .24, .84, .7); R('#5a3a20', .06, .16, .88, .7); R('#7a5230', .06, .16, .88, .3); for (const k of [.12, .46, .8]) R('#b98f3a', k, .16, .08, .7); R('#d9b15a', .43, .4, .14, .16); R('#2a1a10', .48, .46, .04, .07); break;
     case 'trono': R('rgba(0,0,0,.35)', -.02, .06, 1.16, 1.1); R('#c69a35', -.1, -.12, 1.2, .34); R('#8c2430', 0, -.05, 1, .2); R('#c69a35', -.08, .1, .2, .85); R('#c69a35', .88, .1, .2, .85); R('#a02c38', .12, .2, .76, .7); R('#b94250', .2, .28, .6, .5); O('#f0d078', -.02, -.1, .1); O('#f0d078', 1.02, -.1, .1); O('#c0392b', .5, -.08, .07); break;
-    case 'telescopio': c.save(); c.translate(px + s * .5, py + s * .5); O('rgba(0,0,0,.35)', .6, .65, .7, .6); O('#54483a', .5, .5, .5); O('#7a6850', .5, .5, .36); c.rotate(-.9); c.fillStyle = '#7d5a20'; c.fillRect(-s * .7, -s * .2, s * 2.3, s * .4); c.fillStyle = '#d1a748'; c.fillRect(-s * .7, -s * .2, s * 2.3, s * .24); c.fillStyle = '#f2dc9a'; for (const k of [-.7, .2, 1.45]) c.fillRect(s * k, -s * .24, s * .14, s * .48); c.fillStyle = '#8cc4e0'; c.fillRect(s * 1.58, -s * .19, s * .08, s * .38); c.restore(); break;
-    case 'macina': O('rgba(0,0,0,.35)', .6, .62, .9, .82); O('#6f6a62', .5, .5, .84); O('#a39d92', .5, .5, .72); c.save(); c.translate(px + s * .5, py + s * .5); c.rotate(t * .5); c.strokeStyle = '#7f7a70'; c.lineWidth = s * .06; for (let k = 0; k < 8; k++) { c.rotate(.785); c.beginPath(); c.moveTo(s * .14, 0); c.lineTo(s * .66, s * .12); c.stroke(); } c.restore(); O('#3c2a1c', .5, .5, .14); break;
   }
   return true;
 }

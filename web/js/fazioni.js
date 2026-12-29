@@ -40,7 +40,7 @@ function cella(ci, cj, seme) {
       const x = CX + (ci + (h(i * 2 + 2, f) - .5) * k) * CELLA, y = CY + (cj + (h(i * 2 + 3, f) - .5) * k) * CELLA, d = Math.hypot(x - CX, y - CY);
       if (d < 1.4 + max || Math.hypot(x - NORD.x, y - NORD.y) < NORD.max + max + .4 || elevAt(x, y) > QUOTA || (i < 40 ? landAt(x, y) !== 50 : [0, 80].includes(landAt(x, y)))) continue;
       if (bande.some(b => b !== NORD && Math.hypot(b.x - x, b.y - y) < b.max * 1.22 + max) || out.some(q => Math.hypot(q.x - x, q.y - y) < q.max + max + .6)) continue;
-      out.push({ id: f + ci + ',' + cj, faz: f, x, y, max, nato: CROLLO + 1, a: h(1, f) * 6.283, segno: FAZ[f].segno, col: FAZ[f].col, n: (f === 'l' ? NL : NR)[(((ci * 3 + cj * 5 + seme) % 8) + 8) % 8] }); break;
+      out.push({ id: f + ci + ',' + cj, faz: f, x, y, max, nato: CROLLO + 1, a: h(1, f) * 6.283, segno: FAZ[f].segno, col: FAZ[f].col, n: (f === 'l' ? NL : NR)[(((ci * 3 + cj * 2 + seme) % 8) + 8) % 8] }); break;
     }
   }
   cache.set(k, out); return out;

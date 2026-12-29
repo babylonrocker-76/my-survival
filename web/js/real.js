@@ -183,6 +183,12 @@ function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
   const qx = ax + t * dx, qy = ay + t * dy; return [Math.hypot(px - qx, py - qy), qx, qy];
 }
+// i tratti di una linea che possono arrivare entro m dalle caselle del lotto che comincia in (x0, y0): gli altri non si guardano nemmeno
+function vicini(p, x0, y0, m) {
+  const L = K.L, out = [];
+  for (let k = 1; k < p.length; k++) { const a = p[k - 1], b = p[k]; if (Math.max(a[0], b[0]) >= x0 - m && Math.min(a[0], b[0]) <= x0 + L + m && Math.max(a[1], b[1]) >= y0 - m && Math.min(a[1], b[1]) <= y0 + L + m) out.push([a, b]); }
+  return out;
+}
 // punto stradale più vicino (per orientare le porte)
 function nearestRoad(x, y, maxD = 80) {
   const L = K.L; let best = null;
@@ -211,7 +217,7 @@ function buf(b) {
   const x0 = b.x0 - 1, y0 = b.y0 - 1, w = b.x1 - b.x0 + 3, h = b.y1 - b.y0 + 3;
   const m = new Uint8Array(w * h), g = new Uint8Array(w * h), o = new Uint8Array(w * h);
   let n = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (pip(b.ring, x0 + x + .5, y0 + y + .5)) { m[y * w + x] = 1; n++; }
+  for (let y = 0; y < h; y++) { const dentro = pipRow(b.ring, y0 + y + .5); for (let x = 0; x < w; x++) if (dentro(x0 + x + .5)) { m[y * w + x] = 1; n++; } }
   if (n < 6) { bufs.set(b.i, null); return null; }
   const M = (x, y) => x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] > 0, kind = b.kind;
   const wall = (x, y) => M(x, y) && N4.some(([a, c]) => !M(x + a, y + c));
@@ -282,12 +288,12 @@ export function realFill(lot) {
   const real = new Uint8Array(L * L);
   for (const wi of B.w) {
     const wv = D.water[wi], box = wv.box;
-    for (let y = Math.max(0, Math.floor(box[1] - 3) - y0); y < Math.min(L, Math.ceil(box[3] + 3) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0] - 3) - x0); x < Math.min(L, Math.ceil(box[2] + 3) - x0 + 1); x++) {
-      const px = x0 + x + .5, py = y0 + y + .5; let inW = false;
-      if (wv[0] === 'area') inW = pip(wv[1], px, py) && !wv[2]?.some(h => pip(h, px, py)); // le isole restano terra
-      else { const p = wv[2]; for (let k = 1; k < p.length && !inW; k++) if (segDist(px, py, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0] <= wv[1] / 2) inW = true; }
-      if (inW) { g[y * L + x] = G.WATER; o[y * L + x] = 0; real[y * L + x] = 1; }
-    }
+    const area = wv[0] === 'area', tratti = area ? null : vicini(wv[2], x0, y0, wv[1] / 2);
+    for (let y = Math.max(0, Math.floor(box[1] - 3) - y0); y < Math.min(L, Math.ceil(box[3] + 3) - y0 + 1); y++) { const py = y0 + y + .5, inA = area && pipRow(wv[1], py), isole = area && wv[2]?.map(h => pipRow(h, py));
+      for (let x = Math.max(0, Math.floor(box[0] - 3) - x0); x < Math.min(L, Math.ceil(box[2] + 3) - x0 + 1); x++) {
+        const px = x0 + x + .5;
+        if (area ? !inA(px) || isole?.some(h => h(px)) : !tratti.some(([a, b]) => segDist(px, py, a[0], a[1], b[0], b[1])[0] <= wv[1] / 2)) continue; // le isole restano terra
+        g[y * L + x] = G.WATER; o[y * L + x] = 0; real[y * L + x] = 1; } }
   }
   // 4. strade: prima i marciapiedi nei centri abitati, poi la carreggiata. Dove una strada incontra l'acqua vince sempre
   // la strada (ponte, tombino o guado che sia): così non resta mai interrotta. lot.over segna quelle caselle, per disegnare il ponte
@@ -298,9 +304,10 @@ export function realFill(lot) {
     if (pass === 0 && !SIDEWALK.has(cls)) continue;
     const half = pass === 0 ? wd / 2 + 1.6 : wd / 2;
     const gv = cls === 'rail' ? G.GRAVEL : cls === 'track' ? G.DIRT : cls === 'path' || cls === 'bridleway' ? G.DIRT : cls === 'footway' || cls === 'cycleway' ? G.GRAVEL : cls === 'steps' || cls === 'pedestrian' ? G.TILES : G.ROAD;
+    const tratti = vicini(p, x0, y0, half);
     for (let y = Math.max(0, Math.floor(box[1] - half) - y0); y < Math.min(L, Math.ceil(box[3] + half) - y0 + 1); y++) for (let x = Math.max(0, Math.floor(box[0] - half) - x0); x < Math.min(L, Math.ceil(box[2] + half) - x0 + 1); x++) {
       const px = x0 + x + .5, py = y0 + y + .5, i = y * L + x; let d = 1e9;
-      for (let k = 1; k < p.length; k++) { const s = segDist(px, py, p[k - 1][0], p[k - 1][1], p[k][0], p[k][1])[0]; if (s < d) d = s; }
+      for (const [a, b] of tratti) { const s = segDist(px, py, a[0], a[1], b[0], b[1])[0]; if (s < d) d = s; }
       if (d > half) continue;
       if (pass === 0) { if (cover[i] === 50 && g[i] !== G.ROAD && g[i] !== G.WATER) { g[i] = G.WALK; o[i] = 0; } }
       else { if (real[i]) (lot.over ||= new Uint8Array(L * L))[i] = 1; g[i] = gv; o[i] = 0; }

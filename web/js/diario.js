@@ -7,6 +7,7 @@ import { rifById, quota } from './rifugi.js';
 import { NUOVO_PAESE, certo } from './indizi.js';
 import { DUBBIO, CONTA, conto } from './abbandono.js';
 import { nome, stato, BUNKER } from './bunker.js';
+import { contoF } from './fazioni.js';
 
 const G = 1440, INIZIO = 16 * 60 + 15, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ora = t => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -95,6 +96,8 @@ function punto(s, C) {
     : s.bk?.trovati ? `So dove sono: dentro ${nome(s.bk.vero)}. La porta non si apre, e nessuno mi dice perché.`
     : s.bk?.certo ? `Ho capito qual è la porta: ${nome(s.bk.vero)}. È lì che devo andare.`
     : s.bunker1 ? `I miei sono dietro una di cinque porte, e tutti dicono di no. ${(n => n ? `Ne ho escluse ${n}.` : 'Devo confrontare quello che vedo con quello che so.')(s.bk ? BUNKER.filter((_, i) => stato(s, i) === 'no').length : 0)}`
+    : s.frattura?.vero ? `I miei li hanno portati a nord i lealisti, la notte in cui i soldati del centro grande si sono sparati fra di loro. ${certo(s, 'bunker') ? 'Lassù, dove finisce la strada, c\'è qualcosa. Vado a vedere.' : 'Mi resta quella valle cerchiata sulla carta.'}`
+    : s.frattura?.t ? `Il centro grande è vuoto: lo tengono i reazionari. I miei li hanno portati via gli altri, verso nord. Voglio capire che cosa è successo lì dentro. ${contoF(s)}`
     : s.grande ? `I miei sono arrivati al centro grande il secondo giorno. Lì non mi fanno entrare, e che cosa sia successo dopo non lo so. ${certo(s, 'bunker') ? 'Lassù, dove finisce la strada, c\'è qualcosa. Vado a vedere.' : 'Mi resta quella valle cerchiata sulla carta.'}`
     : f >= 4 || s.centro ? certo(s, 'grande') ? 'Ho trovato il centro grande. È lì che i camion hanno portato i miei, ed è lì che devo andare.' : 'La mattina dopo la pioggia i miei li hanno caricati sui camion, verso un centro più grande, a nord. Nessuno sa dirmi dove: devo mettere insieme gli indizi e stringere la zona.'
     : f >= 3 || s.centroSeen ? 'I miei sono passati da un centro di accoglienza, in collina verso nord. Lì ci sono i registri con i nomi.'
@@ -103,7 +106,8 @@ function punto(s, C) {
     : 'I miei li hanno portati via i carabinieri. Non so dove. Qualcuno, qui intorno, deve aver visto qualcosa.');
   if (s.centro && !s.abb?.vero) P.push(`Al centro di accoglienza ci sono morti da tutte e due le parti del cancello. Voglio capire che cosa è successo. ${conto(s)}`);
   const g = Math.floor(s.t / G);
-  P.push(g >= BANDE_FINE ? 'Lo Stato non c\'è più. In pianura ogni zona ha un padrone.' : g >= CROLLO ? 'Carabinieri e polizia hanno lasciato le strade. Le bande si stanno spartendo il territorio.' : 'C\'è il coprifuoco: se mi trovano per strada mi portano via.');
+  P.push(g >= BANDE_FINE ? 'In pianura ogni zona ha un padrone.' : g >= CROLLO ? 'Carabinieri e polizia hanno lasciato le strade. Le bande si stanno spartendo il territorio.' : 'C\'è il coprifuoco: se mi trovano per strada mi portano via.');
+  if (s.faz?.sa) P.push('Chi portava una divisa si è diviso: i lealisti aspettano ancora un governo, i reazionari comandano da soli. Si sparano fra di loro, e contro bande e sbandati.' + (s.faz.r <= -3 ? ' Per i reazionari sono un nemico.' : '') + (s.faz.l <= -3 ? ' Per i lealisti sono un nemico.' : ''));
   if (s.vend?.sa) P.push('Sono ricercato. Ho ucciso il fratello minore dell\'uomo che tiene la statale del lago, e i suoi mi danno la caccia.');
   const con = Object.keys(s.racconto?.con || {}); if (con.length) P.push(`Con me: ${con.join(', ')}.`);
   const nR = Object.keys(s.rifugi || {}).length; if (nR) P.push(`Rifugi di montagna trovati: ${nR}.`);

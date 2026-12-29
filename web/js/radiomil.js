@@ -51,21 +51,21 @@ export const PISTA = [
     ['Comando', 'Non possiamo mandare messaggi personali, lo sa.'],
     ['Castagno', 'Lo so. Infatti lo sto solo dicendo alla radio.']],
     diario: 'Il secondo giorno i camion sono arrivati al centro grande, a nord. Dal settore dodici, il nostro paese, c\'era una donna con dei ragazzi. Stanno bene. Ha chiesto di far sapere che il biglietto lasciato a casa è ancora valido: ti aspettano.' },
-  // le montagne: che cosa c'entrino i bunker con la famiglia non è ancora deciso
-  { id: 'bunker', rete: 'montagna', giorno: 5, min: .55, quando: s => !s.bunker1 && Object.keys(s.indizi?.bunker || {}).length > 0, posto: 'bunker', righe: [
+  // le montagne: ci sono arrivati con i lealisti, dopo la frattura al centro grande (fazioni.js). Perché nessuno apra non è ancora deciso
+  { id: 'bunker', rete: 'montagna', giorno: 7, min: .55, quando: s => !s.bunker1 && Object.keys(s.indizi?.bunker || {}).length > 0, posto: 'bunker', righe: [
     ['Slitta 1', 'Vetta, qui Slitta 1, siamo col gasolio. Non trovo l\'ingresso, è tutto bianco.'],
     ['Vetta', 'Lascia il fondovalle e prendi la valle stretta. Sali finché la strada finisce. Il piazzale lo teniamo sgombro dalla neve.'],
     ['Slitta 1', 'Vedo una parete di roccia e delle telecamere.'],
     ['Vetta', 'È la porta. Avvicinati piano, con le mani in vista. Vale per tutti.']],
     diario: 'Il bunker è in fondo a una valle stretta, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
   // i cinque bunker: ogni notizia ha due versioni, secondo dov'è la famiglia in questa partita. traccia: il tratto che si viene a sapere
-  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 5, min: .45, traccia: 'acqua', quando: s => s.bk?.noto && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
+  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 8, min: .45, traccia: 'acqua', quando: s => s.bk?.noto && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
     ['Fureria', 'Dal settore dodici c\'è una donna che fa domande. Tutte le sere la stessa.'],
     ['Vetta', 'Che domanda?'],
     ['Fureria', v ? 'Se si può fare qualcosa per la cascata. I ragazzi non dormono, con quel rumore.' : 'Se è normale tutto questo silenzio. Dice che a casa almeno si sentiva la grondaia, e lì neanche una goccia.'],
     ['Vetta', 'Non dirlo per radio.'], ['Fureria', 'Non ho detto quale porta.']],
     diario: v ? 'Una donna del settore dodici si lamenta della cascata: di notte i ragazzi non dormono. Dove stanno loro c\'è una cascata.' : 'Una donna del settore dodici dice che c\'è troppo silenzio, nemmeno una goccia d\'acqua. Dove stanno loro non c\'è nessuna cascata.' })),
-  ...[1, 0].map(v => ({ id: 'campana' + v, rete: 'montagna', giorno: 5, min: .5, traccia: 'campana', quando: s => s.bk?.noto && !s.bk.tr.campana && vere(s, 'campana') === !!v, righe: [
+  ...[1, 0].map(v => ({ id: 'campana' + v, rete: 'montagna', giorno: 8, min: .5, traccia: 'campana', quando: s => s.bk?.noto && !s.bk.tr.campana && vere(s, 'campana') === !!v, righe: [
     ['Vetta', 'Controllo della sera. Settore dodici?'],
     ['Fureria', 'Presenti. Mangiano, dormono. Il più piccolo ha chiesto se fuori nevica.'],
     ['Vetta', 'E tu cosa gli hai detto?'],
@@ -123,7 +123,23 @@ export const CONTORNO = [
     ['Vetta', 'Qui Vetta. Dalla pianura non risponde più nessuno da ieri sera.'],
     ['Fureria', 'Neanche a me. Il comando non c\'è più.'],
     ['Vetta', 'E noi?'],
-    ['Fureria', 'Noi abbiamo della gente da tenere al caldo. Finché c\'è, restiamo.']], nota: 'Il comando dei militari non esiste più. Resistono solo i reparti in montagna, che tengono al riparo un po\' di gente. Dove, non l\'hanno detto.' },
+    ['Fureria', 'Noi abbiamo della gente da tenere al caldo. Finché c\'è, restiamo.']], nota: 'Il comando dei militari non risponde più. In montagna resistono solo i reparti in montagna, che tengono al riparo un po\' di gente. Dove, non l\'hanno detto.' },
+  { id: 'c13', rete: 'presidi', giorni: [5, 6], min: .35, righe: [
+    ['Castagno', 'Qui Castagno. L\'ordine di trasferire i civili. Chi l\'ha firmato?'],
+    ['Comando', 'È arrivato dal governo.'],
+    ['Castagno', 'Metà dei miei dice che il governo non c\'è più. Vogliono le chiavi dell\'armeria.'],
+    ['Comando', 'E lei?'],
+    ['Castagno', 'Io le ho in tasca. Per adesso.']], nota: 'Al centro grande i soldati litigano: c\'è l\'ordine di spostare i rifugiati ancora più a nord, e metà di loro non vuole obbedire. Vogliono le armi.' },
+  { id: 'c14', rete: 'trasporti', giorni: [7, 12], min: .35, faz: 1, righe: [
+    ['Airone 4', 'Ho visto i camion di Castagno. Salivano a fari spenti, pieni di gente.'],
+    ['Centrale', 'Quanti soldati di scorta?'],
+    ['Airone 4', 'Quattro. Di quaranta. Uno mi ha detto: gli altri si sono presi il centro, e ci hanno sparato mentre caricavamo i bambini.'],
+    ['Centrale', '...Gli altri dicono che avete sparato voi.']], nota: 'La notte fra il sesto e il settimo giorno, al centro grande, i soldati si sono sparati fra di loro. Quelli rimasti fedeli agli ordini hanno portato via i rifugiati, verso nord.' },
+  { id: 'c15', rete: 'presidi', giorni: [8, 90], min: .3, faz: 1, righe: [
+    ['Quercia', 'A chi ha la fascia ruggine e ascolta questa rete: ridateci i nostri feriti.'],
+    ['Voce', 'Venite a prenderli. Senza fucili.'],
+    ['Quercia', 'L\'ultima volta ci avete sparato.'],
+    ['Voce', 'L\'ultima volta avete sparato voi.']], nota: 'Lealisti e reazionari si parlano ancora alla radio, ma solo per accusarsi. Ognuno dice che ha cominciato l\'altro.' },
   { id: 'c11', rete: 'trasporti', giorni: [12, 15], min: .35, righe: [
     ['Airone 4', 'Centrale, ultimo viaggio. Dopo questo consegno le chiavi.'],
     ['Centrale', 'Non c\'è più nessuno a cui consegnarle. Tienile.']], nota: 'I trasporti militari sono quasi fermi: chi guidava i convogli sta lasciando il servizio.' },

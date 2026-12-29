@@ -121,7 +121,7 @@ export function updateNpcs(dt, api) {
     const dx = st.x - n.x, dy = st.y - n.y, dist = Math.hypot(dx, dy);
     n.cd = Math.max(0, n.cd - dt);
     if (n.calm) n.calm = Math.max(0, n.calm - dt);
-    if (n.held > 0) { n.moving = false; continue; } // preso in una trappola (game.js: trapStep)
+    if (n.held > 0 || n.ferito) { n.moving = false; continue; } // preso in una trappola (game.js: trapStep), o a terra dopo uno scontro
     // i tuoi animali legati restano fermi; il cavallo che porti per le redini ti segue
     if (n.call && api.callStep?.(n, dt)) continue; // hai fischiato: sta arrivando
     if (n.hname && api.pascoloStep?.(n, dt)) continue; // al pascolo: bruca e beve nei paraggi
@@ -136,6 +136,7 @@ export function updateNpcs(dt, api) {
     if (n.freed) { freedStep(n, dt, api, d); continue; }
     // l'allevatore esperto: gli animali da cortile che ha nutrito gli vanno dietro, nei dintorni
     if (api.tameFollow && n.tame && d.dom && !d.acqua && !n.hname && n.state === 'wander' && n.type !== 'cavallo' && dist > 3.5 && dist < 25) { move(n, st.x, st.y, dist > 8 ? d.run * .6 : d.speed * 1.3, dt, mods); if (n.moving) continue; }
+    if (api.guerra?.(n, dt)) continue; // ha un nemico davanti, e non sei tu (game.js: guerra)
     // percezione (gli animali fiutano: al buio vedono quasi come di giorno)
     // dentro un edificio sei nascosto: chi è fuori non ti vede (e chi si nasconde in casa non vede la strada)
     const hid = api.hiddenFrom?.(n);
@@ -222,7 +223,7 @@ export function updateNpcs(dt, api) {
   // rimuovi morti e lontani (il tuo cane resta con te)
   for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.fila && !n.cp && Math.hypot(geo(n.x) - geo(st.x), geo(n.y) - geo(st.y)) > 110)) npcs.splice(i, 1); }
 }
-function move(n, tx, ty, sp, dt, mods) {
+export function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);
   n.moving = false; n.bump = false;
   if (ml > 0.8) {
@@ -390,6 +391,7 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo ques
     const swing = n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0;
     if (NPC_DEF[n.type].animal) { n.walk += n.moving ? 0.05 * (n.speedNow || 3) / 3 : 0; drawAnimal(c, x, y, s, n, swing); }
     else { n.look = n.look || npcLook(n.type, n.id, n.corps, n.person, n.fascia); drawCharacter(c, x, y, n.person?.child ? s * .7 : s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
+    if (n.ferito) { c.font = '700 13px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText('ferito', x, y - s * .75); c.fillStyle = '#e8a08a'; c.fillText('ferito', x, y - s * .75); }
     if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
     if (n.state === 'allerta' || n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }
     if (n.state === 'chase') { c.fillStyle = n.type === 'agente' ? '#e8d27a' : '#d04a3a'; c.font = '800 18px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('!', x, y - s * .7); }

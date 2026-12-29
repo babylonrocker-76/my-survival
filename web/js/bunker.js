@@ -50,9 +50,9 @@ export const VOCI = {
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
 export const BIVIO = {
   titolo: 'Cinque porte',
-  html: prima => (prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. I tuoi potrebbero essere dietro una qualunque di quelle porte.')
+  html: (prima, s) => (prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. I tuoi potrebbero essere dietro una qualunque di quelle porte.')
     : p('La strada finisce contro una sbarra rossa. Oltre, la neve è segnata da solchi di catene, ma non vanno in una direzione sola: si aprono come le dita di una mano.', 'Sul palo della sbarra ci sono cinque tavolette di legno, cinque frecce, cinque nomi. Sono bunker. <strong>Cinque.</strong>', 'Sotto l\'ultima tavoletta è legato un pezzo di nastro rosso. Un nodo solo. Sono passati di qui, e da qui in poi non sai più dove.')) +
-    p(`<strong>${BUNKER.map(b => b.n).join(', ')}.</strong>`, 'Dietro una di quelle porte ci sono i tuoi. Come ci siano arrivati, e perché, non lo sai ancora. E chi sta di guardia dice di no a tutti.') +
+    p(`<strong>${BUNKER.map(b => b.n).join(', ')}.</strong>`, `Dietro una di quelle porte ci sono i tuoi. ${s?.frattura?.vero ? 'Ce li hanno portati i lealisti, la notte in cui il centro grande si è spaccato.' : 'Come ci siano arrivati, e perché, non lo sai ancora.'} E chi sta di guardia dice di no a tutti.`) +
     '<p class="need">Le cinque porte sono sulle mappe (M) e fra gli obiettivi (L). Vai a vederle: ognuna è diversa. Poi raccogli notizie sul posto dove stanno loro, e confronta. Il confronto è nel diario (J), «La tua famiglia».</p>',
   diario: 'Il bunker non è uno. Sono cinque, tutti nella stessa zona: Volpe, Larice, Nevaio, Ghisa e Quarzo. I miei sono dietro una di quelle porte, e nessuno mi dirà quale.',
 };
@@ -65,11 +65,11 @@ export function visita(s, i, X) { // X: { arma, voci: [parole] }
 }
 export const CERTO = i => p(`Ripassi tutto da capo, porta per porta, notizia per notizia. Non resta che un nome: <strong>${BUNKER[i].n}</strong>.`, 'Là hanno detto che non c\'era nessuno. L\'hanno detto dappertutto. Ma stavolta non devi chiedere: sai.') + `<p class="need">Vai a ${nome(i)}. È il tuo nuovo obiettivo.</p>`;
 export const certoDiario = i => `Ho capito qual è la porta. È ${nome(i)}: tutto quello che so combacia, e le altre no.`;
-export const TROVATI = { // come siano finiti qui, e perché nessuno apra, non è ancora deciso: non lo si spiega
-  html: (s, i, nomeMio) => p('Non chiedi se sono qui. Racconti: il nastro rosso, la notte della pioggia, i camion, quello che si sente da dietro questa porta. L\'uomo di guardia ti ascolta fino in fondo, poi preme un tasto e dice: «Portateli al citofono».',
+export const TROVATI = { // qui li hanno portati i lealisti (fazioni.js); perché nessuno apra non è ancora deciso: non lo si spiega
+  html: (s, i, nomeMio) => p('Non chiedi se sono qui. Racconti: il nastro rosso, la notte della pioggia, i camion, quello che si sente da dietro questa porta. L\'uomo di guardia, con la fascia bianca al braccio, ti ascolta fino in fondo, poi preme un tasto e dice: «Portateli al citofono».',
     'Fruscio. Un respiro troppo vicino al microfono.', `«${nomeMio}?»`, 'Per un po\' non parla nessuno dei due. Poi una voce più piccola, da dietro: «Digli che il biglietto è ancora valido». Da sotto la porta spunta un pezzo di nastro rosso. Ha un nodo solo.',
     '«Stanno bene», dice l\'uomo, e toglie il dito dal tasto. «Mangiano, sono al caldo. Altro non posso dirti, e questa porta non la apro.»', 'La telecamera sopra il portale ti segue finché non sei sparito fra gli alberi.') +
-    '<p class="need">Li hai trovati. Sono vivi, e sanno che ci sei. Come siano finiti qui, e perché nessuno apre, è ancora tutto da capire.</p>',
+    (s.frattura?.vero ? '<p class="need">Li hai trovati. Sono vivi, e sanno che ci sei. Li hanno portati qui i lealisti, quando il centro grande si è spaccato. Perché nessuno apre, è ancora da capire.</p>' : '<p class="need">Li hai trovati. Sono vivi, e sanno che ci sei. Come siano finiti qui, e perché nessuno apre, è ancora tutto da capire.</p>'),
   diario: i => `Li ho trovati. Sono dentro ${nome(i)}. Ho sentito le loro voci. Stanno bene, ma la porta non si apre e nessuno mi dice perché.`,
 };
 export function diarioHtml(s, esc) { // la tabella del confronto

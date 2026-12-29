@@ -176,10 +176,17 @@ export const NEWS = [
   'Le bande stanno in basso, dove ci sono case da svuotare. Sopra i settecento metri non sale nessuno: troppo freddo e niente da rubare.',
   'Una banda non è un esercito: se perde abbastanza uomini, gli altri si sparpagliano.',
   'I militari si parlano ancora, con radio che l\'impulso non ha toccato. Sulla provinciale, a nord del paese, c\'è un soldato morto con la sua ancora in spalla: di notte si sente parlare da sola. Chi le ascolta sa dove hanno portato la gente.',
+  // lealisti e reazionari (nuove voci sempre in fondo: i salvataggi ricordano la posizione di quelle già sentite)
+  'Non sono più tutti dalla stessa parte, quelli in divisa. Alcuni aspettano ancora gli ordini del governo. Altri si sono presi i fucili e comandano loro.',
+  'Alla radio, la sera alle nove, c\'è una voce che parla a nome del governo. I lealisti si mettono in piedi per ascoltarla. I reazionari dicono che è un nastro.',
+  'Se senti sparare e non ce l\'hanno con te, buttati a terra e aspetta. Lealisti, reazionari, sbandati, bande: quando si incontrano si sparano, tutti contro tutti.',
+  'Dai reazionari di notte si dorme, bisogna dirlo. Però chi non è d\'accordo con loro il giorno dopo non c\'è più. Se n\'è andato, dicono.',
+  'I lealisti hanno ricucito mio fratello e non hanno voluto niente in cambio. Gli hanno solo chiesto il nome, per il registro. Tengono ancora i registri.',
 ];
-export const NEWS_RADIO = NEWS[NEWS.length - 1]; // chi l'ha sentita sa dove cercare la radio militare
+export const NEWS_RADIO = NEWS[22]; // chi l'ha sentita sa dove cercare la radio militare
 // alcune notizie valgono solo prima o solo dopo il collasso: indice -> [dal giorno, al giorno]
-const NEWS_DAYS = { 3: [0, 6], 8: [0, 6], 9: [3, 99], 15: [7, 99], 16: [7, 12], 17: [8, 99], 18: [8, 99], 19: [8, 99], 20: [9, 99], 21: [9, 99] };
+const NEWS_DAYS = { 3: [0, 6], 8: [0, 6], 9: [3, 99], 15: [7, 99], 16: [7, 12], 17: [8, 99], 18: [8, 99], 19: [8, 99], 20: [9, 99], 21: [9, 99], 23: [7, 99], 24: [8, 99], 25: [8, 99], 26: [9, 99], 27: [8, 99] };
+export const NEWS_FAZ = new Set([23, 24, 25, 26, 27]); // chi le sente ha scoperto che le divise si sono divise
 export const newsOk = (i, day) => !NEWS_DAYS[i] || day >= NEWS_DAYS[i][0] && day <= NEWS_DAYS[i][1];
 // le bugie dei delinquenti: servono ad attirarti da qualche parte, o a liberarsi di te
 export const LIES = [

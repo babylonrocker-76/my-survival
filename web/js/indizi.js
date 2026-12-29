@@ -28,7 +28,8 @@ export const INDIZI = {
     vista: { txt: c => `Verso ${c.dir} la valle si allarga, e in mezzo alla piana ci sono file di tende che non finiscono più. Dev'essere il centro grande.`, da: 'quello che ho visto da lontano' },
   },
   bunker: {
-    carta: { txt: c => `Sulla carta appesa al cancello del centro grande qualcuno ha cerchiato una valle fra le montagne, verso ${c.dir}, a circa ${c.km} chilometri. Nessuna scritta. Che cosa ci sia, e che cosa c'entri con i miei, non lo so.`, da: 'una carta della zona, al cancello del centro grande' },
+    carta: { txt: c => `Su una carta appesa al centro grande qualcuno ha cerchiato una valle fra le montagne, verso ${c.dir}, a circa ${c.km} chilometri. Nessuna scritta. Che cosa ci sia, e che cosa c'entri con i miei, non lo so.`, da: 'una carta della zona, al centro grande' },
+    lealisti: { txt: c => `I rifugiati del centro grande li abbiamo portati sotto la montagna, in una valle verso ${c.dir}. Non chiedermi altro: ho già detto troppo.`, da: 'un lealista' },
     libro: { txt: c => `Nel libro delle firme del rifugio, l'ultima pagina: «Stanotte una colonna di fari saliva verso ${c.dir}. Non sono scesi più. Lassù saranno ${c.z} metri, e d'inverno non ci abita nessuno».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: () => 'Mio cugino lavorava in una cava, in montagna. Dopo la cava la strada va avanti ancora, e finisce contro la roccia. Lui diceva che lì dietro i militari ci avevano scavato qualcosa.', da: 'un sopravvissuto' },
     radio: { txt: () => 'Un autista cercava l\'ingresso nella neve: è dove la strada finisce, un piazzale tenuto sgombro, una parete di roccia, le telecamere.', da: 'i militari, alla radio' },

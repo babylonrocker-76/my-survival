@@ -172,7 +172,9 @@ export function playerLook(inv, weapon, torchOn) {
   };
 }
 export function npcLook(type, id, corps, p, fascia) { // fascia: il colore della banda, portato al braccio
-  if (type === 'civile' && p?.kind === 'militare') return { jacket: '#5a6340', skin: ['#d2ad8c', '#b98d6a', '#8a6248'][p.pid % 3], hair: '#2a2420', hat: 'elmetto', helm: '#4f5a3c', vest: true, vestCol: '#474e33', weapon: 'carabina', gloves: true, boots: '#1d1a17', badge: '#e6e2d6' };
+  if (type === 'civile' && p?.kind === 'militare') { // faz: lealista (fascia bianca) o reazionario (fascia ruggine, senza gradi né elmetto), vedi fazioni.js
+    const m = { jacket: '#5a6340', skin: ['#d2ad8c', '#b98d6a', '#8a6248'][p.pid % 3], hair: '#2a2420', hat: 'elmetto', helm: '#4f5a3c', vest: true, vestCol: '#474e33', weapon: 'carabina', gloves: true, boots: '#1d1a17', badge: '#e6e2d6' }, k = p.pid % 3;
+    return p.faz === 'r' ? { ...m, jacket: ['#6b5638', '#5b5a48', '#4d4a45'][k], hat: k ? 'cap' : 'berretto', hatCol: '#3b352c', helm: undefined, vestCol: '#3a382f', badge: undefined, fascia: '#c07a3a' } : p.faz === 'l' ? { ...m, fascia: '#e4dfcf' } : m; }
   if (type === 'civile' && p) { // gente comune: piumini, giacconi, sciarpe; le armi si vedono solo se le tengono in mano
     const k = p.kind, j = { onesto: ['#2f4a6a', '#7a2f2f', '#b8a582', '#4a5a3a', '#5a5f66', '#8a5a7a'], diffidente: ['#4a4a32', '#3b3f2c', '#5a4632', '#2f3a3a'], disperato: ['#55504a', '#4a4540', '#6a5f52'], delinquente: ['#1e1e22', '#2a2a30', '#3a2a26', '#24303a'] }[k];
     return {

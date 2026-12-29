@@ -21,7 +21,7 @@ import { ventoLago, andatura, spinta, scottaAuto, rotta, drawRaffiche, drawIndic
 import { SCALA_ALTA, SUL_TERRAZZO, sulTerrazzo, MOLO, MOLO_L, SPECIALI, TOLTI, OPERE_CASTELLO, RECUPERO_CASTELLO, OPERA_DI, ROTTO, TETTI, macerieCastello, segnaRestauri, ARREDI, FORZIERI, SIGILLI, trova, occupato, dentroMura, segnaBracieri } from './castello.js';
 import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { PASCOLO_R, ACQUA_R, cercaIntorno, pascoloStep as pascoloPasso } from './pascolo.js';
-import { BARGES, PORTI, ZONE_LAGO, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
+import { BARGES, PORTI, ZONE_LAGO, LECCO, H2O_MAX, HAY_MAX, USE, DECK, FARI, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
@@ -1474,6 +1474,7 @@ function contextActions() {
   if (st.isola?.racc && isolaQui() && !isPocket(st.x)) for (const [k, R] of Object.entries(RACCOLTI)) if (inZona(R.r, st.x, st.y, 3) && isolaPronti(k)) A.push(['leaf', R.n, isolaConta(R, isolaPronti(k)), '', () => isolaRaccogli(k)]);
   { const g = bargeOn(); if (g) {
     A.push(['boat', st.below ? 'Quadro di bordo' : `Al timone del «${g.name}»`, `${g.on ? 'Motore acceso' : 'Motore spento'} · gasolio ${Math.round(g.fuel)} l · batterie ${fmtN(g.batt * .05)} kWh`, st.below ? '' : 'Clic dx', () => bargePanel(g)]);
+    if (g.fari || g.batt > 1 && dayLight() < .5) A.push(['light', g.fari ? 'Spegni le luci esterne' : 'Accendi le luci esterne', 'Ponte e acqua intorno al barcone', '', () => { bargeAct(g, 'fari'); closeModal(); }]);
     if (!st.below) { A.push(['door', 'Scendi sotto coperta', 'Cabine, salone, cucina, bagno', 'E', 'e']); if (bargeShore(g)) A.push(['walk', 'Scendi a riva', 'Con la passerella', '', () => leaveBarge('riva')]);
       const t = issabile(g), k = deckOf(g); if (t) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(10)} min`, '', () => bargeAct(g, 'issa')]); else if (k && !g.on) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva, ${durata(5)} min`, '', () => bargeAct(g, 'kayak')]); } }
     const b = g ? null : myBoat(); if (b) {
@@ -6214,7 +6215,7 @@ function visibility(n) {
   if (e.b) { if (n.type === 'agente') return 0; const nb = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (!nb || nb.x0 !== e.b.x0 || nb.y0 !== e.b.y0) return 0.15; }
   const dl = dayLight();
   let v = 0.45 + dl * 0.55;
-  if (dl < 0.5 && lightOn()) v = 1.25;
+  if (dl < 0.5 && (lightOn() || !st.below && bargeOn()?.fari)) v = 1.25;
   if (n.cp && dl < 0.5) { // al posto di blocco: una torcia accesa nel buio la vedono da lontano; vicino all'auto i fari illuminano la strada
     const cp = cpById.get(n.cp);
     if (lightOn()) v = 3; else if (cp && Math.hypot(st.x - cp.x, st.y - cp.y) < 12) v = Math.max(v, 1.1);
@@ -7496,17 +7497,17 @@ function bargeMinute() { // batterie, serbatoi, stufa, reti: anche quando non se
   for (const b of barges()) {
     const run = b.on && !(inViaggio && here === b);
     b.dirt = Math.max(0, Math.min(1, (b.dirt || 0) + dirt - (w.phase === 'pioggia' && st.t > RAIN1 ? w.precip * .02 : 0)));
-    b.batt += (panK(b) * sun + (b.on ? USE.eng : 0) - (b.luci ? USE.luci : 0) - (b.stufa ? USE.stufa : 0) - (b.pota ? USE.pota : 0)) / 60; b.fuel -= ((run ? USE.idleL : 0) + (b.stufa ? USE.stufaL : 0)) / 60;
+    b.batt += (panK(b) * sun + (b.on ? USE.eng : 0) - (b.luci ? USE.luci : 0) - (b.fari ? USE.fari : 0) - (b.stufa ? USE.stufa : 0) - (b.pota ? USE.pota : 0)) / 60; b.fuel -= ((run ? USE.idleL : 0) + (b.stufa ? USE.stufaL : 0)) / 60;
     if (b.pota) { b.h2o = Math.min(H2O_MAX, b.h2o + USE.potaL / 60); if (b.h2o >= H2O_MAX) b.pota = false; }
     b.batt = Math.max(0, Math.min(battMax(b), b.batt)); b.fuel = Math.max(0, b.fuel);
     if (!inViaggio && st.t % 60 === 0) bargeDrift(b, w, here === b);
-    if (b.batt <= 0 && (b.luci || b.stufa || b.pota)) { b.luci = b.stufa = b.pota = false; if (here === b) log('Le luci si abbassano e si spengono: batterie scariche. Avvia il motore, o aspetta il sole sui pannelli.', '#d0643a'); }
+    if (b.batt <= 0 && (b.luci || b.fari || b.stufa || b.pota)) { b.luci = b.fari = b.stufa = b.pota = false; if (here === b) log('Le luci si abbassano e si spengono: batterie scariche. Avvia il motore, o aspetta il sole sui pannelli.', '#d0643a'); }
     if (b.fuel <= 0 && (b.on || b.stufa)) { b.on = b.stufa = false; if (here === b) { sfxEngine(null); log('Il gasolio è finito.', '#d0643a'); } }
   }
 }
 function bargeEnv(e) { // la vita a bordo, per computeEnv
   const b = bargeOn(); if (!b) return e;
-  if (!st.below) { e.cab = true; e.shelter *= .3; e.where = `al timone del barcone «${b.name}»`; return e; }
+  if (!st.below) { if (b.fari) e.light = 1; e.cab = true; e.shelter *= .3; e.where = `al timone del barcone «${b.name}»`; return e; }
   if (e.b?.kind !== 'barcone') return e; const S = bargeObjs(e.b), near = (L2, r) => L2.some(([x, y]) => Math.hypot(x - st.x, y - st.y) < r);
   if (b.stufa) e.heat = Math.max(e.heat, 11); if ((b.fuel >= .2 || b.batt >= 4) && near(S.stove, 3)) e.nearFire = e.cook = true; if (near(S.bench, 3)) e.nearBanco = true; if (b.luci) e.light = 1; return e;
 }
@@ -7552,7 +7553,8 @@ function bargePanel(b) {
       if (k) A.push(['kayak', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva o in giro, ${durata(5)} min. Il barcone resta qui`, !b.on], ['cala', `Cala in acqua: ${boatLow(k)}`, F.length >= FILA_MAX ? `A poppa ce ne sono già ${FILA_MAX}` : `Lo leghi a poppa, ${durata(5)} min`, F.length < FILA_MAX && !b.on], ['dcarico', `Carico: ${boatLow(k)}`, `${fmtN(sumKg(k.cargo || {}))} kg`, true]); }
     A.push(['tuffo', 'Scendi in acqua', 'Dalla scaletta di poppa. È gelida', true]);
     if (hs.length) A.push(['stay', b.stay ? 'Cavalli: restano a bordo' : 'Cavalli: scendono con te', 'Quando sbarchi a riva', true, 'Cambia']);
-    A.push(['luci', b.luci ? 'Spegni le luci' : 'Accendi le luci di bordo', b.batt > 1 ? 'Consumano poco. Di notte si vedono da riva' : 'Batterie scariche', b.luci || b.batt > 1]);
+    A.push(['luci', b.luci ? 'Spegni le luci di bordo' : 'Accendi le luci di bordo', b.batt > 1 ? 'Sotto coperta. Consumano poco' : 'Batterie scariche', b.luci || b.batt > 1]);
+    A.push(['fari', b.fari ? 'Spegni le luci esterne' : 'Accendi le luci esterne', b.batt > 1 ? 'Ponte, fianchi e acqua intorno. Consumano un po\' di più, e di notte ti vedono da lontano' : 'Batterie scariche', b.fari || b.batt > 1]);
     A.push(['stufa', b.stufa ? 'Spegni la stufa' : 'Accendi la stufa', b.fuel > 0 && b.batt > 1 ? 'Calda in ogni cabina, un quarto di litro di gasolio all\'ora' : 'Servono gasolio e batteria', b.stufa || b.fuel > 0 && b.batt > 1]);
     A.push(['pota', b.pota ? 'Spegni il potabilizzatore' : 'Accendi il potabilizzatore', b.h2o >= H2O_MAX ? 'Il serbatoio è pieno' : `${USE.potaL} litri all'ora dal lago: filtra anche la ricaduta. Consuma molta batteria`, b.pota || b.batt > 5 && b.h2o < H2O_MAX]);
     if (low) A.push(['radio', 'Radio di bordo', b.batt > 1 ? 'Era schermata nella cabina d\'acciaio: funziona' : 'Batterie scariche', b.batt > 1]);
@@ -7606,7 +7608,7 @@ function bargeAct(b, a) {
   if (a === 'free') { b.lock = false; noise(20, 'Il rumore della catena'); return again(10, 'Il grillo è arrugginito, ma cede: la catena scivola in acqua. Il barcone è libero.'); }
   if (a === 'start') { b.batt -= 3; if (Math.random() < .75 + .06 * skl('meccanica')) { b.on = true; if (st.boat === b.id) sfxEngine('barcone', 0); noise(50, 'Il diesel del barcone'); return again(0, 'Tre colpi lenti, una nuvola nera, poi il vecchio diesel prende il suo passo: tum, tum, tum.'); } return again(1, 'Il motorino gira, il diesel tossisce e si ferma. Riprova.', '#d0643a'); }
   if (a === 'off') { b.on = false; sfxEngine(null); return again(0, 'Spegni il motore. Resta l\'acqua contro lo scafo.'); }
-  if (a === 'luci' || a === 'stufa' || a === 'pota') { b[a] = !b[a]; return again(0, { luci: ['Le luci di bordo si spengono.', 'Le lampade si accendono una dopo l\'altra: calde, gialle, dietro gli oblò.'], stufa: ['Spegni la stufa.', 'La stufa a gasolio parte con un soffio: tra poco in cabina si sta in maniche di camicia.'], pota: ['Spegni il potabilizzatore.', 'La pompa ronza: l\'acqua del lago passa nei filtri, uno dopo l\'altro, ed esce pulita.'] }[a][+b[a]]); }
+  if (a === 'luci' || a === 'fari' || a === 'stufa' || a === 'pota') { b[a] = !b[a]; return again(0, { luci: ['Le luci di bordo si spengono.', 'Le lampade si accendono una dopo l\'altra: calde, gialle, dietro gli oblò.'], fari: ['Le luci esterne si spengono: il ponte torna buio.', 'Si accendono i fari di coperta e i fili di lampadine lungo i fianchi: il ponte è illuminato, e l\'acqua intorno brilla.'], stufa: ['Spegni la stufa.', 'La stufa a gasolio parte con un soffio: tra poco in cabina si sta in maniche di camicia.'], pota: ['Spegni il potabilizzatore.', 'La pompa ronza: l\'acqua del lago passa nei filtri, uno dopo l\'altro, ed esce pulita.'] }[a][+b[a]]); }
   if (a === 'fish') { closeModal(); return openPesca(); }
   if (a === 'nassa') { if (!b.nassa) { b.nassa = st.t; return again(5, 'Cali la nassa fuoribordo e leghi la cima.'); } const n = 1 + Math.floor(Math.random() * 3) + (Math.random() < .3 ? 1 : 0); b.nassa = 0; add('pesce', n); return again(5, `Tiri su la nassa: ${n === 1 ? 'un pesce' : n + ' pesci'}. Cuocili bene.`); }
   if (a === 'fuel') { const n = Math.min(st.inv.gasolio || 0, Math.floor(d.tank - b.fuel)); add('gasolio', -n); b.fuel += n; return again(3, `Versi ${n} l di gasolio nel serbatoio.`); }
@@ -9196,6 +9198,7 @@ function litAt(x, y) {
   if (lightOn()) { const weak = !hasLight(), lamp = has('lanterna_castello') || has('lampada') && !has('torcia'), da = Math.abs(((Math.atan2(y - st.y, x - st.x) - st.dir + 9.425) % 6.283) - 3.1416); if (d < (weak ? 7 : 16) && (lamp || da < (weak ? .75 : .42))) return true; }
   for (const c of isPocket(st.x) ? [] : cpList(260)) if (cpActive(c) && Math.hypot(c.x - x, c.y - y) < 11) return true;
   if (quadroHere()) return true;
+  if (!isPocket(st.x)) for (const b of barges()) if (b.fari && Math.hypot(b.x - x, b.y - y) < 15) return true;
   for (const [k, v] of Object.entries(st.structs)) { if (!(v.until > st.t || v.lit) || !STRUCTS[v.id].light) continue; const [a, b] = k.split(',').map(Number); if (Math.hypot(a + .5 - x, b + .5 - y) < STRUCTS[v.id].light * .8) return true; }
   return false;
 }
@@ -10665,6 +10668,7 @@ function render(dt) {
     if (e.b?.kind === 'barcone' && bargeBelow()?.luci) for (const rm of e.b.rooms) { const w = rm.x1 - rm.x0 + 1, n = Math.max(1, Math.round(w / 9)); // le lampade di bordo
       for (let i = 0; i < n; i++) lights.push({ x: (rm.x0 + w * (i + .5) / n) * s - rox, y: ((rm.y0 + rm.y1 + 1) / 2) * s - roy, r: s * 6.5, k: .85, warm: true }); }
     if (st.barges && !isPocket(st.x)) for (const b of barges()) if (b.luci && Math.abs(b.x - st.x) < 90 && Math.abs(b.y - st.y) < 70) for (const k of [-7.2, -3.6, .6, 4.2]) lights.push({ x: (b.x + Math.cos(b.ang) * k) * s - rox, y: (b.y + Math.sin(b.ang) * k) * s - roy, r: s * 4.2, k: .7, warm: true });
+    if (st.barges && !isPocket(st.x)) for (const b of barges()) if (b.fari && Math.abs(b.x - st.x) < 110 && Math.abs(b.y - st.y) < 90) { const c = Math.cos(b.ang), q = Math.sin(b.ang); for (const [x, y, r, k] of FARI) lights.push({ x: (b.x + c * x - q * y) * s - rox, y: (b.y + q * x + c * y) * s - roy, r: s * r, k, warm: true }); } // le luci esterne
     // candele alle finestre delle case abitate (i delinquenti no: stanno al buio)
     if (!isPocket(st.x)) for (const rec of bino ? bino.homes : nearHomes) { if (!rec.win || !alive(rec).some(p => p.kind !== 'delinquente')) continue; const fl = .92 + Math.sin(performance.now() / 130 + rec.win[0]) * .05 + Math.sin(performance.now() / 47 + rec.win[1]) * .03;
       lights.push({ x: (rec.win[0] + .5) * s - rox, y: (rec.win[1] + .5) * s - roy, r: s * 3.2 * fl, k: .6, warm: true }); }

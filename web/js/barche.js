@@ -43,6 +43,7 @@ export function makeBoat(id, seed, open) {
   if (d.vela && R() < .3) b.strappo = 1;
   for (const [k, p, n] of [['corda', .3, 1], ['bottiglia', .25, 1], ['canna_pesca', .18, 1], ['lenza', .2, 2], ['ami', .2, 3], ['cucchiaino', .1, 1], ['guadino', .08, 1], ['nastro', .1, 1], ['coperta', .06, 1], ['plastica', .15, 1]]) if (R() < p) b.cargo[k] = n;
   if (b.eng && R() < .4) b.cargo.benzina = 1 + (R() * 4 | 0);
+  if (d.vela && R() < .25) b.cargo.manuale_vela = 1;
   return b;
 }
 export const cellRoll = (cx, cy) => hash(cx, cy, 1201);

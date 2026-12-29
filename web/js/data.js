@@ -581,6 +581,7 @@ Object.assign(ITEMS, {
   manuale_meccanica: { n: 'Manuale di meccanica', cat: 'varie', w: 0.6, book: 1, d: 'Motori, attrezzi, riparazioni (Usa).' },
   manuale_elettrico: { n: 'Manuale dell\'elettricista', cat: 'varie', w: 0.5, book: 1, d: 'Cavi, batterie, pannelli solari (Usa).' },
   manuale_soccorso: { n: 'Manuale di primo soccorso', cat: 'varie', w: 0.3, book: 1, d: 'Ferite, emorragie, fratture (Usa).' },
+  manuale_vela: { n: 'Manuale di vela', cat: 'varie', w: 0.3, book: 1, d: 'Andature, nodi, virate, vento forte (Usa).' },
   manuale_scasso: { n: 'Manuale del fabbro', cat: 'varie', w: 0.3, book: 1, d: 'Come funzionano le serrature (Usa).' },
   manuale_botanica: { n: 'Guida a piante e funghi', cat: 'varie', w: 0.4, book: 1, d: 'Erbe commestibili e medicinali, funghi, orto (Usa).' },
   bacche: { n: 'Bacche', cat: 'cibo', w: 0.08, food: [5, 2, 2], rad: 6, d: 'Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C.' },
@@ -611,7 +612,7 @@ for (const r of RECIPES) {
   if (r.out?.carne_salata) r.skill = ['conservazione', 0];
 }
 // dove si trovano i manuali
-for (const [t, m, p] of [['posta', 'manuale_bushcraft', .12], ['posta', 'manuale_meccanica', .08], ['sport', 'manuale_bushcraft', .3], ['sport', 'manuale_caccia', .2], ['armeria_banco', 'manuale_caccia', .25],
+for (const [t, m, p] of [['sport', 'manuale_vela', .1], ['posta', 'manuale_vela', .05], ['posta', 'manuale_bushcraft', .12], ['posta', 'manuale_meccanica', .08], ['sport', 'manuale_bushcraft', .3], ['sport', 'manuale_caccia', .2], ['armeria_banco', 'manuale_caccia', .25],
   ['officina', 'manuale_meccanica', .35], ['elettronica', 'manuale_elettrico', .35], ['brico', 'manuale_elettrico', .15], ['brico', 'manuale_meccanica', .12], ['farmacia', 'manuale_soccorso', .25],
   ['cassetto', 'manuale_botanica', .04], ['cassetto', 'manuale_soccorso', .03], ['ferramenta', 'manuale_scasso', .2], ['vivaio', 'manuale_botanica', .4], ['agrario', 'manuale_botanica', .3]])
   if (LOOT[t]) LOOT[t].push([m, p, 1, 1]);

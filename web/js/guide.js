@@ -172,7 +172,9 @@ export const GUIDE = [
     <li><b>E</b> per scendere.</li></ul>` },
   { id: 'barconi', t: 'I barconi sul lago', when: g => g.nearBarge,
     b: `<ul><li>Al largo del <b>lungolago</b> ci sono tre barconi enormi, incatenati alle boe. Non c'è passerella: ci si arriva <b>a nuoto, in kayak o con un'altra barca</b>. A nuoto il freddo è feroce: vai leggero e dritto.</li>
-    <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta legata al barcone.</li>
+    <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta <b>legata a poppa</b>.</li>
+    <li>Puoi <b>trainare fino a quattro barche</b>, in fila: kayak, barche a remi, gommoni, lance a motore. Portale una alla volta e sali a bordo, oppure avvicina il barcone e scegli <b>Lega a poppa</b> dal suo pannello. Da lì le sleghi o ci passi sopra. Con le barche al traino vai un po' più piano e consumi di più.</li>
+    <li>Con un <b>tubo</b> puoi <b>travasare la benzina</b> fra gommoni e lance legati insieme, dal pannello del barcone o da quello della barca. Il barcone va a gasolio: quello si prende solo dai mezzi diesel, dai porti e dagli altri barconi.</li>
     <li><b>Kayak e canoa</b> si issano a bordo: scegli <b>Issa a bordo</b> dal pannello del barcone. Viaggiano con te, anche in rotta lunga, e li ricali in acqua quando vuoi.</li>
     <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
     <li><b>Ormeggialo</b> dove vuoi: a un molo o a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>

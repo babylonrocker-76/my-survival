@@ -6,7 +6,7 @@
 // del previsto, e in poche ore finiscono acqua, cibo e medicine. Di notte sta per piovere e centinaia di persone sono ancora fuori: scoppia una
 // rissa, poi uno scontro con i soldati. Chi era fuori viene respinto e si disperde; molti muoiono lì, per gli spari o sotto la pioggia.
 // La mattina del giorno 1 si contano i morti e i feriti. I pochi soldati rimasti caricano i superstiti sui camion e vanno verso il centro più
-// grande, a nord. Ci arrivano il giorno 2. Quello che succede dopo non è ancora deciso: qui la storia si ferma.
+// grande, a nord. Ci arrivano il giorno 2. Là, la notte fra il giorno 6 e il 7, i soldati si dividono e si sparano: vedi fazioni.js.
 import { hash } from './world.js';
 
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
@@ -80,16 +80,17 @@ export const PRIMA = { // se ci arrivi prima che sia finita
   mattina: 'Più avanti si sentono dei motori diesel, tanti, e ordini gridati. Stanno caricando i camion. Con quella gente armata e stremata in giro è meglio aspettare che se ne vadano.',
 };
 
-// ---------- il centro grande, a nord ----------
+// ---------- il centro grande, a nord: prima della frattura ----------
 export const GRANDE = {
   titolo: 'Il centro grande',
   html: s => p('La piana si apre all\'improvviso, piatta fra le montagne, e il centro ne occupa un bel pezzo. File di tende, una dietro l\'altra, fino a dove arrivi a vedere. Attorno un muro di blocchi di cemento e filo spinato. Davanti al cancello i camion con il cassone ancora sporco di fango.',
     'Un soldato ti ferma da dietro i sacchi di sabbia. Non alza la voce, non ne ha più. Gli dici i loro nomi, il paese, il centro sulle colline. Lui apre un registro, scorre con il dito e si ferma.',
     '«Arrivati il giorno due. Una donna con dei ragazzi.» Guarda la riga ancora un momento, poi chiude il registro.', '«E adesso?» chiedi.', '«Adesso di qui non entra nessuno. Di più non posso dirti.»',
+    'Alle sue spalle due soldati litigano a voce bassa. «L\'ordine è di portarli via», dice uno. «E noi con cosa ci difendiamo?», dice l\'altro. Lui si gira, e quelli smettono.',
     'Sul palo del cancello, all\'altezza della mano di un bambino, c\'è un pezzo di nastro rosso. Un nodo solo.',
     'Dietro il soldato è appesa una carta della zona. In mezzo alle montagne qualcuno ha cerchiato una valle, a matita. Lui vede che la guardi, e si sposta quel tanto che basta per coprirla.') +
     `<p class="need">I tuoi sono arrivati fin qui, il secondo giorno. ${s.bk?.trovati ? 'Adesso sono dietro la porta di un bunker, fra le montagne. Come ci siano finiti' : 'Che cosa sia successo dopo'}, ancora non lo sai.</p>`,
-  diario: s => 'Ho trovato il centro grande, a nord. I miei ci sono arrivati il secondo giorno, con i camion: c\'erano i loro nomi sul registro e un nastro rosso al cancello. Non mi hanno fatto entrare. ' + (s.bk?.trovati ? 'Come siano finiti da lì a quel bunker non lo so.' : 'Che cosa sia successo dopo non lo so.'),
+  diario: s => 'Ho trovato il centro grande, a nord. I miei ci sono arrivati il secondo giorno, con i camion: c\'erano i loro nomi sul registro e un nastro rosso al cancello. Non mi hanno fatto entrare, e fra di loro i soldati litigavano. ' + (s.bk?.trovati ? 'Come siano finiti da lì a quel bunker non lo so.' : 'Che cosa sia successo dopo non lo so.'),
 };
 
 // ---------- i morti attorno ai centri ----------

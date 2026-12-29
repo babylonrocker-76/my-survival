@@ -22,6 +22,8 @@ const NOTIZIE = [
   { id: 'autocc', g: [7, 20], t: '...le macchine dei carabinieri sono ancora agli incroci, vuote... io in una ho trovato delle pile e una coperta... se passate, guardateci...' },
   { id: 'presfine', g: [8, 11], t: '...mio fratello è con i soldati, a un presidio... dice che entro il quattordicesimo giorno se ne vanno tutti... se vi serve un medico andateci adesso...' },
   { id: 'fuoco', g: [8, 99], t: '...dove comandano le bande brucia tutto più spesso... non spegne nessuno... se avete lasciato qualcosa in una casa lì vicino, andate a prenderla prima del fuoco...' },
+  { id: 'faz_due', g: [8, 99], faz: 1, t: '...non è più come prima, con quelli in divisa... guardate il braccio... fascia bianca, aspettano ancora il governo... fascia color ruggine, comandano loro e basta... se si vedono, si sparano...' },
+  { id: 'faz_tutti', g: [9, 99], faz: 1, t: '...lealisti, reazionari, sbandati, bande... ognuno spara a tutti gli altri... noi siamo in cantina da due giorni e non sappiamo più chi c\'è fuori...' },
   { id: 'monti', g: [9, 99], t: '...siamo saliti, siamo sopra i settecento metri... fa un freddo che non vi dico, ma quassù le bande non vengono...' },
   { id: 'sfalda', g: [10, 99], t: '...non sono invincibili... da noi, dopo che ne hanno persi parecchi, gli altri si sono dispersi in una notte... adesso la strada è di nuovo libera...' },
 ];
@@ -77,7 +79,7 @@ export function scegliVoce(c, ok, R = Math.random) {
   if (c.meteo && TEMPO[c.meteo.type]) add(c.g >= 7 ? 2 : .7, { id: 'm' + c.meteo.i, tipo: 'notizia', t: `...parlo da quassù, il tempo lo vedo arrivare... ${c.meteo.ore <= 2 ? 'fra un paio d\'ore' : `fra circa ${c.meteo.ore} ore`} cambia: ${TEMPO[c.meteo.type]}... regolatevi...` });
   if (c.fam) add(2, { id: 'fam' + c.fam.i, tipo: 'famiglia', fam: c.fam.i, t: c.fam.t });
   if (c.staff) add(3, { id: 'staffetta', tipo: 'luogo', staff: 1, t: '...non so di chi sia questa voce... sulla provinciale, a nord del paese, c\'è un soldato morto con la radio ancora in spalla... e la radio parla... dentro ci sono i militari... io non ho avuto il coraggio di prenderla...' });
-  for (const n of NOTIZIE) if (nel(n)) add(.8, { id: n.id, tipo: 'notizia', t: n.t });
+  for (const n of NOTIZIE) if (nel(n)) add(.8, { id: n.id, tipo: 'notizia', t: n.t, ...(n.faz ? { faz: 1 } : {}) });
   for (const n of VOCI) if (nel(n)) add(.6, { id: n.id, tipo: 'voce', incerta: 1, t: n.t });
   const i = TERESA.findIndex((_, j) => !ok['t' + j]); if (i >= 0 && c.g >= TERESA[i].g && c.storia) add(3, { id: 't' + i, tipo: 'storia', t: TERESA[i].t });
   let x = R() * L.reduce((s, [p]) => s + p, 0); for (const [p, v] of L) if ((x -= p) <= 0) return v;

@@ -84,6 +84,8 @@ export const GUIDE = [
     b: `<ul><li>Dal <b>settimo giorno</b> non ci sono più agenti. Le loro auto abbandonate si possono <b>perquisire</b>: fermati accanto e guarda in «Qui e ora».</li>
     <li>I pochi <b>militari</b> superstiti tengono dei presidi di soccorso agli incroci: <b>clic destro</b> su un soldato per una razione, cure o notizie. Prima del giorno 15 se ne vanno anche loro: vacci finché ci sono.</li>
     <li>Le <b>bande</b> si prendono dei territori. Un segno di vernice sulla strada vuol dire che ci sei dentro: gira al largo, o paga il pedaggio se lo chiedono. Le voci della gente ti dicono dove sono, e finiscono sulle mappe (<b>M</b>).</li>
+    <li>Chi portava una divisa si è diviso in due. I <b>lealisti</b> (fascia bianca con la stella) aiutano e curano, i <b>reazionari</b> (fascia color ruggine) comandano nelle loro zone e scambiano roba. Con tutti e due puoi parlare: <b>clic destro</b>. Se attacchi gli uni, se lo ricordano.</li>
+    <li>Lealisti, reazionari, sbandati e bande sono <b>tutti nemici fra loro</b>. Se senti sparare e non ce l'hanno con te, resta al riparo e fuori dalla linea di tiro. Alla fine può esserci un ferito da soccorrere, con delle bende.</li>
     <li>Scoppiano <b>incendi</b>, soprattutto in città e dove comandano le bande. Se cerchi roba in una zona che brucia, fallo in fretta: quello che prende fuoco è perso.</li>
     <li>Tieni con te la <b>radio a manovella</b>: ogni tanto si capta per caso una voce che parla di posti, bande o militari. Puoi anche cercarla tu (<b>R</b>). Ogni giorno sono di meno, e qualcuno mente.</li>
     <li>In <b>montagna</b>, sopra i 700 metri, le bande non arrivano.</li></ul>` },

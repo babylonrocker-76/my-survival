@@ -161,7 +161,7 @@ let bunkers = {};
 export function setBunkers(B) { const k = JSON.stringify(B || {}); if (k === JSON.stringify(bunkers)) return; bunkers = JSON.parse(k); lots.clear(); inners.clear(); }
 // i campi di raccolta { 'lx,ly': quale } e i nove lotti del centro grande { 'lx,ly': [a, b] }
 let campi = {}, grande = {};
-export function setCampi(C, Q) { const k = JSON.stringify([C || {}, Q || {}]); if (k === JSON.stringify([campi, grande])) return; [campi, grande] = JSON.parse(k); lots.clear(); inners.clear(); }
+export function setCampi(C, Q) { const k = JSON.stringify([C || {}, Q || {}]); if (k === JSON.stringify([campi, grande])) return false; [campi, grande] = JSON.parse(k); lots.clear(); inners.clear(); return true; }
 export const inCampo = (lx, ly) => campi[lx + ',' + ly] !== undefined;
 export function clearLots() { lots.clear(); inners.clear(); HOME = null; initReal(); }
 // un pezzo di mappa reale è appena arrivato: i lotti già generati lì dentro si rifanno coi dati veri

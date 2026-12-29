@@ -66,6 +66,8 @@ export function drawSegno(c, k, col, r) {
   else if (k === 3) { c.moveTo(0, -r * .9); c.lineTo(r * .9, r * .7); c.lineTo(-r * .9, r * .7); c.closePath(); }
   else if (k === 4) { for (const x of [-.65, 0, .65]) { c.moveTo(r * x, -r * .85); c.lineTo(r * (x - .12), r * .85); } }
   else if (k === 6) { for (const y of [-.6, 0, .6]) { c.moveTo(-r, r * y); c.quadraticCurveTo(-r * .5, r * (y - .5), 0, r * y); c.quadraticCurveTo(r * .5, r * (y + .5), r, r * y); } }
+  else if (k === 7) { for (let i = 0; i <= 10; i++) { const a = i * .6283 - 1.5708, q = r * (i & 1 ? .42 : 1); i ? c.lineTo(Math.cos(a) * q, Math.sin(a) * q) : c.moveTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); } // la stella dei lealisti
+  else if (k === 8) { c.moveTo(-r * .8, r * .85); c.lineTo(-r * .8, -r * .1); c.lineTo(0, -r * .85); c.lineTo(r * .8, -r * .1); c.lineTo(r * .8, r * .85); c.closePath(); c.moveTo(0, r * .85); c.lineTo(0, r * .15); } // il portone dei reazionari
   else { c.moveTo(-r * .9, r * .6); c.lineTo(-r * .9, -r * .6); c.lineTo(-r * .4, 0); c.lineTo(0, -r * .8); c.lineTo(r * .4, 0); c.lineTo(r * .9, -r * .6); c.lineTo(r * .9, r * .6); c.closePath(); }
   c.stroke();
 }
@@ -115,11 +117,12 @@ export const CRONACA = {
   8: 'Senza più agenti per strada, la gente esce. Anche quella che fino a ieri si nascondeva. Su un muro, un segno di vernice che ieri non c\'era.',
   9: 'Ai presidi dei militari la coda comincia prima dell\'alba. Le razioni finiscono prima della coda.',
   10: 'I segni di vernice sono sempre di più. Non sono più ragazzi disperati con un bastone: hanno dei capi, dei turni, dei confini.',
+  11: 'Stanotte due gruppi di uomini in divisa si sono sparati addosso, dall\'altra parte dei campi. Gli stessi fucili, da tutte e due le parti.',
   12: 'Un presidio in meno: al suo posto un camion vuoto e casse sfondate. I soldati rimasti sono pochi e non dormono da giorni.',
   13: 'Quello che ieri era un paese, oggi è di qualcuno. Prima di attraversare una strada conviene guardare di chi è.',
-  15: 'Sono passati quindici giorni. Lo Stato non c\'è più: in pianura ogni zona ha un padrone. In montagna, forse, ancora no.',
+  15: 'Sono passati quindici giorni. C\'è chi dice che uno Stato esiste ancora, e chi ne ha messo in piedi uno suo. In pianura ogni zona ha un padrone. In montagna, forse, ancora no.',
 };
 export const crolloTesto = subito => `<p>${subito ? 'All\'alba del settimo giorno i lampeggianti blu si spengono, uno dopo l\'altro.' : 'È successo all\'alba del settimo giorno, e ormai lo vedi dappertutto: i lampeggianti blu si sono spenti, uno dopo l\'altro.'} Niente cambio turno, niente ordini. I carabinieri e i poliziotti rimasti si tolgono la giubba e se ne vanno: chi a cercare la famiglia, chi a cercare da mangiare, qualcuno con la pistola ancora alla cintura.</p>
   <p>Il coprifuoco non c'è più, perché non c'è più nessuno a farlo rispettare. Non c'è più nemmeno nessuno da chiamare.</p>
-  <p>Restano i militari superstiti, pochissimi. Tengono qualche presidio agli incroci, con un camion e quattro casse di viveri, davanti a file di gente che non finiscono mai. Nessuno sa per quanto.</p>
+  <p>Restano i militari superstiti, pochissimi, e nemmeno loro vanno più tutti dalla stessa parte. Quelli rimasti ai loro compiti tengono qualche presidio agli incroci, con un camion e quattro casse di viveri, davanti a file di gente che non finiscono mai. Nessuno sa per quanto.</p>
   <p class="need">Nessuno ti arresta più, e le auto dei posti di blocco sono lì, abbandonate: valgono una perquisizione. Ai presidi militari puoi chiedere aiuto. Ma la strada adesso è di chi se la prende: nei prossimi giorni le bande si spartiranno il territorio, segnandolo con la vernice.</p>`;

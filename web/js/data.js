@@ -277,11 +277,16 @@ export const RADIO = [
   [9, '19:00', '...qui presidio... quattromila persone in coda e viveri per trecento... ripeto, viveri per trecento... se qualcuno al comando ci sente, rispondete... rispondete...'],
   [10, '21:15', '...questo canale adesso è nostro... e anche la strada, dal ponte fino alla cava... chi vuole passare paga... chi non paga lo sa già...'],
   [12, '08:00', '...a tutti i presìdi... le scorte sono finite... chi è circondato dalle bande si ritiri di notte, a piedi... lasciate i mezzi...'],
-  [15, '20:00', '...non so se qualcuno ascolta... non esiste più un comando... la pianura è divisa fra le bande, zona per zona... chi può salga in montagna... io spengo qui...'],
+  [15, '20:00', '...non so se qualcuno ascolta... c\'è chi aspetta ancora gli ordini, e chi si è messo a darli... la pianura è divisa, zona per zona, e si sparano tutti... chi può salga in montagna... io spengo qui...'],
   // la notte del giorno zero nei centri di raccolta
   [0, '19:30', '...la Protezione civile e l\'Esercito hanno allestito centri di raccolta e smistamento in tutta la zona... aspettate a casa che vi vengano a prendere... non recatevi ai centri di vostra iniziativa...'],
   [0, '23:10', '...i centri di raccolta sono pieni... ripeto, pieni... non c\'è più acqua né posto al coperto... chi è per strada torni a casa, subito... la pioggia arriva prima dell\'alba...'],
   [1, '10:20', '...qualcuno dica che cosa è successo stanotte ai centri... noi eravamo fuori dal cancello... hanno sparato... poi ha cominciato a piovere... eravamo centinaia, adesso siamo in sei...'],
+  // lealisti e reazionari
+  [8, '21:00', '...cittadini... qui il governo provvisorio... le istituzioni sono al loro posto... i reparti fedeli mantengano le posizioni... attendete disposizioni... buonanotte...'],
+  [9, '21:30', '...questo è per quelli con la stella sul braccio... il vostro governo è un nastro... ascoltate il colpo di tosse, a metà, sempre uguale... noi la valle ce la teniamo da soli, e nessuno ci ha fatto da padrone...'],
+  [11, '21:00', '...cittadini... qui il governo provvisorio... le istituzioni sono al loro posto... i reparti fedeli mantengano le posizioni... attendete disposizioni... buonanotte...'],
+  [13, '08:00', '...uomini in divisa contro uomini in divisa, sulla strada sotto il paese... mezz\'ora di spari... chi abita lì vicino non esca... ci sono dei feriti e nessuno va a prenderli...'],
 ];
 
 // ================= ESPANSIONE: oggetti specifici degli edifici =================

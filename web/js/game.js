@@ -21,7 +21,7 @@ import { ventoLago, andatura, spinta, scottaAuto, rotta, drawRaffiche, drawIndic
 import { SCALA_ALTA, SUL_TERRAZZO, sulTerrazzo, MOLO, MOLO_L, SPECIALI, TOLTI, OPERE_CASTELLO, RECUPERO_CASTELLO, OPERA_DI, ROTTO, TETTI, macerieCastello, segnaRestauri, ARREDI, FORZIERI, SIGILLI, trova, occupato, dentroMura, segnaBracieri } from './castello.js';
 import { OPERE, RECUPERO, MACERIE, ACQUA_MAX, FIENO_MAX, ORTO, STALLA, PANNELLI, PONTILE, PASCOLO, POLLAIO, RACCOLTI, inZona, recinto, ISOLA, centro, suIsola, distIsola, drawIsola, segnaFatti } from './isola.js';
 import { PASCOLO_R, ACQUA_R, cercaIntorno, pascoloStep as pascoloPasso } from './pascolo.js';
-import { BARGES, PORTI, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
+import { BARGES, PORTI, ZONE_LAGO, LECCO, H2O_MAX, HAY_MAX, USE, DECK, newBarge, bargeOut, PAN0, PAN_MAX, ACC, ACC_MAX, battMax, panK, rotte, lungo } from './barcone.js';
 import { BARR, RAID, HIT_EVERY, barrMax } from './barricate.js';
 import { TRAPS, TRAP_GROUPS, trapClass, trapHour, spotChance, baitFor, drawTrap, drawHeld } from './trappole.js';
 import { CAVO, SRC, LOAD, POMPA, RIC, isEnergy, sunK, dirtRate, panelW, genOn, genW, litersH, stored, capOf, gridMin, canGive, give, makeNets, drawEnergy, drawEnergyFx, drawCable } from './energia.js';
@@ -7485,7 +7485,7 @@ function bargeDrift(b, w, here) { // senza ormeggio e a motore spento il vento l
 }
 // da dove si può fare il pieno con un tubo, a barcone ormeggiato: mezzi diesel qui vicino, la cisterna di un porto, un altro barcone
 function bargeTanks(b) {
-  const out = [], P = PORTI.find(([, lat, lon]) => { const [x, y] = toKm(lon, lat); return Math.hypot(x / TILE - b.x, y / TILE - b.y) < 350; });
+  const out = [], P = PORTI.find(([, lat, lon, , gas]) => { if (!gas) return false; const [x, y] = toKm(lon, lat); return Math.hypot(x / TILE - b.x, y / TILE - b.y) < 350; });
   if (P) { const l = (st.porti ||= {})[P[0]] ??= Math.round(60 + hash(PORTI.indexOf(P), 11, 5) * 160); if (l >= 1) out.push({ n: `la cisterna del porto di ${P[0]}`, l, take: q => { st.porti[P[0]] = l - q; } }); }
   for (const v of vlive.values()) if (v.fuelType === 'gasolio' && v.fuel >= 1 && Math.hypot(v.x - b.x, v.y - b.y) < 45) out.push({ n: vehName(v).toLowerCase(), l: v.fuel, take: q => { v.fuel -= q; vTouch(v); } });
   for (const o of barges()) if (o !== b && o.fuel >= 1 && Math.hypot(o.x - b.x, o.y - b.y) < 45) out.push({ n: `il barcone «${o.name}»`, l: o.fuel, take: q => { o.fuel -= q; } });
@@ -7616,9 +7616,10 @@ function bargeAct(b, a) {
 }
 // ---------- rotte lunghe: il barcone attraversa il lago da solo, a 5 km/h ----------
 function rottePanel(b) {
-  const k = Math.round(b.x / 40) + ',' + Math.round(b.y / 40); if (rotteC?.k !== k) { const f = rotte(b.x, b.y); rotteC = { k, L: PORTI.map(([n, lat, lon]) => { const r = f(lat, lon); return r && r.km > .6 ? { n, ...r } : null; }).filter(Boolean).sort((p, q) => p.km - q.km) }; }
+  const k = Math.round(b.x / 40) + ',' + Math.round(b.y / 40); if (rotteC?.k !== k) { const f = rotte(b.x, b.y); rotteC = { k, L: PORTI.map(([n, lat, lon, z, gas]) => { const r = f(lat, lon); return r && r.km > .6 ? { n, z, gas, ...r } : null; }).filter(Boolean).sort((p, q) => p.km - q.km) }; }
   const mot = BOATS.barcone.mot * trainoK(b), cons = BOATS.barcone.cons * trainoL(b), n = fila(b).length, rain = m => st.t < RAIN1 && st.t + m > RAIN0 - 25;
-  const rows = rotteC.L.map((p, i) => { const m = Math.round(p.km / mot * 60), l = p.km * cons / 100, no = l > b.fuel ? 'il gasolio non basta' : rain(m) ? 'prima arriva la pioggia radioattiva' : ''; return `<div class="it"><div>${esc(p.n)}<small>${fmtN(p.km)} km · ${fmtH(m / 60)}, arrivi ${clockAt(st.t + m)} · ${fmtN(l)} l di gasolio${no ? ` · <strong style="color:#e07a5a">${no}</strong>` : ''}</small></div><div class="row"><button data-r="${i}" ${no ? 'disabled' : ''}>Al timone</button><button class="pri" data-q="${i}" ${no ? 'disabled' : ''}>Riposando</button></div></div>`; }).join('');
+  const riga = p => { const i = rotteC.L.indexOf(p), m = Math.round(p.km / mot * 60), l = p.km * cons / 100, no = l > b.fuel ? 'il gasolio non basta' : rain(m) ? 'prima arriva la pioggia radioattiva' : ''; return `<div class="it"><div>${esc(p.n)}<small>${fmtN(p.km)} km · ${fmtH(m / 60)}, arrivi ${clockAt(st.t + m)} · ${fmtN(l)} l di gasolio${p.gas ? (st.porti?.[p.n] ?? 1) < 1 ? ' · cisterna vuota' : ' · porto con cisterna' : ''}${no ? ` · <strong style="color:#e07a5a">${no}</strong>` : ''}</small></div><div class="row"><button data-r="${i}" ${no ? 'disabled' : ''}>Al timone</button><button class="pri" data-q="${i}" ${no ? 'disabled' : ''}>Riposando</button></div></div>`; };
+  const zone = [...new Set(rotteC.L.map(p => p.z))], rows = zone.map(z => `</div><h4>${ZONE_LAGO[z]}</h4><div class="list">` + rotteC.L.filter(p => p.z === z).map(riga).join('')).join(''); // prima la zona più vicina, e in ognuna dal paese più vicino
   openModal('Rotta lunga', `<p>Il «${esc(b.name)}» fa ${fmtN(mot)} km/h${n ? ` con ${n === 1 ? 'una barca' : n + ' barche'} al traino` : ''}. Gasolio: ${fmtN(b.fuel)} l, circa ${Math.floor(b.fuel / cons * 100)} km. Puoi restare al timone, oppure bloccare la barra sulla rotta e riposare sotto coperta, dando un'occhiata ogni tanto.</p><div class="list">${rows || '<p>Da qui non si arriva a nessun porto.</p>'}</div>`, x => {
     x.querySelectorAll('[data-r]').forEach(e => e.onclick = () => bargeTrip(b, rotteC.L[+e.dataset.r], false)); x.querySelectorAll('[data-q]').forEach(e => e.onclick = () => bargeTrip(b, rotteC.L[+e.dataset.q], true)); });
 }
@@ -7633,7 +7634,7 @@ function bargeTrip(b, p, rest) {
   const f = Math.min(1, (st.t - t0) / mins); b.fuel = Math.max(0, b.fuel - need * (f - f1)); at(f); b.fix = 1; boatV = 0; waterC.k = ''; stepX = null; env = null; b.on = f < 1 && b.fuel > 0;
   { const n = dogNpc(); if (n && !n.tied) { n.x = st.x; n.y = st.y; } } bargeStep(0);
   if (st.hp <= 0) return die();
-  log(f < 1 ? `Dopo ${fmtH((st.t - t0) / 60)} fermi il barcone: sei a metà strada per ${p.n}.` : `${p.n}. ${fmtN(p.km)} km di lago in ${fmtH(mins / 60)}, al ritmo lento del diesel. Spegni il motore e il barcone scivola fino al largo del porto.${st.dose - d0 > 1 ? ` Hai assorbito ${Math.round(st.dose - d0)} mSv.` : ''}`, '#8fb36a');
+  log(f < 1 ? `Dopo ${fmtH((st.t - t0) / 60)} fermi il barcone: sei a metà strada per ${p.n}.` : `${p.n}. ${fmtN(p.km)} km di lago in ${fmtH(mins / 60)}, al ritmo lento del diesel. Spegni il motore e il barcone scivola fino ${p.n === 'Isola di Pescarenico' ? 'accanto alla riva' : 'al largo del paese'}.${st.dose - d0 > 1 ? ` Hai assorbito ${Math.round(st.dose - d0)} mSv.` : ''}`, '#8fb36a');
   if (!b.on) sfxEngine(null); save();
 }
 // ---------- posti di blocco ----------

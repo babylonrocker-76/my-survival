@@ -10,9 +10,19 @@ export const BARGES = [
   { n: 'San Martino', lat: 45.85560, lon: 9.38600, ang: .5, c: '#2f5a44', eng: 1, fuel: 25, batt: 15, cond: 84 },
 ];
 export const LECCO = [45.8552, 9.3876];
-// i porti dove si può andare con una rotta lunga
-export const PORTI = [['Lecco', 45.8545, 9.3870], ['Garlate', 45.8135, 9.3960], ['Mandello del Lario', 45.9150, 9.3110], ['Varenna', 46.0095, 9.2790], ['Bellagio', 45.9890, 9.2550],
-  ['Menaggio', 46.0180, 9.2480], ['Bellano', 46.0440, 9.2960], ['Gravedona', 46.1420, 9.3120], ['Colico', 46.1400, 9.3600], ['Argegno', 45.9420, 9.1330], ['Como', 45.8180, 9.0740]];
+// Dove si può andare con una rotta lunga: nome, punto in acqua davanti (lat, lon), zona del lago, e 1 se nel porto c'è la cisterna del gasolio.
+// L'ordine delle prime undici decide quanto gasolio c'è nelle cisterne: le mete nuove vanno aggiunte in fondo.
+export const ZONE_LAGO = ['Ramo di Lecco', 'Lago di Garlate e Olginate', 'Centro lago', 'Alto lago', 'Ramo di Como'];
+export const PORTI = [['Lecco', 45.8545, 9.3870, 0, 1], ['Garlate', 45.8085, 9.4075, 1, 1], ['Mandello del Lario', 45.9150, 9.3110, 0, 1], ['Varenna', 46.0095, 9.2790, 2, 1], ['Bellagio', 45.9890, 9.2550, 2, 1],
+  ['Menaggio', 46.0180, 9.2480, 2, 1], ['Bellano', 46.0440, 9.2960, 3, 1], ['Gravedona', 46.1420, 9.3120, 3, 1], ['Colico', 46.1400, 9.3600, 3, 1], ['Argegno', 45.9420, 9.1330, 4, 1], ['Como', 45.8180, 9.0740, 4, 1],
+  ['Gera Lario', 46.1665, 9.3690, 3, 1], ['Isola di Pescarenico', 45.84695, 9.39535, 0],
+  ['Malgrate', 45.8535, 9.3790, 0], ['Parè di Valmadrera', 45.8590, 9.3685, 0], ['Abbadia Lariana', 45.8985, 9.3305, 0], ['Onno', 45.9115, 9.2965, 0], ['Vassena', 45.9305, 9.2885, 0], ['Lierna', 45.9575, 9.2985, 0], ['Limonta', 45.9575, 9.2710, 0],
+  ['Pescate', 45.8335, 9.3975, 1], ['Vercurago', 45.8125, 9.4190, 1], ['Olginate', 45.8025, 9.4150, 1], ['Calolziocorte', 45.7990, 9.4240, 1],
+  ['Fiumelatte', 46.0000, 9.2885, 2], ['San Giovanni di Bellagio', 45.9755, 9.2410, 2], ['Cadenabbia', 45.9905, 9.2405, 2], ['Tremezzo', 45.9835, 9.2250, 2], ['Lenno', 45.9720, 9.1960, 2],
+  ['Nobiallo', 46.0325, 9.2400, 3], ['Acquaseria', 46.0540, 9.2620, 3], ['Rezzonico', 46.0700, 9.2810, 3], ['Cremia', 46.0860, 9.2790, 3], ['Pianello del Lario', 46.1020, 9.2830, 3], ['Musso', 46.1125, 9.2820, 3], ['Dongo', 46.1220, 9.2865, 3],
+  ['Domaso', 46.1480, 9.3300, 3], ['Sorico', 46.1690, 9.3800, 3], ['Dervio', 46.0760, 9.2990, 3], ['Corenno Plinio', 46.0905, 9.3065, 3], ['Dorio', 46.1025, 9.3150, 3],
+  ['Ossuccio', 45.9690, 9.1810, 4], ['Sala Comacina', 45.9630, 9.1700, 4], ['Colonno', 45.9560, 9.1580, 4], ['Lezzeno', 45.9465, 9.1900, 4], ['Nesso', 45.9125, 9.1540, 4], ['Brienno', 45.9115, 9.1350, 4], ['Careno', 45.8965, 9.1515, 4],
+  ['Torriggia', 45.8915, 9.1455, 4], ['Laglio', 45.8810, 9.1420, 4], ['Pognana Lario', 45.8805, 9.1540, 4], ['Carate Urio', 45.8715, 9.1270, 4], ['Faggeto Lario', 45.8640, 9.1520, 4], ['Torno', 45.8590, 9.1140, 4], ['Moltrasio', 45.8605, 9.1015, 4], ['Blevio', 45.8410, 9.1000, 4], ['Cernobbio', 45.8410, 9.0790, 4]];
 export const H2O_MAX = 300, HAY_MAX = 20;
 export const USE = { eng: 20, luci: 1.2, stufa: .6, stufaL: .25, idleL: .8, pota: 4, potaL: 25 }; // batteria: % all'ora; gasolio e acqua: litri all'ora
 

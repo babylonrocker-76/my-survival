@@ -153,7 +153,7 @@ export const GUIDE = [
     <li>Vicino a un <b>distributore</b>, con la corrente la pompa di benzina torna a funzionare.</li>
     <li>Le finestre illuminate di notte si vedono: più luce, più visite.</li></ul>` },
   { id: 'barche', t: 'Barche', when: g => g.nearBoat,
-    b: `<ul><li>Sulle rive di <b>fiumi e laghi</b> puoi trovare kayak, canoe, barche a remi, pedalò, gommoni e lance a motore. Vicino alle case ce ne sono di più.</li>
+    b: `<ul><li>Sulle rive di <b>fiumi e laghi</b> puoi trovare kayak, canoe, barche a remi, pedalò, gommoni, lance a motore e, sui laghi, barche a vela. Vicino alle case ce ne sono di più.</li>
     <li><b>Clic destro</b> sulla barca (o <b>E</b> da vicino): vedi com'è lo scafo e cosa manca. Alcune sono incatenate: serve un piede di porco, un'ascia o una sega.</li>
     <li>Senza <b>remi o pagaia</b> vai pianissimo: si trovano nei negozi di sport o si fanno con le assi.</li>
     <li>In acqua clicca dove vuoi andare. <b>Clicca sulla riva</b> per arrivarci e scendere, oppure premi <b>E</b> quando sei vicino a terra.</li>
@@ -161,6 +161,9 @@ export const GUIDE = [
     <li>I <b>fuoribordo</b> vecchi partono anche vicino alle esplosioni: servono benzina e pazienza. Si sentono da lontano.</li>
     <li>Al lago ci sono i <b>moli</b>, segnati sulla mappa: ci cammini anche coi cavalli e ci attracchi da ogni lato. Un <b>kayak con la pagaia</b> è tirato in secco sul lungolago e un altro sulla riva di fronte.</li>
     <li>In kayak gli animali non salgono: dal pannello della barca scegli <b>Lascia qui… e sali</b>. Restano legati con la corda lunga, segnati sulla mappa e fra gli obiettivi (<b>L</b>). Lasciali vicino all'acqua, così bevono, e metti a terra <b>fieno o carne</b> per i giorni che stai via.</li>
+    <li><b>A vela</b>: sulle barche a vela <b>V</b> issa la vela. Clicca sull'acqua e la barca ci va da sola, a zig zag se la meta è controvento. A mano: <b>A</b> e <b>D</b> per il timone, <b>W</b> e <b>S</b> per tirare e mollare la scotta, <b>X</b> perché si regoli da sé.</li>
+    <li>Dritto contro il vento non si va (lo spicchio rosso dell'indicatore). Di <b>bolina</b> risali piano, col vento di <b>traverso</b> corri di più, col vento <b>in poppa</b> vai con la vela tutta aperta. Col bel tempo sul lago il vento viene da nord di notte e al mattino, da sud nel pomeriggio.</li>
+    <li>Se la barca <b>sbanda</b> troppo, molla la scotta o prendi i <b>terzaroli</b> (dal pannello): la deriva può rovesciarsi. Prima di un <b>ponte</b> ammaina la vela.</li>
     <li>Niente barche? Con 6 ciocchi, 4 corde e un'ascia costruisci una <b>zattera</b>.</li></ul>` },
   { id: 'albero', steps: [['Trova un martello, 6 assi e 12 chiodi', g => g.ev.b_casetta || g.inv.martello && g.inv.asse >= 6 && g.inv.chiodi >= 12], ['Costruisci la piattaforma su un grande albero', g => g.ev.b_casetta]],
     t: 'Rifugio sull\'albero', when: g => g.inv.martello && g.inv.asse,

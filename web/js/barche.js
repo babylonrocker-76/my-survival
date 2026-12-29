@@ -2,6 +2,7 @@
 // Coordinate in caselle (1 casella = 1 m), velocità in km/h di gioco. Il gioco (game.js) le mette sulle rive e le fa muovere.
 import { hash, rng } from './world.js';
 import { drawBarge, DECK } from './barcone.js';
+import { drawVele } from './vela.js';
 
 // l = lunghezza, w = larghezza (m); kmh = a remi (o a pedali); mot = a motore; load = kg che regge, te compreso;
 // oar = cosa serve per spingerla; dog = c'è posto per il cane; land = si trova tirata in secco; drag = si può trascinare a terra;
@@ -14,6 +15,9 @@ export const BOATS = {
   pedalo: { n: 'Pedalò', f: 0, l: 3.4, w: 1.7, kmh: 4.5, load: 320, oar: null, dog: true, lock: .55, wind: .4, sleep: .4, cols: ['#e2c23a', '#d8654a', '#5aa3bd'] },
   gommone: { n: 'Gommone', f: 0, l: 3.2, w: 1.6, kmh: 3, mot: 18, load: 400, oar: 'pagaia', dog: true, land: true, drag: .55, wind: .55, sleep: .5, tank: 12, cons: 25, cols: ['#4a4f55', '#6d7a4c', '#b8bcbd'] },
   lancia: { n: 'Lancia a motore', f: 1, l: 5, w: 1.9, kmh: 2.5, mot: 20, load: 500, oar: 'remi', dog: true, lock: .5, wind: .35, sleep: .55, tank: 25, cons: 40, cols: ['#d9d5c8', '#7a4a2a', '#c4cdd2'] },
+  // a vela (vela.js): v = km/h al massimo, w = quanto vento le serve, h = vento (km/h) a cui si sdraia, albero e boma in parti di lunghezza, giro = timone, scuffia = può rovesciarsi
+  deriva: { n: 'Deriva a vela', f: 1, l: 4.4, w: 1.65, kmh: 2.8, load: 260, oar: 'pagaia', dog: true, land: true, drag: .5, wind: .5, sleep: .35, vela: { v: 15, w: 16, h: 38, albero: .16, boma: .56, giro: 1.15, scuffia: true }, cols: ['#e4e0d4', '#b8452f', '#2f6f8e'] },
+  cabinato: { n: 'Barca a vela con cabina', f: 1, l: 7, w: 2.5, kmh: 2, mot: 9, load: 1100, oar: 'remi', dog: true, lock: .5, wind: .35, sleep: .95, tank: 12, cons: 22, vela: { v: 12, w: 19, h: 62, albero: .1, boma: .46, giro: .7, fiocco: true }, cols: ['#ece8dc', '#27465c', '#7a2f2a'] },
   barcone: { n: 'Barcone', f: 0, l: 20, w: 5, kmh: 0, mot: 5, load: 9000, oar: null, dog: true, stable: true, wide: 3, wind: 0, tank: 400, cons: 80, cols: ['#27465c'] }, // i tre di Lecco: vedi barcone.js
   zattera: { n: 'Zattera', f: 1, l: 3, w: 2.2, kmh: 2.4, load: 280, oar: 'pagaia', dog: true, wind: .5, sleep: .45, cols: ['#8a6a45'] },
 };
@@ -30,12 +34,13 @@ const pick = (R, list) => { let t = list.reduce((a, [, p]) => a + p, 0) * R(); f
 
 // stato iniziale, deterministico: la stessa barca ogni volta che passi di lì
 export function makeBoat(id, seed, open) {
-  const R = rng(Math.floor(seed * 4294967295) || 5), type = pick(R, open >= 130 ? MIX.lago : MIX.fiume), d = BOATS[type];
+  const R = rng(Math.floor(seed * 4294967295) || 5), T = pick(R, open >= 130 ? MIX.lago : MIX.fiume), v = seed * 7919 % 1, type = open >= 130 && v < .22 ? v < .13 ? 'deriva' : 'cabinato' : T, d = BOATS[type]; // al largo, una su cinque è a vela
   const b = { id, type, x: 0, y: 0, ang: 0, c: d.cols[R() * d.cols.length | 0], cond: 25 + Math.round(R() * 75), fill: 0, cargo: {} };
   b.oar = !!d.oar && R() < .6;
   b.lock = R() < (d.lock || .1);
   b.eng = d.mot && (type === 'lancia' || R() < .45) ? (R() < .7 ? 1 : -1) : 0; // fuoribordo: 1 buono, -1 guasto, 0 non c'è
   if (b.eng) b.fuel = Math.round(d.tank * R() * .6);
+  if (d.vela && R() < .3) b.strappo = 1;
   for (const [k, p, n] of [['corda', .3, 1], ['bottiglia', .25, 1], ['canna_pesca', .18, 1], ['lenza', .2, 2], ['ami', .2, 3], ['cucchiaino', .1, 1], ['guadino', .08, 1], ['nastro', .1, 1], ['coperta', .06, 1], ['plastica', .15, 1]]) if (R() < p) b.cargo[k] = n;
   if (b.eng && R() < .4) b.cargo.benzina = 1 + (R() * 4 | 0);
   return b;
@@ -72,7 +77,7 @@ function hull(c, l, w, bow, stern) { // scafo a punta: bow e stern dicono dove c
   else { c.lineTo(-a, -b * .8); c.lineTo(-a, b * .8); c.lineTo(-a + l * stern, b); }
   c.lineTo(a - l * bow, b); c.quadraticCurveTo(a - l * bow * .45, b, a, 0); c.closePath();
 }
-const LOOK = { kayak: [.5, .5], canoa: [.36, .36], barca: [.42, .08], lucia: [.42, .36], lancia: [.42, .06] };
+const LOOK = { kayak: [.5, .5], canoa: [.36, .36], barca: [.42, .08], lucia: [.42, .36], lancia: [.42, .06], deriva: [.55, .06], cabinato: [.55, .1] };
 export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o.cima: dove è legata (mondo); o.afloat: è in acqua
   const d = BOATS[b.type]; if (!d) return;
   const l = d.l * s, w = d.w * s, col = b.c || d.cols[0], t = performance.now() / 1000, wood = '#a98556';
@@ -91,6 +96,7 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
   c.save(); c.translate(s * .08, s * .1); c.fillStyle = 'rgba(0,0,0,.28)'; if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .2); } c.fill(); c.restore();
   const edge = () => { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = Math.max(1, s * .04); c.stroke(); };
   const bench = (x, h = .2) => { c.fillStyle = wood; c.fillRect(x * l - h * s / 2, -w * .4, h * s, w * .8); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x * l + h * s / 2, -w * .4, s * .05, w * .8); };
+  const timone = () => { c.strokeStyle = '#6b4e2e'; c.lineWidth = s * .08; c.lineCap = 'round'; c.beginPath(); c.moveTo(-l * .5, 0); c.lineTo(-l * .34, (o.barra || 0) * s * .4); c.stroke(); c.lineWidth = s * .1; c.beginPath(); c.moveTo(-l * .5, 0); c.lineTo(-l * .5 - s * .3, -(o.barra || 0) * s * .15); c.stroke(); };
   if (b.type === 'kayak') {
     const g = c.createLinearGradient(0, -w / 2, 0, w / 2); g.addColorStop(0, shade(col, .2)); g.addColorStop(.5, col); g.addColorStop(1, shade(col, -.3));
     hull(c, l, w, .5, .5); c.fillStyle = g; c.fill(); edge();
@@ -112,7 +118,7 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
     for (let i = 0; i < 6; i++) { const y = -w / 2 + (i + .5) * w / 6, k = hash(i, 7, 3); c.fillStyle = shade(col, k * .3 - .2); c.beginPath(); c.roundRect(-l / 2 + k * s * .2, y - w / 12, l - k * s * .3, w / 6.3, w * .06); c.fill(); edge(); c.fillStyle = '#c9a878'; c.beginPath(); c.arc(l / 2 - k * s * .15, y, w * .05, 0, 7); c.fill(); }
     c.strokeStyle = '#d8c79a'; c.lineWidth = s * .08; for (const x of [-.33, .33]) { c.beginPath(); c.moveTo(x * l, -w / 2); c.lineTo(x * l, w / 2); c.stroke(); }
   } else { // scafi aperti: canoa, barca, lucia, lancia
-    const [bow, st] = LOOK[b.type], inner = b.type === 'lancia' ? '#8d8678' : shade(wood, -.35);
+    const [bow, st] = LOOK[b.type], inner = b.type === 'cabinato' ? '#c9b48c' : b.type === 'lancia' ? '#8d8678' : shade(wood, -.35);
     hull(c, l, w, bow, st); c.fillStyle = col; c.fill(); edge();
     c.save(); c.scale(.9, .8); hull(c, l, w, bow, st); c.fillStyle = inner; c.fill(); c.clip();
     c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = s * .04; for (let x = -.45; x < .48; x += .09) { c.beginPath(); c.moveTo(x * l, -w / 2); c.lineTo(x * l, w / 2); c.stroke(); } // ordinate
@@ -121,6 +127,10 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
     c.restore();
     if (b.type === 'canoa') { bench(-.3, .16); bench(.28, .16); bench(0, .07); }
     else if (b.type === 'barca') { bench(-.34); bench(-.02); bench(.26); }
+    else if (b.type === 'deriva') { bench(-.36, .2); bench(.06, .14); c.fillStyle = shade(col, -.12); c.beginPath(); c.moveTo(l * .46, 0); c.lineTo(l * .2, -w * .36); c.lineTo(l * .2, w * .36); c.closePath(); c.fill(); edge(); c.fillStyle = '#5b4a34'; c.fillRect(-l * .1, -s * .05, l * .22, s * .1); timone(); } // prua coperta, deriva mobile
+    else if (b.type === 'cabinato') { c.fillStyle = shade(col, .15); c.beginPath(); c.moveTo(l * .36, 0); c.quadraticCurveTo(l * .3, -w * .27, l * .16, -w * .3); c.lineTo(-l * .12, -w * .3); c.lineTo(-l * .12, w * .3); c.lineTo(l * .16, w * .3); c.quadraticCurveTo(l * .3, w * .27, l * .36, 0); c.fill(); edge(); // la tuga, coi vetri e il tambuccio
+      c.fillStyle = 'rgba(60,84,98,.85)'; for (const q of [-1, 1]) c.fillRect(-l * .06, q * w * .23 - s * .06, l * .2, s * .12); c.fillStyle = '#7a5a3c'; c.fillRect(-l * .12, -w * .12, l * .08, w * .24);
+      for (const q of [-1, 1]) { c.fillStyle = wood; c.fillRect(-l * .42, q * w * .28 - w * .06, l * .28, w * .12); } timone(); }
     else if (b.type === 'lancia') { bench(-.3, .3); bench(-.02, .26); c.fillStyle = 'rgba(150,190,205,.75)'; c.fillRect(l * .14, -w * .34, s * .1, w * .68); }
     else { bench(-.3, .24); bench(0); bench(.24); // la Lucia: i tre archi di legno che reggevano il telo
       c.strokeStyle = '#caa36a'; c.lineWidth = s * .09; for (const x of [-.2, .06, .3]) { const h = w * (x > .2 ? .36 : .5); c.beginPath(); c.moveTo(x * l, -h); c.quadraticCurveTo(x * l + s * .3, 0, x * l, h); c.stroke(); } }
@@ -130,6 +140,7 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
   if (b.oar && !o.crew) for (const q of d.oar === 'remi' ? [-1, 1] : [1]) { c.save(); c.translate(-l * .05, q * w * .24); c.rotate(q * .06); paddle(c, s, d.oar === 'remi' ? 2.2 : 1.7, b.type === 'kayak'); c.restore(); }
   if (b.lock) { c.strokeStyle = '#9aa0a5'; c.lineWidth = s * .07; c.setLineDash([s * .12, s * .07]); c.beginPath(); c.moveTo(l * .44, 0); c.quadraticCurveTo(l * .56, -w * .3, l * .5 + s * .7, -w * .1); c.stroke(); c.setLineDash([]); c.fillStyle = '#5a4630'; c.beginPath(); c.arc(l * .5 + s * .75, -w * .1, s * .13, 0, 7); c.fill(); c.fillStyle = '#d8b53c'; c.fillRect(l * .5 + s * .3, -w * .28, s * .16, s * .16); }
   c.restore();
+  if (d.vela && !o.crew) drawVele(c, d, px, py, s, b.ang, { su: false }); // la tua la disegna drawCrew, sopra di te
 }
 function paddle(c, s, len, twin) {
   c.strokeStyle = '#caa872'; c.lineCap = 'round'; c.lineWidth = Math.max(1.5, s * .07); c.beginPath(); c.moveTo(-len / 2 * s, 0); c.lineTo(len / 2 * s, 0); c.stroke();
@@ -142,8 +153,8 @@ export function drawSagoma(c, b, px, py, s) {
   if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .3); }
   c.setLineDash([s * .3, s * .25]); c.lineWidth = Math.max(1.2, s * .06); c.strokeStyle = 'rgba(214,232,240,.6)'; c.stroke(); c.restore();
 }
-export function drawCrew(c, b, px, py, s, stroke, rowing, oars) {
-  const d = BOATS[b.type]; if (!d.oar || !oars || b.on) return;
+export function drawCrew(c, b, px, py, s, stroke, rowing, oars, q) {
+  const d = BOATS[b.type]; if (d.vela) drawVele(c, d, px, py, s, b.ang, q || { su: false }); if (!d.oar || !oars || b.on || b.vela) return;
   c.save(); c.translate(px, py); c.rotate(b.ang);
   const a = rowing ? Math.sin(stroke) : 0;
   if (d.oar === 'remi') for (const q of [-1, 1]) { c.save(); c.translate(s * .1, q * d.w * .46 * s); c.rotate(q * (1.35 + a * .5)); c.translate(s * .45, 0); paddle(c, s, 2.3); c.restore(); }

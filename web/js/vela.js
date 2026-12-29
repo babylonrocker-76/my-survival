@@ -1,0 +1,122 @@
+// La vela: che vento c'è sul lago, quanto spinge una vela a ogni andatura, come si regola la scotta, e il disegno di vele e indicatore.
+// Angoli in radianti sulla mappa (x verso est, y verso sud: il nord è -90°). «da» = da dove viene il vento. Le andature sono in gradi: 0 = prua al vento, 180 = vento in poppa.
+import { hash } from './world.js';
+import { wxSits } from './weather.js';
+
+const G = Math.PI / 180, cl = (a, b, x) => Math.max(a, Math.min(b, x));
+export const diff = (a, b) => ((a - b) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+// ---------- il vento ----------
+// da dove soffia con ogni situazione (gradi bussola), più uno scarto diverso ogni volta
+const DA = { sereno: 340, nuvoloso: 210, perturbazione: 165, vento: 350, nebbia: 100, gelo: 25, bufera: 355, cenere: 215 };
+// le brezze del lago: il Tivano scende da nord di notte e al mattino presto, la Breva sale da sud dalla tarda mattinata al tramonto
+const BREZZA = { sereno: 1, nuvoloso: .45, nebbia: .15, cenere: .45, gelo: .35 };
+export function brezza(h) { // [gradi, km/h]
+  const su = (a, b) => h > a && h < b ? Math.sin((h - a) / (b - a) * Math.PI) : 0;
+  const breva = su(10.5, 18), tivano = Math.max(su(-2, 9.5), su(22, 33.5));
+  return breva > 0 ? [185, 18 * Math.pow(breva, .6)] : [5, 13 * Math.pow(tivano, .6)];
+}
+const ROSA = ['Tramontana', 'Grecale', 'Levante', 'Scirocco', 'Ostro', 'Libeccio', 'Ponente', 'Maestrale'], VERSI = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'];
+export function ventoLago(seed, t, w) { // w: il tempo di adesso (wxAt)
+  const s = w.sit, verso = q => (DA[q.type] ?? 340) + (hash(q.i, seed % 9973, 1301) - .5) * 40, h = t / 60 % 24;
+  let x = 0, y = 0; const piu = (g, v) => { x += Math.sin(g * G) * v; y -= Math.cos(g * G) * v; };
+  const prev = s.i > 0 ? wxSits(seed, t)[s.i - 1] : null, k = prev ? Math.min(1, (t - s.t0) / 180) : 1; // gira piano da una situazione all'altra
+  piu(verso(s), w.wind * 75 * k); if (prev) piu(verso(prev), w.wind * 75 * (1 - k));
+  const [bg, bv] = brezza(h), bk = (BREZZA[s.type] || 0) * k + (prev ? (BREZZA[prev.type] || 0) * (1 - k) : 0); piu(bg, bv * bk);
+  const da = Math.atan2(y, x) + (6 * Math.sin(t * .09) + 4 * Math.sin(t * .031 + 2)) * G, kmh = Math.hypot(x, y);
+  const g = (Math.atan2(Math.cos(da), -Math.sin(da)) / G + 360) % 360, i = Math.round(g / 45) % 8; // bussola
+  const nome = kmh < 3 ? 'Bonaccia' : bv * bk > w.wind * 75 && bv * bk > 4 ? bg > 90 ? 'Breva' : 'Tivano' : ROSA[i];
+  return { da, kmh, nome, verso: VERSI[i] };
+}
+// ---------- la fisica ----------
+export const MORTO = 38; // sotto quest'angolo la vela sbatte e basta: controvento non si va
+const POLARE = [[0, 0], [30, 0], [MORTO, .3], [45, .62], [60, .82], [75, .93], [90, 1], [115, 1.05], [135, 1], [150, .88], [165, .75], [180, .66]];
+export function polare(a) { for (let i = 1; i < POLARE.length; i++) if (a <= POLARE[i][0]) { const [x0, y0] = POLARE[i - 1], [x1, y1] = POLARE[i]; return y0 + (y1 - y0) * (a - x0) / (x1 - x0); } return .66; }
+export const andatura = a => a < MORTO ? 'Controvento' : a < 56 ? 'Bolina stretta' : a < 78 ? 'Bolina larga' : a < 102 ? 'Traverso' : a < 138 ? 'Lasco' : a < 162 ? 'Gran lasco' : 'Vento in poppa';
+export const scottaGiusta = a => cl(8, 85, 10 + (a - 40) / 130 * 75); // apertura del boma: poca di bolina, tutta in poppa
+// d: la barca (vela: { v: km/h massimi, w: quanto vento le serve, h: vento a cui si sdraia }); a: andatura; sc: scotta; o: { terz, rotta }
+export function spinta(d, a, vento, sc, o = {}) {
+  const V = d.vela, area = (o.terz ? .6 : 1) * (o.rotta ? .45 : 1), ok = scottaGiusta(a), d1 = sc - ok;
+  const reg = d1 > 0 ? cl(0, 1, 1 - Math.pow(d1 / 42, 1.5)) : cl(.3, 1, 1 - Math.pow(-d1 / 70, 1.3)); // lascata troppo: sbatte; cazzata troppo: strozza il vento
+  const kmh = V.v * (1 - Math.exp(-vento * area / V.w)) * polare(a) * reg;
+  const heel = vento * area / V.h * Math.sin(Math.max(a, MORTO) * G) * (d1 > 0 ? cl(0, 1, 1 - d1 / 38) : 1 + Math.min(.35, -d1 / 100)) * (a < MORTO ? cl(0, 1, (a - 20) / 18) : 1);
+  return { kmh, reg, heel, ok, sbatte: a < MORTO || d1 > 16 };
+}
+export function scottaAuto(d, a, vento, o) { // la regola una mano esperta: giusta, o più lasca se il vento sdraia la barca
+  const ok = scottaGiusta(a), h = spinta(d, a, vento, ok, o).heel; return h > .85 ? Math.min(90, ok + 38 * (1 - .85 / h)) : ok;
+}
+export const BOLINA = 48; // l'angolo a cui il timoniere stringe il vento
+// verso dove mettere la prua per arrivare a (dx, dy): dritto se si può, se no bordeggiando. S tiene le mure fra una chiamata e l'altra; libero(ang) dice se di là c'è acqua
+export function rotta(S, dx, dy, da, libero, dt) {
+  const D = Math.hypot(dx, dy), b = Math.atan2(dy, dx), r = diff(b, da); S.cd = Math.max(0, (S.cd || 0) - dt);
+  if (Math.abs(r) / G >= BOLINA - 2) { S.mura = 0; return { ang: b, bordo: false }; }
+  const lat = D * Math.sin(r), largo = cl(9, 60, D * .22); // quanto la meta sta di lato rispetto alla linea del vento
+  if (!S.mura) { S.mura = Math.sign(r) || 1; if (!libero(da + S.mura * BOLINA * G)) S.mura *= -1; S.cd = 2; }
+  const ang = m => da + m * BOLINA * G;
+  if (S.cd <= 0) {
+    const via = -S.mura * lat > largo, muro = !libero(ang(S.mura)); // sei andato abbastanza di lato, o davanti c'è la riva
+    if (via || muro && libero(ang(-S.mura))) { S.mura *= -1; S.cd = 2.5; }
+  }
+  return { ang: ang(S.mura), bordo: true };
+}
+
+// ---------- disegno ----------
+// le vele, sopra lo scafo. lato: da che parte sta il boma (±1), ap: apertura (gradi), sb: sbattono, heel: sbandamento
+export function drawVele(c, d, px, py, s, ang, q) {
+  const V = d.vela, l = d.l * s, t = performance.now() / 1000, mx = V.albero * l, boma = V.boma * l;
+  c.save(); c.translate(px, py); c.rotate(ang); c.lineJoin = c.lineCap = 'round';
+  const alza = q.su ? cl(0, 1.2, q.heel || 0) * s * .9 * q.lato : 0; // sbandata: la testa dell'albero va sottovento
+  if (!q.su) { // ammainata: raccolta sul boma, coi matafioni
+    c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = s * .3; c.beginPath(); c.moveTo(mx + s * .08, s * .1); c.lineTo(mx - boma + s * .08, s * .1); c.stroke();
+    c.strokeStyle = '#e6e0d0'; c.lineWidth = s * .26; c.beginPath(); c.moveTo(mx, 0); c.lineTo(mx - boma, 0); c.stroke();
+    c.strokeStyle = '#8a7a58'; c.lineWidth = s * .06; for (let i = 1; i < 5; i++) { const x = mx - boma * i / 5; c.beginPath(); c.moveTo(x, -s * .14); c.lineTo(x, s * .14); c.stroke(); }
+  } else {
+    const vela = (x0, y0, L, a, pancia, col) => { // una vela vista dall'alto: il bordo è la base, la pancia è gonfia sottovento
+      c.save(); c.translate(x0, y0); c.rotate(Math.PI - q.lato * a * G); const sb = q.sb ? Math.sin(t * 17) * .5 : 1, B = -q.lato * pancia * L * sb; // -lato: dopo la rotazione il sottovento è dall'altra parte
+      c.save(); c.translate(s * .25, s * .3); c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * .4, B * 2.4, L, 0); c.closePath(); c.fill(); c.restore();
+      c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(L * .2, B * 1.9, L * .65, B * 1.7 + (q.sb ? Math.sin(t * 23) * s * .12 : 0), L, 0); c.quadraticCurveTo(L * .5, B * .35, 0, 0); c.closePath(); c.fill(); c.strokeStyle = 'rgba(70,64,52,.6)'; c.lineWidth = Math.max(1, s * .035); c.stroke();
+      c.strokeStyle = 'rgba(120,112,95,.4)'; for (const k of [.3, .55, .8]) { c.beginPath(); c.moveTo(L * k, B * .2); c.lineTo(L * (k - .04), B * 1.15); c.stroke(); } // stecche
+      c.restore(); };
+    const ap = q.sb && q.a < MORTO ? Math.sin(t * 5) * 6 + 3 : q.ap;
+    if (V.fiocco) vela(l * .47, 0, (.47 - V.albero) * l * 1.05, Math.min(60, ap * .7 + 8), .27, 'rgba(238,234,222,.92)');
+    vela(mx, 0, boma, ap, q.terz ? .17 : .27, q.rotta ? 'rgba(196,186,164,.92)' : 'rgba(247,243,232,.93)');
+    const bx = mx - Math.cos(ap * G) * boma, by = Math.sin(ap * G) * boma * q.lato;
+    c.strokeStyle = '#7d6640'; c.lineWidth = Math.max(1.5, s * .08); c.beginPath(); c.moveTo(mx, 0); c.lineTo(bx, by); c.stroke();
+    c.strokeStyle = '#d9cda6'; c.lineWidth = Math.max(1, s * .035); c.beginPath(); c.moveTo((mx + bx) / 2 - boma * .2, by * .7); c.lineTo(-l * .34, 0); c.stroke(); // la scotta
+    c.strokeStyle = 'rgba(200,190,165,.9)'; c.lineWidth = Math.max(1.5, s * .09); c.beginPath(); c.moveTo(mx, 0); c.lineTo(mx, alza); c.stroke();
+  }
+  c.fillStyle = '#d8d2c2'; c.strokeStyle = '#3a342a'; c.lineWidth = Math.max(1, s * .03); c.beginPath(); c.arc(mx, alza, s * .1, 0, 7); c.fill(); c.stroke();
+  c.restore();
+}
+// raffiche sull'acqua: striature che corrono col vento. bagnato(x, y): lì c'è acqua
+const RAFF = [...Array(46)].map((_, i) => [hash(i, 31), hash(i, 32), hash(i, 33)]);
+export function drawRaffiche(c, W, H, s, rox, roy, vento, now, bagnato) {
+  if (vento.kmh < 3) return; const k = cl(.15, 1, vento.kmh / 45), dx = -Math.cos(vento.da), dy = -Math.sin(vento.da), P = 60 * s; c.save(); c.lineCap = 'round';
+  for (const [a, b, z] of RAFF) { const f = (now / 1000 * (.25 + k * .45) * (.7 + z * .6) + z * 9) % 1, m = (v, M) => ((v % M) + M) % M, x = m(a * P * 1.6 + dx * f * s * 9 - rox, P * 1.6) - s * 4, y = m(b * P + dy * f * s * 9 - roy, P) - s * 4;
+    if (x > W || y > H || !bagnato((x + rox) / s, (y + roy) / s) || !bagnato((x + rox) / s + dx * 2, (y + roy) / s + dy * 2)) continue;
+    const L = s * (.8 + z * 1.6) * (.6 + k); c.strokeStyle = `rgba(214,232,240,${Math.sin(f * Math.PI) * (.12 + k * .3)})`; c.lineWidth = Math.max(1, s * .06); c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + dx * L / 2 - dy * s * .15, y + dy * L / 2 + dx * s * .15, x + dx * L, y + dy * L); c.stroke(); }
+  c.restore();
+}
+// l'indicatore: la barca vista dall'alto col nord in alto, come sulla mappa; il vento, la zona morta, la regolazione della vela
+export function drawIndicatore(c, x, y, q) { // x, y: angolo in alto a sinistra; 262 x 190. giu: la vela è ammainata
+  const cx = x + 72, cy = y + 80, R = 50, F = (px, w = 500) => `${w} ${px}px "IBM Plex Sans",sans-serif`; c.save(); c.textBaseline = 'middle'; c.lineCap = 'round';
+  c.fillStyle = 'rgba(16,24,30,.86)'; c.strokeStyle = 'rgba(232,210,122,.45)'; c.lineWidth = 1; c.beginPath(); c.roundRect(x, y, 262, 190, 9); c.fill(); c.stroke();
+  c.fillStyle = 'rgba(60,96,118,.55)'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+  c.fillStyle = 'rgba(200,78,54,.5)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, q.da - MORTO * G, q.da + MORTO * G); c.closePath(); c.fill(); // di qui non si va
+  c.strokeStyle = 'rgba(230,238,242,.5)'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+  if (q.meta != null) { c.fillStyle = '#e8a23a'; c.beginPath(); c.arc(cx + Math.cos(q.meta) * R, cy + Math.sin(q.meta) * R, 4.5, 0, 7); c.fill(); }
+  c.save(); c.translate(cx, cy); c.rotate(q.da); c.fillStyle = '#9fd4ee'; c.beginPath(); c.moveTo(R - 8, 0); c.lineTo(R + 14, -8); c.lineTo(R + 9, 0); c.lineTo(R + 14, 8); c.closePath(); c.fill(); c.restore(); // la freccia del vento, che entra
+  c.save(); c.translate(cx, cy); c.rotate(q.ang); c.fillStyle = '#e9e2cf'; c.beginPath(); c.moveTo(27, 0); c.quadraticCurveTo(10, -12, -20, -8); c.lineTo(-20, 8); c.quadraticCurveTo(10, 12, 27, 0); c.fill();
+  if (!q.giu) { c.strokeStyle = q.sb ? '#e07a5a' : '#2d4654'; c.lineWidth = 3; c.beginPath(); c.moveTo(8, 0); c.lineTo(8 - Math.cos(q.ap * G) * 28, Math.sin(q.ap * G) * 28 * q.lato); c.stroke(); } c.restore();
+  c.textAlign = 'left'; const tx = x + 142; c.fillStyle = q.a < MORTO ? '#f09a7c' : '#f3ecd9'; c.font = F(14, 600); c.fillText(q.nome, tx, y + 22);
+  c.fillStyle = '#f3ecd9'; c.font = F(22, 600); const v = q.kmh.toFixed(1).replace('.', ','); c.fillText(v, tx, y + 48); const vw = c.measureText(v).width; c.font = F(12); c.fillText('km/h', tx + vw + 5, y + 51);
+  c.fillStyle = '#9fd4ee'; c.fillText(`${q.vento.nome}`, tx, y + 74); c.fillText(q.vento.kmh < 3 ? 'niente vento' : `da ${q.vento.verso}`, tx, y + 90); c.fillText(`${Math.round(q.vento.kmh)} km/h`, tx, y + 106);
+  if (q.terz) { c.fillStyle = '#e8d27a'; c.fillText('Vela ridotta', tx, y + 122); }
+  if (q.giu) { c.fillStyle = '#c9c2b0'; c.fillText('V: issa la vela', x + 12, y + 160); c.restore(); return; }
+  // la scotta: a sinistra cazzata, a destra lascata; la tacca verde è dove rende di più
+  const bx = x + 62, bw = 186, by = y + 150, at = g => bx + cl(0, 1, g / 90) * bw; c.fillStyle = '#c9c2b0'; c.fillText('Scotta', x + 12, by);
+  c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 6; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + bw, by); c.stroke();
+  c.strokeStyle = '#6fa05a'; c.beginPath(); c.moveTo(at(Math.max(0, q.ok - 7)), by); c.lineTo(at(q.ok + 7), by); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(at(q.sc), by, 5, 0, 7); c.fill();
+  const hy = y + 172, h = cl(0, 1, q.heel / 1.2); c.fillStyle = '#c9c2b0'; c.fillText('Sbanda', x + 12, hy); c.strokeStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.moveTo(bx, hy); c.lineTo(bx + bw, hy); c.stroke();
+  if (h > .01) { c.strokeStyle = q.heel > 1 ? '#e0523a' : q.heel > .85 ? '#e8b04a' : '#7fb0c8'; c.beginPath(); c.moveTo(bx, hy); c.lineTo(bx + h * bw, hy); c.stroke(); }
+  c.restore();
+}

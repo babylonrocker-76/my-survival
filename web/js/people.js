@@ -184,6 +184,10 @@ export const NEWS = [
   'I lealisti hanno ricucito mio fratello e non hanno voluto niente in cambio. Gli hanno solo chiesto il nome, per il registro. Tengono ancora i registri.',
   // l'Aquarama (AQUARAMA in barche.js)
   'Sul lago di Como, in una darsena sotto una villa, c\'è ancora un Riva Aquarama. Un motoscafo di mogano, sotto un telo: nessuno ha avuto il coraggio di toccarlo. Un altro dicono sia rimasto a Sarnico, sul lago d\'Iseo, dove li costruivano. Niente su quell\'acqua corre così.',
+  // gli idrovolanti e i deltaplani (volo.js)
+  'A Como e a Lecco, sul lago, ci sono ancora gli hangar degli idrovolanti, con lo scivolo che scende in acqua. Motori vecchi, senza un filo di elettronica: quelli partono ancora. Il difficile è trovare chi li sappia portare.',
+  'L\'ho visto passare basso, da nord, col motore che tossiva: un idrovolante. È sceso su quel laghetto oltre la cima del lago grande, dopo il canale, e non l\'ho più sentito ripartire.',
+  'Certi campi volo li conoscono in pochi: una striscia d\'erba, una rimessa, un deltaplano col motore sotto un telo. Ce n\'era uno a Valbrembo, uno ad Alzate, uno su in alto verso la Valchiavenna. In Valtellina e sul lago d\'Iseo, forse.',
 ];
 export const NEWS_RADIO = NEWS[22]; // chi l'ha sentita sa dove cercare la radio militare
 // alcune notizie valgono solo prima o solo dopo il collasso: indice -> [dal giorno, al giorno]

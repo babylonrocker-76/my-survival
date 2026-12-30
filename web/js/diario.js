@@ -15,7 +15,7 @@ const data = g => new Date(2026, 11, 19 + g).toLocaleDateString('it-IT', { weekd
 
 // gli edifici che vale la pena segnare quando ci entri
 const POSTI = {
-  alimentari: 'Un negozio di alimentari', supermercato: 'Un supermercato', farmacia: 'Una farmacia', ferramenta: 'Una ferramenta', bar: 'Un bar', capannone: 'Un capannone',
+  alimentari: 'Un negozio di alimentari', supermercato: 'Un supermercato', farmacia: 'Una farmacia', ferramenta: 'Una ferramenta', bar: 'Un bar', capannone: 'Un capannone', hangar: 'Un hangar',
   chiesa: 'Una chiesa', scuola: 'Una scuola', distributore: 'Un distributore', municipio: 'Il municipio, con il rifugio antiatomico', cascina: 'Una cascina', maneggio: 'Un maneggio',
   armeria: 'Un\'armeria', brico: 'Un centro bricolage', sport: 'Un negozio di sport e montagna', ospedale: 'Un ospedale', ambulatorio: 'Un ambulatorio', veterinario: 'Una clinica veterinaria',
   carabinieri: 'Una caserma dei Carabinieri', pompieri: 'Una caserma dei Vigili del Fuoco', officina: 'Un\'officina', elettronica: 'Un negozio di elettronica', abbigliamento: 'Un negozio di vestiti',

@@ -135,6 +135,13 @@ export const SKILLS = {
     fx: ['Sai issare la vela e tenere una rotta', 'A ogni livello vai il 3% più veloce, giri più in fretta e la barca regge più vento', 'Risali il vento più stretto: bordi più corti di bolina', 'Se la deriva si rovescia la raddrizzi subito: metà dell\'acqua a bordo e metà del freddo', 'Stringi ancora di più il vento; il boma non ti sorprende più quando strambi', 'La vela non si strappa più, nemmeno in piena bufera'],
     st: [['Velocità a vela', ['base', '+3%', '+6%', '+9%', '+12%', '+15%']], ['Zona morta, da ogni lato del vento', ['38°', '38°', '35°', '35°', '32°', '32°']], ['Vento che la deriva regge a tutta vela', ['38 km/h', '40 km/h', '43 km/h', '45 km/h', '47 km/h', '49 km/h']], ['Acqua a bordo dopo una scuffia', ['45%', '45%', '45%', '22%', '22%', '22%']]],
     ic: '<path d="M11 3v13M11 4c4 2 6.500 6 7 11h-7M9 7c-2 2-3.500 5-4 8h4M3 17h18l-2.500 4h-13z"/>' },
+  volo: { n: 'Volo', b: 'tecnica', at: [2, 1],
+    d: 'Pilotare idrovolanti e deltaplani a motore. Senza saper niente non ti stacchi nemmeno da terra.',
+    tip: 'Si comincia con il manuale di volo, che sta negli hangar e nelle rimesse dei campi volo, o con qualcuno che te lo insegna.',
+    how: [['Un pilota ti dà lezione', '30'], ['Leggi il manuale di volo', '12'], ['Decolli, o ti posi intero', '3'], ['Voli per 20 secondi tenendo tu i comandi', '2'], ['Voli per 20 secondi seguendo una rotta', '1']],
+    fx: ['Conosci i comandi, ma ti serve il manuale o un maestro per alzarti', 'Decolli e ti posi con tempo buono', 'Reggi più vento; gli atterraggi non rovinano quasi più l\'aereo', 'Sfrutti le correnti: consumi il 12% in meno e sali più in fretta', 'Voli anche con la foschia e la pioggia leggera', 'In caso di guasto plani lontanissimo e ti posi quasi dappertutto'],
+    st: [['Vento con cui decolla un idrovolante', ['no', '40 km/h', '45 km/h', '50 km/h', '55 km/h', '60 km/h']], ['Vento con cui decolla un deltaplano', ['no', '24 km/h', '27 km/h', '30 km/h', '33 km/h', '36 km/h']], ['Consumo in aria', ['100%', '96%', '92%', '88%', '84%', '80%']], ['Danni in un atterraggio di fortuna', ['100%', '88%', '76%', '64%', '52%', '40%']]],
+    ic: '<path d="M12 3v18M3 13l9-5 9 5M8.500 20.500l3.500-2 3.500 2"/>' },
   scasso: { n: 'Scasso', b: 'tecnica', at: [0, 2],
     d: 'Apri le porte chiuse a chiave, dove il bottino è quasi sempre intatto.',
     tip: 'Il grimaldello non fa rumore e il cacciavite pochissimo. Ascia, piede di porco e spallate si sentono da lontano.',
@@ -208,7 +215,7 @@ export const SKILLS = {
 };
 export const MANUALS = {
   manuale_bushcraft: ['legna', 'fuoco', 'acqua', 'ripari'], manuale_caccia: ['trappole', 'macellazione', 'conservazione', 'pesca'],
-  manuale_vela: ['vela'], manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'], erbario: ['raccolta', 'soccorso', 'coltivazione'],
+  manuale_volo: ['volo'], manuale_vela: ['vela'], manuale_meccanica: ['bricolage', 'meccanica', 'chimica'], manuale_elettrico: ['elettricita'], manuale_soccorso: ['soccorso'], manuale_scasso: ['scasso'], manuale_botanica: ['raccolta', 'coltivazione'], erbario: ['raccolta', 'soccorso', 'coltivazione'],
 };
 
 export function levelOf(xp) { let l = 0; for (let i = 1; i < LEVELS.length; i++) if (xp >= LEVELS[i]) l = i; return l; }

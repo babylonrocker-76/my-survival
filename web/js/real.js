@@ -6,6 +6,7 @@ import { landAt, hash, rng, TILE, insisti } from './world.js';
 import { WORLD } from './data.js';
 import { rifInBox } from './rifugi.js';
 import { moliInPiu, allunga, MOLO_W } from './moli.js';
+import { voloPezzo } from './volo.js';
 import { isolaPezzo, guardaGiardino, portaQui, suIsola, distIsola, suolo } from './isola.js';
 
 let D = null, K = null;           // dati, costanti di local.js (iniettate per evitare import circolari)
@@ -32,13 +33,13 @@ const boxInStart = bx => inStart(bx[0], bx[1]) && inStart(bx[2], bx[3]);
 // aggiunge un pezzo ai dati (gli oggetti già presenti nei dintorni di casa restano quelli di partenza)
 export function addTile(t) {
   if (!D || !K) return false; const key = t.tile[0] + ',' + t.tile[1]; if (tiles.has(key)) return false;
-  isolaPezzo(t, OSM_TILE);
+  isolaPezzo(t, OSM_TILE); const volo = voloPezzo(t, OSM_TILE);
   for (const r of t.roads) { r.box = bb(r[2]); r.f = r[3]; if (boxInStart(r.box)) continue; const i = D.roads.push(r) - 1; put('r', i, r.box, r[1] + 3); }
   for (const a of t.areas) { a.box = bb(a[1]); if (boxInStart(a.box)) continue; const i = D.areas.push(a) - 1; put('a', i, a.box); }
   for (const w of t.water) { w.box = bb(w[0] === 'area' ? w[1] : w[2]); if (boxInStart(w.box)) continue; const i = D.water.push(w) - 1; put('w', i, w.box, 3); }
   const T = OSM_TILE, [tx, ty] = t.tile; for (const p of [...(t.piers || []), ...moliInPiu(tx * T, ty * T, (tx + 1) * T, (ty + 1) * T)]) mettiMolo(p[0] === 'linea' ? [p[0], p[1], allunga(p[2]), p[3]] : p);
   const rif = tileRifugi(t), i0 = blds.length;
-  t.buildings.forEach(([kind, ring, area], i) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; const b = mkBld(blds.length, kind, ring, area), rf = rif.get(i); if (rf) { b.n = rf.n; b.rif = rf.id; b.lock = rf.lock; } blds.push(b); });
+  t.buildings.forEach(([kind, ring, area], i) => { const [x0, y0, x1, y1] = bb(ring); if (inStart((x0 + x1) / 2, (y0 + y1) / 2)) return; const b = mkBld(blds.length, kind, ring, area), rf = rif.get(i); if (rf) { b.n = rf.n; b.rif = rf.id; b.lock = rf.lock; } if (volo.has(i)) Object.assign(b, volo.get(i), { lock: 0 }); blds.push(b); });
   tiles.add(key); pezzi.set(key, [i0, blds.length]); return true;
 }
 // ---------- moli ----------
@@ -223,7 +224,7 @@ function buf(b) {
   const wall = (x, y) => M(x, y) && N4.some(([a, c]) => !M(x + a, y + c));
   for (let i = 0; i < w * h; i++) if (m[i]) { g[i] = G.CONC; o[i] = O.WALL; }
   // finestre sui tratti di muro dritti
-  if (!['capannone', 'box', 'fienile', 'vivaio'].includes(kind)) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  if (!['capannone', 'box', 'fienile', 'vivaio', 'hangar'].includes(kind)) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (!wall(x, y) || (x * 7 + y * 13) % 3) continue;
     const hz = wall(x - 1, y) && wall(x + 1, y), vt = wall(x, y - 1) && wall(x, y + 1);
     if (hz !== vt) o[y * w + x] = O.WINDOW;
@@ -231,16 +232,16 @@ function buf(b) {
   // la porta verso la strada più vicina, ma mai contro un altro edificio
   const cx = (b.x0 + b.x1 + 1) / 2, cy = (b.y0 + b.y1 + 1) / 2, nr = nearestRoad(cx, cy);
   let dvx = 0, dvy = 1; if (nr) { const l = Math.hypot(nr[1] - cx, nr[2] - cy) || 1; dvx = (nr[1] - cx) / l; dvy = (nr[2] - cy) / l; }
-  { const v = guardaGiardino(kind); if (v) [dvx, dvy] = v; }
+  { const v = b.guarda || guardaGiardino(kind); if (v) [dvx, dvy] = v; }
   const cands = [], pq = portaQui(kind);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (wall(x, y)) for (const out of N4) {
     if (M(x + out[0], y + out[1])) continue; const flat = M(x - out[0], y - out[1]) && M(x + out[1], y + out[0]) && M(x - out[1], y - out[0]);
-    cands.push([pq ? -Math.hypot(x0 + x + .5 - pq[0], y0 + y + .5 - pq[1]) - (out[0] * dvx + out[1] * dvy < 0 ? 9 : 0) : (x0 + x + .5 - cx) * dvx + (y0 + y + .5 - cy) * dvy - (flat ? 0 : 6), x, y, out]);
+    cands.push([b.volo ? 40 * (out[0] * dvx + out[1] * dvy) - Math.abs((x0 + x + .5 - cx) * dvy - (y0 + y + .5 - cy) * dvx) * 6 + (x0 + x + .5 - cx) * dvx + (y0 + y + .5 - cy) * dvy - (flat ? 0 : 3) : pq ? -Math.hypot(x0 + x + .5 - pq[0], y0 + y + .5 - pq[1]) - (out[0] * dvx + out[1] * dvy < 0 ? 9 : 0) : (x0 + x + .5 - cx) * dvx + (y0 + y + .5 - cy) * dvy - (flat ? 0 : 6), x, y, out]);
   }
   cands.sort((a, c) => c[0] - a[0]);
   const free = ([, x, y, [a, c]]) => { for (let d = 1; d <= 3; d++) if (otherAt(b, x0 + x + a * d, y0 + y + c * d)) return false; return true; };
   const [, dx, dy, out] = cands.find(free) || cands[0], side = [Math.abs(out[1]), Math.abs(out[0])];
-  const doors = [[dx, dy]], wide = ['capannone', 'maneggio', 'fienile', 'chiesa'].includes(kind) || (kind === 'box' && b.area > 20);
+  const doors = [[dx, dy]], wide = ['hangar', 'capannone', 'maneggio', 'fienile', 'chiesa'].includes(kind) || (kind === 'box' && b.area > 20);
   if (wide) for (const s of [1, -1]) { const x = dx + side[0] * s, y = dy + side[1] * s; if (wall(x, y) && !M(x + out[0], y + out[1])) { doors.push([x, y]); break; } }
   b.locked = b.lock ?? hash(b.x0, b.y0, 886) < (LOCK_P[kind] ?? .45);
   for (const [x, y] of doors) o[y * w + x] = b.locked ? O.DOOR_LOCKED : O.DOOR;
@@ -254,7 +255,7 @@ function buf(b) {
 }
 
 // ---------- riempie un lotto dai dati reali ----------
-const AREA_G = { farmland: 'FIELD', meadow: 'GRASS', grass: 'GRASS', garden: 'GRASS', park: 'GRASS', pitch: 'GRASS', recreation_ground: 'GRASS', residential: null, industrial: 'CONC', farmyard: 'DIRT',
+const AREA_G = { pista: 'GRASS', farmland: 'FIELD', meadow: 'GRASS', grass: 'GRASS', garden: 'GRASS', park: 'GRASS', pitch: 'GRASS', recreation_ground: 'GRASS', residential: null, industrial: 'CONC', farmyard: 'DIRT',
   cemetery: 'GRAVEL', plaza: 'TILES', railway: 'GRAVEL', orchard: 'GRASS', school: 'GRASS', kindergarten: 'GRASS', clinic: 'GRASS', nature_reserve: null, protected_landscape_seascape: null };
 const SIDEWALK = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
 export function realFill(lot) {
@@ -277,7 +278,7 @@ export function realFill(lot) {
     for (let y = Math.max(0, Math.floor(box[1]) - y0); y < Math.min(L, Math.ceil(box[3]) - y0 + 1); y++) { const inA = pipRow(ring, y0 + y + .5); for (let x = Math.max(0, Math.floor(box[0]) - x0); x < Math.min(L, Math.ceil(box[2]) - x0 + 1); x++) {
       if (!inA(x0 + x + .5)) continue;
       const i = y * L + x, r = H(x0 + x, y0 + y, 9);
-      if (gv) { g[i] = G[gv]; if (cls === 'farmland' || cls === 'industrial' || cls === 'plaza' || cls === 'pitch' || cls === 'farmyard') o[i] = 0; }
+      if (gv) { g[i] = G[gv]; if (cls === 'pista' || cls === 'farmland' || cls === 'industrial' || cls === 'plaza' || cls === 'pitch' || cls === 'farmyard') o[i] = 0; }
       if (cls === 'orchard') o[i] = (x0 + x) % 5 === 0 && (y0 + y) % 5 === 0 ? O.TREE : 0;
       else if ((cls === 'garden' || cls === 'park') && !o[i]) o[i] = r < .03 ? O.TREE : r < .06 ? O.BUSH : 0;
       else if (cls === 'cemetery') o[i] = (x0 + x) % 3 === 0 && (y0 + y) % 2 === 0 ? O.ROCK : 0;
@@ -368,6 +369,13 @@ export function realWaterIn(x0, y0, x1, y1) {
     for (const i of bucket.get(lx + ',' + ly)?.w || []) out.add(D.water[i]);
   }
   return [...out];
+}
+// le aree (campi, prati, piazzali) in un rettangolo
+export function realAreasIn(x0, y0, x1, y1) {
+  if (!realReady()) return [];
+  const L = K.L, out = new Set();
+  for (let ly = Math.floor(y0 / L); ly <= Math.floor(y1 / L); ly++) for (let lx = Math.floor(x0 / L); lx <= Math.floor(x1 / L); lx++) for (const i of bucket.get(lx + ',' + ly)?.a || []) out.add(i);
+  return [...out].sort((a, b) => a - b).map(i => D.areas[i]);
 }
 export const roadHasWalk = cls => SIDEWALK.has(cls);
 // posti di blocco: sugli incroci fra le strade principali (provinciali), lontani tra loro,

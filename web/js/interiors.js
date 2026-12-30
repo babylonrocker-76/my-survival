@@ -71,7 +71,7 @@ export function makeInterior(b, K, dup = 0, z = 0, stalla = false) {
       rm.x0 = Math.min(rm.x0, cx); rm.x1 = Math.max(rm.x1, cx); rm.y1 = Math.max(rm.y1, cy);
       for (const [a, c] of N4) { const nx = cx + a, ny = cy + c; if (room[ny * w + nx] < 0 && !CHIUDE.includes(ch(nx, ny))) { room[ny * w + nx] = id; q.push([nx, ny]); } } }
   }
-  const base = stalla ? G.DIRT : G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : PIETRA.has(kind) ? G.CONC : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
+  const base = stalla ? G.DIRT : G[PAV_STANZA[kind]] || (CASE.has(kind) ? G.WOOD : PIETRA.has(kind) ? G.CONC : { capannone: G.CONC, box: G.CONC, fienile: G.DIRT, maneggio: G.DIRT, hangar: G.CONC, officina: G.CONC, pompieri: G.CONC, agrario: G.CONC, centro: G.CONC, brico: G.CONC, ferramenta: G.CONC, vivaio: G.DIRT }[kind] || G.TILES);
   for (const rm of rooms) rm.g = rm.t === 'soggiorno' && hash(b.x0, b.y0, 883) < .3 ? G.CARPET : G[PAV_STANZA[rm.t]] || base;
   let start = null, locked = false;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -94,7 +94,7 @@ export function makeInterior(b, K, dup = 0, z = 0, stalla = false) {
     poly: [[X0, Y0], [X0 + w, Y0], [X0 + w, Y0 + h], [X0, Y0 + h]], inside: (tx, ty) => tx >= X0 && ty >= Y0 && tx < X0 + w && ty < Y0 + h,
     door: [X0 + start[0], Y0 + start[1] + 1, 1], start: [X0 + start[0], Y0 + start[1]], stock: null, keySpot: null, ripostiglio: null, geo: null, outG: null, perimT: null,
   });
-  if (kind === 'armeria' || kind === 'centro') inn.stock = lots;
+  if (['armeria', 'centro', 'hangar'].includes(kind)) inn.stock = lots;
   if (kind === 'casa_tua') {
     const rip = rooms.find(r => r.t === 'ripostiglio'); if (rip) inn.ripostiglio = [rip.x0, rip.y0, rip.x1, rip.y1];
     // la chiave: nella cassettiera della stanza d'ingresso, la prima che vedi entrando

@@ -260,6 +260,18 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 - **Scrivania**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 - **Schedario**: Carta (70%, 1-4) · Batterie (25%, 1-4) · Torcia elettrica (20%) · Sigarette (15%)
 
+### Hangar
+
+Il ricovero degli idrovolanti, sulla riva, con lo scivolo che scende nell'acqua. Ce n'è uno a Como, uno a Lecco e uno a Novate Mezzola; nei pochissimi campi volo c'è una rimessa più piccola, con un deltaplano a motore accanto alla pista.
+Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
+
+- **Bancale**: Corda (50%, 1-3) · Telo di plastica (50%, 1-3) · Benzina (1 l) (50%, 1-4) · Tanica vuota (40%, 1-2) · Stoffa (50%, 1-4) · Rottame metallico (40%, 1-3)
+- **Banco del meccanico**: Chiave inglese (50%) · Cacciavite (50%, 1-2) · Nastro adesivo (60%, 1-2) · Cavi elettrici (40%, 1-2) · Rottame metallico (50%, 1-3) · Tubo di gomma (50%) · Batterie (30%, 1-2)
+- **Scaffale dei ricambi**: Nastro adesivo (40%, 1-2) · Telo di plastica (40%, 1-2) · Bottiglia vuota (40%, 1-2) · Corda (30%, 1-2) · Coperta (25%) · Torcia elettrica (20%) · Guanti imbottiti (20%)
+- **Scrivania**: Cartina stradale (50%) · Tavoletta di cioccolato (25%) · Batterie (30%, 1-2) · Banconote (20%) · Fiammiferi (30%) · Kit di pronto soccorso (15%)
+- **Cassettiera**: Cartina stradale (50%) · Tavoletta di cioccolato (25%) · Batterie (30%, 1-2) · Banconote (20%) · Fiammiferi (30%) · Kit di pronto soccorso (15%)
+- **Armadietto del pilota**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%) · Chitarra classica (5%) · Stufetta elettrica (4%)
+
 ## Edifici comuni
 
 - **armadio**: Stoffa (70%, 1-4) · Giaccone invernale (20%) · Coperta (35%) · Zaino da sopravvivenza (6%) · Fotografia (15%) · Banconote (20%) · Tuta protettiva (4%) · Chitarra classica (5%) · Stufetta elettrica (4%)
@@ -482,6 +494,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Manuale dell'elettricista | varie | 0.5 kg | Cavi, batterie, pannelli solari (Usa). |
 | Manuale di primo soccorso | varie | 0.3 kg | Ferite, emorragie, fratture (Usa). |
 | Manuale di vela | varie | 0.3 kg | Andature, nodi, virate, vento forte (Usa). |
+| Manuale di volo | varie | 0.4 kg | Decollo, virate, atterraggio, idrovolanti e ultraleggeri. Pieno di appunti a matita (Usa). |
 | Manuale del fabbro | varie | 0.3 kg | Come funzionano le serrature (Usa). |
 | Guida a piante e funghi | varie | 0.4 kg | Erbe commestibili e medicinali, funghi, orto (Usa). |
 | Bacche | cibo | 0.08 kg | Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C. |

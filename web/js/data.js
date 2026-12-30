@@ -582,6 +582,7 @@ Object.assign(ITEMS, {
   manuale_elettrico: { n: 'Manuale dell\'elettricista', cat: 'varie', w: 0.5, book: 1, d: 'Cavi, batterie, pannelli solari (Usa).' },
   manuale_soccorso: { n: 'Manuale di primo soccorso', cat: 'varie', w: 0.3, book: 1, d: 'Ferite, emorragie, fratture (Usa).' },
   manuale_vela: { n: 'Manuale di vela', cat: 'varie', w: 0.3, book: 1, d: 'Andature, nodi, virate, vento forte (Usa).' },
+  manuale_volo: { n: 'Manuale di volo', cat: 'varie', w: 0.4, book: 1, d: 'Decollo, virate, atterraggio, idrovolanti e ultraleggeri. Pieno di appunti a matita (Usa).' },
   manuale_scasso: { n: 'Manuale del fabbro', cat: 'varie', w: 0.3, book: 1, d: 'Come funzionano le serrature (Usa).' },
   manuale_botanica: { n: 'Guida a piante e funghi', cat: 'varie', w: 0.4, book: 1, d: 'Erbe commestibili e medicinali, funghi, orto (Usa).' },
   bacche: { n: 'Bacche', cat: 'cibo', w: 0.08, food: [5, 2, 2], rad: 6, d: 'Rosa canina, biancospino, prugnolo: poche calorie, molta vitamina C.' },
@@ -837,6 +838,19 @@ BUILDINGS.centro = { n: 'Centro di accoglienza', d: 'Il capannone della protezio
 export const CENTRO_STOCK = {
   armadio: [{ fucile_ass: 1, mun556: 60 }, { giubbotto_tattico: 1, elmetto_bal: 1 }, { visore: 1, batteria: 4 }, { granata: 3, fumogeno: 1 }, { pistola: 1, mun9: 30, ottica: 1 }],
   bancale: [{ razione: 6 }, { tuta_nbc: 1, maschera_nbc: 1 }, { mimetica: 1, fumogeno: 2 }, { geiger: 1, ioduro: 2 }, { sacco_pelo: 1, acqua: 6 }, { binocolo: 1, walkie: 1 }],
+};
+// ---------- gli hangar degli idrovolanti e le rimesse dei campi volo (volo.js) ----------
+Object.assign(LOOT, {
+  hangar_casse: [['corda', .5, 1, 3], ['plastica', .5, 1, 3], ['benzina', .5, 1, 4], ['tanica', .4, 1, 2], ['stoffa', .5, 1, 4], ['rottame', .4, 1, 3]],
+  hangar_banco: [['chiave_inglese', .5, 1, 1], ['cacciavite', .5, 1, 2], ['nastro', .6, 1, 2], ['cavi', .4, 1, 2], ['rottame', .5, 1, 3], ['tubo', .5, 1, 1], ['batteria', .3, 1, 2], ['candela', .2, 1, 2]].filter(r => ITEMS[r[0]]),
+  hangar_scaffale: [['nastro', .4, 1, 2], ['plastica', .4, 1, 2], ['bottiglia', .4, 1, 2], ['corda', .3, 1, 2], ['coperta', .25, 1, 1], ['torcia', .2, 1, 1], ['guanti', .2, 1, 1]].filter(r => ITEMS[r[0]]),
+  hangar_ufficio: [['mappa_carta', .5, 1, 1], ['caffe', .3, 1, 2], ['cioccolato', .25, 1, 1], ['batteria', .3, 1, 2], ['denaro', .2, 1, 1], ['fiammiferi', .3, 1, 1], ['kit_medico', .15, 1, 1]].filter(r => ITEMS[r[0]]),
+});
+BUILDINGS.hangar = { n: 'Hangar', d: 'Il ricovero degli idrovolanti, sulla riva, con lo scivolo che scende nell\'acqua. Ce n\'è uno a Como, uno a Lecco e uno a Novate Mezzola; nei pochissimi campi volo c\'è una rimessa più piccola, con un deltaplano a motore accanto alla pista.', sh: 0.65, roof: '#8f999d', dims: [20, 22, 15, 17, 0], floor: 'CONC', layout: 'rooms',
+  loot: { bancale: ['hangar_casse', 'Bancale'], attrezzi: ['hangar_banco', 'Banco del meccanico'], scaffale: ['hangar_scaffale', 'Scaffale dei ricambi'], scrivania: ['hangar_ufficio', 'Scrivania'], cassetto: ['hangar_ufficio', 'Cassettiera'], armadio: ['armadio', 'Armadietto del pilota'] } };
+// quello che c'è di sicuro: la benzina per l'aereo e il manuale
+export const HANGAR_STOCK = {
+  bancale: [{ benzina: 24, tanica: 1 }, { benzina: 8, tubo: 1 }], cassetto: [{ manuale_volo: 1 }], armadio: [{ coperta: 1, binocolo: 1 }], scaffale: [{ nastro: 2, plastica: 2 }],
 };
 // ---------- la corrente: generatori, pannelli portatili, batterie e quello che ci si attacca (energia.js) ----------
 Object.assign(ITEMS, {

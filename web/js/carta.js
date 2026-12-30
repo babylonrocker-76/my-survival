@@ -23,10 +23,11 @@ const ICONE = {
   tazza: 'M5 8h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 5h-2M8 5V3M12 5V3',
   chiave: 'M20 6a5 5 0 0 1-7 6L7 20l-3-3 8-6a5 5 0 0 1 6-7l-3 3 2 2z',
   scudo: 'M12 2.5l8 3V11c0 5-3.5 8.5-8 10.5-4.5-2-8-5.5-8-10.5V5.5zM8.5 11.5l2.5 2.5 4.5-5',
+  aereo: 'M12 3v18M3 12l9-4 9 4M9 20l3-2 3 2',
   missione: 'M12 4v10M12 19v.8',
   punto: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
 };
-const ICONA_DI = { miss: 'missione', faz: 'bandiera', banda: 'bandiera', lealisti: 'bandiera', casa: 'casa', barconi: 'barca', lago: 'barca', lagonord: 'barca', isola: 'casa', castello: 'casa', kayak: 'barca', barca: 'barca', animali: 'cavallo', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', grande: 'tenda', campo: 'tenda', perche: 'tenda', confine: 'bandiera', bk: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
+const ICONA_DI = { miss: 'missione', faz: 'bandiera', banda: 'bandiera', lealisti: 'bandiera', casa: 'casa', barconi: 'barca', lago: 'barca', lagonord: 'barca', isola: 'casa', castello: 'casa', kayak: 'barca', pilota: 'aereo', hangar: 'aereo', aereo: 'aereo', barca: 'barca', animali: 'cavallo', maneggio: 'cavallo', armeria: 'armi', rifugio: 'monte', nord: 'monte', centro: 'tenda', grande: 'tenda', campo: 'tenda', perche: 'tenda', confine: 'bandiera', bk: 'bandiera', staffetta: 'radio', piazza: 'chiesa', provinciale: 'strada', cascina: 'cascina', ferramenta: 'martello', bar: 'tazza', officina: 'chiave' };
 export const iconaDi = id => ICONA_DI[String(id).split(':')[0]] || (/^armi:/.test(id || '') ? /carabinieri/.test(id) ? 'scudo' : 'armi' : '') || (/^capt:/.test(id || '') ? 'radio' : /^al/.test(id || '') ? 'albero' : 'punto');
 export const iconaSvg = (ic, col = COL.elenco) => `<svg class="ico" viewBox="0 0 24 24" style="background:${col}" aria-hidden="true"><path d="${ICONE[ic]}"/></svg>`;
 const tracciati = {};

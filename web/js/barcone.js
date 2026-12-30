@@ -73,7 +73,7 @@ export function lungo(pts, f) { // il punto a una frazione f della rotta
 // posti dei cavalli sul ponte, nel ricovero di prua: [x, y] in metri dal centro
 // le luci esterne: [x, y, raggio in metri, forza]. Due fari di coperta (prua e poppa), la lampada della timoneria e i fili di lampadine sui fianchi
 export const FARI = [[8.2, 0, 10, 1], [-8.9, 0, 9, 1], [.2, 0, 6, .95], [4.2, -2.3, 6.5, .85], [4.2, 2.3, 6.5, .85], [-4.8, -2.3, 6.5, .85], [-4.8, 2.3, 6.5, .85]];
-export const DECK = { horses: [[4.1, -1.05], [4.1, 1.05]], dog: [-.2, 1.3], boat: [-5, 2.55] }; // boat: il kayak issato, fuori dalla tuga lungo il fianco
+export const DECK = { horses: [[4.1, -1.05], [4.1, 1.05]], dog: [-.2, 1.3], boat: [-5, 2.55], gru: [-5, -3.15] }; // boat: il kayak issato, fuori dalla tuga lungo il fianco; gru: la barca a remi, appesa alle gruette dall'altra parte
 export function drawBarge(c, b, l, w, s, shade, o) {
   const R = (col, x, y, W, H) => { c.fillStyle = col; c.fillRect(x * s, y * s, W * s, H * s); }, rr = (col, x, y, W, H, r) => { c.fillStyle = col; c.beginPath(); c.roundRect(x * s, y * s, W * s, H * s, r * s); c.fill(); };
   const line = (col, k, ...p) => { c.strokeStyle = col; c.lineWidth = Math.max(1, s * k); c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s)); c.stroke(); };

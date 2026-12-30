@@ -7,11 +7,11 @@ import { drawAereo, ombraAereo } from './volo.js';
 
 // l = lunghezza, w = larghezza (m); kmh = a remi (o a pedali); mot = a motore; load = kg che regge, te compreso;
 // oar = cosa serve per spingerla; dog = c'è posto per il cane; land = si trova tirata in secco; drag = si può trascinare a terra;
-// deck = leggera: si issa a bordo di un barcone; sleep = come ci si dorme; wind = quanto la frena il vento
+// deck = si issa a bordo di un barcone: 'sella' (leggera, sulle selle lungo il fianco) o 'gru' (appesa alle gruette, dall'altra parte); sleep = come ci si dorme; wind = quanto la frena il vento
 export const BOATS = {
-  kayak: { n: 'Kayak', f: 0, deck: true, l: 3.9, w: .75, kmh: 10, sprint: 1.15, load: 130, oar: 'pagaia', land: true, drag: .75, wind: .35, cols: ['#c9482e', '#d9a521', '#2f7f9e', '#5c8a3a'] },
-  canoa: { n: 'Canoa', f: 1, deck: true, l: 4.8, w: .95, kmh: 6.5, load: 250, oar: 'pagaia', dog: true, land: true, drag: .6, wind: .45, sleep: .3, cols: ['#3f6b45', '#8c2f26', '#a9743c'] },
-  barca: { n: 'Barca a remi', f: 1, l: 4.2, w: 1.5, kmh: 5, load: 380, oar: 'remi', dog: true, lock: .45, wind: .3, sleep: .45, cols: ['#4d7391', '#7f9a78', '#b9b2a0', '#8c4a35'] },
+  kayak: { n: 'Kayak', f: 0, deck: 'sella', l: 3.9, w: .75, kmh: 10, sprint: 1.15, load: 130, oar: 'pagaia', land: true, drag: .75, wind: .35, cols: ['#c9482e', '#d9a521', '#2f7f9e', '#5c8a3a'] },
+  canoa: { n: 'Canoa', f: 1, deck: 'sella', l: 4.8, w: .95, kmh: 6.5, load: 250, oar: 'pagaia', dog: true, land: true, drag: .6, wind: .45, sleep: .3, cols: ['#3f6b45', '#8c2f26', '#a9743c'] },
+  barca: { n: 'Barca a remi', f: 1, deck: 'gru', l: 4.2, w: 1.5, kmh: 5, load: 380, oar: 'remi', dog: true, lock: .45, wind: .3, sleep: .45, cols: ['#4d7391', '#7f9a78', '#b9b2a0', '#8c4a35'] },
   lucia: { n: 'Lucia', f: 1, l: 5.8, w: 1.8, kmh: 4.2, load: 700, oar: 'remi', dog: true, lock: .4, wind: .3, sleep: .6, cols: ['#7a5230', '#6a4526'] },
   pedalo: { n: 'Pedalò', f: 0, l: 3.4, w: 1.7, kmh: 4.5, load: 320, oar: null, dog: true, lock: .55, wind: .4, sleep: .4, cols: ['#e2c23a', '#d8654a', '#5aa3bd'] },
   gommone: { n: 'Gommone', f: 0, l: 3.2, w: 1.6, kmh: 3, mot: 18, load: 400, oar: 'pagaia', dog: true, land: true, drag: .55, wind: .55, sleep: .5, tank: 12, cons: 25, cols: ['#4a4f55', '#6d7a4c', '#b8bcbd'] },
@@ -113,6 +113,8 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
   }
   if (b.type === 'barcone') { drawBarge(c, b, l, w, s, shade, o);
     if (o.deck) { const [x, y] = DECK.boat; c.fillStyle = '#4a3220'; for (const k of [-1.2, 1.2]) c.fillRect((x + k - .1) * s, (y - .75) * s, .2 * s, 1.15 * s); drawBoat(c, { ...o.deck, ang: 0 }, x * s, y * s, s); } // la barca issata, sulle sue selle
+    if (o.gru) { const [x, y] = DECK.gru; c.save(); c.translate(s * .3, -s * .1); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x * s, y * s, 2.1 * s, .72 * s, 0, 0, 7); c.fill(); c.restore(); drawBoat(c, { ...o.gru, ang: 0 }, x * s, y * s, s); // la barca a remi, appesa alle gruette
+      for (const k of [-1.45, 1.25]) { c.lineCap = 'round'; for (const [col2, w2] of [['#1f2326', .2], ['#c9ced1', .11]]) { c.strokeStyle = col2; c.lineWidth = w2 * s; c.beginPath(); c.moveTo((x + k) * s, -2.2 * s); c.lineTo((x + k) * s, y * s); c.stroke(); } c.fillStyle = '#2b2f32'; c.beginPath(); c.arc((x + k) * s, -2.2 * s, .17 * s, 0, 7); c.fill(); c.fillStyle = '#d8c9a0'; c.beginPath(); c.arc((x + k) * s, y * s, .12 * s, 0, 7); c.fill(); } }
     c.restore(); return; }
   if (d.volo) { c.save(); c.rotate(-b.ang); c.translate(s * .35, s * .45); c.rotate(b.ang); ombraAereo(c, b.type, s, .3); c.restore(); drawAereo(c, b.type, col, s, { on: b.on, segnala: o.segnala }); c.restore(); return; }
   c.save(); c.translate(s * .08, s * .1); c.fillStyle = 'rgba(0,0,0,.28)'; if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .2); } c.fill(); c.restore();

@@ -1500,7 +1500,7 @@ function contextActions() {
     A.push(['boat', st.below ? 'Quadro di bordo' : `Al timone del «${g.name}»`, `${g.on ? 'Motore acceso' : 'Motore spento'} · gasolio ${Math.round(g.fuel)} l · batterie ${fmtN(g.batt * .05)} kWh`, st.below ? '' : 'Clic dx', () => bargePanel(g)]);
     if (g.fari || g.batt > 1 && dayLight() < .5) A.push(['light', g.fari ? 'Spegni le luci esterne' : 'Accendi le luci esterne', 'Ponte e acqua intorno al barcone', '', () => { bargeAct(g, 'fari'); closeModal(); }]);
     if (!st.below) { A.push(['door', 'Scendi sotto coperta', 'Cabine, salone, cucina, bagno', 'E', 'e']); if (bargeShore(g)) A.push(['walk', 'Scendi a riva', 'Con la passerella', '', () => leaveBarge('riva')]);
-      const t = issabile(g), k = deckOf(g); if (t) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(10)} min`, '', () => bargeAct(g, 'issa')]); else if (k && !g.on) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva, ${durata(5)} min`, '', () => bargeAct(g, 'kayak')]); } }
+      for (const t of issabili(g)) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(issaMin(t))} min`, '', () => bargeAct(g, 'issa:' + t.id)]); if (!g.on) for (const k of issate(g)) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva, ${durata(5)} min`, '', () => bargeAct(g, 'kayak:' + k.id)]); } }
     const b = g ? null : myBoat(); if (b) {
     if (b.fill > 25) A.push(['drop', 'Svuota la barca', `Acqua dentro: ${Math.round(b.fill)}%`, '', () => boatAct(b, 'bail'), true]);
     { const g = barconeVicino(b); if (g) A.push(['boat', `Lega al barcone «${g.name}» e sali`, legaTxt(g, b), '', () => boardBarge(g)]); }
@@ -7311,7 +7311,7 @@ function launchRaft(tx, ty) { // la zattera si costruisce sulla riva, a un passo
   const sp = launchSpot(b); if (!sp) { log('Una zattera va costruita vicino all\'acqua, a pochi passi dalla riva.'); return false; }
   [b.x, b.y] = sp; bTouch(b); return true;
 }
-const boatsInView = k => isPocket(st.x) ? [] : [...blive.values()].filter(b => !b.gone && !b.su && Math.abs(b.x - st.x) < 160 / k && Math.abs(b.y - st.y) < 110 / k).map(b => { const me = b.id === st.boat; return [b, { segnala: b.pil && pilS().s < 3 && !me, afloat: me || tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER, corsa: me && planando() ? Math.abs(PL.v) / KMH / BOATS[b.type].mot : 0, wake: me || trainaChi(b)?.id === st.boat && st.boat ? Math.min(1, boatV / 6) : 0, crew: me, deck: isBarge(b) && deckOf(b), cima: b.cima && trainaChi(b) ? b.cima : null, sotto: me || !b.alto && (tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER || lotOver(Math.floor(b.x), Math.floor(b.y))) }]; });
+const boatsInView = k => isPocket(st.x) ? [] : [...blive.values()].filter(b => !b.gone && !b.su && Math.abs(b.x - st.x) < 160 / k && Math.abs(b.y - st.y) < 110 / k).map(b => { const me = b.id === st.boat; return [b, { segnala: b.pil && pilS().s < 3 && !me, afloat: me || tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER, corsa: me && planando() ? Math.abs(PL.v) / KMH / BOATS[b.type].mot : 0, wake: me || trainaChi(b)?.id === st.boat && st.boat ? Math.min(1, boatV / 6) : 0, crew: me, deck: isBarge(b) && deckOf(b), gru: isBarge(b) && gruOf(b), cima: b.cima && trainaChi(b) ? b.cima : null, sotto: me || !b.alto && (tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER || lotOver(Math.floor(b.x), Math.floor(b.y))) }]; });
 // ---------- in volo ----------
 // Idrovolanti e deltaplani a motore. In volo.js: dove sono, il disegno, il terreno visto dall'alto. I numeri: BOATS[tipo].volo.
 // A terra e in acqua sono barche come le altre, col gas e il timone di planaStep. b.vola: { q: quota } da quando si stacca; volando il gioco segue solo voloPasso e renderVolo.
@@ -7987,15 +7987,18 @@ function terrSegni(s, rox, roy) { // chi si vede: un segno sul posto, o al bordo
 // ---------- i barconi di Lecco ----------
 // Tre grandi barche ormeggiate alle boe, al largo del lungolago: senza passerella, ci si arriva solo dall'acqua (numeri, rotte e disegno in barcone.js).
 // st.boat: sei al timone; st.below: sei sotto coperta (l'interno è una zona a parte, come negli edifici, e st.door è dove galleggia la barca).
-// b.tows: le barche legate a poppa, in fila (la prima è quella più vicina). b.deck: il kayak (o la canoa) issato a bordo, che ha su = id del barcone. Un cavallo a bordo ha ab = id del barcone, e resta fermo nel ricovero di prua o nella stalla di sotto.
+// b.tows: le barche legate a poppa, in fila (la prima è quella più vicina). b.deck: il kayak (o la canoa) issato a bordo, b.gru: la barca a remi, dall'altra parte; chi è issato ha su = id del barcone. Un cavallo a bordo ha ab = id del barcone, e resta fermo nel ricovero di prua o nella stalla di sotto.
 const isBarge = b => b?.type === 'barcone', bargeBelow = () => st.below ? boatOf(st.below) : null, bargeOn = () => bargeBelow() || (isBarge(myBoat()) ? myBoat() : null);
 const barges = () => st.barges ? Object.values(st.boats || {}).filter(isBarge) : [];
 const moored = b => b.lock || !!b.moor; // incatenato alla sua boa, o ormeggiato da te
-const deckOf = g => { const t = g.deck && boatOf(g.deck); return t && !t.gone ? t : null; };
+const POSTO = { sella: 'deck', gru: 'gru' }, postoBarca = t => POSTO[BOATS[t.type].deck]; // i due posti a bordo per le barche (il campo del barcone)
+const issata = (g, p) => { const t = g[p] && boatOf(g[p]); return t && !t.gone ? t : null; }, deckOf = g => issata(g, 'deck'), gruOf = g => issata(g, 'gru');
+const issate = g => [deckOf(g), gruOf(g)].filter(Boolean), postoLibero = (g, t) => !!postoBarca(t) && !issata(g, postoBarca(t));
 // la barca leggera che si può issare: quella a poppa, o una accanto allo scafo (anche a riva, a barcone ormeggiato)
-const issabile = g => deckOf(g) ? null : [...fila(g), ...[...blive.values()].filter(t => t.id !== st.boat && boatDist(g, t.x, t.y) < 5)].find(t => t && !t.gone && !t.su && !t.lock && BOATS[t.type].deck) || null;
-function issa(g, t) { bTouch(t); t.su = g.id; t.fill = 0; g.deck = t.id; slega(t); if (st.drag === t.id) st.drag = null; bargeStep(0); }
-function cala(g) { const t = deckOf(g); g.deck = null; if (!t) return null; delete t.su; const sp = accanto(g, t); if (sp) [t.x, t.y] = sp; t.ang = g.ang; return t; }
+const issabili = g => { const L2 = [...new Set([...fila(g), ...[...blive.values()].filter(t => t.id !== st.boat && boatDist(g, t.x, t.y) < 5)])].filter(t => !t.gone && !t.su && !t.lock && postoLibero(g, t) && !fila(t).length); return L2.filter((t, i) => L2.findIndex(o => postoBarca(o) === postoBarca(t)) === i); }; // la prima per ogni posto libero
+const issaMin = t => postoBarca(t) === 'gru' ? 15 : 10; // la barca a remi pesa di più
+function issa(g, t) { bTouch(t); t.su = g.id; t.fill = 0; g[postoBarca(t)] = t.id; slega(t); if (st.drag === t.id) st.drag = null; bargeStep(0); }
+function cala(g, t = issate(g)[0]) { if (!t || t.su !== g.id) return null; for (const p of Object.values(POSTO)) if (g[p] === t.id) g[p] = null; delete t.su; const sp = accanto(g, t); if (sp) [t.x, t.y] = sp; t.ang = g.ang; return t; }
 function accanto(b, t) { // dove si cala una barca: a poppa o di fianco
   const l = BOATS[t.type].l / 2, w = BOATS[t.type].w / 2;
   for (const [k, q] of [[-10.6 - l, 0], [-6, -2.9 - w], [-6, 3.3 + w]]) { const x = b.x + Math.cos(b.ang) * k - Math.sin(b.ang) * q, y = b.y + Math.sin(b.ang) * k + Math.cos(b.ang) * q; if (boatable(Math.floor(x), Math.floor(y)) && !fila(b).some(o => o !== t && boatDist(o, x, y) < w)) return [x, y]; }
@@ -8013,7 +8016,7 @@ const traini = () => Object.values(st.boats || {}).filter(b => !b.gone && !b.su 
 const trainaChi = t => traini().find(g => fila(g).includes(t)) || null; // il barcone, o la barca, che la traina
 function slega(t) { const g = trainaChi(t); if (g) g.tows = g.tows.filter(id => id !== t.id); return g; }
 const barconeVicino = b => aereo(b) ? undefined : barges().filter(g => boatDist(g, b.x, b.y) < 14).sort((p, q) => boatDist(p, b.x, b.y) - boatDist(q, b.x, b.y))[0]; // dalla barca su cui sei: a portata di cima
-const legaTxt = (g, b) => fila(g).length < FILA_MAX ? `${boatN(b)}: resta a poppa e viene dove va lui${BOATS[b.type].vela ? ', con la vela giù' : ''}` : !deckOf(g) && BOATS[b.type].deck ? 'A poppa non c\'è più posto: la issi a bordo' : `A poppa ce ne sono già ${FILA_MAX}: resta libera lì accanto`;
+const legaTxt = (g, b) => fila(g).length < FILA_MAX ? `${boatN(b)}: resta a poppa e viene dove va lui${BOATS[b.type].vela ? ', con la vela giù' : ''}` : postoLibero(g, b) ? 'A poppa non c\'è più posto: la issi a bordo' : `A poppa ce ne sono già ${FILA_MAX}: resta libera lì accanto`;
 function lega(b, t) { if (fila(b).length >= filaMax(b)) return false; const sue = fila(t); slega(t); bTouch(b); bTouch(t); t.tows = []; t.on = false; t.vela = 0; t.alto = false; if (st.drag === t.id) st.drag = null; b.tows.push(t.id);
   for (const o of sue) if (o !== b && fila(b).length < filaMax(b)) b.tows.push(o.id); // quella che aveva dietro si mette in fila anche lei, se c'è posto
   if (!isBarge(b) || BOATS[t.type].vela || BOATS[t.type].l > 6) { t.x = b.x - Math.cos(b.ang) * 40; t.y = b.y - Math.sin(b.ang) * 40; } // lunga e con l'albero: filaStep la mette dritta dietro, non di traverso contro la poppa
@@ -8140,14 +8143,14 @@ function boardBarge(b) {
   if (st.packAt) return log('Prima riprendi lo zaino.');
   if (aim) endAim();
   const from = myBoat(), wasDry = !from && !waterHere(), wd = waterHere(), rode = !!st.horse;
-  if (from) { from.on = false; from.vela = 0; sfxEngine(null); bTouch(from); if (!lega(b, from) && !deckOf(b) && BOATS[from.type].deck) issa(b, from); } // a poppa non c'è più posto: se è leggera si issa, se no resta libera lì accanto
+  if (from) { from.on = false; from.vela = 0; sfxEngine(null); bTouch(from); if (!lega(b, from) && postoLibero(b, from)) issa(b, from); } // a poppa non c'è più posto: se è leggera si issa, se no resta libera lì accanto
   if (st.horse) { const h = st.horse; st.parkedHorse = { ...h, x: st.x, y: st.y, tied: true }; st.horse = null; st.running = false; }
   bTouch(b); b.seen = 1; st.drag = null; st.boat = b.id; st.x = b.x; st.y = b.y; st.dir = b.ang; boatV = 0; path = null; action = null; st.hidden = false; waterC.k = ''; waterWas = 0; env = null; closeModal();
   const up = []; for (const r of bargeHorses()) { if (r.ab === b.id || altri().includes(r)) continue; const n = r === st.cargoHorse ? cargoNpc() : horseNpc(); if (n ? !n.tied && n.follow && Math.hypot(n.x - b.x, n.y - b.y) < 60 : rode && r === st.parkedHorse) { horseAboard(r, n, b); up.push(r.name); } }
   bargeStep(0);
   log(`${from ? `Ti affianchi, ${from.su ? `tiri su ${boatLow(from)}` : trainaChi(from) ? `leghi ${boatLow(from)} a poppa` : `lasci libera lì accanto la tua barca (${boatLow(from)}: a poppa ce ne sono già ${FILA_MAX})`} e ti issi a bordo` : wasDry ? 'Sali dalla passerella' : 'Afferri la scaletta di poppa e ti tiri su, grondante'}: barcone «${b.name}».${dogNpc() && !dogNpc().tied && Math.hypot(dogNpc().x - b.x, dogNpc().y - b.y) < 60 ? ` ${st.dog.name} salta su e si scrolla.` : ''}${up.length ? ` ${up.join(' e ')} ${up.length > 1 ? 'salgono' : 'sale'} dalla piattaforma a pelo d'acqua e ${up.length > 1 ? 'vanno' : 'va'} nel ricovero di prua, sulla paglia.` : ''}`, '#8fb36a');
   if (wd > 1 || (st.wet || 0) > 50) log('Sotto coperta ci sono una stufa, una doccia calda e un letto vero. Premi E per scendere.', '#e8d27a');
-  if (from && issabile(b) === from) log(`${boatN(from)}: puoi issarlo a bordo, dal pannello del barcone. Così non resta in acqua e viene con te ovunque.`, '#e8d27a');
+  if (from && issabili(b).includes(from)) log(`${boatN(from)}: puoi issare anche questa barca a bordo, dal pannello del barcone. Così non resta in acqua e viene con te ovunque.`, '#e8d27a');
   if (saidOnce('bargeHow')) log(`Dal timone (clic destro sul barcone): motore, ormeggio, rotte lunghe. ${b.lock ? 'È incatenato alla boa: per muoverti devi liberarlo.' : ''}`, '#e8d27a');
   save();
 }
@@ -8159,9 +8162,9 @@ function goBelow(b) {
 function goUp() {
   const b = bargeBelow(), from = [st.x, st.y]; st.below = null; st.boat = b.id; st.x = b.x; st.y = b.y; st.dir = b.ang; crossed(from); chasers = []; for (const k of ['s', 'arrowdown', 'w', 'arrowup']) keyHold.add(k); waterC.k = ''; sfxDoor(false); bargeStep(0);
 }
-function leaveBarge(how, to, quale) { // 'riva', 'barca' (quale: una di quelle legate a poppa), 'kayak' (quella issata) o 'tuffo'
+function leaveBarge(how, to, quale) { // 'riva', 'barca' (quale: una di quelle legate a poppa), 'kayak' (quale: una di quelle issate) o 'tuffo'
   const b = bargeOn(); if (!b) return false; if (st.below) goUp(); closeModal();
-  const mine = bargeHorses(b), nm = mine.map(r => r.name).join(' e '), tow = how === 'kayak' ? cala(b) : quale || fila(b)[0];
+  const mine = bargeHorses(b), nm = mine.map(r => r.name).join(' e '), tow = how === 'kayak' ? cala(b, quale) : quale || fila(b)[0];
   if (how === 'riva') { const sp = to || bargeShore(b); if (!sp) { log('Sei troppo lontano dalla riva: avvicinati, oppure scendi in acqua.'); return false; }
     if (b.on) { b.on = false; sfxEngine(null); } st.boat = null; [st.x, st.y] = sp; path = null; action = null; waterC.k = ''; stepX = null;
     if (!b.stay) mine.forEach((r, i) => horseAshore(r, horseSpot(sp[0] + 1 + i, sp[1] + 1) || sp)); const d = dogNpc(); if (d && !d.tied) { d.x = sp[0]; d.y = sp[1]; }
@@ -8171,7 +8174,7 @@ function leaveBarge(how, to, quale) { // 'riva', 'barca' (quale: una di quelle l
   if (b.on) { b.on = false; sfxEngine(null); }
   if (how === 'kayak' && !tow) return false;
   if ((how === 'barca' || how === 'kayak') && tow && !tow.gone) { if (how === 'barca') slega(tow); st.boat = null; const sp = launchSpot(tow) || [tow.x, tow.y]; st.boat = st.boatLast = tow.id; [st.x, st.y] = sp; tow.x = st.x; tow.y = st.y; boatV = 0; path = null; action = null; waterC.k = '';
-    log(`${how === 'kayak' ? 'Lo cali col paranco, scendi dalla scaletta e ci sali' : 'Molli la cima e passi su'}: ${boatLow(tow)}.${mine.length ? ` ${nm}: ti ${mine.length > 1 ? 'aspettano' : 'aspetta'} a bordo.` : ''}`); return true; }
+    log(`${how === 'kayak' ? 'La cali col paranco, scendi dalla scaletta e ci sali' : 'Molli la cima e passi su'}: ${boatLow(tow)}.${mine.length ? ` ${nm}: ti ${mine.length > 1 ? 'aspettano' : 'aspetta'} a bordo.` : ''}`); return true; }
   for (const [k, q] of [[-11, 0], [0, 4], [0, -4], [-7, 4], [-7, -4], [11, 0]]) { const x = b.x + Math.cos(b.ang) * k - Math.sin(b.ang) * q, y = b.y + Math.sin(b.ang) * k + Math.cos(b.ang) * q; if (!boatable(Math.floor(x), Math.floor(y))) continue;
     st.boat = null; st.x = x; st.y = y; path = null; action = null; waterC.k = ''; stepX = null; log(`Scendi dalla scaletta di poppa ed entri in acqua: ti si mozza il fiato.${mine.length ? ` ${nm}: a bordo, all'asciutto. Se da riva fischi (.) ti ${mine.length > 1 ? 'raggiungono' : 'raggiunge'} a nuoto.` : ''}`, '#9ac3e0'); return true; }
   return false;
@@ -8194,7 +8197,7 @@ function bargeStep(dt) { // dopo il movimento, anche da sotto coperta
     const [k, q] = DECK.horses[i] || [4.1 - 2.2 * (i >> 1), DECK.horses[i % 2][1]], c = Math.cos(b.ang), s = Math.sin(b.ang), at = S && b === b2 ? S.stalls[i] || S.stalls[0] : [b.x + c * k - s * q, b.y + s * k + c * q];
     [r.x, r.y] = at; r.tied = true; if (n) { [n.x, n.y] = at; n.dir = S && b === b2 ? -Math.PI / 2 : b.ang; n.tied = n.aboard = true; n.follow = n.moving = false; } });
   for (const b of traini()) filaStep(b);
-  for (const b of barges()) { const t = deckOf(b); if (!t) { b.deck = null; continue; } t.su = b.id; t.x = b.x; t.y = b.y; t.ang = b.ang; } // quella issata va dove va il barcone
+  for (const b of barges()) for (const p of Object.values(POSTO)) { const t = issata(b, p); if (!t) { b[p] = null; continue; } t.su = b.id; t.x = b.x; t.y = b.y; t.ang = b.ang; } // quelle issate vanno dove va il barcone
   if (!on && !isPocket(st.x)) for (const b of barges().sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))) if (!b.seen && Math.hypot(b.x - st.x, b.y - st.y) < 350) { b.seen = 1; if (!st.bargeTold) { st.bargeTold = 1; sting('discover'); log(`Al largo del lungolago, a ${Math.round(Math.hypot(b.x - st.x, b.y - st.y) / 10) * 10} m verso ${dirOf(b.x - st.x, b.y - st.y)}, ci sono dei barconi enormi, incatenati alle boe. Nessuna passerella: per salirci bisogna arrivarci dall\'acqua, a nuoto o con una barca. Segui l\'indicazione sul bordo dello schermo.`, '#e8d27a'); save(); } }
 }
 function bargeDrift(b, w, here) { // senza ormeggio e a motore spento il vento lo porta via, piano, finché non trova la riva
@@ -8257,7 +8260,7 @@ function bargePanel(b) {
   const info = [`Scafo d'acciaio di 20 metri: <strong>${hullTxt(b)}</strong>${b.lock ? ' · <strong>incatenato alla boa</strong>' : b.moor ? ` · <strong>ormeggiato ${b.moor[2] ? 'a riva' : 'all\'ancora'}</strong>` : ' · <strong>non ormeggiato</strong>'}`,
     `Motore diesel: <strong>${b.eng < 0 ? 'guasto' : b.on ? 'acceso' : 'funziona'}</strong>, meccanico, senza un chip · ${d.mot} km/h · gasolio <strong>${fmtN(b.fuel)} / ${d.tank} l</strong> (${Math.floor(b.fuel / d.cons * 100)} km)`,
     `Batterie: <strong>${fmtN(b.batt * .05)} / ${fmtN(battMax(b) * .05)} kWh</strong> · ${PAN0 + (b.pan || 0)} pannelli, ora ${Math.round(panK(b) * sunK(sunElev(st.t), wx()) * 50)} watt${b.dirt > .12 ? ` (<strong>coperti al ${Math.round(b.dirt * 100)}%</strong>)` : ''} · acqua dolce: <strong>${Math.round(b.h2o)} / ${H2O_MAX} l</strong>`,
-    `Fieno: <strong>${b.hay} razioni</strong> · carico ${fmtN(sumKg(b.cargo))} kg${F.length ? ` · al traino: ${F.map(boatLow).join(', ')}` : ''}${deckOf(b) ? ` · issato a bordo: ${boatLow(deckOf(b))}` : ''}${hs.length ? ` · a bordo: ${esc(hs.map(r => r.name).join(', '))}` : ''}`].join('<br>');
+    `Fieno: <strong>${b.hay} razioni</strong> · carico ${fmtN(sumKg(b.cargo))} kg${F.length ? ` · al traino: ${F.map(boatLow).join(', ')}` : ''}${issate(b).length ? ` · a bordo col paranco: ${issate(b).map(boatLow).join(', ')}` : ''}${hs.length ? ` · a bordo: ${esc(hs.map(r => r.name).join(', '))}` : ''}`].join('<br>');
   if (!on) A.push(['board', myBoat() ? `Lega la tua barca e sali a bordo` : 'Sali a bordo', myBoat() ? legaTxt(b, myBoat()) : waterHere() ? 'Dalla scaletta di poppa' : near ? 'Dalla riva' : 'Senza passerella: ci si arriva solo dall\'acqua', near]);
   else {
     if (low) A.push(['sopra', 'Sali al timone', 'Sul ponte', true]); else A.push(['sotto', 'Scendi sotto coperta', 'E', true]);
@@ -8267,9 +8270,8 @@ function bargePanel(b) {
     else { const sh = bargeShore(b); A.push(['ormeggia', sh ? 'Ormeggia a riva' : 'Getta l\'ancora qui', sh ? 'Cime a terra e passerella fuori: resta qui, e ci sali a piedi' : 'Il barcone resta fermo dov\'è, lontano da tutti', true]); }
     A.push(['rotta', 'Rotta lunga', moored(b) ? 'Prima molla l\'ormeggio' : b.on ? 'Scegli un porto del lago: il barcone ci va da solo a 5 km/h' : 'Prima avvia il motore', !moored(b) && b.on]);
     const sh = bargeShore(b); A.push(['riva', 'Scendi a riva', sh ? 'Con la passerella' : 'Avvicinati: clic sulla riva', !!sh]);
-    { const t = issabile(b), k = deckOf(b); // il kayak: su e giù
-      if (t) A.push(['issa', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(10)} min. Resta legato lungo il fianco e viene con te, anche nelle rotte lunghe`, true]);
-      if (k) A.push(['kayak', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva o in giro, ${durata(5)} min. Il barcone resta qui`, !b.on], ['cala', `Cala in acqua: ${boatLow(k)}`, F.length >= FILA_MAX ? `A poppa ce ne sono già ${FILA_MAX}` : `Lo leghi a poppa, ${durata(5)} min`, F.length < FILA_MAX && !b.on], ['dcarico', `Carico: ${boatLow(k)}`, `${fmtN(sumKg(k.cargo || {}))} kg`, true]); }
+    { for (const t of issabili(b)) A.push(['issa:' + t.id, `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(issaMin(t))} min. Resta ${postoBarca(t) === 'gru' ? 'appesa alle gruette' : 'sulle selle'} lungo il fianco e viene con te, anche nelle rotte lunghe`, true]); // su e giù
+      for (const k of issate(b)) A.push(['kayak:' + k.id, `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva o in giro, ${durata(5)} min. Il barcone resta qui`, !b.on], ['cala:' + k.id, `Cala in acqua: ${boatLow(k)}`, F.length >= FILA_MAX ? `A poppa ce ne sono già ${FILA_MAX}` : `Resta legata a poppa, ${durata(5)} min`, F.length < FILA_MAX && !b.on], ['dcarico:' + k.id, `Carico: ${boatLow(k)}`, `${fmtN(sumKg(k.cargo || {}))} kg`, true]); }
     A.push(['tuffo', 'Scendi in acqua', 'Dalla scaletta di poppa. È gelida', true]);
     if (hs.length) A.push(['stay', b.stay ? 'Cavalli: restano a bordo' : 'Cavalli: scendono con te', 'Quando sbarchi a riva', true, 'Cambia']);
     A.push(['luci', b.luci ? 'Spegni le luci di bordo' : 'Accendi le luci di bordo', b.batt > 1 ? 'Sotto coperta. Consumano poco' : 'Batterie scariche', b.luci || b.batt > 1]);
@@ -8309,10 +8311,11 @@ function bargeAct(b, a) {
   if (a === 'sotto') return goBelow(b);
   if (a === 'sopra') { closeModal(); return goUp(); }
   if (a === 'riva' || a === 'barca' || a === 'tuffo') return leaveBarge(a);
-  if (a === 'kayak') { fai(5); return leaveBarge(a); }
-  if (a === 'issa') { const t = issabile(b); if (!t) return again(0); issa(b, t); st.energy = Math.max(0, st.energy - 2); save(); return again(10, `Passi due cime sotto lo scafo e tiri su col paranco: ${boatLow(t)}, a bordo, legato sulle selle lungo il fianco.`); }
-  if (a === 'cala') { const t = cala(b); if (!t) return again(0); lega(b, t); bargeStep(0); save(); return again(5, `Lo cali in acqua e lo leghi a poppa: ${boatLow(t)}.`); }
-  if (a === 'dcarico') { const t = deckOf(b); if (!t) return; closeModal(); return openContainer('vb' + t.id, boatN(t), t.cargo ??= {}, true); }
+  if (/^(issa|kayak|cala|dcarico):/.test(a)) { const [k, id] = a.split(':'), t = boatOf(id); if (!t || (k === 'issa' ? !issabili(b).includes(t) : t.su !== b.id)) return again(0);
+    if (k === 'kayak') { fai(5); return leaveBarge(k, null, t); }
+    if (k === 'issa') { issa(b, t); st.energy = Math.max(0, st.energy - (postoBarca(t) === 'gru' ? 4 : 2)); save(); return again(issaMin(t), `Passi due cime sotto lo scafo e tiri su col paranco: ${boatLow(t)}, a bordo, ${postoBarca(t) === 'gru' ? 'appesa alle gruette' : 'sulle selle'} lungo il fianco.`); }
+    if (k === 'cala') { if (b.on || fila(b).length >= FILA_MAX) return again(0); cala(b, t); lega(b, t); bargeStep(0); save(); return again(5, `Molli il paranco piano, e resta legata a poppa: ${boatLow(t)}.`); }
+    closeModal(); return openContainer('vb' + t.id, boatN(t), t.cargo ??= {}, true); }
   if (a === 'rotta') return rottePanel(b);
   if (a === 'radio') { b.batt -= .5; return openRadio(); }
   if (a === 'cargo') { closeModal(); return openContainer('vb' + b.id, bargeN(b), b.cargo, true); }
@@ -11880,7 +11883,7 @@ Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uc
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { cavalli: { npc: r => r === st.cargoHorse ? cargoNpc() : altroNpc(r), v: () => toggleHorse(), chiudi: () => closeModal(), carica: s => loadGame(s) }, horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
-Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
+Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabili: b => issabili(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { castello: { S: () => castS(), qui: () => castIn(), b: castB, inn: () => innerOf(castB(), st.mods), usa: (id, x, y) => castUsa(id, x, y), up: id => castCostruisci(id), panel: () => castPanel(), su: () => terrSu(), giu: () => scendi(), vedi: () => vedetta.T, guarda: () => { terrVedi(); terrGuarda(); }, entra: k => goIn(realBldsOf(k)[0]), esci: () => goOut(), go: (x, y) => { [st.x, st.y] = [x, y]; env = null; path = null; } } });
 Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
 Object.assign(window.dbg, { storia: { ABB, BK, punti: () => abbPunti(), guarda: k => abbGuarda(k), bivio: () => bkBivio(), visita: i => bkVisita(i), step: () => { bkT = 1; bkStep(0); abbStep(); }, pos: i => bkPos(i), traccia: (...a) => bkTraccia(...a), mil: id => PISTA.find(c => c.id === id), campi: () => campiAt(), grande: () => grandeAt(), morti: () => mortiQui(), centri: () => { centriT = 9; centriStep(0); } } });

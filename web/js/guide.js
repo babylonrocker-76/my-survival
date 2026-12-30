@@ -193,7 +193,7 @@ export const GUIDE = [
     <li>Cane e cavalli salgono con te dalla piattaforma di poppa. La barca con cui arrivi resta <b>legata a poppa</b>.</li>
     <li>Puoi <b>trainare fino a quattro barche</b>, in fila: kayak, barche a remi, barche a vela, gommoni, lance a motore. Accanto al barcone, «Qui e ora» ti propone <b>Lega al barcone e sali</b>. Portale una alla volta e sali a bordo, oppure avvicina il barcone e scegli <b>Lega a poppa</b> dal suo pannello. Da lì le sleghi o ci passi sopra. Con le barche al traino vai un po' più piano e consumi di più.</li>
     <li>Con un <b>tubo</b> puoi <b>travasare la benzina</b> fra gommoni e lance legati insieme, dal pannello del barcone o da quello della barca. Il barcone va a gasolio: quello si prende solo dai mezzi diesel, dai porti e dagli altri barconi.</li>
-    <li><b>Kayak e canoa</b> si issano a bordo: scegli <b>Issa a bordo</b> dal pannello del barcone. Viaggiano con te, anche in rotta lunga, e li ricali in acqua quando vuoi.</li>
+    <li><b>Kayak, canoa e barca a remi</b> si issano a bordo: scegli <b>Issa a bordo</b> dal pannello del barcone. C'è posto per una barca a remi da un lato e per un kayak o una canoa dall'altro. Viaggiano con te, anche in rotta lunga, e le ricali in acqua quando vuoi.</li>
     <li><b>E</b> per scendere <b>sotto coperta</b>: letti veri, doccia calda, cucina, caffè, film, stalla. Il <b>quadro di bordo</b> comanda luci, stufa, potabilizzatore, motore.</li>
     <li><b>Ormeggialo</b> dove vuoi: a un molo o a riva, con la passerella, o all'ancora in mezzo al lago. Senza ormeggio il vento lo sposta.</li>
     <li>Le <b>batterie</b> si caricano coi pannelli sul tetto e col motore: puoi montare altri pannelli e altre batterie. Pulisci i vetri da cenere e neve.</li>

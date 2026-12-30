@@ -91,7 +91,10 @@ const LOOK = { kayak: [.5, .5], canoa: [.36, .36], barca: [.42, .08], lucia: [.4
 export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o.cima: dove è legata (mondo); o.afloat: è in acqua
   const d = BOATS[b.type]; if (!d) return;
   const l = d.l * s, w = d.w * s, col = b.c || d.cols[0], t = performance.now() / 1000, wood = '#a98556';
-  if (o.cima) { // la cima tesa verso il barcone, o verso la barca davanti
+  if (o.cima && d.volo) { // l'aereo: due cime, una per galleggiante, che si riuniscono a poppa di chi traina
+    const hx = px + (o.cima[0] - b.x) * s, hy = py + (o.cima[1] - b.y) * s, C = Math.cos(b.ang) * s, S = Math.sin(b.ang) * s;
+    c.lineCap = 'round'; for (const [col2, w2] of [['rgba(0,0,0,.45)', .14], ['#d8c9a0', .08]]) { c.strokeStyle = col2; c.lineWidth = Math.max(1, s * w2); c.beginPath(); for (const q of [-1.5, 1.5]) { c.moveTo(hx, hy); c.lineTo(px + C * 3.8 - S * q, py + S * 3.8 + C * q); } c.stroke(); }
+  } else if (o.cima) { // la cima tesa verso il barcone, o verso la barca davanti
     const hx = px + (o.cima[0] - b.x) * s, hy = py + (o.cima[1] - b.y) * s, x = px + Math.cos(b.ang) * l * .46, y = py + Math.sin(b.ang) * l * .46;
     c.lineCap = 'round'; for (const [col2, w2] of [['rgba(0,0,0,.45)', .14], ['#d8c9a0', .08]]) { c.strokeStyle = col2; c.lineWidth = Math.max(1, s * w2); c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo((hx + x) / 2 + s * .12, (hy + y) / 2 + s * .12, x, y); c.stroke(); } }
   c.save(); c.translate(px, py); c.rotate(b.ang); c.lineJoin = 'round';

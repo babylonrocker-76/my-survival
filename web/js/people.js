@@ -188,10 +188,14 @@ export const NEWS = [
   'A Como e a Lecco, sul lago, ci sono ancora gli hangar degli idrovolanti, con lo scivolo che scende in acqua. Motori vecchi, senza un filo di elettronica: quelli partono ancora. Il difficile è trovare chi li sappia portare.',
   'L\'ho visto passare basso, da nord, col motore che tossiva: un idrovolante. È sceso su quel laghetto oltre la cima del lago grande, dopo il canale, e non l\'ho più sentito ripartire.',
   'Certi campi volo li conoscono in pochi: una striscia d\'erba, una rimessa, un deltaplano col motore sotto un telo. Ce n\'era uno a Valbrembo, uno ad Alzate, uno su in alto verso la Valchiavenna. In Valtellina e sul lago d\'Iseo, forse.',
+  // dopo l'abbandono dei bunker (bunker.js)
+  'In città è arrivata gente dalle montagne, a piedi, in gruppo. Avevano tutti lo stesso sacchetto: la stessa roba, divisa in parti uguali. Fra loro c\'erano dei soldati, ma non davano ordini a nessuno.',
+  'Nei boschi si vede qualche fuoco che prima non c\'era. Non sono bande: spengono appena ti avvicini, e se parli piano rispondono.',
+  'Un soldato mi ha dato la sua giubba, perché tanto non gli serviva più. Diceva che gli ordini erano finiti prima delle scatolette, ma di poco.',
 ];
 export const NEWS_RADIO = NEWS[22]; // chi l'ha sentita sa dove cercare la radio militare
 // alcune notizie valgono solo prima o solo dopo il collasso: indice -> [dal giorno, al giorno]
-const NEWS_DAYS = { 3: [0, 6], 8: [0, 6], 9: [3, 99], 15: [7, 99], 16: [7, 12], 17: [8, 99], 18: [8, 99], 19: [8, 99], 20: [9, 99], 21: [9, 99], 23: [7, 99], 24: [8, 99], 25: [8, 99], 26: [9, 99], 27: [8, 99] };
+const NEWS_DAYS = { 3: [0, 6], 8: [0, 6], 9: [3, 99], 15: [7, 99], 16: [7, 12], 17: [8, 99], 18: [8, 99], 19: [8, 99], 20: [9, 99], 21: [9, 99], 23: [7, 99], 24: [8, 99], 25: [8, 99], 26: [9, 99], 27: [8, 99], 32: [19, 999], 33: [19, 999], 34: [19, 999] };
 export const NEWS_FAZ = new Set([23, 24, 25, 26, 27]); // chi le sente ha scoperto che le divise si sono divise
 export const newsOk = (i, day) => !NEWS_DAYS[i] || day >= NEWS_DAYS[i][0] && day <= NEWS_DAYS[i][1];
 // le bugie dei delinquenti: servono ad attirarti da qualche parte, o a liberarsi di te

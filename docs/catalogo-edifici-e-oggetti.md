@@ -262,7 +262,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 
 ### Hangar
 
-Il ricovero degli idrovolanti, sulla riva, con lo scivolo che scende nell'acqua. Ce n'è uno a Como, uno a Lecco e uno a Novate Mezzola; nei pochissimi campi volo c'è una rimessa più piccola, con un deltaplano a motore accanto alla pista.
+Il ricovero degli idrovolanti, sulla riva, con lo scivolo che scende nell'acqua. Ce n'è uno a Como, uno a Lecco e uno a Novate Mezzola; nei pochissimi campi volo c'è una rimessa più piccola, con un deltaplano a motore accanto alla pista. In cima al lago tre hangar danno su una pista asfaltata, con gli aerei abbandonati.
 Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un po').
 
 - **Bancale**: Corda (50%, 1-3) · Telo di plastica (50%, 1-3) · Benzina (1 l) (50%, 1-4) · Tanica vuota (40%, 1-2) · Stoffa (50%, 1-4) · Rottame metallico (40%, 1-3)
@@ -371,7 +371,7 @@ Al coperto non si assorbono radiazioni (solo se il tetto è crollato ne entra un
 | Banconote | varie | 0.005 kg | Ormai buone solo per accendere il fuoco. |
 | Set di grimaldelli | attrezzo | 0.05 kg | Apre le serrature senza rumore, con pazienza. |
 | Cacciavite | attrezzo | 0.1 kg | Forza le serrature e smonta piccole cose. |
-| Nastro rosso | varie | 0.01 kg | Un pezzo di nastro passato sotto una porta d'acciaio. Ha un nodo: stanno bene. |
+| Nastro rosso | varie | 0.01 kg | Un pezzo di nastro che i tuoi ti hanno lasciato in un bunker. Ha un nodo: stanno bene. |
 | Biglietto della tua famiglia | varie | 0.01 kg | «Sono passati i carabinieri, porta a porta. Ci portano in un centro di raccolta, non dicono dove. Non uscire, c'è il coprifuoco. Ti aspettiamo. Ti vogliamo bene.» |
 | Pistola semiautomatica | difesa | 0.9 kg | Calibro 9. Serve munizioni 9 mm. |
 | Fucile da caccia | difesa | 3.2 kg | Doppietta calibro 12. Usa cartucce. |

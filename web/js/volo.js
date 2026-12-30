@@ -1,6 +1,7 @@
 // Idrovolanti e deltaplani a motore: dove si trovano, hangar, scivoli e piste, disegno e terreno visto dall'alto.
 // Coordinate in caselle (1 casella = 1 m), y verso sud. Come si vola sta in game.js («in volo»).
 import { hash, landAt, elevAt, slopeAt, snowLine, toKm, TILE } from './world.js';
+import { AEREI, CAMPO as LAGO, drawRuote, ombraRuote, drawAsfalto } from './aerei.js';
 
 const T = (lat, lon) => { const [kx, ky] = toKm(lon, lat); return [kx / TILE, ky / TILE]; };
 // Gli hangar della storia, con scivolo e idrovolante: ci sono in ogni partita. riva = dove l'acqua comincia, n = verso l'acqua,
@@ -38,6 +39,12 @@ export function sitiVolo() {
     const v = [e[1] * k.lato, -e[0] * k.lato], u = [-v[1], v[0]], c = [m[0] - v[0] * 27, m[1] - v[1] * 27]; // v: dalla rimessa verso la pista
     sitiC.push({ id: k.id, tipo: 'campo', n: k.n, x: c[0], y: c[1], v, u, ring: quad(c, u, v, -7, 7, 5.5, -5.5), area: 154, piazzale: quad(c, u, v, -8, 8, 5, 10), porta: [c[0] + v[0] * 7.5, c[1] + v[1] * 7.5],
       pista: { a, b, w: 18, ang: Math.atan2(e[1], e[0]), ring: quad(m, e, v, -l / 2 - 6, l / 2 + 6, -10, 10) }, largo: quad(c, u, v, -22, 22, 6, 22), posto: { x: c[0] + v[0] * 14 + u[0] * 13, y: c[1] + v[1] * 14 + u[1] * 13, ang: Math.atan2(e[1], e[0]) }, manica: [c[0] + u[0] * 10 + v[0] * 9, c[1] + u[1] * 10 + v[1] * 9] }); }
+  { // il campo volo vero e proprio, in cima al lago: pista asfaltata, tre hangar, gli aerei abbandonati (aerei.js)
+    const [cx, cy] = T(...LAGO.at), m = LAGO.mezza, R = (x0, y0, x1, y1) => quad([cx, cy], [1, 0], [0, 1], x0, x1, y0, y1), P = ([x, y, ...z]) => [cx + x, cy + y, ...z], v = [0, -1], u = [1, 0], [px0, py0, px1, py1] = LAGO.piazzale;
+    sitiC.push({ id: LAGO.id, tipo: 'aeroporto', n: LAGO.n, x: cx, y: cy, v, u, r: m + 60, edifici: LAGO.hangar.map(([x, y, w, d]) => ({ ring: quad([cx + x, cy + y], u, v, -w / 2, w / 2, d / 2, -d / 2), area: w * d })),
+      piazzale: R(px0, py0, px1, py1), asfalto: [R(-m, -LAGO.w / 2, m, LAGO.w / 2), R(px0, py0, px1, py1), ...LAGO.raccordi.map(q => R(...q))], porta: [cx + LAGO.hangar[1][0], cy + 66],
+      pista: { a: [cx - m, cy], b: [cx + m, cy], w: LAGO.w, ang: 0, ring: R(-m - 50, -34, m + 50, 20) }, largo: R(px0 - 8, 14, px1 + 8, py1 + 4), manica: P(LAGO.manica),
+      K: { cisterna: P(LAGO.cisterna), carrello: P(LAGO.carrello), verricello: P(LAGO.verricello), fusti: P(LAGO.fusti) }, aerei: LAGO.aerei.map(([tipo, x, y, ang, q]) => ({ tipo, x: cx + x, y: cy + y, ang, q })) }); }
   return sitiC;
 }
 export const sitoVolo = id => sitiVolo().find(s => s.id === id);
@@ -46,11 +53,11 @@ export const sitoVolo = id => sitiVolo().find(s => s.id === id);
 export function voloPezzo(t, L) {
   const out = new Map(), [tx, ty] = t.tile;
   for (const s of sitiVolo()) { if (Math.floor(s.x / L) !== tx || Math.floor(s.y / L) !== ty) continue;
-    const zone = [s.ring, s.piazzale, ...(s.pista ? [s.pista.ring] : [])]; t.buildings = t.buildings.filter(([, r]) => { let x = 0, y = 0; for (const p of r) { x += p[0] / r.length; y += p[1] / r.length; } return !zone.some(z => dentro(z, x, y)) && !r.some(p => dentro(s.ring, ...p)); });
-    if (s.pista) t.areas.push(['pista', s.pista.ring], ['pista', s.largo]); t.areas.push(['industrial', s.piazzale]);
+    const E = s.edifici || [s], zone = [...E.map(e => e.ring), ...(s.asfalto || []), s.piazzale, ...(s.pista ? [s.pista.ring] : [])]; t.buildings = t.buildings.filter(([, r]) => { let x = 0, y = 0; for (const p of r) { x += p[0] / r.length; y += p[1] / r.length; } return !zone.some(z => dentro(z, x, y)) && !r.some(p => E.some(e => dentro(e.ring, ...p))); });
+    if (s.pista) t.areas.push(['pista', s.pista.ring], ['pista', s.largo]); for (const q of s.asfalto || [s.piazzale]) t.areas.push(['industrial', q]);
     if (s.scivolo) (t.piers ||= []).push(['area', 1, s.scivolo, 0]);
   }
-  for (const s of sitiVolo()) if (Math.floor(s.x / L) === tx && Math.floor(s.y / L) === ty) { t.buildings.push(['hangar', s.ring, s.area]); out.set(t.buildings.length - 1, { n: s.n, volo: s.id, guarda: s.v }); }
+  for (const s of sitiVolo()) if (Math.floor(s.x / L) === tx && Math.floor(s.y / L) === ty) for (const e of s.edifici || [s]) { t.buildings.push(['hangar', e.ring, e.area]); out.set(t.buildings.length - 1, { n: s.n, volo: s.id, guarda: s.v }); }
   return out;
 }
 export function dentro(R, x, y) { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const [xi, yi] = R[i], [xj, yj] = R[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
@@ -63,6 +70,7 @@ function elica(c, s, x, r, on, t) { // il disco dell'elica, o la pala ferma
 }
 // l'aereo visto da sopra, con la prua verso +x (la tela è già girata). o.on: motore acceso; o.barra: quanto è inclinato, -1..1; o.pilota: ce n'è uno a bordo, o.segnala: sventola il telo
 export function drawAereo(c, tipo, col, s, o = {}) {
+  if (AEREI[tipo]) return drawRuote(c, tipo, col, s, o);
   const t = performance.now() / 1000, orlo = (w = .06) => { c.strokeStyle = 'rgba(20,18,16,.62)'; c.lineWidth = Math.max(.7, s * w); c.stroke(); }, P = (...p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s)); c.closePath(); };
   c.save(); c.lineJoin = 'round'; c.scale(1, 1 - Math.min(.28, Math.abs(o.barra || 0) * .28)); // in virata l'ala si vede di scorcio
   if (tipo === 'idrovolante') {
@@ -99,6 +107,7 @@ export function drawAereo(c, tipo, col, s, o = {}) {
     c.rotate(a + 1.2); c.strokeStyle = '#5b4a2e'; c.lineWidth = Math.max(1, .14 * s); c.beginPath(); c.moveTo(0, 0); c.lineTo(.62 * s, 0); c.stroke(); c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(.58 * s, -.05 * s); c.quadraticCurveTo(1.1 * s, -.5 * s + a * .2 * s, 1.75 * s, -.25 * s); c.lineTo(1.7 * s, .5 * s); c.quadraticCurveTo(1.1 * s, .3 * s - a * .2 * s, .58 * s, .2 * s); c.closePath(); c.fill(); c.restore(); }
 }
 export function ombraAereo(c, tipo, s, a) { // la sagoma, per l'ombra
+  if (AEREI[tipo]) return ombraRuote(c, tipo, s, a);
   c.fillStyle = `rgba(10,12,16,${a})`; const P = p => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x * s, y * s) : c.moveTo(x * s, y * s)); c.closePath(); c.fill(); };
   if (tipo === 'idrovolante') P([[4.3, 0], [3.6, .5], [2.17, .6], [2.17, 5.4], [.55, 5.4], [.55, .6], [-3.3, .25], [-3.3, 1.8], [-4.2, 1.75], [-4.2, -1.75], [-3.3, -1.8], [-3.3, -.25], [.55, -.6], [.55, -5.4], [2.17, -5.4], [2.17, -.6], [3.6, -.5]]);
   else P([[2.1, 0], [-1.35, 4.95], [-1.75, 5], [-.8, 1.5], [-1.4, 0], [-.8, -1.5], [-1.75, -5], [-1.35, -4.95]]);
@@ -114,14 +123,14 @@ export function drawHangar(c, b, ox, oy, s, neve) {
   for (let i = 0; i < 7; i++) { c.fillStyle = 'rgba(122,64,32,.2)'; c.beginPath(); c.ellipse(hash(i, b.i, 3) * W, hash(i, b.i, 4) * D, s * (.5 + hash(i, 9) * 1.4), s * .5, 0, 0, 7); c.fill(); }
   if (neve) { c.fillStyle = 'rgba(238,243,247,.72)'; c.fillRect(W * .1, 0, W * .8, D); }
   c.strokeStyle = 'rgba(20,18,16,.6)'; c.lineWidth = Math.max(1, s * .09); c.strokeRect(0, 0, W, D);
-  if (!campo) { c.save(); c.translate(W / 2, D * .55); c.scale(sito && sito.v[1] > .2 ? -1 : 1, sito && sito.v[1] > .2 ? -1 : 1); c.fillStyle = 'rgba(178,48,34,.9)'; c.font = `800 ${s * 2.5}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (c.getTransform().a * c.getTransform().d - c.getTransform().b * c.getTransform().c < 0) c.scale(1, -1); c.fillText('AERO', 0, 0); c.restore(); }
+  if (sito?.tipo === 'hangar') { c.save(); c.translate(W / 2, D * .55); c.scale(sito && sito.v[1] > .2 ? -1 : 1, sito && sito.v[1] > .2 ? -1 : 1); c.fillStyle = 'rgba(178,48,34,.9)'; c.font = `800 ${s * 2.5}px "IBM Plex Sans",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (c.getTransform().a * c.getTransform().d - c.getTransform().b * c.getTransform().c < 0) c.scale(1, -1); c.fillText('AERO', 0, 0); c.restore(); }
   c.fillStyle = '#3a4146'; c.fillRect(W * .07, -s * .32, W * .86, s * .42); c.fillStyle = campo ? '#7b8570' : '#94724a'; for (const [x, l] of [[.09, .28], [.63, .28]]) c.fillRect(W * x, -s * .24, W * l, s * .3); // il portone scorrevole
   c.restore();
 }
 // quello che sta per terra: le strisce dello scivolo, i segni della pista
 export function drawVoloSuolo(c, r, vede) {
   const X = x => x * r.s - r.ox, Y = y => y * r.s - r.oy, s = r.s, via = R => { c.beginPath(); R.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); };
-  for (const q of sitiVolo()) { if (!vede(q.x, q.y, q.pista ? 180 : 45)) continue;
+  for (const q of sitiVolo()) { if (!vede(q.x, q.y, q.r || (q.pista ? 180 : 45))) continue; if (q.asfalto) { drawAsfalto(c, r, q); continue; }
     if (q.scivolo) { const [a, b, d] = q.scivolo, len = Math.hypot(d[0] - b[0], d[1] - b[1]); via(q.scivolo); const g = c.createLinearGradient(X((a[0] + b[0]) / 2), Y((a[1] + b[1]) / 2), X((d[0] + q.scivolo[3][0]) / 2), Y((d[1] + q.scivolo[3][1]) / 2)); g.addColorStop(0, '#8d8a83'); g.addColorStop(.6, '#74766f'); g.addColorStop(1, '#4e5e5e'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(30,30,28,.55)'; c.lineWidth = Math.max(1, s * .08); c.stroke();
       c.strokeStyle = 'rgba(20,24,24,.32)'; for (let k = .8; k < len; k += .8) { const f = k / len; c.beginPath(); c.moveTo(X(a[0] + (q.scivolo[3][0] - a[0]) * f), Y(a[1] + (q.scivolo[3][1] - a[1]) * f)); c.lineTo(X(b[0] + (d[0] - b[0]) * f), Y(b[1] + (d[1] - b[1]) * f)); c.stroke(); }
       c.fillStyle = 'rgba(70,92,58,.35)'; via([...[.72, 1].flatMap(f => [[a[0] + (q.scivolo[3][0] - a[0]) * f, a[1] + (q.scivolo[3][1] - a[1]) * f], [b[0] + (d[0] - b[0]) * f, b[1] + (d[1] - b[1]) * f]].slice()).map((p, i, L) => [L[0], L[1], L[3], L[2]][i])]); c.fill(); } // le alghe in fondo
@@ -186,7 +195,7 @@ export function drawStrumenti(c, x, y, q) { // 452 x 92
   const quadrante = (i, f, su, giu, tacche, rosso) => { c.fillStyle = '#0c1115'; c.beginPath(); c.arc(cx[i], cy, R, 0, 7); c.fill(); c.strokeStyle = '#6d7780'; c.lineWidth = 2; c.stroke(); const A = k => 2.36 + k * 4.71;
     if (rosso) { c.strokeStyle = '#b8402c'; c.lineWidth = 3.5; c.beginPath(); c.arc(cx[i], cy, R - 4, A(0), A(rosso)); c.stroke(); } c.strokeStyle = '#9aa4ab'; c.lineWidth = 1.2; for (let k = 0; k <= tacche; k++) { const a = A(k / tacche); c.beginPath(); c.moveTo(cx[i] + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3)); c.lineTo(cx[i] + Math.cos(a) * (R - 9), cy + Math.sin(a) * (R - 9)); c.stroke(); }
     const a = A(Math.max(0, Math.min(1, f))); c.strokeStyle = '#f4d35e'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(cx[i] - Math.cos(a) * 6, cy - Math.sin(a) * 6); c.lineTo(cx[i] + Math.cos(a) * (R - 10), cy + Math.sin(a) * (R - 10)); c.stroke(); t(su, cx[i], cy + 13, F(13, 700)); t(giu, cx[i], cy + 26, F(9.5), '#a9b1b6'); };
-  quadrante(0, q.kmh / q.vmax, Math.round(q.kmh), 'km/h', 8, q.stallo / q.vmax); quadrante(1, q.quota / q.tang, Math.round(q.quota / 10) * 10, 'm di quota', 6); quadrante(2, q.fuel / q.tank, q.fuel < 10 ? q.fuel.toFixed(1).replace('.', ',') : Math.round(q.fuel), 'l di benzina', 4, .14);
+  quadrante(0, q.kmh / q.vmax, Math.round(q.kmh), 'km/h', 8, q.stallo / q.vmax); quadrante(1, q.quota / q.tang, Math.round(q.quota / 10) * 10, 'm di quota', 6); if (q.vario != null) quadrante(2, .5 + q.vario / 24, (q.vario > 0 ? '+' : '') + q.vario.toFixed(1).replace('.', ','), 'm/s su e giù', 6); else quadrante(2, q.fuel / q.tank, q.fuel < 10 ? q.fuel.toFixed(1).replace('.', ',') : Math.round(q.fuel), 'l di benzina', 4, .14);
   const bx = x + 368, by = cy - 4; c.save(); c.translate(bx, by - 5); c.strokeStyle = '#6d7780'; c.lineWidth = 2; c.fillStyle = '#0c1115'; c.beginPath(); c.arc(0, 0, 27, 0, 7); c.fill(); c.stroke(); for (const [n, a] of [['N', -Math.PI / 2], ['E', 0], ['S', Math.PI / 2], ['O', Math.PI]]) t(n, Math.cos(a) * 20, Math.sin(a) * 20, F(9, 700), n === 'N' ? '#e0573c' : '#a9b1b6');
   if (q.meta != null) { c.save(); c.rotate(q.meta); c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(29, 0); c.lineTo(36, -5); c.lineTo(36, 5); c.closePath(); c.fill(); c.restore(); } c.rotate(q.ang); c.fillStyle = '#f4d35e'; c.beginPath(); c.moveTo(14, 0); c.lineTo(-9, -7); c.lineTo(-5, 0); c.lineTo(-9, 7); c.closePath(); c.fill(); c.restore();
   t(`${Math.round(q.alt / 5) * 5} m dal suolo`, bx, y + 78, F(11, 600), q.alt < 60 ? '#f0a24a' : '#cfd5d8'); c.restore();

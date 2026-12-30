@@ -350,7 +350,8 @@ function drawRoof(c, b, ox, oy, s, destr) {
 
 // Disegna la scena. cam = centro in caselle (float). Ritorna nulla.
 const eAcqua = g => g === G.WATER;
-const lottoAcqua = k => sprites['lago' + k] ||= mk(T * L, c => { for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) c.drawImage(sprites['g' + G.WATER][hash(x + k * L, y, 2) * 4 | 0], x * T, y * T); });
+// tela in memoria (willReadFrequently), come quella del buio: su alcune schede video le tele nascoste così grandi arrivano vuote, e il lago restava nero. Se è vuota lo stesso, false: si va casella per casella
+const lottoAcqua = k => sprites['lago' + k] ??= (() => { const c = document.createElement('canvas'); c.width = c.height = T * L; const x = c.getContext('2d', { willReadFrequently: true }); if (!x) return false; for (let v = 0; v < L; v++) for (let u = 0; u < L; u++) x.drawImage(sprites['g' + G.WATER][hash(u + k * L, v, 2) * 4 | 0], u * T, v * T); return x.getImageData(T * L >> 1, T * L >> 1, 1, 1).data[3] > 200 && c; })();
 export function drawLocal(c, W, H, st, mods, extra) {
   flick = performance.now() / 1000;
   const s = T, camX = st.x, camY = st.y, [vx, vy] = extra.cam || [camX, camY]; // la vista può spostarsi dal personaggio (mentre prende la mira)
@@ -364,8 +365,8 @@ export function drawLocal(c, W, H, st, mods, extra) {
   // terreno
   if (!pocket) for (const lot of lotsV) {
     const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);
-    if (T <= 30 && !lot.shade && !PB.length && lot.g.every(eAcqua)) { // in mezzo al lago: un lotto tutto d'acqua è un disegno solo invece di 900, e la vista larga in barca resta fluida
-      if (bx < tx1 && bx + L > tx0 && by < ty1 && by + L > ty0) c.drawImage(lottoAcqua(hash(lot.lx, lot.ly, 2) * 4 | 0), bx * s - ox, by * s - oy);
+    const lago = T <= 30 && !lot.shade && !PB.length && lot.g.every(eAcqua) && lottoAcqua(hash(lot.lx, lot.ly, 2) * 4 | 0); if (lago) { // in mezzo al lago: un lotto tutto d'acqua è un disegno solo invece di 900, e la vista larga in barca resta fluida
+      if (bx < tx1 && bx + L > tx0 && by < ty1 && by + L > ty0) c.drawImage(lago, bx * s - ox, by * s - oy);
       continue; }
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const i = (y - by) * L + (x - bx), pb = PB.length ? polyAt(PB, x, y) : null, g = pb ? outGround(pb, mods) : lot.g[i]; // sotto la sagoma vera: il terreno di fuori (il pavimento lo disegna l'interno)

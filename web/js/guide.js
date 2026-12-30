@@ -177,8 +177,8 @@ export const GUIDE = [
     b: `<ul><li>Gli <b>idrovolanti</b> stanno negli hangar sui laghi, con lo scivolo che scende in acqua, e in pochissimi porti. I <b>deltaplani a motore</b> solo nei <b>campi volo</b>: una pista d'erba, una rimessa, una manica a vento.</li>
     <li>Prima bisogna <b>saper volare</b>: nel cassetto dell'hangar o della rimessa c'è un <b>manuale di volo</b>, oppure te lo insegna un pilota. Lì dentro c'è anche la <b>benzina</b>.</li>
     <li><b>V</b> decolla: cerca da sé la direzione sgombra. Oppure punta la prua dove è libero e tieni premuto <b>W</b>. Con troppo vento, nebbia o pioggia forte non ci si alza.</li>
-    <li>In volo <b>A e D</b> virano, <b>W e S</b> danno e tolgono gas, un <b>clic</b> dà la meta. La quota la tiene l'aereo, che gira al largo delle montagne più alte di lui. La <b>rotellina</b> allarga la vista.</li>
-    <li><b>E</b> cerca un posto per scendere: acqua libera per l'idrovolante, un prato lungo e sgombro per il deltaplano. Il tratto scelto si vede in verde. <b>W</b> per rinunciare.</li>
+    <li>In volo la cosa più facile è un <b>clic</b> dove vuoi andare. Oppure <b>A e D</b> girano, <b>W e S</b> vanno più veloce o più piano. La quota la tiene l'aereo, che gira al largo delle montagne più alte di lui. La <b>rotellina</b> allarga la vista.</li>
+    <li>Per <b>ammarare o atterrare</b> premi <b>E</b>, o fai <b>clic destro</b> nel punto che vuoi: acqua larga per l'idrovolante, un prato lungo per il deltaplano. Poi non toccare niente: sceglie il tratto (in verde), si allinea e si posa. <b>E</b> di nuovo per rinunciare. Rallentare con S non fa scendere.</li>
     <li>Con un obiettivo lontano scegli <b>Vola fino a</b> da «Qui e ora»: il viaggio passa in un attimo e ti ritrovi lì vicino, ancora in volo.</li>
     <li>Tieni d'occhio la benzina. Se finisce <b>plani</b>: premi subito <b>E</b>. Se sotto non c'è un posto adatto ti schianti.</li>
     <li>Sale solo il cane: gli altri animali restano legati dove decolli.</li></ul>` },

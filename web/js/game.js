@@ -1,6 +1,7 @@
 // The Last Winter: logica principale.
 import { ctxPannello } from './compat.js';
 import { drawFigure } from './figure.js';
+import { marcia, traverso, passoK, cavalloK, pendio, reggeTrotto, reggeGaloppo, verso, gradi, VISTA_MIN, CAVALLO_MAX } from './pendenza.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
@@ -264,14 +265,21 @@ function slopeHere() {
   if (Math.abs(kx - slopeC.x) + Math.abs(ky - slopeC.y) > 0.004) { const g = slopeAt(kx, ky, 0.03); slopeC = { x: kx, y: ky, g, m: Math.hypot(g[0], g[1]), z: elevAt(kx, ky) }; }
   return slopeC;
 }
-// funzione di Tobler: in salita e in discesa ripida si rallenta (1 = in piano)
+// il pendio nella direzione in cui vai: su strade e sterrati quello della strada, al chiuso niente
+function pendioQui() {
+  if (!outdoorsNow()) return { S: 0, m: 0, versante: 0 };
+  const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
+  return pendio(slopeHere().g, st.dir, g === G.ROAD || g === G.WALK ? 'strada' : g === G.DIRT ? 'sterrato' : null);
+}
+// quanto si rallenta (1 = in piano). Sotto VISTA_MIN lo schermo non scende: la differenza la fa l'orologio, che corre di più
+let ripidoClock = 1;
 function slopeK() {
-  const t = slopeHere(), S = t.g[0] * Math.cos(st.dir) + t.g[1] * Math.sin(st.dir);
-  st.grade = S;
-  let k = Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175);
-  const steep = t.m > .35 && (tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g === G.SNOW);
+  const p = pendioQui(); st.grade = p.S;
+  let k = st.horse ? cavalloK(p) : passoK(p.S, p.m);
+  const steep = p.m > .35 && (tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g === G.SNOW);
   if (steep && !has('ramponi')) k *= has('piccozza') ? 0.85 : 0.7;
-  return Math.max(0.2, Math.min(1.12, k));
+  k = Math.max(.03, k); const visto = Math.max(VISTA_MIN, k); ripidoClock = visto / k;
+  return visto;
 }
 // all'aperto, sotto il cielo? (per neve e vento)
 let odC = { x: 1e9, y: 0, v: true };
@@ -316,6 +324,7 @@ function waterEdge(d) { // entrare e uscire dall'acqua: cosa succede, detto una 
   if (!d && was && !h && (st.wet || 0) > 60) log('Esci dall\'acqua fradicio e tremante. Asciugati in fretta: al chiuso, meglio vicino a un fuoco.', '#9ac3e0');
 }
 function playerSpeed(g, wantRun) {
+  ripidoClock = 1;
   if (st.boat) return isBarge(myBoat()) && (!myBoat().on || moored(myBoat())) ? 0 : Math.max(.3, boatV);
   if (st.su) { st.running = false; return WALK * .7; } // lassù si sta attenti a dove si mettono i piedi
   const wd = g === G.WATER ? waterHere() : 0;
@@ -326,16 +335,15 @@ function playerSpeed(g, wantRun) {
   if (st.stam === undefined) st.stam = maxStam();
   if (st.horse) { // a cavallo, velocità vere: passo 6,5 km/h, trotto 14 km/h, galoppo 30 km/h (WALK = 7 km/h). Il galoppo è la corsa del cavallo: lo stanca in fretta
     const h = st.horse; if (h.stam === undefined) h.stam = 100;
-    const gallop = wantRun && !h.winded, trot = !gallop && h.gait === 'trotto' && h.stam > 8;
+    const sk2 = slopeK(), pq = pendioQui(), gallop = wantRun && !h.winded && reggeGaloppo(pq), trot = !gallop && (h.gait === 'trotto' || wantRun && !h.winded) && h.stam > 8 && reggeTrotto(pq); // sul ripido si va al passo
     st.running = gallop; st.sneak = false; h.going = gallop ? 'galoppo' : trot ? 'trotto' : 'passo';
-    const sl = slopeHere().m, sk2 = sl > .45 ? 0.25 : slopeK();
-    if (sl > .45 && saidOnce('horseSteep')) log('Il cavallo punta gli zoccoli: troppo ripido. Meglio smontare e proseguire a piedi.');
+    if (pq.m > CAVALLO_MAX && moving && saidOnce('horseSteep')) log('Il cavallo punta gli zoccoli: troppo ripido per portarti in sella. A piedi, con lui dietro, fai prima; o cerca una strada, che sale più dolce.');
     const v = (gallop ? 16.3 : trot ? 7.6 : 3.5) * (gallop || trot ? 1 + 0.04 * skl('equitazione') : 1); // in caselle al secondo di gioco; l'equitazione fa andare più svelti
     const sd = outdoorsNow() ? snowDepth() : 0, sn = sd < 10 ? 1 : Math.max(0.4, 1 - sd / 120) * (gallop ? 0.8 : 1); // nella neve alta il cavallo affonda
     return v * (g === G.MARSH || g === G.SNOW ? (gallop ? 0.4 : 0.6) : g === G.FIELD ? 0.95 : 1) * (h.hp < 40 ? 0.75 : 1) * sk2 * sn;
   }
   const sk1 = slopeK();
-  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && st.grade < 0.35 && weight() <= heavyKg();
+  const canRun = wantRun && !st.sneak && !st.winded && st.energy > 5 && Math.abs(st.grade) < 0.35 && weight() <= heavyKg();
   let sp = st.sneak ? WALK / 2 : canRun ? RUN * Math.pow(ls, 0.5) : WALK; // di corsa il peso si sente di più
   sp *= terrainK(g) * ls * sk1;
   if (outdoorsNow()) { sp *= snowSlow(); const w = wx(); if (w.wind > .7) sp *= 0.85; } // neve alta e vento contro
@@ -371,7 +379,17 @@ function lightRays(x, y, dir, half, range, n, b) {
   }
   return pts;
 }
-function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, r = st.running; const v = playerSpeed(g, r) / WALK; st.running = r; return v; }
+function playerSpeedPreview() { const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g, r = st.running; const v = playerSpeed(g, r || moving && !!(pathRun && path?.length || keys.shift)) / WALK; st.running = r; return v; }
+// la riga «Andatura» del pannello: la velocità vera e che cosa la rallenta
+function andaturaTxt() {
+  const v = playerSpeedPreview(); if (st.drive || st.boat || st.su || waterHere()) return `Andatura ${Math.round(v * 100)}% del passo`;
+  const vero = v / ripidoClock, kmh = vero * PACE_KMH, p = pendioQui(), h = st.horse, sd = outdoorsNow() ? snowDepth() : 0, no = [];
+  if (passoK(p.S, p.m) < .9) no.push(traverso(p.m) < marcia(p.S) ? 'di traverso sul ripido' : verso(p.S));
+  if (h) { if (h.gait === 'trotto' && !reggeTrotto(p)) no.push('troppo ripido per il trotto'); else if (h.gait === 'trotto' && h.stam <= 8) no.push('cavallo sfiatato'); if (h.hp < 40) no.push('cavallo ferito'); }
+  else { if (loadSlow() < .95) no.push('carico'); if (outdoorsNow() && wx().wind > .7) no.push('vento'); if (st.energy < 10) no.push('stanchezza'); if (st.hp < 30) no.push('ferite'); }
+  if (h ? sd >= 10 : snowSlow() < .97) no.push('neve');
+  return `Andatura ${Math.round(vero * 100)}% del passo (${(kmh < 10 ? kmh.toFixed(1) : String(Math.round(kmh))).replace('.', ',')} km/h)${no.length ? `<br>Ti rallenta: ${no.join(', ')}` : ''}`;
+}
 function stamStep(dt, isMoving) {
   if (st.boat) return boatStam(dt, isMoving);
   if (st.su) { st.stam = Math.min(maxStam(), (st.stam ?? maxStam()) + dt * (isMoving ? 6 : 14)); if (st.stam >= 30) st.winded = false; return; }
@@ -426,7 +444,7 @@ function coverHere() {
   return null;
 }
 function toggleSneak() {
-  if (st.horse) { const h = st.horse; h.gait = h.gait === 'trotto' ? 'passo' : 'trotto'; return log(h.gait === 'trotto' ? `${h.name} va al trotto: 14 km/h, il doppio del tuo passo. Lo stanca piano piano. Z per tornare al passo.` : `${h.name} torna al passo: 6,5 km/h, riposa mentre cammina.`, '#8fb36a'); } st.sneak = !st.sneak; st.hidden = false; log(st.sneak ? 'Ti muovi furtivo: metà velocità, fai poco rumore e ti vedono molto meno.' : 'Torni a camminare normalmente.'); }
+  if (st.horse) { const h = st.horse; h.gait = h.gait === 'trotto' ? 'passo' : 'trotto'; if (h.gait === 'trotto' && !reggeTrotto(pendioQui())) return log(`Qui è troppo ripido per il trotto: ${h.name} resta al passo e si mette a trottare appena spiana.`, '#8fb36a'); return log(h.gait === 'trotto' ? `${h.name} va al trotto: 14 km/h, il doppio del tuo passo. Lo stanca piano piano. Z per tornare al passo.` : `${h.name} torna al passo: 6,5 km/h, riposa mentre cammina.`, '#8fb36a'); } st.sneak = !st.sneak; st.hidden = false; log(st.sneak ? 'Ti muovi furtivo: metà velocità, fai poco rumore e ti vedono molto meno.' : 'Torni a camminare normalmente.'); }
 function tryHide() {
   if (st.hidden) { st.hidden = false; return log('Esci dal nascondiglio.'); }
   if (st.horse) return log('A cavallo non ti puoi nascondere. Smonta (V).');
@@ -439,6 +457,11 @@ function tryHide() {
   path = null; action = null; st.hidden = true; st.sneak = true;
   const seen = npcs.filter(n => n.state === 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6 && lineOfSight(n.x, n.y, st.x, st.y, st.mods));
   log(`Ti accucci ${where} e trattieni il respiro.${seen.length ? ' Ma ti hanno visto entrare.' : ''}`, '#8fb36a');
+}
+// il versante è la pendenza massima del terreno; quella che conta per te è nella direzione in cui vai
+function pendioTxt() {
+  const p = pendioQui(); if (p.versante <= .12) return '';
+  const via = p.m < p.versante; return ` · versante ${Math.round(p.versante * 100)}% (${gradi(p.versante)}°)${st.drive || st.boat || st.su ? '' : `, ${via ? 'sulla strada' : 'davanti a te'} ${verso(p.S)}`}`;
 }
 const gaitTxt = () => st.su ? st.su === TERRAZZO ? 'Sul terrazzo' : 'Sull\'albero' : st.boat && myBoat() ? velando() ? `A vela: ${VS.nome.toLowerCase()}, ${Math.round(VS.v)} km/h` : planando() ? `${boatN(myBoat())}: ${Math.round(Math.abs(PL.v) / KMH)} km/h` : `In barca: ${boatLow(myBoat())}` : waterHere() ? (st.horse ? 'A guado' : waterHere() > 1 ? 'Nuoti' : 'Nell\'acqua') : st.drive ? (driving()?.on ? `Alla guida, ${Math.round(Math.abs(driving().spd || 0) / KMH)} km/h` : 'Dentro il mezzo') : st.horse ? (st.running ? 'Galoppo' : moving && st.horse.going === 'trotto' ? 'Trotto' : moving ? 'A cavallo, al passo' : 'In sella') : st.hidden ? '<strong style="color:#8fb36a">Nascosto</strong>' : st.sneak ? 'Furtivo' : st.running ? 'Corsa' : moving ? 'Passo' : 'Fermo';
 const loadTxt = () => `Peso ${weight().toFixed(1)} kg (comodo ${comfortKg()}, pesante ${heavyKg()}, per poco ${capacity()})`;
@@ -1575,14 +1598,14 @@ function updateHud() {
   const geiger = has('geiger');
   const rate = e.b && e.rate < 0.01 ? '<strong>nessuna</strong> <span class="k">(sei al coperto)</span>' : geiger ? `<strong>${e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)} mSv/h</strong>` : `<strong>${e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse'}</strong> <span class="k">(serve un contatore Geiger)</span>`;
   $('radSum').textContent = `${Math.round(weight() * 10) / 10} kg · ${e.b && e.rate < 0.01 ? 'al coperto' : geiger ? (e.rate < 1 ? e.rate.toFixed(2) : e.rate.toFixed(1)) + ' mSv/h' : 'radiazioni ' + (e.rate > 5 ? 'alte' : e.rate > 1 ? 'presenti' : 'basse')}`;
-  $('rad').innerHTML = `Andatura ${Math.round(playerSpeedPreview() * 100)}% del passo${st.horse ? ` · cavallo ${Math.round(st.horse.stam ?? 100)}%` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${homeTodo()}`;
+  $('rad').innerHTML = `${andaturaTxt()}${st.horse ? `<br>Fiato del cavallo ${Math.round(st.horse.stam ?? 100)}%` : ''}<br>Radiazioni: ${rate}<br>Dose assorbita: <strong>${Math.round(st.dose)} mSv</strong>${st.t < st.iodUntil ? ' · ioduro attivo' : ''}<br>${loadTxt()}${homeTodo()}`;
   renderChips(); renderCtx();
   $('clock').textContent = `Giorno ${day()} · ${fmtTime()}`;
   const [kx, ky] = km(), town = nearestTown(kx, ky, 3.5) || nearestTown(kx, ky, 12, 2) || 'Campagna';
   const [bq, br] = pixToHex(kx, ky, BIG), [sq, sr] = pixToHex(kx, ky, SUB);
   const sh = slopeHere();
   const w = wx(), sd = snowDepth();
-  $('where').textContent = `${town} · ${e.where} · ${wxLabel(w)}${sd >= 2 ? ` · neve ${Math.round(sd)} cm` : ''} · ${Math.round(sh.z / 10) * 10} m s.l.m.${sh.m > .12 ? ` · pendenza ${Math.round(sh.m * 100)}%` : ''} · esagono ${bq},${br} / ${sq},${sr}`;
+  $('where').textContent = `${town} · ${e.where} · ${wxLabel(w)}${sd >= 2 ? ` · neve ${Math.round(sd)} cm` : ''} · ${Math.round(sh.z / 10) * 10} m s.l.m.${pendioTxt()} · esagono ${bq},${br} / ${sq},${sr}`;
 }
 
 function openModal(title, html, onBind) {
@@ -2688,11 +2711,11 @@ const TERRAIN_K = { 10: [0.7, 'bosco'], 20: [0.75, 'arbusti'], 30: [0.9, 'prati'
 function legInfo(ax, ay, bx, by) {
   const dist = Math.hypot(bx - ax, by - ay), n = Math.max(6, Math.min(120, Math.ceil(dist / 40)));
   let hrs = 0, up = 0, down = 0, z0 = elevAt(ax * TILE, ay * TILE), zmax = z0, zmin = z0; const terr = {};
-  const snowK = has('ciaspole') ? 0.85 : 0.6, rideK = st.horse ? 1.5 : 1;
+  const snowK = has('ciaspole') ? 0.85 : 0.6;
   for (let i = 1; i <= n; i++) {
     const f = i / n, x = (ax + (bx - ax) * f) * TILE, y = (ay + (by - ay) * f) * TILE, z = elevAt(x, y), d = dist / n / 1000, dz = z - z0;
     const tk = TERRAIN_K[landAt(x, y)] || [0.85, 'campi']; terr[tk[1]] = (terr[tk[1]] || 0) + d;
-    const S = dz / (d * 1000), v = Math.max(0.5, PACE_KMH * Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175));
+    const S = dz / (d * 1000), v = PACE_KMH * marcia(S), rideK = !st.horse ? 1 : Math.abs(S) <= .25 ? 1.5 : Math.abs(S) <= CAVALLO_MAX ? 1 : .8; // sul ripido il cavallo va al passo
     hrs += d / (v * tk[0] * (z > snowLine - 200 ? snowK : 1) * loadSlow() * rideK);
     if (dz > 0) up += dz; else down -= dz; z0 = z; zmax = Math.max(zmax, z); zmin = Math.min(zmin, z);
   }
@@ -5290,7 +5313,7 @@ function travelCost(kx, ky, tkx, tky) {
   const snowK = has('ciaspole') ? 0.85 : 0.6, slow = loadSlow();
   for (let i = 1; i <= n; i++) {
     const f = i / n, z = elevAt(kx + (tkx - kx) * f, ky + (tky - ky) * f), d = dist / n, dz = z - z0;
-    const S = dz / (d * 1000), v = Math.max(0.5, PACE_KMH * Math.exp(-3.5 * Math.abs(S + 0.05)) / Math.exp(-0.175)) * 0.9; // 7 km/h in piano su strada, in media 6,3 tra strade, campi e sentieri
+    const S = dz / (d * 1000), v = PACE_KMH * marcia(S) * 0.9; // 7 km/h in piano su strada, in media 6,3 tra strade, campi e sentieri
     hrs += d / (v * (z > snowLine - 200 ? snowK : 1) * slow);
     if (dz > 0) up += dz; else down -= dz; z0 = z;
   }
@@ -10844,7 +10867,7 @@ function stepLocal(dt) {
   // da fermo l'orologio va allo stesso passo di quando cammini, per quanto resti fermo: guardarsi intorno e pensare non costa la giornata
   idleT = moving || aim || bino || pesca ? 0 : idleT + dt; // anche mentre prendi la mira
   if (idleT > 25 && !st.attesaDetta && !st.drone && !perf) { st.attesaDetta = 1; log('Anche da fermo il tempo scorre piano: puoi pensarci con calma. Se invece vuoi far passare le ore, aspetta (Maiusc+L) o dormi.', '#e8d27a'); }
-  minuteAcc += perf ? 0 : dt * (pesca && ['attesa', 'tocca', 'spin'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60); // mentre suoni il tempo lo fa passare perfTick
+  minuteAcc += perf ? 0 : dt * (pesca && ['attesa', 'tocca', 'spin'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60 * (moving && !st.drive && !st.boat ? ripidoClock : 1)); // mentre suoni il tempo lo fa passare perfTick
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;

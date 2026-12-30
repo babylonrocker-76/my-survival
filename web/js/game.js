@@ -60,7 +60,7 @@ import * as FZ from './fazioni.js';
 import { ORO, MISSIONI, CATENA, CAMPI, GRADINI, LIVELLI, livello, uomini, passo, bottino, drawCampo, drawRogo, drawSegnale } from './missioni.js';
 import { LUOGHI, INDIZI, giro, noti, certo, zona, consiglio, senzaNomi, cinqueBunker, notteZero } from './indizi.js';
 import { riflessione, VIA_DIARIO, ISOLA_IDEA } from './vianord.js';
-import { racconta, addio, raccontoStep, raccontoHtml, quandoDove } from './diario.js';
+import { racconta, addio as addioDiario, raccontoStep, raccontoHtml, quandoDove } from './diario.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
 import { nomiPaesi, paeseVicino } from './paesi.js';
 import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
@@ -1056,7 +1056,7 @@ function stallaRifai(b) {
   const [sx, sy] = inSpot(n); posti.sort((p, q) => Math.hypot(p[0] - sx, p[1] - sy) - Math.hypot(q[0] - sx, q[1] - sy)); let i = 1;
   const sposta = q => { [q.x, q.y] = posti[Math.min(i++, posti.length - 1)]; };
   for (const m of npcs.filter(dentro)) if (m.bldKey) npcs.splice(npcs.indexOf(m), 1); else { sposta(m); m.trail = null; m.call = null; if (m.home) m.home = [m.x, m.y]; } // chi abita qui ricompare al suo posto
-  for (const r of [st.parkedHorse, st.cargoHorse]) if (r && r.x != null && dentro(r)) sposta(r);
+  for (const r of [st.parkedHorse, st.cargoHorse, ...altri()]) if (r && r.x != null && dentro(r)) sposta(r);
   if (Array.isArray(st.dog?.tied) && old.inside(...st.dog.tied.map(Math.floor))) st.dog.tied = posti[Math.min(i++, posti.length - 1)].slice();
   for (const c of st.bodies || []) if (dentro(c)) sposta(c);
   if (!io) return;
@@ -1555,9 +1555,9 @@ function contextActions() {
   if (st.cargoHorse) { const r = petFix(st.cargoHorse, 'cavallo'), n = cargoNpc(); if (n && Math.hypot(n.x - st.x, n.y - st.y) < 6) A.push(['horse', `${r.name}: carico e cure`, `Da trasporto · ${Math.round(cargoKg(r))} kg · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', () => horsePanel(n), r.food < 20 || r.drink < 20 || r.hp < r.max * 0.4]); }
   if (!foe && !moving && !st.boat && !st.below && !st.drive && !st.su && !isPocket(st.x) && (st.horse || st.parkedHorse && !st.parkedHorse.tied && horseNpc() && distTo(horseNpc().x, horseNpc().y) < 6) && grazeAt(st.x, st.y)) { // un prato: lasciali brucare
     const L2 = daPascolo().map(([r]) => r), cane = petLvl() && conTe().some(([r]) => r === st.dog); if (st.horse) L2.unshift(st.horse); A.push(['horse', `${st.horse ? 'Smonta e lascia' : 'Lascia'} al pascolo ${nomi(L2)}${cane ? `, ${st.dog.name} di guardia` : ''}`, `${L2.length > 1 ? 'Brucano e bevono' : 'Bruca e beve'} nei paraggi finché non fischi`, '', lasciaTutti]); }
-  { const w = myPets().filter(([r, n]) => (r === st.dog ? r.loose : r.tied && !r.rim && (!r.ab || r.ab !== bargeOn()?.id)) && petAt(r, n) && distTo(...petAt(r, n)) > 8 && distTo(...petAt(r, n)) <= whistleR() * (r === st.dog ? dogEar() : 1)); if (w.length) A.push(['whistle', `Fischia: richiama ${w.map(([r]) => r.name).join(' e ')}`, 'Ti raggiunge da solo. Lo sente anche chi è vicino', 'Punto', '.']); }
+  { const w = myPets().filter(([r, n]) => !altri().includes(r) && (r === st.dog ? r.loose : r.tied && !r.rim && (!r.ab || r.ab !== bargeOn()?.id)) && petAt(r, n) && distTo(...petAt(r, n)) > 8 && distTo(...petAt(r, n)) <= whistleR() * (r === st.dog ? dogEar() : 1)); if (w.length) A.push(['whistle', `Fischia: richiama ${w.map(([r]) => r.name).join(' e ')}`, 'Ti raggiunge da solo. Lo sente anche chi è vicino', 'Punto', '.']); }
   if (st.dog) { const r = petFix(st.dog, petKind()), n = dogNpc(); A.push(['dog', `${st.dog.name}${diGuardia(r) ? ' è di guardia' : r.loose ? ' ti aspetta' : r.tied ? ' è legato' : ' è con te'}`, `Salute ${Math.round(r.hp)}/${r.max} · sazietà ${pct(r.food)}% · acqua ${pct(r.drink)}%`, '', n && Math.hypot(n.x - st.x, n.y - st.y) < 8 ? () => myDogPanel(n) : null, r.food < 20 || r.drink < 20]); }
-  if (!foe && !st.boat && !st.below && !st.drive && !st.su && !isPocket(st.x)) { const qui = lasciati().filter(([r, n]) => n && distTo(n.x, n.y) < 12), io = conTe(); // lasciarli e riprenderli tutti insieme
+  if (!foe && !st.boat && !st.below && !st.drive && !st.su && !isPocket(st.x)) { const qui = lasciati().filter(([r, n]) => n && !altri().includes(r) && distTo(n.x, n.y) < 12), io = conTe(); // lasciarli e riprenderli tutti insieme
     if (qui.length > 1 || qui.length && alCampo(...petAt(qui[0][0], qui[0][1]))) A.unshift(['horse', `${nomi(qui.map(([r]) => r))}: ${qui.every(([r]) => alPascolo(r)) ? 'al pascolo' : qui.every(([r]) => postoDi(r)) ? 'al pascolo e di guardia' : `ti ${qui.length > 1 ? 'aspettano' : 'aspetta'}`} qui`, 'Lascia da mangiare, o riprendili con te', '', campoPanel]);
     if (io.length && nearBoat(20)) A.unshift(['horse', `Lascia qui ${nomi(io.map(([r]) => r))}`, `${petWaterNear(st.x, st.y, CORDA) ? 'Arrivano all\'acqua da soli' : 'Qui non c\'è acqua'}. Poi torni a prenderli`, '', () => { if (lasciaAnimali()) campoPanel(); }]); }
   if (!moving && !perf && myInstr().length) A.push(['music', `Suona ${PLAY[playSel().ins].art}`, 'Fai passare il tempo con la musica', 'Virgola', ',']);
@@ -2106,7 +2106,7 @@ function droneStep(dt) {
 function droneRitrova() {
   if (st.droneOk) return; st.droneOk = 1;
   if (st.droneCh == null && !st.scout && !st.drone || has('drone')) return;
-  const h = [st.horse, st.parkedHorse, st.cargoHorse].find(h => h && [h.bagsIn, h.hang, h.back].some(o => o?.drone > 0));
+  const h = cavalliTuoi().find(h => [h.bagsIn, h.hang, h.back].some(o => o?.drone > 0));
   if (h) return log(`Il tuo drone è nel carico di ${h.name}.`, '#e8d27a');
   if (st.packAt && st.cont[st.packAt]?.drone > 0) return log('Il tuo drone è nello zaino che hai posato a terra.', '#e8d27a');
   const box = [...Object.values(st.cont), ...Object.values(st.casette || {}).map(c => c.box), ...[...Object.values(st.veh || {}), ...Object.values(st.boats || {})].map(v => v.cargo)].find(o => o?.drone > 0);
@@ -3082,27 +3082,149 @@ function animalPanel(n) {
   });
 }
 const HORSE_NAMES = ['Furia', 'Baio', 'Stella', 'Ombra', 'Tempesta', 'Grigio'];
-function horseName(n) { if (n.hname) return n.hname; const free = HORSE_NAMES.filter(k => k !== st.horse?.name && k !== st.parkedHorse?.name && k !== st.cargoHorse?.name); return free[n.id % free.length]; }
+function horseName(n) { if (n.hname) return n.hname; const free = HORSE_NAMES.filter(k => k !== st.horse?.name && k !== st.parkedHorse?.name && k !== st.cargoHorse?.name && !altri().some(r => r.name === k)); return free.length ? free[n.id % free.length] : nomeLibero(HORSE_NAMES[n.id % HORSE_NAMES.length]); }
 const horseSheet = n => ({ coat: n.coat, hp: n.hp, max: NPC_DEF.cavallo.hp, stam: 100, food: Math.min(100, 15 + (n.fedFood || 0)), drink: Math.min(100, 25 + (n.drank || 0)), name: horseName(n) }); // un cavallo nuovo: rimasto chiuso nel box per giorni, ha fame e sete (quanto gli hai già dato conta)
+// ---------- gli altri cavalli tuoi ----------
+// st.cavalli: quelli che hai lasciato indietro prendendone un altro. Schede come st.parkedHorse, sempre legati (o al pascolo, sul barcone,
+// nel rimorchio), con sella e carico. Un cavallo tuo esce dal gioco solo passando da addio(): morto, preso o lasciato libero da te
+const altri = () => st.cavalli || [];
+const altroNpc = r => npcs.find(n => n.type === 'cavallo' && !n.lead && n.hname === r.name && n.hp > 0);
+const altroRec = n => n?.hname && !n.lead && altri().find(r => r.name === n.hname) || null;
+const togliAltro = r => { st.cavalli = altri().filter(q => q !== r); };
+const cavalliTuoi = () => [st.horse, st.parkedHorse, st.cargoHorse, ...altri()].filter(Boolean);
+const nomeLibero = nm => { let k = nm; for (let i = 2; cavalliTuoi().some(r => r.name === k); i++) k = `${nm} ${i}`; return k; };
+const mainVicino = () => { const n = horseNpc(); return !!n && distTo(n.x, n.y) < 60; };
+const doveSta = r => `a ${fmtD(distTo(r.x, r.y))} verso ${dirOf(...relTo(r.x, r.y))}`;
+function lasciaIndietro() { // il principale resta dov'è, legato, con tutto quello che porta. Ritorna la sua scheda
+  const p = st.parkedHorse, n = horseNpc(); if (!p) return null;
+  if (n) { p.x = n.x; p.y = n.y; p.hp = Math.min(p.hp ?? n.hp, n.hp); } else if (!p.tied || p.x == null) [p.x, p.y] = [gx(), gy()];
+  if (!p.ab && !p.rim && (!n && !p.tied || tileAt(Math.floor(p.x), Math.floor(p.y), st.mods).g === G.WATER)) [p.x, p.y] = horseSpot(p.x, p.y, 40) || [p.x, p.y];
+  p.tied = true; p.wait = false; if (n) { n.x = p.x; n.y = p.y; n.tied = true; n.follow = n.moving = false; n.call = null; n.home = [p.x, p.y]; }
+  (st.cavalli ||= []).push(p); st.parkedHorse = null; return p;
+}
+function prendiAltro(r) { // torna lui il principale; quello che avevi resta legato qui
+  if (st.horse) return log('Prima smonta (V).');
+  const n = altroNpc(r), p = lasciaIndietro(); togliAltro(r); finePascolo(r, n); r.tied = false; st.parkedHorse = r; if (n) { n.tied = false; n.follow = true; n.home = null; }
+  log(`${r.name} viene con te, con tutto quello che porta.${p ? ` ${p.name} resta legato ${doveSta(p)}.` : ''}`, '#8fb36a'); save();
+}
+function altroPanel(n, r) {
+  petFix(r, 'cavallo'); const tr = rimOf(r), near = tr ? rimNear(tr) : horseHere(n), main = st.horse || st.parkedHorse, dis = near ? '' : 'disabled', no = n ? cargoTieNo(n) : 'no', nm = esc(r.name);
+  openModal(r.name, `<p>${nm} è tuo: ${tr ? 'è nel rimorchio' : r.ab ? 'è a bordo del barcone' : alPascolo(r) ? 'è al pascolo qui' : 'ti aspetta legato qui'}, con tutto quello che porta.${main ? ` Adesso però viaggi con ${esc(main.name)}: prendi ${nm} con te per usare il suo carico.` : ''}</p>${petStatus(r, 'cavallo')}<p class="need">${bagSummary(r)}</p><h4>Cure</h4>${petCareHtml('cavallo', r, null)}
+    <div class="row" style="margin-top:10px">${n && !r.ab && !tr ? `<button class="pri" data-h="prendi" ${near && !st.horse ? '' : 'disabled'}>Prendilo con te${main && !st.horse ? ` al posto di ${esc(main.name)}` : ''}</button><button data-h="monta" ${near && !st.horse ? '' : 'disabled'}>Monta</button>${main && !no ? `<button data-h="trasporto" ${dis}>Legalo dietro a ${esc(main.name)}</button>` : ''}` : ''}<button data-h="chiudi">Chiudi</button></div>`, b => {
+    petCareBind(b, 'cavallo', r, null, () => altroPanel(n, r));
+    b.querySelectorAll('[data-h]').forEach(x => x.onclick = () => { closeModal(); const a = x.dataset.h; if (a === 'prendi') prendiAltro(r); if (a === 'monta') mountHorse(n); if (a === 'trasporto') tieCargoHorse(n); });
+  });
+}
+function ensureAltri(R = 90) { // dopo ensureHorse e ensureCargo
+  if (!st.horse && !st.parkedHorse && altri().length) { // non ne hai più uno con te: il più vicino di quelli lasciati torna il principale
+    const r = altri().slice().sort((a, b) => distTo(a.x, a.y) - distTo(b.x, b.y))[0]; togliAltro(r); st.parkedHorse = r;
+    log(`${r.name} ti aspetta dove l'hai lasciato, ${doveSta(r)}, con tutto quello che porta. È fra gli obiettivi (L).`, '#8fb36a'); }
+  if (view !== 'local') return;
+  for (const r of altri()) { const b = r.ab && boatOf(r.ab); if (b && !bargeOn()) { r.x = b.x; r.y = b.y; } else if (r.ab && !b) delete r.ab;
+    if (rimOf(r) || altroNpc(r) || distTo(r.x, r.y) > R) { r.tied = true; continue; }
+    r.tied = true; spawnMyHorse(r).aboard = !!r.ab; }
+}
+// la rete di sicurezza: un cavallo che non c'è più senza un addio torna fra i tuoi, con il carico
+let veglia = { st: null, visti: new Map(), via: new Set() };
+function addio(s, nome, txt, l) { veglia.via.add(nome); addioDiario(s, nome, txt, l); }
+function vegliaCavalli() {
+  if (veglia.st !== st) veglia = { st, visti: new Map(), via: new Set() };
+  const V = veglia, ora = new Map(cavalliTuoi().map(r => [r.name, r]));
+  for (const [nm, r] of V.visti) if (!ora.has(nm) && !V.via.has(nm)) { const p = { ...r, tied: true, wait: false }; if (p.x == null) [p.x, p.y] = horseSpot(gx(), gy(), 40) || [gx(), gy()]; (st.cavalli ||= []).push(p); ora.set(nm, p); console.warn('cavallo perso e ripreso', nm); }
+  V.visti = ora; V.via.clear();
+}
+// Partite di prima del 30 dicembre: montando un altro cavallo mentre il tuo era lontano, il tuo spariva col carico. Nel diario ne resta il segno:
+// «X non è più con me» senza un addio. Si riprende dal salvataggio più recente in cui c'è ancora (st.persi), e torna
+// appena attorno a te c'è la mappa vera
+// quando del carico non c'è più nessuna copia: quello che un cavallo ben carico porta dopo 18 giorni. Gli attrezzi che hai già non si ripetono
+function dotazione() {
+  const tuoi = o => Object.fromEntries(Object.entries(o).filter(([k, q]) => q > 1 || !has(k)));
+  return { bagsIn: { fagioli: 12, tonno: 12, razione: 10, carne_salata: 6, barretta: 10, cioccolato: 6, miele: 2, pasta: 4, riso: 2, acqua_bollita: 12, kit_medico: 3, bende: 12, disinfettante: 3, antidolorifici: 8, antibiotici: 5, antibiotici_vet: 3, morfina: 2, vitamine: 3, pastiglie: 12, batteria: 24, bombola: 4, chiodi: 120, viti: 60, nastro: 6, stoffa: 12, cavi: 4, lenza: 4, ami: 12, mun9: 50, cartucce: 40, mun_carabina: 40, dardi: 16, ...tuoi({ fornello: 1, filtro: 1, torcia: 1, binocolo: 1, powerbank: 1, radio: 1, geiger: 1, grimaldello: 1, cacciavite: 1, coltello: 1, acciarino: 1, ottica: 1, moderatore: 1, pistola: 1 }) },
+    hang: tuoi({ carabina: 1, balestra: 1, ascia: 1, martello: 1, sega: 1, piede_porco: 1, chiave_inglese: 1, pentola: 1 }), back: { corda: 3, fieno: 2, ...tuoi({ tenda: 1, sacco_pelo: 1, canna_pesca: 1 }) } };
+}
+function ritrovaCavalli() {
+  const V = st.racconto?.v || [], fuori = [], NUOVO = /^Ho un cavallo\. Lo chiamo (.+?)\. Con lui/;
+  for (const nm of new Set(V.map(x => NUOVO.exec(x.txt)?.[1]).filter(Boolean))) {
+    if (st.ritrovati?.[nm] || cavalliTuoi().some(r => r.name === nm) || st.persi?.some(q => q[0] === nm) || (st.log || []).some(x => x.startsWith(nm + ' crolla a terra'))) continue;
+    const suoi = V.filter(x => x.txt.split(/[^\p{L}\d]+/u).join(' ').includes(nm)), ult = suoi[suoi.length - 1], preso = suoi.filter(x => NUOVO.exec(x.txt)?.[1] === nm);
+    if (!preso.includes(ult) && ult.txt !== `${nm} non è più con me.`) continue; // un addio vero: morto, preso o lasciato libero
+    const e = { t: preso.includes(ult) ? st.t : ult.t };
+    let best = null; const copie = [1, 2, 3].map(i => slotInfo(i)?.st).concat(load()); try { copie.push(JSON.parse(backup.kept)); } catch { }
+    for (const s of copie) { if (!s || s.t > e.t + 1 || best && s.t <= best.t || !s.racconto?.v?.some(x => preso.some(q => q.t === x.t && q.txt === x.txt))) continue; const r = [s.horse, s.parkedHorse, s.cargoHorse].find(r => r?.name === nm); if (r) best = { t: s.t, r }; }
+    fuori.push([nm, best, e.t]);
+  }
+  if (fuori.length) st.persi = [...st.persi || [], ...fuori];
+}
+let persiT = 0;
+function persiStep() {
+  if (!st.persi?.length) { persiT = 0; return; }
+  if (view !== 'local' || combat || !(persiT ||= performance.now()) || performance.now() - persiT < (realCovers(Math.floor(gx() / L), Math.floor(gy() / L)) ? 3000 : 20000)) return;
+  const L2 = st.persi.sort((a, b) => b[2] - a[2]); delete st.persi; persiT = 0; // l'ultimo perso è quello che usavi: se del carico non c'è copia, la dotazione va a lui
+  for (const [nm, best] of L2) {
+    if (cavalliTuoi().some(r => r.name === nm)) continue;
+    rimettiCavallo(nm, best, nm === L2[0][0]);
+  }
+  save();
+}
+function rimettiCavallo(nm, best, dote) { // best: { t, r } la scheda da un salvataggio; null: non c'è più
+  const r = best ? JSON.parse(JSON.stringify(best.r)) : { coat: nm === 'Nebbia' ? .82 : .3, ...(dote ? { saddle: true, bags: true, ...dotazione() } : {}) };
+  for (const k of ['ab', 'rim', 'pasc', 'wait', 'with', 'h2o', 'wf', 'wd']) delete r[k];
+  r.name = nm; r.max ||= NPC_DEF.cavallo.hp; r.stam = 100; r.hp = Math.max(r.hp || 0, r.max * .8); r.food = Math.max(r.food || 0, 70); r.drink = Math.max(r.drink || 0, 70); r.tied = true;
+  [r.x, r.y] = horseSpot(gx() + 2, gy() + 1, 150) || (r.x != null ? [r.x, r.y] : [gx(), gy()]);
+  if (st.horse || st.parkedHorse) (st.cavalli ||= []).push(r); else st.parkedHorse = r;
+  (st.ritrovati ||= {})[nm] = best ? 1 : 2; (st.racconto ||= { v: [], con: {} }).con[nm] = 1; const n = cargoN(r);
+  racconta(st, '', `Ho ritrovato ${nm}. ${n ? 'Aveva ancora addosso la mia roba.' : 'Era solo.'}`, luogo());
+  log(`${nm} è tornato: è legato ${distTo(r.x, r.y) < 15 ? 'qui accanto' : doveSta(r)}. ${!best && n ? `Del suo carico non è rimasta nessuna copia: al suo posto ha ${fmtN(sumKg(r.bagsIn) + sumKg(r.hang) + sumKg(r.back))} kg di provviste, medicine, attrezzi e munizioni.` : n ? `Porta ancora ${fmtN(sumKg(r.bagsIn || {}) + sumKg(r.hang || {}) + sumKg(r.back || {}))} kg della tua roba, com'era il giorno ${Math.floor(best.t / 1440)} alle ${hhmm(best.t)}.` : ''}${r === st.parkedHorse ? '' : ' Clic destro su di lui per prenderlo con te.'}`, '#8fb36a');
+}
+// Cavallo e carico da un salvataggio fuori dal gioco (una copia di sicurezza): si legge solo il file scelto, la partita di adesso resta com'è.
+// Va bene la partita, uno slot, o un elenco delle chiavi del browser, anche con le partite scritte come testo
+function cavalliNelFile(txt) {
+  const out = [], visti = new Set(); let n = 0;
+  const cerca = (o, liv) => {
+    if (liv > 8 || n++ > 20000) return;
+    if (typeof o === 'string') { if (o.length > 40 && /^\s*[[{"]/.test(o)) try { cerca(JSON.parse(o), liv + 1); } catch { } return; }
+    if (!o || typeof o !== 'object') return;
+    if (o.v === 1 && o.inv && isFinite(o.t)) { for (const r of [o.horse, o.parkedHorse, o.cargoHorse, ...o.cavalli || []]) if (typeof r?.name === 'string' && !visti.has(r.name + o.t)) { visti.add(r.name + o.t); out.push({ t: o.t, r }); } return; }
+    for (const v of Object.values(o)) cerca(v, liv + 1);
+  };
+  cerca(txt, 0); return out.sort((a, b) => b.t - a.t);
+}
+const pesoDi = r => ['bagsIn', 'hang', 'back'].reduce((a, k) => a + sumKg(r[k] || {}), 0);
+function pulisci(r) { for (const k of ['bagsIn', 'hang', 'back']) r[k] = Object.fromEntries(Object.entries(r[k] || {}).filter(([id, q]) => ITEMS[id] && q > 0 && isFinite(q))); return r; }
+function daFile(txt, back) {
+  const L2 = cavalliNelFile(txt);
+  openModal('Riprendi un cavallo', `${L2.length ? '<p>Scegli il cavallo da riportare qui accanto a te, col carico che aveva in quel momento. Il resto della partita non cambia.</p>' : '<p class="need">In questo file non ho trovato nessun cavallo.</p>'}<div class="list">${L2.map(({ t, r }, i) => { const n = cargoN(pulisci(r)), qui = cavalliTuoi().some(q => q.name === r.name), no = st.ritrovati?.[r.name] === 1;
+    return `<div class="it"><div>${esc(r.name)}<small>Giorno ${Math.floor(t / 1440)}, ore ${hhmm(t)} · ${n ? `${fmtN(pesoDi(r))} kg di carico: ${esc(['bagsIn', 'hang', 'back'].flatMap(k => Object.entries(r[k])).map(([k, q]) => ITEMS[k].n + (q > 1 ? ' ×' + q : '')).join(', '))}` : 'senza carico'}${no ? ' · Il suo carico l\'hai già ripreso.' : qui ? ' · È già con te: riprende questo carico, in più di quello che ha.' : ''}</small></div><div class="row"><button data-cav="${i}" ${no ? 'disabled' : ''}>Riprendi</button></div></div>`; }).join('')}</div><div class="row"><button id="fBack">Indietro</button></div>`, b => {
+    b.querySelector('#fBack').onclick = back;
+    b.querySelectorAll('[data-cav]').forEach(x => x.onclick = () => {
+      const best = L2[+x.dataset.cav], nm = best.r.name, r = cavalliTuoi().find(q => q.name === nm); closeModal();
+      if (!r) rimettiCavallo(nm, best);
+      else { const soma = r === st.cargoHorse; for (const k of ['bagsIn', 'hang', 'back']) for (const [id, q] of Object.entries(best.r[k])) { const o = r[soma ? 'back' : k] ??= {}; o[id] = (o[id] || 0) + q; } if (!soma) { r.saddle ||= best.r.saddle; r.bags ||= best.r.bags; } (st.ritrovati ||= {})[nm] = 1; log(`${nm} ha di nuovo il carico del giorno ${Math.floor(best.t / 1440)}, ore ${hhmm(best.t)}: ${fmtN(pesoDi(best.r))} kg.`, '#8fb36a'); }
+      st.persi = st.persi?.filter(q => q[0] !== nm); save();
+    });
+  });
+}
 function mountHorse(n) {
   if (st.horse) return;
   { const t = !n.lead && rimOf(st.parkedHorse); if (t && distTo(t.x, t.y) < 200) { closeModal(); return log(`${st.parkedHorse.name} è nel rimorchio, qui vicino: prima fallo scendere. Oppure carica anche questo, se c'è posto.`, '#e8d27a'); } }
   if (n.aboard) { closeModal(); return log('A bordo non si monta: prima scendete a riva.'); }
   closeModal();
   if (n.lead) { // il cavallo da trasporto si monta solo se è rimasto l'unico, e non carico come un mulo
-    const c = st.cargoHorse; if (st.parkedHorse) return log(`${c.name} porta il carico, non te: monta ${st.parkedHorse.name}.`);
+    const c = st.cargoHorse; if (mainVicino()) return log(`${c.name} porta il carico, non te: monta ${st.parkedHorse.name}.`);
     if (sumN(c.back || {})) return log(`${c.name} è carico: per montarlo togligli prima tutto dalla schiena.`, '#e8d27a');
-    n.lead = false; st.parkedHorse = c; st.cargoHorse = null;
-  } else if (st.parkedHorse && n.hname !== st.parkedHorse.name && horseNpc() && distTo(horseNpc().x, horseNpc().y) < 60) // il tuo è qui: montarne un altro vorrebbe dire perderlo, con tutto il carico
+    lasciaIndietro(); n.lead = false; st.parkedHorse = c; st.cargoHorse = null;
+  } else if (st.parkedHorse && n.hname !== st.parkedHorse.name && !altroRec(n) && mainVicino()) // il tuo è qui: per prenderne uno nuovo legalo dietro
     return log(`Hai già ${st.parkedHorse.name} qui con te. ${st.cargoHorse ? 'Due cavalli bastano: prima lasciane andare uno.' : `Clic destro su questo cavallo: puoi legarlo dietro a ${st.parkedHorse.name} come cavallo da trasporto.`}`, '#e8d27a');
   animalGone(n);
-  const mine = st.parkedHorse && n.hname === st.parkedHorse.name ? st.parkedHorse : null;
+  const mine = st.parkedHorse && n.hname === st.parkedHorse.name ? st.parkedHorse : altroRec(n), resta = st.parkedHorse && mine !== st.parkedHorse ? lasciaIndietro() : null;
+  if (mine) togliAltro(mine);
   st.horse = mine ? { ...mine, hp: n.hp } : horseSheet(n);
   delete st.horse.x; delete st.horse.y; st.horse.tied = false; const erba = !!st.horse.pasc; delete st.horse.pasc;
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   st.x = n.x; st.y = n.y; st.hidden = false; st.sneak = false; st.parkedHorse = null;
   if (!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) && collide(st.x, st.y)) { const sp = horseSpot(st.x, st.y); if (sp) [st.x, st.y] = sp; } // mai in sella dentro un muro
   log(`Monti in sella a ${st.horse.name}${st.horse.saddle ? '' : ', a pelo'}. Va al passo; Z per il trotto, Maiusc o doppio clic per il galoppo. Non si entra negli edifici a cavallo: smonta con V.`, '#8fb36a');
+  if (resta) log(`${resta.name} resta ${resta.rim ? 'nel rimorchio' : resta.ab ? 'sul barcone' : 'legato dove l\'hai lasciato'}, ${doveSta(resta)}, con tutto quello che porta. È fra gli obiettivi (L).`, '#e8d27a');
   if (erba) somaRientra();
   if (!mine && saidOnce('horseNeeds')) log(`${st.horse.name} ha fame e sete: un cavallo mangia fieno o biada più volte al giorno e beve tanto. Clic destro su di lui (o il pannello a destra) per nutrirlo, farlo bere e curarlo.`, '#e8d27a');
 }
@@ -3121,17 +3243,16 @@ function toggleHorse() {
     spawnMyHorse();
     return log(`Smonti. ${h.name} ti segue tenuto per le redini e ti aspetta fuori dagli edifici. Per lasciarlo in un posto, clic destro su di lui: legalo qui, o lascialo al pascolo.`);
   }
-  const own = m => st.parkedHorse && m.hname === st.parkedHorse.name ? 0 : 1; // prima il tuo
+  const own = m => st.parkedHorse && m.hname === st.parkedHorse.name ? 0 : altroRec(m) ? 1 : 2; // prima il tuo
   const n = npcs.filter(m => canRide(m) && Math.hypot(m.x - st.x, m.y - st.y) < 3).sort((a, b) => own(a) - own(b) || Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
   if (n) return mountHorse(n);
   log(npcs.some(m => m.type === 'cavallo' && !m.lead && Math.hypot(m.x - st.x, m.y - st.y) < 3) ? 'Il cavallo non si fida di te: prima dagli da mangiare (fieno, mele, pane).' : 'Non c\'è un cavallo qui vicino. Ce ne sono nelle cascine e nei fienili, o liberi nei campi.');
 }
-const canRide = m => m.type === 'cavallo' && !m.aboard && m.tame && m.hp > 0 && !(m.lead && st.parkedHorse);
+const canRide = m => m.type === 'cavallo' && !m.aboard && m.tame && m.hp > 0 && !(m.lead && mainVicino());
 const horseNpc = () => st.parkedHorse && npcs.find(n => n.type === 'cavallo' && n.hname === st.parkedHorse.name && n.hp > 0);
 const petKind = () => st.dog?.kind || 'cane'; // il compagno a quattro zampe: un cane, o un lupo addomesticato
 const dogNpc = () => st.dog && npcs.find(n => n.type === petKind() && n.state === 'friend' && n.hp > 0);
-function spawnMyHorse() {
-  const p = st.parkedHorse;
+function spawnMyHorse(p = st.parkedHorse) {
   const [m] = spawnGroup('cavallo', p.x, p.y, 1, Math.random, { tame: true, coat: p.coat, hname: p.name, home: [p.x, p.y], tied: !!p.tied, follow: !p.tied });
   m.hp = p.hp; m.max = p.max || m.max; return m;
 }
@@ -3146,7 +3267,7 @@ function ensureHorse(R = 90) { // il tuo cavallo: legato dove l'hai lasciato, op
 // st.cargoHorse: come il cavallo principale, più x, y (dov'è), tied (lasciato legato da solo), wait (fermo accanto al principale legato), with (a chi è legato)
 const LEAD_M = 2.6; // la corda
 const cargoNpc = () => st.cargoHorse && npcs.find(n => n.lead && n.hp > 0);
-const horseRec = n => n?.lead ? st.cargoHorse : st.horse || st.parkedHorse; // n: null se sei in sella
+const horseRec = n => n?.lead ? st.cargoHorse : altroRec(n) || st.horse || st.parkedHorse; // n: null se sei in sella
 function cargoTieNo(n) { // perché non si può legare (vuoto: si può)
   if (st.cargoHorse) return `Hai già ${esc(st.cargoHorse.name)} per il trasporto.`;
   if (!n.tame) return 'Non si fida ancora: prima dagli da mangiare.';
@@ -3158,7 +3279,8 @@ function tieCargoHorse(n) {
   if (cargoTieNo(n)) return;
   closeModal(); animalGone(n);
   const h = st.horse || st.parkedHorse;
-  st.cargoHorse = { ...horseSheet(n), tied: false };
+  const mio = altroRec(n); if (mio) { togliAltro(mio); finePascolo(mio, n); }
+  st.cargoHorse = { ...(mio || horseSheet(n)), tied: false };
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
   const inside = isPocket(n.x); ensureCargo(); fai(5);
   log(`${inside ? 'Lo porti fuori per la cavezza e leghi' : 'Leghi'} ${st.cargoHorse.name} dietro a ${h.name}: da adesso lo segue ovunque. Per caricarlo, clic destro su di lui: si lega tutto sulla schiena.`, '#8fb36a');
@@ -3247,6 +3369,7 @@ function myPets() { // [scheda, animale nel mondo (se c'è), tipo]
   const out = []; if (st.dog) out.push([st.dog, dogNpc(), petKind()]);
   if (st.parkedHorse && !st.horse) out.push([st.parkedHorse, horseNpc(), 'cavallo']);
   if (st.cargoHorse) out.push([st.cargoHorse, cargoNpc(), 'cavallo']);
+  for (const r of altri()) out.push([r, altroNpc(r), 'cavallo']);
   return out;
 }
 const sameRoom = n => { const a = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods), b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); return isPocket(n.x) === isPocket(st.x) && (!isPocket(n.x) || !!a && a.x0 === b?.x0 && a.y0 === b?.y0); };
@@ -3261,6 +3384,7 @@ function whistle() {
     if (rimOf(r)) { if (distTo(...at) < R0) { voice ||= ['nitrito', 0, distTo(...at)]; out.push(`${nm} ti risponde dal rimorchio: per farlo uscire devi aprire la rampa.`); } continue; }
     const [dx, dy] = relTo(...at), d = Math.hypot(dx, dy), where = `a ${Math.round(d)} m, verso ${dirOf(dx, dy)}`, R = R0 * (dog ? dogEar() : 1);
     if (d > R) { out.push(`${nm} è troppo lontano e non ti sente${dog && d <= R0 ? ': non ha ancora imparato il richiamo a distanza' : ''}.`); continue; }
+    if (altri().includes(r)) { voice ||= ['nitrito', dx / (d || 1), d]; out.push(`${nm} ti risponde, ${where}: ti aspetta lì. Per portarlo con te raggiungilo.`); continue; }
     if (r.ab) { if (r.ab === bargeOn()?.id) { out.push(`${nm} è già a bordo con te.`); continue; } const bb = boatOf(r.ab), a = bb.ang + Math.PI; horseAshore(r, [bb.x + Math.cos(a) * 11, bb.y + Math.sin(a) * 11]); r.tied = true; }
     if (!voice || d < voice[2]) voice = [PET_VOICE[kind], dx / (d || 1), d];
     if (dog && r.tied && !r.loose) { out.push(`${nm} ti risponde, ${where}: è legato e non può venire.`); continue; }
@@ -3379,12 +3503,13 @@ function senzaErba(x, y) { // perché qui non bruca
 }
 function petsTick() {
   if (st.dog?.guardia && !diGuardia(st.dog)) delete st.dog.guardia;
-  for (const r of [st.horse, st.parkedHorse, st.cargoHorse]) if (r?.pasc && !alPascolo(r)) delete r.pasc; // montato, slegato, caricato: il pascolo è finito
+  for (const r of cavalliTuoi()) if (r?.pasc && !alPascolo(r)) delete r.pasc; // montato, slegato, caricato: il pascolo è finito
   const last = st.petT ?? st.t, hrs = (st.t - last) / 60; st.petT = st.t;
   if (hrs <= 0 || hrs > 24 * 20) return;
   const list = [];
   if (st.horse || st.parkedHorse) list.push(['cavallo', petFix(st.horse || st.parkedHorse, 'cavallo'), st.horse ? null : horseNpc()]);
   if (st.cargoHorse) list.push(['cavallo', petFix(st.cargoHorse, 'cavallo'), cargoNpc()]);
+  for (const r of altri()) list.push(['cavallo', petFix(r, 'cavallo'), altroNpc(r)]);
   if (st.dog) list.push([petKind(), petFix(st.dog, petKind()), dogNpc()]);
   const inCammino = moving && !isPocket(st.x); // camminando non brucano né bevono: vale per tutti e due i cavalli, anche per quello che monti
   for (const [kind, r, n] of list) {
@@ -3412,6 +3537,7 @@ function petsTick() {
       if (cargo) loseCargoHorse(); else if (horse) caricoATerra(r, ...(n ? [n.x, n.y] : r === st.horse || r.x == null ? [gx(), gy()] : [r.x, r.y]));
       if (n) { n.hp = 0; addBody?.(n, false); }
       if (cargo) continue;
+      if (altri().includes(r)) { togliAltro(r); continue; }
       if (horse) { if (st.horse) { st.horse = null; st.running = false; } st.parkedHorse = null; } else st.dog = null;
       continue;
     }
@@ -3464,7 +3590,7 @@ function lasciaAnimali() { // tutti insieme, qui. true: fatto
   fai(5); log(`Lasci qui ${nomi(G2.map(([r]) => r))}, con la corda lunga. ${campoTxt(G2)} Il posto è segnato fra gli obiettivi (L) e sulla carta.`, '#8fb36a'); save(); return true;
 }
 function riprendiAnimali() {
-  const G2 = lasciati().filter(([r, n]) => n && distTo(n.x, n.y) < 40); if (!G2.length) return;
+  const G2 = lasciati().filter(([r, n]) => n && !altri().includes(r) && distTo(n.x, n.y) < 40); if (!G2.length) return;
   const legati = G2.some(([r]) => !postoDi(r));
   for (const [r, n, kind] of G2) { finePascolo(r, n); n.call = null; n.tied = false; n.trail = null; if (kind === 'cavallo') { r.tied = false; n.follow = true; } else { r.tied = null; r.loose = false; } }
   ensureCargo(); const box = mucchio(), resta = alCampo(...petAt(G2[0][0], G2[0][1])) && Object.keys(box).length;
@@ -3520,7 +3646,7 @@ function mandaAlPascolo(chi) { // tutti i cavalli che hai con te; chi: anche que
 }
 const BOCCONE = .7 / 60; // se resti a guardarli l'orologio quasi non cammina: un minuto vero vale 40 minuti di pascolo, uguale per tutti e due
 function pascoloStep(n, dt) { // false: questo cavallo non è al pascolo
-  const r = n.lead ? st.cargoHorse : n === horseNpc() ? st.parkedHorse : null; if (!alPascolo(r)) return false;
+  const r = n.lead ? st.cargoHorse : n === horseNpc() ? st.parkedHorse : altroRec(n); if (!alPascolo(r)) return false;
   n.tied = true; n.follow = false;
   if ((n.acquaT = (n.acquaT ?? 10) - dt) <= 0) { n.acquaT = 20; const p = r.pasc, a = p.acqua; if (!(a && sorgente(Math.floor(a[0] + Math.cos(a[2])), Math.floor(a[1] + Math.sin(a[2]))))) p.acqua = acquaVicina(p.x, p.y); } // un raccoglitore costruito dopo, o smontato
   pascoloPasso(n, r.pasc, dt, { mangia: s => { const gz = erbaPer(r.pasc.x, r.pasc.y); if (gz && r.food < gz.cap) r.food = Math.min(gz.cap, r.food + s * gz.rate * BOCCONE); }, sete: r.drink, bevuto: () => { r.drink = 100; r.wd = 0; }, piove: !!rainK(), erba: (x, y) => !!grazeAt(x, y) && !npcs.some(m => m !== n && m.hp > 0 && Math.hypot(m.x - x, m.y - y) < 1.8) && distTo(x, y) > 1.5, dritto: cavalloDritto, strada: cavalloStrada });
@@ -3564,7 +3690,7 @@ function petCareHtml(kind, r, src) {
     : `<p class="need">${r.hp < r.max * 0.5 ? 'È ferito e da solo non guarisce: servono bende, disinfettante, erbe medicinali o antibiotici veterinari.' : 'Ha qualche graffio: se mangia e beve guarisce da solo.'}</p>`;
   return h + '</div>';
 }
-function petNpc(kind, r) { return kind !== 'cavallo' ? dogNpc() : r === st.cargoHorse ? cargoNpc() : st.horse ? null : horseNpc(); }
+function petNpc(kind, r) { return kind !== 'cavallo' ? dogNpc() : r === st.cargoHorse ? cargoNpc() : altri().includes(r) ? altroNpc(r) : st.horse ? null : horseNpc(); }
 function petPos(kind, r) { const n = petNpc(kind, r) || rimOf(r); return n ? [n.x, n.y] : [st.x, st.y]; }
 function petCareBind(b, kind, r, src, again) {
   const nm = r.name || 'Lui';
@@ -3590,6 +3716,7 @@ function petCareBind(b, kind, r, src, again) {
 // il pannello del tuo cavallo: stato, cure, sella e borse, legalo o portalo con te
 const orePascolo = (r, gz) => Math.ceil(Math.max(0, gz.cap - r.food) / gz.rate);
 function horsePanel(n, rec) { // rec: la scheda, quando il cavallo è nel rimorchio
+  { const a = rec ? altri().includes(rec) && rec : altroRec(n); if (a) return altroPanel(n, a); }
   const r = petFix(rec || horseRec(n), 'cavallo'); if (!r) return; const tr = rimOf(r);
   const soma = r === st.cargoHorse, main = st.horse || st.parkedHorse, up = r === st.horse, M = LOAD_MAIN, feedBox = soma ? r.back ??= {} : r.bags ? r.bagsIn : null;
   if (!soma) { r.bagsIn ??= {}; r.hang ??= {}; r.back ??= {}; }
@@ -6675,7 +6802,7 @@ const nomi = L => { const own = L.filter(r => r.name).map(r => r.name), q = L.le
 const trLa = t => VEH[t.type].horses ? 'il rimorchio' : 'la roulotte';
 const towerOf = t => [...vlive.values()].find(o => o.tow === t.id) || null;
 function rimOf(r) { if (!r?.rim) return null; const t = vehOf(r.rim); if (!t) { delete r.rim; r.tied = false; } return t || null; }
-const rimHorses = t => t && VEH[t.type].horses ? [st.parkedHorse, st.cargoHorse].filter(r => r?.rim === t.id) : [];
+const rimHorses = t => t && VEH[t.type].horses ? [st.parkedHorse, st.cargoHorse, ...altri()].filter(r => r?.rim === t.id) : [];
 const vehView = v => VEH[v.type].horses ? { ...v, hc: rimHorses(v).map(r => r.coat) } : v; // per il disegno: i mantelli dei cavalli a bordo
 const rimNear = t => !isPocket(st.x) && (Math.hypot(t.x - st.x, t.y - st.y) < 5 || driving()?.tow === t.id && !(Math.abs(driving().spd || 0) > 1));
 const nearRim = () => { if (isPocket(st.x) || st.su || st.boat) return null; for (const v of vlive.values()) if (VEH[v.type].horses && Math.hypot(v.x - st.x, v.y - st.y) < 5) return v; return null; };
@@ -6726,7 +6853,7 @@ function rimUnload(t) {
   const H = rimHorses(t); if (!H.length || st.drive || !rimNear(t)) return; closeModal(); petsTick(); vTouch(t); vehOccUpdate();
   const l = VEH[t.type].l / 2 + 1.5; H.forEach((r, i) => { const sp = freeSpot(t.x - Math.cos(t.ang) * (l + i * 2.6), t.y - Math.sin(t.ang) * (l + i * 2.6)) || [st.x, st.y];
     delete r.rim; r.tied = r.wait = false; [r.x, r.y] = sp;
-    if (r === st.parkedHorse) spawnMyHorse(); else { const [n] = spawnGroup('cavallo', sp[0], sp[1], 1, Math.random, { tame: true, coat: r.coat, hname: r.name, lead: true, follow: true }); n.hp = r.hp; n.max = r.max || n.max; } });
+    if (altri().includes(r)) { r.tied = true; spawnMyHorse(r); } else if (r === st.parkedHorse) spawnMyHorse(); else { const [n] = spawnGroup('cavallo', sp[0], sp[1], 1, Math.random, { tame: true, coat: r.coat, hname: r.name, lead: true, follow: true }); n.hp = r.hp; n.max = r.max || n.max; } });
   fai(3 * H.length); log(`Cali la rampa: ${nomi(H)} ${H.length > 1 ? 'scendono' : 'scende'} all'indietro, un passo alla volta, e ${H.length > 1 ? 'si scrollano. Ti seguono' : 'si scrolla. Ti segue'}.`, '#8fb36a');
 }
 function vehNoise(v) { // il motore si sente: gli agenti vengono a vedere, i predoni pure
@@ -7697,7 +7824,7 @@ function castTolti() {
     const moved = rimettiRoba(b, n, structs, pack, () => { for (const o of [st.mods, st.picked]) for (const k of mie(o)) delete o[k]; dropLots(b.x0, b.y0, b.x1, b.y1); }, sciolta);
     const fuori = b === cb ? findSpot(b.front[0], b.front[1], false).map(v => v + .5) : inSpot(n), sposta = q => { [q.x, q.y] = fuori; };
     if (Array.isArray(st.dog?.tied) && qui(...st.dog.tied)) st.dog.tied = fuori.slice();
-    for (const q of [...npcs, ...st.bodies || [], st.parkedHorse, st.cargoHorse]) if (q && q.x != null && qui(q.x, q.y)) { sposta(q); q.trail = null; }
+    for (const q of [...npcs, ...st.bodies || [], st.parkedHorse, st.cargoHorse, ...altri()]) if (q && q.x != null && qui(q.x, q.y)) { sposta(q); q.trail = null; }
     if (isPocket(st.x) && !st.below && qui(st.x, st.y)) { sposta(st); st.shut = null; action = null; dest = null; closeModal(); }
     if (moved) log(`Quello che avevi lasciato qui sull'isola adesso è ${dove}.`, '#e8d27a');
   }
@@ -8001,11 +8128,11 @@ function bargeShore(b, tx, ty) { // l'asciutto a portata della passerella
   for (let y = Y - 13; y <= Y + 13; y++) for (let x = X - 13; x <= X + 13; x++) { if (boatDist(b, x + .5, y + .5) > 2.4) continue; const d = Math.hypot(x + .5 - tx, y + .5 - ty); if (d < bd && dryAt(x, y)) { bd = d; best = [x + .5, y + .5]; } }
   return best;
 }
-const bargeHorses = b => [st.parkedHorse, st.cargoHorse].filter(r => r && (!b || r.ab === b.id));
+const bargeHorses = b => [st.parkedHorse, st.cargoHorse, ...altri()].filter(r => r && (!b || r.ab === b.id));
 function horseAboard(r, n, b) { r.ab = b.id; r.tied = true; r.wait = false; if (n) { n.call = null; n.tied = n.aboard = true; n.follow = n.moving = false; n.trail = null; } }
 function horseAshore(r, sp) { // scende (o si tuffa) e torna a seguirti
-  const n = r === st.cargoHorse ? cargoNpc() : horseNpc(); delete r.ab; r.tied = false; r.x = sp[0]; r.y = sp[1];
-  if (n) { n.x = sp[0]; n.y = sp[1]; n.tied = n.aboard = false; n.follow = true; n.trail = null; }
+  const altro = altri().includes(r), n = altro ? altroNpc(r) : r === st.cargoHorse ? cargoNpc() : horseNpc(); delete r.ab; r.tied = altro; r.x = sp[0]; r.y = sp[1];
+  if (n && altro) { [n.x, n.y] = sp; n.aboard = false; } else if (n) { n.x = sp[0]; n.y = sp[1]; n.tied = n.aboard = false; n.follow = true; n.trail = null; }
 }
 function boardBarge(b) {
   if (st.boat === b.id || st.below === b.id) return;
@@ -8015,7 +8142,7 @@ function boardBarge(b) {
   if (from) { from.on = false; from.vela = 0; sfxEngine(null); bTouch(from); if (!lega(b, from) && !deckOf(b) && BOATS[from.type].deck) issa(b, from); } // a poppa non c'è più posto: se è leggera si issa, se no resta libera lì accanto
   if (st.horse) { const h = st.horse; st.parkedHorse = { ...h, x: st.x, y: st.y, tied: true }; st.horse = null; st.running = false; }
   bTouch(b); b.seen = 1; st.drag = null; st.boat = b.id; st.x = b.x; st.y = b.y; st.dir = b.ang; boatV = 0; path = null; action = null; st.hidden = false; waterC.k = ''; waterWas = 0; env = null; closeModal();
-  const up = []; for (const r of bargeHorses()) { if (r.ab === b.id) continue; const n = r === st.cargoHorse ? cargoNpc() : horseNpc(); if (n ? !n.tied && n.follow && Math.hypot(n.x - b.x, n.y - b.y) < 60 : rode && r === st.parkedHorse) { horseAboard(r, n, b); up.push(r.name); } }
+  const up = []; for (const r of bargeHorses()) { if (r.ab === b.id || altri().includes(r)) continue; const n = r === st.cargoHorse ? cargoNpc() : horseNpc(); if (n ? !n.tied && n.follow && Math.hypot(n.x - b.x, n.y - b.y) < 60 : rode && r === st.parkedHorse) { horseAboard(r, n, b); up.push(r.name); } }
   bargeStep(0);
   log(`${from ? `Ti affianchi, ${from.su ? `tiri su ${boatLow(from)}` : trainaChi(from) ? `leghi ${boatLow(from)} a poppa` : `lasci libera lì accanto la tua barca (${boatLow(from)}: a poppa ce ne sono già ${FILA_MAX})`} e ti issi a bordo` : wasDry ? 'Sali dalla passerella' : 'Afferri la scaletta di poppa e ti tiri su, grondante'}: barcone «${b.name}».${dogNpc() && !dogNpc().tied && Math.hypot(dogNpc().x - b.x, dogNpc().y - b.y) < 60 ? ` ${st.dog.name} salta su e si scrolla.` : ''}${up.length ? ` ${up.join(' e ')} ${up.length > 1 ? 'salgono' : 'sale'} dalla piattaforma a pelo d'acqua e ${up.length > 1 ? 'vanno' : 'va'} nel ricovero di prua, sulla paglia.` : ''}`, '#8fb36a');
   if (wd > 1 || (st.wet || 0) > 50) log('Sotto coperta ci sono una stufa, una doccia calda e un letto vero. Premi E per scendere.', '#e8d27a');
@@ -8060,10 +8187,10 @@ function bargeStep(dt) { // dopo il movimento, anche da sotto coperta
   if (on && on.fix && realCovers(Math.floor(on.x / L), Math.floor(on.y / L))) { delete on.fix; // arrivati con una rotta lunga: ora che c'è la mappa vera, il barcone si mette dove galleggia
     const sp = bargeSpot(on.x, on.y, on.ang, 160); if (sp) { [on.x, on.y] = sp; if (st.below) st.door = sp.map(Math.floor); else [st.x, st.y] = sp; } }
   const b2 = st.below ? on : null, inn = b2 && bargeInn(b2), S = inn && bargeObjs(inn);
-  [st.parkedHorse, st.cargoHorse].forEach((r, i) => { if (!r) return; const n = i ? cargoNpc() : horseNpc();
+  [st.parkedHorse, st.cargoHorse, ...altri()].forEach((r, i) => { if (!r) return; const n = i > 1 ? altroNpc(r) : i ? cargoNpc() : horseNpc(); if (i > 1 && !r.ab) return;
     if (!r.ab) { if (on && !st.below && n && n.follow && !n.tied && boatDist(on, n.x, n.y) < 5) { horseAboard(r, n, on); log(`${r.name} sale dalla piattaforma di poppa e si scrolla.`, '#8fb36a'); } else return; }
-    const b = boatOf(r.ab); if (!b) { delete r.ab; r.tied = false; if (n) n.aboard = false; return; }
-    const [k, q] = DECK.horses[i], c = Math.cos(b.ang), s = Math.sin(b.ang), at = S && b === b2 ? S.stalls[i] || S.stalls[0] : [b.x + c * k - s * q, b.y + s * k + c * q];
+    const b = boatOf(r.ab); if (!b) { delete r.ab; r.tied = i > 1; if (n) n.aboard = false; return; }
+    const [k, q] = DECK.horses[i] || [4.1 - 2.2 * (i >> 1), DECK.horses[i % 2][1]], c = Math.cos(b.ang), s = Math.sin(b.ang), at = S && b === b2 ? S.stalls[i] || S.stalls[0] : [b.x + c * k - s * q, b.y + s * k + c * q];
     [r.x, r.y] = at; r.tied = true; if (n) { [n.x, n.y] = at; n.dir = S && b === b2 ? -Math.PI / 2 : b.ang; n.tied = n.aboard = true; n.follow = n.moving = false; } });
   for (const b of traini()) filaStep(b);
   for (const b of barges()) { const t = deckOf(b); if (!t) { b.deck = null; continue; } t.su = b.id; t.x = b.x; t.y = b.y; t.ang = b.ang; } // quella issata va dove va il barcone
@@ -8277,7 +8404,7 @@ function npcStep(dt) {
   spawnT -= dt;
   if (spawnT <= 0) { spawnT = 4; if (!stormOff()) { cpDrive.clear(); if (crollo()) crolloStep(); cpStep(); } peopleStep(); armiStep(); trySpawn(); montagnaStep(); bandaStep(); fuochiStep(); nitritiStep(); }
   env = computeEnv();
-  ensureDog(); ensureHorse(); ensureCargo(); petsTick(); lagoStep(dt);
+  ensureDog(); ensureHorse(); ensureCargo(); ensureAltri(); petsTick(); persiStep(); vegliaCavalli(); lagoStep(dt);
   for (const n of npcs) n.born ??= st.t;
   if (env && env.b) { if (CON_CAVALLI.has(env.b.kind)) (st.stalleViste ||= {})[penKey(env.b)] = 1; lockedAnimals(env.b); personsIn(env.b); }
   else if (st.t % 3 < 1) for (const b of realBldsOf('maneggio')) if (Math.hypot((b.x0 + b.x1) / 2 - gx(), (b.y0 + b.y1) / 2 - gy()) < 40) { const n = innerOf(b, st.mods); if (n) lockedAnimals(n); } // i cavalli sono già nei box quando arrivi
@@ -8320,7 +8447,7 @@ function npcStep(dt) {
     cpCar: id => { const c = cpById.get(id); return c && !cpDrive.has(id) ? [c.x, c.y] : null; },
     goOutside: n => { const b = buildingAt(Math.floor(n.x), Math.floor(n.y), st.mods); if (b?.pocket) [n.x, n.y] = outSpot(b.out); },
     playerInside: () => !!buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods),
-    onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.cargoHorse.name, `Hanno ucciso ${st.cargoHorse.name}.`, luogo()); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.parkedHorse.name, `Hanno ucciso ${st.parkedHorse.name}.`, luogo()); caricoATerra(st.parkedHorse, n.x, n.y); st.parkedHorse = null; } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
+    onPetDead: n => { if (n.lead) { if (st.cargoHorse) { log(`${st.cargoHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.cargoHorse.name, `Hanno ucciso ${st.cargoHorse.name}.`, luogo()); loseCargoHorse(); } } else if (n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) { log(`${st.parkedHorse.name} è stato ucciso.`, '#d04a3a'); addio(st, st.parkedHorse.name, `Hanno ucciso ${st.parkedHorse.name}.`, luogo()); caricoATerra(st.parkedHorse, n.x, n.y); st.parkedHorse = null; } else if (altroRec(n)) { const r = altroRec(n); log(`${r.name} è stato ucciso.`, '#d04a3a'); addio(st, r.name, `Hanno ucciso ${r.name}.`, luogo()); togliAltro(r); caricoATerra(r, n.x, n.y); } else if ((n.type === 'cane' || TAME[n.type]) && n.state === 'friend' && st.dog) { log(`${st.dog.name} è morto.`, '#d04a3a'); st.dog = null; } },
     onFriendWarn: (dog, m) => { const dirs = ['est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest', 'nord', 'nord-est'], a = Math.round(((Math.atan2(m.y - st.y, m.x - st.x) + 6.283) % 6.283) / 0.785) % 8; log(`${st.dog?.name || 'Il cane'} si irrigidisce e ringhia verso ${dirs[a]}: ${ndef(m).n.toLowerCase()}.`, '#e8d27a'); },
     friendBite: (dog, foe, dmg) => { dmg *= (1 + 0.15 * petLvl()) * (1 + petForza()); foe.hp -= dmg; if (foe.state !== 'flee' && !PIANI.has(foe.state)) { foe.state = 'chase'; } if (foe.hp <= 0) { animalGone(foe); bandaPersa(foe); log(`${st.dog?.name || 'Il cane'} ha messo fuori gioco: ${ndef(foe).n.toLowerCase()}.`, '#8fb36a'); if (dog.lotta !== foe.group) { dog.lotta = foe.group; petCresce(dog); } if (foe.person) foe.person.dead = true; { const L2 = lasciaRoba(foe, addBody(foe)); if (L2 && uomo(foe)) log(`Accanto al corpo: ${L2}.`, '#e8d27a'); } } else if (uomo(foe) && Math.random() < 0.35) { setVia(foe); } },
     onLose: n => { if (!npcs.some(m => m.state === 'chase')) log(st.su ? st.su === TERRAZZO ? 'Hanno girato un po\' sotto le mura, senza trovare il modo di salire. Se ne vanno.' : 'Hanno girato un po\' sotto l\'albero, senza trovare il modo di salire. Se ne vanno.' : 'Ti hanno perso di vista.', st.su ? '#8fb36a' : undefined); },
@@ -8329,7 +8456,7 @@ function npcStep(dt) {
     onHit: n => {
       const D = NPC_DEF[n.type];
       // il tuo cane si mette in mezzo
-      if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); caricoATerra(st.horse, gx(), gy()); st.horse = null; st.running = false; } return; }
+      if (st.horse && D.animal && Math.random() < 0.45) { const hd = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6) * 1.2; petFix(st.horse, 'cavallo').hp -= hd; log(`${ndef(n).n} azzanna ${st.horse.name} alle zampe! Il cavallo nitrisce e scalcia.`, '#d04a3a'); if (st.horse.hp <= 0) { log(`${st.horse.name} crolla a terra. Riesci a saltare giù appena in tempo.`, '#d04a3a'); addio(st, st.horse.name, `Hanno ucciso ${st.horse.name}, sotto di me.`, luogo()); caricoATerra(st.horse, gx(), gy()); st.horse = null; st.running = false; } return; }
       const dog = npcs.find(m => m.state === 'friend' && (!m.tied || diGuardia(st.dog)) && Math.hypot(m.x - st.x, m.y - st.y) < 2.5);
       if (dog && (D.animal || TAME[dog.type]) && Math.random() < ({ lupo: 0.55, orso: 0.65 }[dog.type] || 0.3) + 0.05 * petLvl()) { dog.hp -= dog.type === 'orso' ? 4 : 8; log(`${st.dog?.name || 'Il cane'} si mette in mezzo e ti difende!`, '#8fb36a'); if (dog.hp <= 0) { log(`${st.dog?.name || 'Il cane'} è morto difendendoti.`, '#d04a3a'); if (st.dog) addio(st, st.dog.name, `${st.dog.name} è morto per difendere me.`, luogo()); st.dog = null; } return; }
       const dmg = (D.dmg ? D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]) : 6 + Math.random() * 8) * (1 - armor() * (D.animal ? 0.6 : 1)) * DF().dmg;
@@ -10794,7 +10921,7 @@ function onRightClick(mx, my, run) {
     if (n.state === 'tratta' && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) return trattaPanel(n);
     if (soldatoOstile(n)) return treguaPanel(n);
     if (n.state === 'friend') return dogPanel(n);
-    if (n.lead || n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) return horsePanel(n);
+    if (n.lead || n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name || altroRec(n)) return horsePanel(n);
     if (n.type === 'papera' && (st.boat || distTo(n.x, n.y) < PAPERA_M)) return distTo(n.x, n.y) < PAPERA_M + 2 ? paperaPanel(n) : boatTo(Math.floor(n.x), Math.floor(n.y), run);
     if ((n.type === 'cane' || n.type === 'civile' || NPC_DEF[n.type].dom && !NPC_DEF[n.type].wild || tameable(n)) && n.state !== 'chase') { action = { type: 'feed', n }; path = null; repathT = 0; return; }
     action = { type: 'npc', n }; path = null; repathT = 0; return;
@@ -11642,7 +11769,7 @@ function beginGame(fresh) {
     setTimeout(() => log('Premi H per l\'aiuto. Con M allarghi la vista alla mappa dell\'esagono e poi al Nord Italia.'), 10000);
     setTimeout(() => log('In tasca hai la tua armonica a bocca. Quando devi aspettare, suonala: virgola (,).'), 16000);
   }
-  droneRitrova(); save(); if (!fresh) keepPoint();
+  if (!fresh) ritrovaCavalli(); droneRitrova(); save(); if (!fresh) keepPoint();
 }
 function slotsHtml(mode) {
   const fmtAt = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -11675,7 +11802,9 @@ function loadGame(data) {
   log(`Partita caricata: giorno ${day()}, ore ${fmtTime()}.`, '#8fb36a');
 }
 function openLoadMenu(back) {
-  const again = () => openModal('Carica partita', slotsHtml('load') + (back ? '<div class="row"><button id="pBack">Indietro</button></div>' : ''), b => { bindSlots(b, 'load', again); if (back) b.querySelector('#pBack').onclick = back; });
+  const again = () => openModal('Carica partita', slotsHtml('load') + (back ? '<div class="row"><button id="pBack">Indietro</button><button id="pCav">Riprendi un cavallo da un file…</button><input type="file" id="pFile" accept=".json,.txt,application/json" hidden></div>' : ''), b => { bindSlots(b, 'load', again); if (!back) return;
+    b.querySelector('#pBack').onclick = back; const f = b.querySelector('#pFile'); b.querySelector('#pCav').onclick = () => f.click();
+    f.onchange = async () => { if (f.files[0]) daFile(await f.files[0].text(), again); }; });
   again();
 }
 function openPause() {
@@ -11748,7 +11877,7 @@ Object.assign(window.dbg, { boatV: () => boatV, fila: b => fila(b), rimorchiabil
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uccA, nasce: k => uNasce(cieloQ, uccMondo(), k), via: () => { cieloQ = uCielo(); }, S: () => falcoS(), open: id => openFalco(id), selvatico: b => selvaticoPanel(b), nutri: b => nutri(cieloQ.stormi.find(f => f.uc.includes(b)), b, pastiPer(b.k, skl('falconeria'))), manda: (m, c, a) => manda(m, c, a), esca: (k, c) => esca(k, c), lezione: (m, c, k) => lezione(m, c, k), volatile: m => volatile(m), ora: () => falcoOra(), step: dt => uccelliStep(dt), azioni: () => contextActions(), fischia: () => richiama() } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
-Object.assign(window.dbg, { horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
+Object.assign(window.dbg, { cavalli: { npc: r => r === st.cargoHorse ? cargoNpc() : altroNpc(r), v: () => toggleHorse(), chiudi: () => closeModal(), carica: s => loadGame(s) }, horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabile: b => issabile(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { castello: { S: () => castS(), qui: () => castIn(), b: castB, inn: () => innerOf(castB(), st.mods), usa: (id, x, y) => castUsa(id, x, y), up: id => castCostruisci(id), panel: () => castPanel(), su: () => terrSu(), giu: () => scendi(), vedi: () => vedetta.T, guarda: () => { terrVedi(); terrGuarda(); }, entra: k => goIn(realBldsOf(k)[0]), esci: () => goOut(), go: (x, y) => { [st.x, st.y] = [x, y]; env = null; path = null; } } });

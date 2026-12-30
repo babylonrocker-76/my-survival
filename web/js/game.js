@@ -1516,7 +1516,7 @@ function contextActions() {
       if (g) A.push(['boat', `Sali su: ${boatLow(g)}`, aereo(b) ? 'L\'idrovolante le resta legato a poppa' : `Più grande: ${boatLow(b)} le resta legata a poppa`, '', () => rimorchio(b, g, 'cambia')]); }
     velaAzioni(A, b);
     if (b.pil) A.push(['hand', 'Parla col pilota', FL.decollo ? 'Rincorsa in corso' : 'Dove andare, la lezione', 'Clic dx', () => pilotaPanel(b)]);
-    else if (aereo(b)) { const no = voloNo(b); A.push(['aereo', FL.decollo ? 'Interrompi la rincorsa' : 'Decolla', no || (b.type === 'deltaplano' ? 'Cerca da sé il tratto sgombro' : 'Cerca da sé il tratto d\'acqua libero'), 'V', () => FL.decollo ? FL.decollo = null : decolla(b), false]); }
+    else if (aereo(b)) { const no = voloNo(b); A.push(['aereo', FL.decollo ? 'Interrompi la rincorsa' : 'Decolla', no || (ruoteB(b) ? 'Cerca da sé il tratto sgombro' : 'Cerca da sé il tratto d\'acqua libero'), 'V', () => FL.decollo ? FL.decollo = null : decolla(b), false]); A.push(['map', b.corso ? 'Rotta sulla carta' : 'Traccia una rotta sulla carta', b.corso ? rottaTxt(b) : 'Segni le tappe con un clic, poi l\'aereo decolla e le segue', 'M', () => openZoneMap(b)]); }
     if (!b.pil) A.push(['boat', `${boatN(b)}: comandi e carico`, aereo(b) && !b.on ? `Carico, riparazioni, benzina: ${fmtN(b.fuel || 0)} l` : b.vela ? 'Clic sull\'acqua per la rotta, A e D per il timone' : planando() ? `W gas, A e D timone, S frena · ${fmtN(b.fuel)} l` : b.on ? `Motore acceso · ${fmtN(b.fuel)} l` : boatOars(b) ? 'Clic sulla riva per approdare' : 'Senza remi: vai con le mani', 'Clic dx', () => boatPanel(b)]);
     if (b.eng > 0 && b.fuel > 0 && !b.vela && !b.pil) A.push(['use', aereo(b) ? b.on ? 'Spegni il motore' : 'Avvia il motore' : b.on ? BOATS[b.type].entro ? 'Spegni i motori' : 'Spegni il fuoribordo' : BOATS[b.type].entro ? 'Avvia i motori' : 'Avvia il fuoribordo', 'Si sente da lontano', '', () => boatAct(b, b.on ? 'off' : 'start')]); }
     else if (st.drag && !g) A.push(['boat', 'Stai trascinando la barca', 'Sali, o lasciala qui', '', () => boatPanel(boatOf(st.drag))]); }
@@ -2771,38 +2771,38 @@ function routeGoal(i) { // la freccia punta alla tappa i
 }
 const ZONE_R = [300, 16000], zoneSc = () => Math.min(zone.W, zone.H) / (2 * zone.R);
 // inquadra dei punti (m), lasciando un margine per segnaposti e targhette
-function zoneFit(pts) {
+function zoneFit(pts, RM = ZONE_R[1]) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.min(zone.W, zone.H);
-  zone.x = (x0 + x1) / 2; zone.y = (y0 + y1) / 2; zone.R = Math.max(650, Math.min(ZONE_R[1], Math.max((x1 - x0) / (zone.W - 240), (y1 - y0) / (zone.H - 170)) * m / 2));
+  zone.x = (x0 + x1) / 2; zone.y = (y0 + y1) / 2; zone.R = Math.max(650, Math.min(RM, Math.max((x1 - x0) / (zone.W - 240), (y1 - y0) / (zone.H - 170)) * m / 2));
   zone.x += 24 / zoneSc(); // i pulsanti stanno a destra
 }
 function openZoneMap(nav) { // nav: il barcone di cui si traccia la rotta. A bordo c'è una carta nautica: va bene anche se non hai una mappa tua
-  if (!nav?.corso && !(nav && isBarge(nav)) && !hasDetailMap()) return openSubMap(); nav = nav && isBarge(nav) ? nav : null; const mioB = bargeOn();
+  if (!nav?.corso && !(nav && (isBarge(nav) || aereo(nav))) && !hasDetailMap()) return openSubMap(); nav = nav && (isBarge(nav) || aereo(nav)) ? nav : null; const vA = !isPocket(st.x) && aereo(myBoat()) ? myBoat() : null, mioB = bargeOn() || vA, volo = !!nav && aereo(nav), RM = volo ? 32000 : ZONE_R[1];
   const orient = hasOrient(), me = () => [gx(), gy()];
   if (!orient) zoneRoute = false;
   const strada = (col, t, tratto) => `<span><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M2 5h30" stroke="#5a5044" stroke-width="${tratto ? 0 : 7}"/><path d="M2 5h30" stroke="${col}" stroke-width="${tratto ? 2.5 : 4.5}" stroke-dasharray="${tratto || ''}"/></svg>${t}</span>`;
   const html = `<div class="zg"><div class="zl"><div class="zm" id="zbox"><canvas id="zfondo" aria-hidden="true"></canvas><canvas id="zmap" aria-label="Carta della zona"></canvas>
         <div class="zb"><button id="zIn" aria-label="Ingrandisci" title="Ingrandisci">+</button><button id="zOut" aria-label="Riduci" title="Riduci">−</button><button id="zMe" title="Torna dove sei tu">Tu</button></div><div id="zstato" role="status" hidden></div></div>
       <p class="need" id="zinfo"></p></div>
-    <div class="zs">${mioB ? `<button id="zNav" class="${nav ? 'pri' : ''}">${nav ? 'Torna alla carta normale' : `Rotta del «${esc(mioB.name)}»`}</button><div id="zcorso"></div>` : ''}<div id="zcard"></div>${orient && !nav ? `<button id="zRte"></button><div id="zroute"></div>` : ''}
+    <div class="zs">${mioB ? `<button id="zNav" class="${nav ? 'pri' : ''}">${nav ? 'Torna alla carta normale' : vA ? 'Rotta dell\'aereo' : `Rotta del «${esc(mioB.name)}»`}</button><div id="zcorso"></div>` : ''}<div id="zcard"></div>${orient && !nav ? `<button id="zRte"></button><div id="zroute"></div>` : ''}
       <h4${nav ? ' hidden' : ''}>Dove puoi andare</h4><div class="zlist" id="zlist"${nav ? ' style="display:none"' : ''}></div>
       <details class="zleg"><summary>Legenda</summary><div>
         ${strada('#f0b95a', 'Strade provinciali')}${strada('#ffffff', 'Strade comunali')}${strada('#94784f', 'Carrarecce', '6 4')}${strada('#b0563c', 'Sentieri', '3 3')}${strada('#8a4fa0', 'Ciclabili', '4 3')}${strada('#2f6ea3', 'Fossi e torrenti: si passano a nuoto o a cavallo', '30 1')}${strada('#a8784a', 'Curve di livello', '2 2')}
         ${st.scout || st.visti?.length ? '<p>Segni del drone e del binocolo: triangoli rossi i pericoli, arancio le persone, viola gli animali, verde i luoghi.</p>' : ''}
         ${orient ? '<p>Con la bussola da orienteering leggi la quota passando sulla carta. «Traccia una rotta», poi clic sui punti in ordine; clic destro su una tappa la toglie, sulla linea toglie tutta la rotta, altrove l\'ultima tappa. La freccia ti porta da una tappa all\'altra.</p>' : ''}</div></details>
       <div class="row">${rifBtn('zRif')}<button id="zHex">Mappa dell'esagono</button></div></div></div>`;
-  openModal(nav ? 'Carta nautica del lago' : has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
+  openModal(volo ? 'Carta di volo' : nav ? 'Carta nautica del lago' : has('carta_topografica') ? 'Carta topografica della zona' : 'Carta dei sentieri', html, b => {
     b.closest('.mbox').classList.add('carta');
     const cv2 = b.querySelector('#zmap'), box = b.querySelector('#zbox'), q = id => b.querySelector('#' + id), k = Math.min(2, devicePixelRatio || 1);
     zone = { ...meteCarta(), sel: null, W: box.clientWidth, H: box.clientHeight, x: gx(), y: gy(), R: 1000, hit: [], base: null, fondo: q('zfondo'), nav }; if (nav) zoneRoute = false;
     zoneHover = null;
     const aMisura = () => { zone.W = box.clientWidth; zone.H = box.clientHeight; cv2.width = zone.W * k; cv2.height = zone.H * k; zone.base = null; }; aMisura();
-    const casa = () => { const g = zone.goal; if (nav) { if (nav.corso) zoneFit([me(), ...nav.corso.tap.map(p => [p.x, p.y])]); else { [zone.x, zone.y] = me(); zone.R = 2500; } return; } if (g && g.km < 6) zoneFit([me(), [g.x, g.y]]); else { [zone.x, zone.y] = me(); zone.R = 1000; } };
+    const casa = () => { const g = zone.goal; if (nav) { if (nav.corso) zoneFit([me(), ...nav.corso.tap.map(p => [p.x, p.y])], RM); else { [zone.x, zone.y] = me(); zone.R = volo ? 9000 : 2500; } return; } if (g && g.km < 6) zoneFit([me(), [g.x, g.y]]); else { [zone.x, zone.y] = me(); zone.R = 1000; } };
     let t = 0, drag = null, pronto = false;
     const draw = (mosso) => { drawZone(cv2, k, mosso); zoneInfo(cv2); if (mosso) { clearTimeout(t); t = setTimeout(() => { if (cv2.isConnected) { drawZone(cv2, k); chiedi(); } }, 130); } else if (pronto) chiedi(); };
     const avviso = t => { const e = q('zstato'); e.hidden = false; e.textContent = t; clearTimeout(zone.avT); zone.avT = setTimeout(() => { if (e.isConnected) { e.hidden = true; chiedi(); } }, 3500); };
     const side = () => {
-      if (nav) { q('zcard').innerHTML = ''; corsoTabella(nav, q('zcorso'), redraw); }
+      if (nav) { q('zcard').innerHTML = ''; (volo ? rottaTabella : corsoTabella)(nav, q('zcorso'), redraw); }
       const g = zone.goal, s = zone.sel && zone.sel !== g ? zone.sel : null, ore = m => fmtH(legInfo(gx(), gy(), m.x, m.y).h);
       if (!nav) q('zcard').innerHTML = (g ? `<div class="zc goal">${iconaSvg(g.ic, COL.goal)}<div><small>Stai andando qui</small><b>${esc(g.n)}</b><p>${g.dist}, circa ${ore(g)}</p></div><div class="row"><button id="zFit">Inquadra</button>${g.fisso ? '' : '<button id="zNo">Togli</button>'}</div></div>`
         : '<div class="zc"><p>Nessun obiettivo. Scegli una meta dall\'elenco, o fai clic in un punto della carta.</p></div>')
@@ -2819,11 +2819,11 @@ function openZoneMap(nav) { // nav: il barcone di cui si traccia la rotta. A bor
     const px = e => { const r = cv2.getBoundingClientRect(); return [(e.clientX - r.left) * zone.W / r.width, (e.clientY - r.top) * zone.H / r.height]; };
     const at = ([x, y]) => { const sc = zoneSc(); return [zone.x + (x - zone.W / 2) / sc, zone.y + (y - zone.H / 2) / sc]; };
     const centra = (x, y) => { const L = nav ? 70000 : 20000; zone.x = Math.max(gx() - L, Math.min(gx() + L, x)); zone.y = Math.max(gy() - L, Math.min(gy() + L, y)); };
-    const zoom = (f, p = [zone.W / 2, zone.H / 2]) => { const [wx, wy] = at(p); zone.R = Math.max(ZONE_R[0], Math.min(ZONE_R[1], zone.R * f)); const sc = zoneSc(); centra(wx - (p[0] - zone.W / 2) / sc, wy - (p[1] - zone.H / 2) / sc); draw(true); };
+    const zoom = (f, p = [zone.W / 2, zone.H / 2]) => { const [wx, wy] = at(p); zone.R = Math.max(ZONE_R[0], Math.min(RM, zone.R * f)); const sc = zoneSc(); centra(wx - (p[0] - zone.W / 2) / sc, wy - (p[1] - zone.H / 2) / sc); draw(true); };
     // quello che si vede va riempito: prima i quadri a grandi linee, poi, da vicino, i pezzi con le case
     let ta = 0;
     const chiedi = () => {
-      const mx = zone.W / 2 / zoneSc(), my = zone.H / 2 / zoneSc(), v = [zone.x - mx, zone.y - my, zone.x + mx, zone.y + my], Q = cartaQuadri(...v); Q.forEach(cartaFetch);
+      const mx = zone.W / 2 / zoneSc(), my = zone.H / 2 / zoneSc(), v = [zone.x - mx, zone.y - my, zone.x + mx, zone.y + my], Q = cartaQuadri(...v).slice(0, 60); Q.forEach(cartaFetch); // la carta di volo è molto larga: si chiede solo la parte in mezzo
       if (zone.R <= 1800 && osmPend.size < 2) osmTiles(zone.x, zone.y, Math.max(mx, my)).filter(([a, b]) => a * OSM_TILE < v[2] && (a + 1) * OSM_TILE > v[0] && b * OSM_TILE < v[3] && (b + 1) * OSM_TILE > v[1]).forEach(([a, b]) => osmFetch(a, b));
       const manca = Q.filter(q => !cartaQ.has(q)), giu = manca.filter(cartaGiu).length, el = q('zstato'); if (!el || !manca.length && nav && zone.avT && el.textContent && !el.hidden) return; el.hidden = !manca.length;
       el.textContent = manca.length > giu ? `Carico la carta: ${Q.length - manca.length} di ${Q.length} parti. Le zone tratteggiate arrivano fra poco.` : giu ? 'Le zone tratteggiate non sono arrivate: il server della mappa non le ha trovate. Riprovo fra un minuto.' : '';
@@ -2845,7 +2845,7 @@ function openZoneMap(nav) { // nav: il barcone di cui si traccia la rotta. A bor
       cv2.style.cursor = !zoneRoute && !nav && metaSotto(zone.hit, ...p) ? 'pointer' : 'crosshair'; zoneHover = at(p); zoneInfo(cv2); const t = sotto(p); cv2.title = t ? `Clic destro: togli ${t[0]}` : ''; };
     cv2.onpointerup = e => { const d = drag; drag = null; cv2.style.cursor = 'crosshair'; if (!d || d.mosso) return;
       const p = px(e), m = metaSotto(zone.hit, ...p), [x, y] = at(p);
-      if (nav) { const no = corsoAggiungi(nav, x, y); redraw(); if (no) avviso(no); return; }
+      if (nav) { const no = (volo ? rottaAggiungi : corsoAggiungi)(nav, x, y); redraw(); if (no) avviso(no); return; }
       if (zoneRoute) { st.route = st.route || []; if (st.route.length >= 12) return log('Basta tappe: dodici bastano per una giornata di cammino.'); st.route.push({ x, y }); routeGoal(0); save(); return redraw(); }
       if (m) return pick(m, true);
       const dd = Math.hypot(x - gx(), y - gy()); pick({ id: 'punto', ic: 'punto', n: 'Punto sulla carta', why: '', x, y, km: dd / 1000, dist: `${fmtDist(dd)} verso ${dirOf(x - gx(), y - gy())}` }); };
@@ -2911,6 +2911,9 @@ function drawZone(cv2, k, mosso) {
   for (const b of barges()) if (b.corso?.tap.length && (b === zone.nav || !zone.nav && b === bargeOn())) { // la rotta del barcone
     const L2 = corsoVia(b).L; c.lineJoin = 'round'; for (const [w, col] of [[6, 'rgba(255,255,255,.85)'], [3, '#0f6f9c']]) { c.lineWidth = w; c.strokeStyle = col; L2.forEach((l, i) => { if (!l) return; c.beginPath(); l.pts.forEach(([x, y], j) => j ? c.lineTo(X(x), Y(y)) : i ? c.moveTo(X(x), Y(y)) : c.moveTo(X(b.x), Y(b.y))); c.stroke(); }); }
     c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; b.corso.tap.forEach((p, i) => { const x = X(p.x), y = Y(p.y); c.fillStyle = L2[i] ? '#0f6f9c' : '#b3261e'; c.beginPath(); c.arc(x, y, 11, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.fillText(i + 1, x, y + 4); }); }
+  { const b = zone.nav ? aereo(zone.nav) && zone.nav : !isPocket(st.x) && aereo(myBoat()) && myBoat(), T = b && b.corso?.tap; if (T?.length) { // la rotta dell'aereo
+    const L2 = rottaConti(b).L; let x0 = X(b.x), y0 = Y(b.y); T.forEach((p, i) => { for (const [w, col] of [[6, 'rgba(255,255,255,.85)'], [3, L2[i].alto ? '#b3261e' : '#0f6f9c']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(X(p.x), Y(p.y)); c.stroke(); } x0 = X(p.x); y0 = Y(p.y); });
+    c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; T.forEach((p, i) => { const x = X(p.x), y = Y(p.y); c.fillStyle = L2[i].alto ? '#b3261e' : '#0f6f9c'; c.beginPath(); c.arc(x, y, 11, 0, 6.283); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.fillText(i + 1, x, y + 4); }); } }
   // la rotta a tappe (bussola da orienteering); la tappa di adesso è l'obiettivo e la segna drawMete
   const P = routePts(); if (P.length > 1 && hasOrient()) {
     c.strokeStyle = '#7a1fa2'; c.lineWidth = 3; c.setLineDash([]); c.lineJoin = 'round'; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.stroke();
@@ -4144,7 +4147,7 @@ function describeTarget() {
   { const n = tiriAt(k); if (n) return `E: riprendi ${tiriTxt(n)}`; }
   if (t.o === O.CAR) return carAt(fx, fy, st.mods)?.type === 'militare' ? 'E: perquisisci il camion militare' : 'E: perquisisci l\'auto';
   { const vh = vehAtTile(fx, fy); if (vh) return 'E: ' + vehName(vh).toLowerCase(); }
-  if (st.boat && landing()) return ruote() ? 'E: scendi dal deltaplano' : 'E: scendi a riva';
+  if (st.boat && landing()) return ruote() ? `E: scendi ${myBoat().asciutto ? 'dall\'idrovolante' : 'dal deltaplano'}` : 'E: scendi a riva';
   if (!st.boat && !t.o) { const b = nearBoat(); if (b) return `E: ${boatLow(b)}: guarda o sali`; }
   if (t.o === O.BAG) return 'E: guarda la roba a terra';
   if (t.o === O.USCITA) { const n = buildingAt(fx, fy, st.mods); return isShut(n) ? 'E: apri ed esci · Maiusc+E: barrica la porta' : `E: esci · Maiusc+E: ${canShut(n) ? 'chiudi o barrica' : 'barrica'} la porta`; }
@@ -4405,6 +4408,7 @@ function sleepHere() {
   if (st.su) return suDormi(e);
   if (isBarge(myBoat())) return goBelow(myBoat()), log('Sotto coperta ci sono dei letti veri: clic destro su uno per dormire.', '#e8d27a');
   const bt = myBoat(); if (bt && !BOATS[bt.type].sleep) return log('Seduto in un kayak non si dorme: scendi a riva.');
+  if (bt?.asciutto) return log('In un aereo fermo in mezzo a un prato ti vedono tutti: scendi e cerca un riparo.');
   if (velando()) return log('Prima ammaina la vela (V).');
   if (!bt && (t.g === G.WATER || t.g === G.MARSH)) return log('Qui è tutto bagnato: cerca un posto asciutto.');
   if (npcs.some(n => n.hp > 0 && (['chase', 'wary', 'allerta'].includes(n.state) || PIANI.has(n.state)) && distTo(n.x, n.y) < 40)) return log('Con qualcuno qui intorno non chiudi occhio.', '#d0643a');
@@ -6920,7 +6924,7 @@ const bTouch = b => { (st.boats ||= {})[b.id] = b; blive.set(b.id, b); return b;
 const boatN = b => BOATS[b.type].n, boatLow = b => boatN(b).toLowerCase();
 const lotOver = (x, y) => { const t = tileAt(x, y, st.mods), lx = Math.floor(x / L), ly = Math.floor(y / L); return !!t.lot.over?.[(y - ly * L) * L + x - lx * L]; }; // un ponte: ci si passa sotto
 const boatable = (x, y) => { const t = tileAt(x, y, st.mods); return t.g === G.WATER && !blocks(t.o) || lotOver(x, y); };
-const ruote = () => !!BOATS[myBoat()?.type]?.terra; // il deltaplano rulla sull'asciutto
+const ruoteB = b => !!b && (!!BOATS[b.type]?.terra || !!b.asciutto), ruote = () => ruoteB(myBoat()); // il deltaplano rulla sull'asciutto, e anche l'idrovolante quando si è posato su un prato (b.asciutto)
 const dryAt = (x, y) => { const t = tileAt(x, y, st.mods); return !groundBlocks(t.g) && !blocks(t.o) && !isDoor(t.o) && !vehOcc.has(x + ',' + y) && !lotOver(x, y) && !buildingAt(x, y, st.mods); };
 const boatOars = b => !BOATS[b.type].oar || b.oar || has(BOATS[b.type].oar);
 const dogAboard = b => { const n = dogNpc(); return n && !n.tied && BOATS[b.type].dog && n.type !== 'orso' ? n : null; };
@@ -7002,7 +7006,7 @@ const pilChiama = b => b.pil && (st.pil?.s || 0) < 3, voceM = b => b.pil ? 8 : i
 function aereoAccanto() { if (!st.boat || isPocket(st.x) || st.su) return null; let best = null, bd = 1e9; for (const b of blive.values()) { if (!aereo(b) || b.gone || b.vola || b.id === st.boat || Math.hypot(b.x - st.x, b.y - st.y) > 40) continue; const d = fiancoDist(b); if (d < voceM(b) && d < bd) { bd = d; best = b; } } return best; }
 const aereoE = () => { const b = aereoAccanto(); return b && (pilChiama(b) || !isBarge(myBoat()) && fiancoDist(b) < 2.5) ? b : null; }; // quando E è per lui; se no sta fra le azioni, e E resta per scendere
 // dall'aereo fermo sull'acqua si passa su una barca lì accanto, barcone compreso; al ritorno si risale dalla fiancata
-const PASSO_B = 4, suAereo = () => { const b = !isPocket(st.x) && myBoat(); return aereo(b) && !b.vola && !BOATS[b.type].terra ? b : null; };
+const PASSO_B = 4, suAereo = () => { const b = !isPocket(st.x) && myBoat(); return aereo(b) && !b.vola && !ruoteB(b) ? b : null; };
 const barcheAccanto = () => !suAereo() ? [] : [...blive.values()].filter(b => !aereo(b) && !b.gone && !b.su && (!b.lock || isBarge(b)) && Math.hypot(b.x - st.x, b.y - st.y) < 40 && fiancoDist(b) < PASSO_B && launchSpot(b)).sort((p, q) => fiancoDist(p) - fiancoDist(q));
 const barcaE = () => { const b = suAereo() && !landing() && barcheAccanto()[0]; return b || null; }; // vicino a terra E resta per scendere
 const barcaTxt = b => `Passa su: ${isBarge(b) ? `barcone «${b.name}»` : boatLow(b)}`;
@@ -7021,7 +7025,7 @@ function goToBoat(b, run) { // ci arrivi dall'asciutto, se si può
   log('Non riesco ad arrivarci.');
 }
 function launchSpot(b) { // la casella d'acqua più vicina alla barca
-  if (BOATS[b.type].terra) return dryAt(Math.floor(b.x), Math.floor(b.y)) || st.boat === b.id ? [b.x, b.y] : findSpot(Math.floor(b.x), Math.floor(b.y), false)?.map(v => v + .5);
+  if (ruoteB(b)) return dryAt(Math.floor(b.x), Math.floor(b.y)) || st.boat === b.id ? [b.x, b.y] : findSpot(Math.floor(b.x), Math.floor(b.y), false)?.map(v => v + .5);
   let best = null, bd = 6; const X = Math.floor(b.x), Y = Math.floor(b.y);
   for (let y = Y - 6; y <= Y + 6; y++) for (let x = X - 6; x <= X + 6; x++) { if (tileAt(x, y, st.mods).g !== G.WATER || lotOver(x, y)) continue; const d = Math.hypot(x + .5 - b.x, y + .5 - b.y); if (d < bd) { bd = d; best = [x + .5, y + .5]; } }
   return best;
@@ -7061,8 +7065,8 @@ function leaveBoat(to) { // si scende a riva
   if (!sp) { log('Sei troppo lontano dalla riva per scendere.'); return false; }
   b.x = st.x; b.y = st.y; b.vela = 0; if (b.on) { b.on = false; sfxEngine(null); }
   st.boat = null; [st.x, st.y] = sp; path = null; action = null; waterC.k = ''; waterWas = 0; stepX = null; bTouch(b);
-  if (b.pil) { if (!pilACasa(b)) { b.att = st.t + 1440; log(pilS().lez === 1 ? 'Scendi a riva. «Ti aspetto qui: la lezione non è finita.»' : 'Scendi a riva. «Qui ci salutiamo: io vado per la mia strada. Se ti servo ancora, sai dov\'è il mio laghetto. Riguardati.»', '#e8d27a'); } else log('Scendi a riva. Nando lega l\'aereo e si stringe nella giacca.'); return true; }
-  if (aereo(b)) { log(b.type === 'deltaplano' ? 'Scendi dal deltaplano e blocchi le ruote con due sassi. Lo ritrovi qui, segnato fra gli obiettivi (L).' : 'Scendi a riva e leghi l\'idrovolante per la coda. Lo ritrovi qui, segnato fra gli obiettivi (L).'); return true; }
+  if (b.pil) { if (!pilACasa(b)) { b.att = st.t + 1440; log('Scendi a riva. «Qui ci salutiamo: io vado per la mia strada. Se ti servo ancora, sai dov\'è il mio laghetto. Riguardati.»', '#e8d27a'); } else log('Scendi a riva. Nando lega l\'aereo e si stringe nella giacca.'); return true; }
+  if (aereo(b)) { log(b.type === 'deltaplano' ? 'Scendi dal deltaplano e blocchi le ruote con due sassi. Lo ritrovi qui, segnato fra gli obiettivi (L).' : b.asciutto ? 'Salti giù dal galleggiante, sull\'erba. L\'idrovolante resta qui, segnato fra gli obiettivi (L).' : 'Scendi a riva e leghi l\'idrovolante per la coda. Lo ritrovi qui, segnato fra gli obiettivi (L).'); return true; }
   log(`Scendi a riva e leghi la barca: ${boatLow(b)}. La ritrovi qui, ed è segnata fra gli obiettivi (L).`); return true;
 }
 function rimorchio(b, t, k, done = (m, msg, col) => { closeModal(); if (msg) log(msg, col); if (m) fai(m); }) { // una barca ne traina una più piccola; b è quella su cui sei
@@ -7091,7 +7095,7 @@ function boatTo(tx, ty, run, then) { // clic: sull'acqua ci vai, sulla terra ti 
     const wet = boatable(tx, ty), c = []; for (let y = ty - 14; y <= ty + 14; y++) for (let x = tx - 14; x <= tx + 14; x++) { const d = Math.hypot(x - tx, y - ty); if (d < 14) c.push([x, y, d]); } c.sort((p, q) => p[2] - q[2]);
     let n = 0; for (const [x, y] of c) { if (!sailable(x, y)) continue; if (n++ >= 2) break; if (startPath(x, y, false, run)) { if (!wet) action = { type: 'sbarca', tx, ty, run, then }; return; } }
     return log('Di qui il barcone non passa: è troppo grosso.'); }
-  if (ruote()) { if (!startPath(tx, ty, false, run) && !drittaPer(tx, ty)) log('Di qui il deltaplano non passa: gli serve terreno sgombro.'); return; }
+  if (ruote()) { if (!startPath(tx, ty, false, run) && !drittaPer(tx, ty)) log('Di qui l\'aereo non passa: gli serve terreno sgombro.'); return; }
   if (boatable(tx, ty)) { if (!(planando() && drittaPer(tx, ty)) && !startPath(tx, ty, false, run) && !drittaPer(tx, ty)) log(velando() ? 'Di qui, con la vela su, non si passa: se c\'è un ponte, prima ammaina (V).' : 'Di qui la barca non passa.'); return; }
   const c = []; for (let y = ty - 30; y <= ty + 30; y++) for (let x = tx - 30; x <= tx + 30; x++) {
     if (tileAt(x, y, st.mods).g !== G.WATER || !boatable(x, y)) continue; let ok = false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (dryAt(x + a, y + b)) ok = true;
@@ -7104,6 +7108,8 @@ function boatTo(tx, ty, run, then) { // clic: sull'acqua ci vai, sulla terra ti 
 function boatStep(dt) { // dopo il movimento: scia, prua, motore, animali a bordo
   if (st.drag) dragStep();
   const b = myBoat(); if (!b) { if (st.boat) { st.boat = null; waterC.k = ''; } boatV = 0; return; }
+  if (b.vola) return; // si è appena staccato
+  if (b.asciutto && laghetto(Math.floor(st.x), Math.floor(st.y))) { b.asciutto = 0; delete b.pista; waterC.k = ''; if (!FL.decollo) log('I galleggianti scivolano giù dalla riva: sei di nuovo in acqua.', '#8fb36a'); }
   if (Math.hypot(st.x - b.x, st.y - b.y) > 12 || !(ruote() ? dryAt : boatable)(Math.floor(st.x), Math.floor(st.y)) && !(ruote() && osmWaiting)) { st.boat = null; waterC.k = ''; b.on = false; b.vela = 0; sfxEngine(null); bTouch(b); log(`Non sei più in barca: ${boatLow(b)}. Resta dov'era: la ritrovi fra gli obiettivi (L) e sulla mappa.`, '#e8d27a'); return; } // ti hanno portato via, un viaggio: la barca resta dov'era
   const go = moving ? boatSpeed() : 0, moved = Math.hypot(st.x - b.x, st.y - b.y); boatV += (go - boatV) * Math.min(1, dt * (b.on ? 1.2 : 2.2));
   if (isBarge(b)) { // venti metri di scafo: vira piano, e prua e poppa devono restare in acqua
@@ -7130,7 +7136,7 @@ function boatStam(dt, isMoving) { // vogare stanca, il motore no
   if (st.winded && st.stam >= 30) st.winded = false;
 }
 function boatMinute() { // un minuto di gioco a bordo: l'acqua che entra, gli spruzzi
-  const b = myBoat(); if (!b || isBarge(b) || BOATS[b.type].terra || b.vola) return;
+  const b = myBoat(); if (!b || isBarge(b) || ruoteB(b) || b.vola) return;
   const w = wx().wind; if (w > .6) st.wet = Math.min(60, (st.wet || 0) + (w - .5) * (b.type === 'kayak' || b.type === 'zattera' ? 1.6 : .8) * (1 - rainProt()));
   const f0 = b.fill; b.fill = Math.max(0, b.fill + leakOf(b, boatKg(b)));
   if (b.vela && !b.strappo && !b.terz && skl('vela') < 5 && vento().kmh > 58 && Math.random() < .05) { b.strappo = 1; log('Uno schiocco: la vela si apre lungo una cucitura. Spinge meno della metà. Si rattoppa con stoffa e nastro.', '#d0643a'); }
@@ -7164,7 +7170,7 @@ function boatPanel(b) {
       if (b.eng) A.push(['travasa', 'Travasa benzina con le barche legate', travNo(g) || 'Da un serbatoio all\'altro, col tubo', !travNo(g)]); }
   } else if (on) {
     if (d.volo && !b.vola) { const no = voloNo(b); A.push(['decolla', 'Decolla', no || `V. Cerca da sé la direzione giusta: servono ${d.volo.spazio} metri sgombri. Oppure tieni premuto W`, !no]); }
-    if (!b.vola) A.push(['exit', d.terra ? 'Scendi' : 'Scendi a riva', landing() ? 'E' : 'Avvicinati alla riva', !!landing()]);
+    if (!b.vola) A.push(['exit', ruoteB(b) ? 'Scendi' : 'Scendi a riva', landing() ? 'E' : 'Avvicinati alla riva', !!landing()]);
     { const g = barconeVicino(b); if (g) A.push(['lega', `Lega al barcone «${g.name}» e sali a bordo`, legaTxt(g, b), true]); }
     { const F = fila(b), L2 = F.length ? [] : rimorchiabili(b).slice(0, 4), g = maggiore(b), fermo = boatV < 1.2;
       for (const t of F) A.push(['passa:' + t.id, `Passa su: ${boatLow(t)}`, fermo ? `È al traino, a poppa. Questa resta qui${aereo(t) ? ', libera' : ''}` : 'Prima fermati', fermo], ['molla:' + t.id, `Slega: ${boatLow(t)}`, 'Resta a galla qui, e puoi riprenderla quando vuoi', true]);
@@ -7175,8 +7181,8 @@ function boatPanel(b) {
       A.push(['terz', b.terz ? 'Sciogli i terzaroli: tutta vela' : 'Prendi i terzaroli: riduci la vela', b.terz ? 'Più velocità' : 'Col vento forte la barca sbanda meno', true]);
       if (b.vela) A.push(['scotta', b.man ? 'La scotta si regola da sola' : 'Regola tu la scotta', b.man ? 'X. Sempre giusta, senza pensarci' : 'X. Con W la tiri, con S la molli', true]); }
     if (b.eng && !b.vola) A.push(b.on ? ['off', 'Spegni il motore', 'Si sente da lontano', true] : ['start', d.volo ? 'Avvia il motore' : d.entro ? 'Avvia i motori' : 'Avvia il fuoribordo', b.eng < 0 ? 'È guasto' : b.vela ? 'Prima ammaina la vela' : b.fuel > 0 ? d.entro ? 'La chiave è nel cruscotto' : 'Uno strappo alla corda' : 'Il serbatoio è vuoto', b.eng > 0 && b.fuel > 0 && !b.vela]);
-    if (!d.terra && !b.vola) A.push(['fish', 'Pesca', b.on ? 'Prima spegni il motore' : b.vela ? 'Prima ammaina la vela' : mieCanne().length ? 'Al largo ci sono pesci più grossi' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on && !b.vela]);
-    if (d.sleep && !b.vola) A.push(['sleep', d.volo ? 'Dormi in cabina' : 'Dormi in barca', leakOf(b, kg) > 0 ? 'Fa acqua: affonderesti nel sonno' : b.vela ? 'Prima ammaina la vela' : d.sleep > .9 ? 'Due cuccette nella cabina: da terra non ti raggiungono' : 'Scomodo e freddo, ma a terra non ti raggiungono', !b.on && !b.vela && leakOf(b, kg) <= 0]);
+    if (!ruoteB(b) && !b.vola) A.push(['fish', 'Pesca', b.on ? 'Prima spegni il motore' : b.vela ? 'Prima ammaina la vela' : mieCanne().length ? 'Al largo ci sono pesci più grossi' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on && !b.vela]);
+    if (d.sleep && !b.vola && !b.asciutto) A.push(['sleep', d.volo ? 'Dormi in cabina' : 'Dormi in barca', leakOf(b, kg) > 0 ? 'Fa acqua: affonderesti nel sonno' : b.vela ? 'Prima ammaina la vela' : d.sleep > .9 ? 'Due cuccette nella cabina: da terra non ti raggiungono' : 'Scomodo e freddo, ma a terra non ti raggiungono', !b.on && !b.vela && leakOf(b, kg) <= 0]);
   } else {
     if (b.lock) A.push(['free', 'Spezza la catena', tool ? `Con: ${ITEMS[tool].n.toLowerCase()}, ${durata(10)} min, fa rumore` : 'Serve un piede di porco, un\'ascia o una sega', near && !!tool]);
     A.push(['board', wet ? 'Sali' : 'Sali (è lontana dall\'acqua)', d.volo ? conTe().some(([r]) => r !== st.dog) ? 'Gli altri animali restano legati qui' : '' : st.horse ? 'Smonti e i cavalli ti seguono a nuoto' : '', near && !b.lock && wet]);
@@ -7364,7 +7370,7 @@ function planaRotta(dt) { // verso il punto cliccato: { ang, v massima } o null
 function planaStep(dt, mx, my) { // un passo; torna true se si muove
   let top; const b = myBoat(), id = b.id, d = BOATS[b.type], cima = trainoV(b, boatKmh(b, true, { sneak: st.sneak, wind: wx().wind, kg: boatKg(b) })) * KMH; top = swimmers(b).length ? Math.min(cima, 9 * KMH) : cima; // con chi nuota dietro si va piano
   if (mx || my) { path = null; action = null; }
-  const VV = d.volo && planaVolo(b, dt, mx, my), N = VV?.N || (mx || my ? null : planaRotta(dt)); if (st.boat !== id || !b.on) return false; if (VV) top = VV.su ? d.mot * KMH : Math.min(top, 28 * KMH);
+  const VV = d.volo && planaVolo(b, dt, mx, my), N = VV?.N || (mx || my ? null : planaRotta(dt)); if (st.boat !== id || !b.on) return false; if (VV) top = VV.su ? d.mot * KMH : Math.min(top, (b.asciutto ? 14 : 28) * KMH);
   let h = mx, gas = my < 0 ? top : my > 0 ? (PL.v > .3 ? 0 : -4 * KMH) : 0, forza = my > 0 ? 13 : my < 0 ? 8 : d.volo ? 9 : 4;
   if (N) { const da = angD(N.ang, b.ang); h = Math.max(-1, Math.min(1, da * 3)); gas = Math.min(top, N.v) * Math.max(.12, Math.cos(Math.max(-1.5, Math.min(1.5, da * 1.3)))); forza = gas < PL.v ? 16 : 8; }
   PL.helm += (h - PL.helm) * Math.min(1, dt * 6);
@@ -7380,8 +7386,8 @@ function planaStep(dt, mx, my) { // un passo; torna true se si muove
   if (passo > 1e-4 && fatto < passo * .6) { const kmh = Math.abs(PL.v) / KMH; PL.v *= kmh > 12 ? -.12 : 0;
     if (kmh > 12 && !PL.urto) { PL.urto = 1.5; path = null; action = null; b.cond = Math.max(5, b.cond - kmh * .35); FL.decollo = null; sfxStep('wood', true); noise(40, 'Lo schianto');
       if (kmh > 35) { st.hp = Math.max(0, st.hp - (kmh - 28) * .6); log(d.volo ? `Vai a sbattere a ${Math.round(kmh)} km/h: l'aereo si pianta e tu finisci contro gli strumenti.` : `Prendi la riva a ${Math.round(kmh)} km/h: voli contro il parabrezza e il mogano si spacca.`, '#d04a3a'); if (st.hp <= 0) { st.cause = d.volo ? 'uno schianto in aereo' : 'uno schianto in motoscafo'; die(); return false; } }
-      else log(d.terra ? 'Urti qualcosa: il carrello scricchiola.' : 'Tocchi la riva di slancio: lo scafo struscia sui sassi.', '#e0a060'); }
-    else if (N && kmh < 2) { PL.fermo = (PL.fermo || 0) + dt; if (PL.fermo > 4) { PL.fermo = 0; path = null; action = null; } } }
+      else log(ruoteB(b) ? `Urti qualcosa: ${d.terra ? 'il carrello scricchiola' : 'i galleggianti scricchiolano'}.` : 'Tocchi la riva di slancio: lo scafo struscia sui sassi.', '#e0a060'); }
+    else if (N && kmh < 2) { PL.fermo = (PL.fermo || 0) + dt; if (PL.fermo > 4) { PL.fermo = 0; path = null; action = null; if (FL.decollo) { FL.decollo = null; log('Di qui non si passa: portati tu dove è sgombro.', '#d0643a'); } } } }
   else PL.fermo = 0;
   return Math.abs(PL.v) > .2;
 }
@@ -7390,12 +7396,12 @@ function launchRaft(tx, ty) { // la zattera si costruisce sulla riva, a un passo
   const sp = launchSpot(b); if (!sp) { log('Una zattera va costruita vicino all\'acqua, a pochi passi dalla riva.'); return false; }
   [b.x, b.y] = sp; bTouch(b); return true;
 }
-const boatsInView = k => isPocket(st.x) ? [] : [...blive.values()].filter(b => !b.gone && !b.su && Math.abs(b.x - st.x) < 160 / k && Math.abs(b.y - st.y) < 110 / k).map(b => { const me = b.id === st.boat; return [b, { segnala: b.pil && pilS().s < 3 && !me, afloat: me || tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER, corsa: me && planando() ? Math.abs(PL.v) / KMH / BOATS[b.type].mot : 0, wake: me || trainaChi(b)?.id === st.boat && st.boat ? Math.min(1, boatV / 6) : 0, crew: me, deck: isBarge(b) && deckOf(b), gru: isBarge(b) && gruOf(b), cima: b.cima && trainaChi(b) ? b.cima : null, sotto: me || !b.alto && (tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER || lotOver(Math.floor(b.x), Math.floor(b.y))) }]; });
+const boatsInView = k => isPocket(st.x) ? [] : [...blive.values()].filter(b => !b.gone && !b.su && Math.abs(b.x - st.x) < 160 / k && Math.abs(b.y - st.y) < 110 / k).map(b => { const me = b.id === st.boat; return [b, { segnala: b.pil && pilS().s < 3 && !me, afloat: me && !b.asciutto || tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER, corsa: me && !b.asciutto && planando() ? Math.abs(PL.v) / KMH / BOATS[b.type].mot : 0, wake: me && !b.asciutto || trainaChi(b)?.id === st.boat && st.boat ? Math.min(1, boatV / 6) : 0, crew: me, deck: isBarge(b) && deckOf(b), gru: isBarge(b) && gruOf(b), cima: b.cima && trainaChi(b) ? b.cima : null, sotto: me || !b.alto && (tileAt(Math.floor(b.x), Math.floor(b.y), st.mods).g === G.WATER || lotOver(Math.floor(b.x), Math.floor(b.y))) }]; });
 // ---------- in volo ----------
 // Idrovolanti e deltaplani a motore. In volo.js: dove sono, il disegno, il terreno visto dall'alto. I numeri: BOATS[tipo].volo.
 // A terra e in acqua sono barche come le altre, col gas e il timone di planaStep. b.vola: { q: quota } da quando si stacca; volando il gioco segue solo voloPasso e renderVolo.
 // b.pil: a bordo c'è il pilota della storia. FL: quello che serve solo mentre si vola, e non si salva
-const FL = {}, flNuovo = (v = 0) => Object.assign(FL, { id: null, v, vt: 0, helm: 0, meta: null, auto: null, pista: null, cerca: null, avviso: null, piano: 0, decollo: null, schiva: null, t: 0, avanti: 0, xp: 0, mano: 0, dur: 0, sc: 0, cam: [0, 0], detto: new Set() }); flNuovo(); let voloZ = 1, voloLogT = -1e9;
+const FL = {}, flNuovo = (v = 0) => Object.assign(FL, { id: null, v, vt: 0, helm: 0, meta: null, auto: null, pista: null, cerca: null, avviso: null, piano: 0, decollo: null, schiva: null, mR: null, rD: 1e9, rT: 0, t: 0, avanti: 0, xp: 0, mano: 0, dur: 0, sc: 0, cam: [0, 0], detto: new Set() }); flNuovo(); let voloZ = 1, voloLogT = -1e9;
 const aereo = b => !!b && !!BOATS[b.type]?.volo, volando = () => { const b = st?.boat && myBoat(); return b?.vola ? b : null; };
 const voloLv = b => b.pil ? 5 : skl('volo'), quotaA = (x, y) => elevAt(x * TILE, y * TILE), latLon = (lat, lon) => { const [a, b] = toKm(lon, lat); return [a / TILE, b / TILE]; };
 const ventoMax = (d, lv) => d.volo.vento + (d.terra ? 3 : 5) * Math.max(0, lv - 1);
@@ -7411,29 +7417,36 @@ function voloNo(b) { // perché adesso non si può decollare; '' se si può
   if (w.kmh > m) return io(`C'è troppo vento: ${Math.round(w.kmh)} km/h, e oltre ${m} ${b.pil ? 'non ci si alza' : 'per ora non te la senti'}. Bisogna aspettare che cali.`);
   return '';
 }
-const alaLibera = (a, D) => { const c = Math.cos(a), s = Math.sin(a); for (const w of [0, -3, 3]) if (!sailable(Math.floor(st.x + c * D - s * w), Math.floor(st.y + s * D + c * w))) return false; return true; };
+const alaLibera = (a, D) => { const ok = ruote() ? dryAt : sailable, c = Math.cos(a), s = Math.sin(a); for (const w of [0, -3, 3]) if (!ok(Math.floor(st.x + c * D - s * w), Math.floor(st.y + s * D + c * w))) return false; return true; };
 function cercaDecollo(b) { // la direzione col tratto libero più lungo, meglio se davanti e senza montagne subito dopo
   const V = BOATS[b.type].volo, z = quotaA(st.x, st.y); let best = null, bs = -1e9;
-  for (let i = 0; i < 24; i++) { const a = b.ang + i * Math.PI / 12; let D = 2; while (D < V.spazio * 1.5 && alaLibera(a, D)) D += 4; if (D < V.spazio * .75) continue;
+  for (let i = 0; i < 24; i++) { const a = b.ang + i * Math.PI / 12; let D = 2; while (D < V.spazio * 1.5 && alaLibera(a, D)) D += ruote() ? 1 : 4; if (D < V.spazio * .75) continue;
     let su = 0; for (const q of [400, 800, 1400, 2200]) su = Math.max(su, (quotaA(st.x + Math.cos(a) * q, st.y + Math.sin(a) * q) - z - 20) / q); const s = Math.min(D, V.spazio * 1.3) / V.spazio - Math.abs(angD(a, b.ang)) * .12 - Math.max(0, su - .06) * 5; if (s > bs) { bs = s; best = a; } }
   return best;
 }
 function decolla(b, meta, auto) { // rincorsa da sola: true se comincia
   const no = voloNo(b); if (no) { log(no, '#d0643a'); return false; }
-  const a = cercaDecollo(b); if (a == null) { log(BOATS[b.type].terra ? 'Qui non c\'è spazio per la rincorsa: serve un prato lungo e sgombro, o la pista.' : 'Qui non c\'è spazio per la rincorsa: portati dove l\'acqua è più larga.', '#d0643a'); return false; }
+  let a = cercaDecollo(b), da = null; if (a == null && ruoteB(b) && b.pista) { // si torna in fondo al tratto dove ci si è posati, e si riparte da lì
+    const [ax, ay, bx, by] = b.pista, f = [[ax, ay, bx, by], [bx, by, ax, ay]].filter(q => distTo(q[0], q[1]) < 420).sort((p, q) => distTo(p[0], p[1]) - distTo(q[0], q[1]))[0];
+    if (f) { a = Math.atan2(f[3] - f[1], f[2] - f[0]); da = [f[0] + Math.cos(a) * 8, f[1] + Math.sin(a) * 8]; if (!corsoDritto((x, y) => sailable(x, y), st.x, st.y, ...da)) a = da = null; else log('Prima torni in fondo al prato, per avere tutta la rincorsa.', '#e8d27a'); } }
+  if (a == null) { log(ruoteB(b) ? 'Qui non c\'è spazio per la rincorsa: serve un prato lungo e sgombro, o la pista.' : 'Qui non c\'è spazio per la rincorsa: portati dove l\'acqua è più larga.', '#d0643a'); return false; }
   if (!b.on) { b.on = true; PL.v = 0; sfxEngine(b.type, 0); noise(110, 'Il motore dell\'aereo'); }
-  path = null; action = null; FL.decollo = { ang: a, meta: meta || null, auto: auto || null }; return true;
+  path = null; action = null; FL.decollo = { ang: a, da, gira: ruoteB(b) ? 1 : 0, meta: meta || null, auto: auto || null }; return true;
 }
 function planaVolo(b, dt, mx, my) { // quello che cambia nella rincorsa. Torna { su: si può decollare, N: la guida da sola }
   const V = BOATS[b.type].volo; if (FL.decollo && (mx || my > 0)) FL.decollo = null; if (!FL.decollo && my >= 0) return { su: false, N: null };
   const no = voloNo(b); if (no) { FL.decollo = null; if (my < 0 && performance.now() - voloLogT > 9000) { voloLogT = performance.now(); log(no, '#d0643a'); } return { su: false, N: null }; }
+  const D = FL.decollo; if (D?.da && !my) { const m = distTo(...D.da); if (m > 5) { const g = Math.atan2(D.da[1] - st.y, D.da[0] - st.x); return { su: false, N: { ang: g, v: Math.abs(angD(g, b.ang)) > .8 ? 14 : 1.5 + m * .25 } }; } D.da = null; D.gira = 1; }
+  if (D?.gira && !my) { if (Math.abs(angD(D.ang, b.ang)) > .12) return { su: false, N: { ang: D.ang, v: Math.abs(angD(D.ang, b.ang)) > .8 ? 14 : 2.5 } }; D.gira = 0; }
   return { su: true, N: FL.decollo && !my ? { ang: FL.decollo.ang, v: 999 } : null, dec: V.dec * KMH };
 }
 function alzata(b) { // si stacca dall'acqua, o dall'erba
   const V = BOATS[b.type].volo, D = FL.decollo; flNuovo(PL.v / KMH); FL.id = b.id; FL.vt = V.v; FL.helm = PL.helm; FL.dur = 0; if (D) { FL.meta = D.meta; FL.auto = D.auto; if (D.auto) FL.meta = [D.auto.x, D.auto.y]; }
+  const erba = ruoteB(b); b.asciutto = 0; delete b.pista; if (b.corso) b.corso.on = !!D && !D.auto;
   b.vola = { q: Math.round(quotaA(st.x, st.y)) + 1 }; bTouch(b); path = null; action = null; hoverNpc = hoverTile = null; dest = null; env = null; clearNpcs(); cpById.forEach(c => { c.spawned = false; });
   if (!b.pil) train('volo', 3);
-  log(BOATS[b.type].terra ? 'Le ruote smettono di sobbalzare: sei in aria, con il vento in faccia e i piedi nel vuoto.' : 'I galleggianti sbattono sull\'acqua, sempre più piano. Poi più niente: sei in aria.', '#8fb36a');
+  log(erba && !BOATS[b.type].terra ? 'I galleggianti strisciano sull\'erba, saltano su una gobba, e non tornano giù: sei in aria.' : BOATS[b.type].terra ? 'Le ruote smettono di sobbalzare: sei in aria, con il vento in faccia e i piedi nel vuoto.' : 'I galleggianti sbattono sull\'acqua, sempre più piano. Poi più niente: sei in aria.', '#8fb36a');
+  if (b.corso?.on) log(`Segui la rotta: ${rottaTxt(b)}. Se prendi i comandi si mette in pausa.`, '#8fb36a');
   if (saidOnce('voloHow')) log('Il modo più facile: fai clic dove vuoi andare. La quota la tiene l\'aereo, e gira al largo delle montagne. Per scendere premi E e lascia fare a lui. I comandi restano scritti in basso.', '#e8d27a');
   vocePil(b, 'su', D?.auto ? 'Tieniti. Quando siamo su guarda di sotto: da qui sembra che non sia successo niente.' : 'Ecco, lo senti? È lui che vuole volare, tu devi solo lasciarlo fare. Adesso vira piano, un po\' di qua e un po\' di là.'); save();
 }
@@ -7442,6 +7455,7 @@ const margine = (b, V, a, sale, vicino) => { let m = 1e9; for (const q of vicino
 const giraSu = (x, y, R) => { const dx = x - st.x, dy = y - st.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (d > R * 2.2) return a; const l = FL.lato ||= angD(a, st.dir) > 0 ? 1 : -1; return a - l * (Math.PI / 2 - Math.max(-1, Math.min(1, (d - R) / R)) * 1.1); }; // verso un punto, e poi in tondo
 function voloPasso(dt) {
   const b = volando(), d = BOATS[b.type], V = d.volo, lv = voloLv(b), acqua = !d.terra; if (FL.id !== b.id || !FL.v) { flNuovo(V.v); FL.id = b.id; FL.vt = V.v; }
+  rottaPasso(b, dt);
   for (const k of keyHold) if (!keys[k]) keyHold.delete(k);
   const K = (...q) => q.some(k => keys[k] && !keyHold.has(k)) ? 1 : 0, giu = !!(FL.pista || FL.cerca), mx = giu ? 0 : K('d', 'arrowright') - K('a', 'arrowleft'), my = giu ? 0 : K('w', 'arrowup') - K('s', 'arrowdown'), P = FL.pista; // mentre scende fa tutto da solo: si rinuncia solo con E
   if (my) FL.avviso = null; if (my < 0 && FL.v < V.vmin * 1.2) FL.piano = 1; else if (my > 0) FL.piano = 0;
@@ -7484,27 +7498,35 @@ function voloPasso(dt) {
 function voloMappa(dt) { // i pezzi di mappa sotto e davanti, e la carta a grandi linee per quando non fanno in tempo
   osmWaiting = false; osmWaitT = 0; if ((osmAcc += dt) < .5) return; osmAcc = 0; const v = FL.v * KMH, m = FL.cerca || FL.pista?.a && { x: FL.pista.a[0], y: FL.pista.a[1] };
   if (m) for (const [tx, ty] of osmTiles(m.x, m.y, 500)) osmFetch(tx, ty, true);
-  for (const [tx, ty] of osmTiles(st.x + Math.cos(st.dir) * v * 9, st.y + Math.sin(st.dir) * v * 9, 1300)) osmFetch(tx, ty);
+  const R = b => b?.corso?.on && b.corso, C = R(volando()), z = C && C.tap[C.tap.length - 1]; if (z && distTo(z.x, z.y) < 7000) for (const [tx, ty] of osmTiles(z.x, z.y, 500)) osmFetch(tx, ty, true);
+  if (rottaFretta(volando()) < 3) for (const [tx, ty] of osmTiles(st.x + Math.cos(st.dir) * v * 9, st.y + Math.sin(st.dir) * v * 9, 1300)) osmFetch(tx, ty);
   cartaQuadri(gx() - 5000, gy() - 5000, gx() + 5000, gy() + 5000).forEach(k => cartaQ.has(k) || cartaFetch(k));
 }
 // ---- scendere: un tratto libero, trovato un po' alla volta per non far scattare il gioco ----
-function voloQui(x, y) { const b = volando(); FL.pista = FL.cerca = FL.auto = FL.meta = FL.avviso = null; FL.lato = 0; cercaPista(b, x, y); } // clic destro: scendi qui
+const acquaLi = (x, y) => tileLoaded(Math.floor(x / OSM_TILE), Math.floor(y / OSM_TILE)) ? tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER : landAt(x * TILE, y * TILE) === 80;
+function voloQui(x, y) { const b = volando(); FL.pista = FL.cerca = FL.auto = FL.meta = FL.avviso = null; FL.lato = 0; cercaPista(b, x, y, ![[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60]].some(([p, q]) => acquaLi(x + p, y + q))); } // clic destro: scendi qui, sull'acqua o su un prato
 function voloGiu(b = volando()) {
   FL.avviso = null;
   if (FL.pista || FL.cerca) { FL.pista = FL.cerca = null; return log('Rinunci a scendere e riprendi quota.'); }
   const V = BOATS[b.type].volo, k = !b.on ? 250 : BOATS[b.type].terra ? 450 : 800; FL.auto = null;
   if (FL.meta && distTo(...FL.meta) < 2600) cercaPista(b, ...FL.meta); else cercaPista(b, st.x + Math.cos(b.ang) * k, st.y + Math.sin(b.ang) * k); FL.meta = null; FL.lato = 0;
-  if (V) log(BOATS[b.type].terra ? 'Cerchi con gli occhi un prato lungo e sgombro.' : 'Cerchi con gli occhi un tratto d\'acqua lungo e sgombro.');
+  if (V) log(FL.cerca.terra ? 'Cerchi con gli occhi un prato lungo e sgombro.' : 'Cerchi con gli occhi un tratto d\'acqua lungo e sgombro.');
 }
-function cercaPista(b, x, y) {
-  const terra = BOATS[b.type].terra, L2 = [], R = !b.on ? Math.max(250, (b.vola.q - quotaA(st.x, st.y)) * 6) : terra ? 1700 : 2600, passo = terra ? 85 : 130;
-  if (terra) for (const s of sitiVolo()) if (s.pista && Math.hypot(s.x - x, s.y - y) < R + 900) { const { a, b: c, ang } = s.pista; for (const k of [.5, .35, .65]) L2.push([a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, ang]); }
-  for (let r = 0; r <= R; r += passo) for (let i = 0, n = Math.max(1, Math.round(r * 6.283 / passo)); i < n; i++) { const a = i / n * 6.283; L2.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
-  FL.cerca = { x, y, L: L2, i: 0, manca: 0, giri: 0, t: 0 };
+function cercaPista(b, x, y, prato) { // l'idrovolante cerca acqua, e se non c'è un prato; con prato il contrario. Quello di Nando solo acqua
+  const solo = BOATS[b.type].terra, due = !solo && !b.pil, L2 = [], Rp = !b.on && Math.max(250, (b.vola.q - quotaA(st.x, st.y)) * 6);
+  const piste = R => { for (const s of sitiVolo()) if (s.pista && Math.hypot(s.x - x, s.y - y) < R) { const { a, b: c, ang } = s.pista; for (const k of [.5, .35, .65]) L2.push([a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, ang, true]); } };
+  const giro = (R, passo, T) => { for (let r = 0; r <= R; r += passo) for (const t of T) for (let i = 0, n = Math.max(1, Math.round(r * 6.283 / passo)); i < n; i++) { const a = i / n * 6.283; L2.push([x + Math.cos(a) * r, y + Math.sin(a) * r, null, t]); } };
+  let cambio = 0; const acqua = () => giro(2600, 130, [false]), erba = () => giro(1700, solo ? 85 : 110, [true]);
+  if (solo) { piste((Rp || 1700) + 900); giro(Rp || 1700, 85, [true]); }
+  else if (Rp) giro(Rp, 130, due ? [false, true] : [false]); // senza motore: il primo posto buono
+  else if (due && prato) { piste(600); erba(); cambio = L2.length; acqua(); }
+  else { acqua(); if (due) { cambio = L2.length; erba(); } }
+  FL.cerca = { x, y, L: L2, i: 0, da: 0, cambio, terra: L2[0][3], manca: 0, giri: 0, t: 0 };
 }
 const VOLO_ERBA = new Set([20, 30, 40, 60, 90, 100]);
-function buonaPista(b, x, y, a, sicura) { // 1 va bene, 0 no, -1 la mappa vera di lì non c'è ancora
-  const terra = BOATS[b.type].terra, V = BOATS[b.type].volo, l = V.spazio / 2, c = Math.cos(a), s = Math.sin(a), W2 = terra ? 4 : 7;
+function buonaPista(b, x, y, a, sicura, terra) { // 1 va bene, 0 no, -1 la mappa vera di lì non c'è ancora
+  const V = BOATS[b.type].volo, l = V.spazio / 2, c = Math.cos(a), s = Math.sin(a), W2 = BOATS[b.type].terra ? 4 : terra ? 6 : 7;
+  if (terra && !sicura && !BOATS[b.type].terra && Math.max(...[-l, 0, l].map(k => quotaA(x + c * k, y + s * k))) - Math.min(...[-l, 0, l].map(k => quotaA(x + c * k, y + s * k))) > 14) return 0; // un prato in piano, non un pendio
   const pronta = [-l, 0, l].every(k => tileLoaded(Math.floor((x + c * k) / OSM_TILE), Math.floor((y + s * k) / OSM_TILE))); // il satellite sbaglia di cento metri: dove c'è la mappa vera si guarda quella
   if (pronta) { if (!terra && !realWaterIn(x - 1, y - 1, x + 1, y + 1).some(w => w[0] === 'area' && dentro(w[1], x, y))) return 0; for (const k of [0, -l, l, -l / 2, l / 2]) if (terra ? !dryAt(Math.floor(x + c * k), Math.floor(y + s * k)) : tileAt(Math.floor(x + c * k), Math.floor(y + s * k), st.mods).g !== G.WATER) return 0; }
   else if (!sicura) for (let k = -l; k <= l; k += terra ? 20 : 26) for (const w of [-W2, W2]) { const g = landAt((x + c * k - s * w) * TILE, (y + s * k + c * w) * TILE); if (terra ? !VOLO_ERBA.has(g) : g !== 80) return 0; }
@@ -7518,16 +7540,18 @@ function lagoVicino(x, y) { // il lago più vicino, largo almeno trecento metri,
 }
 function cercaPasso(b) {
   const C = FL.cerca, V = BOATS[b.type].volo, t0 = performance.now(); if (t0 < C.t) return;
-  while (C.i < C.L.length) { if (performance.now() - t0 > 6) return; const [x, y, fisso] = C.L[C.i++];
-    for (const a of fisso != null ? [fisso] : [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 8)) { const r = buonaPista(b, x, y, a, fisso != null); if (r < 0) C.manca++; if (r !== 1) { if (r < 0) break; continue; }
+  while (C.i < C.L.length) { if (performance.now() - t0 > 6) return;
+    if (C.cambio && C.i === C.cambio) { if (C.manca && C.giri < 14) break; C.da = C.i; C.cambio = 0; C.manca = 0; C.giri = Math.min(C.giri, 9); C.terra = C.L[C.i][3]; } // prima si guarda bene quello che si voleva, poi il resto
+    const [x, y, fisso, terra] = C.L[C.i++];
+    for (const a of fisso != null ? [fisso] : [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 8)) { const r = buonaPista(b, x, y, a, fisso != null, terra); if (r < 0) C.manca++; if (r !== 1) { if (r < 0) break; continue; }
       const z = quotaA(x, y), l = V.spazio / 2; let best = null, bs = 1e9; // da che parte ci si arriva: dove il terreno prima è basso, e meglio se di qui
-      for (const g of [0, Math.PI]) for (const D of BOATS[b.type].terra ? [330, 480] : [520, 750, 1100]) { const e = a + g, c = Math.cos(e), s = Math.sin(e), p = [x - c * l, y - s * l]; let su = 0; for (let q = 100; q <= D; q += 100) su = Math.max(su, quotaA(p[0] - c * q, p[1] - s * q) - z - q * .1); const k = Math.max(0, su) * 6 + distTo(p[0] - c * D, p[1] - s * D) * .35 + Math.abs(angD(e, b.ang)) * 60 + D * .3; if (k < bs) { bs = k; best = { a: p, b: [x + c * l, y + s * l], ang: e, z, D, A: [p[0] - c * D, p[1] - s * D], fase: 0, quota: z + D * .14 + 20 }; } }
+      for (const g of [0, Math.PI]) for (const D of BOATS[b.type].terra ? [330, 480] : [520, 750, 1100]) { const e = a + g, c = Math.cos(e), s = Math.sin(e), p = [x - c * l, y - s * l]; let su = 0; for (let q = 100; q <= D; q += 100) su = Math.max(su, quotaA(p[0] - c * q, p[1] - s * q) - z - q * .1); const k = Math.max(0, su) * 6 + distTo(p[0] - c * D, p[1] - s * D) * .35 + Math.abs(angD(e, b.ang)) * 60 + D * .3; if (k < bs) { bs = k; best = { terra, a: p, b: [x + c * l, y + s * l], ang: e, z, D, A: [p[0] - c * D, p[1] - s * D], fase: 0, quota: z + D * .14 + 20 }; } }
       if (!b.on && distTo(...best.A) * 1.2 > (b.vola.q - z) * 8) { best.A = [best.a[0] - Math.cos(best.ang) * 120, best.a[1] - Math.sin(best.ang) * 120]; best.D = 120; }
-      if (FL.auto && C.manca && C.giri < 8 && Math.hypot(x - C.x, y - C.y) > 350) { C.i = C.L.length; break; } // vicino alla meta la mappa non c'è ancora: si aspetta, invece di posarsi un chilometro più in là
-      FL.pista = best; FL.cerca = null; FL.meta = FL.meta && FL.auto ? FL.meta : null; FL.lato = 0; if (!FL.auto) log(`${BOATS[b.type].terra ? 'Quel prato va bene' : 'Quel tratto va bene'}: l'aereo si allinea e scende da solo. E per rinunciare.`, '#8fb36a'); return; } }
-  if (C.manca && C.giri < 14) { C.i = 0; C.manca = 0; if (!C.lontano || distTo(C.x, C.y) < 2500) C.giri++; C.t = t0 + 2500; if (C.giri === 2) log('Giri in tondo e studi il terreno: da quassù ancora non si capisce bene.'); return; }
-  if (!BOATS[b.type].terra && b.on && !C.lontano) { const q = lagoVicino(C.x, C.y); if (q && b.fuel > voloConti(b, ...q).l + 1) { FL.auto = null; cercaPista(b, ...q); FL.cerca.lontano = 1; FL.lato = 0; log(`Qui sotto non c'è acqua: l'aereo va al lago più vicino, ${fmtDist(distTo(...q))} verso ${dirOf(q[0] - st.x, q[1] - st.y)}.`, '#e8d27a'); return; } }
-  FL.cerca = null; FL.auto = null; FL.meta = b.on ? [C.x, C.y] : null; FL.avviso = BOATS[b.type].terra ? 'Qui non c\'è un prato abbastanza lungo. Clic destro su un altro prato, o su una pista' : 'Qui non c\'è abbastanza acqua libera. Clic destro dove il lago è più largo'; log(BOATS[b.type].terra ? 'Qui sotto non c\'è un prato abbastanza lungo e sgombro. Prova più in là.' : 'Qui sotto non c\'è un tratto d\'acqua abbastanza lungo e sgombro. Prova più in là.', '#d0643a');
+      if ((FL.auto || C.prec) && C.manca && C.giri < 8 && Math.hypot(x - C.x, y - C.y) > 350) { C.i = C.L.length; break; } // vicino alla meta la mappa non c'è ancora: si aspetta, invece di posarsi un chilometro più in là
+      FL.pista = best; FL.cerca = null; FL.meta = FL.meta && FL.auto ? FL.meta : null; FL.lato = 0; if (!FL.auto) log(`${terra ? 'Quel prato va bene' : 'Quel tratto va bene'}: l'aereo si allinea e scende da solo. E per rinunciare.`, '#8fb36a'); return; } }
+  if (C.manca && C.giri < 14) { C.i = C.da; C.manca = 0; if (!C.lontano || distTo(C.x, C.y) < 2500) C.giri++; C.t = t0 + 2500; if (C.giri === 2) log('Giri in tondo e studi il terreno: da quassù ancora non si capisce bene.'); return; }
+  if (!BOATS[b.type].terra && b.on && !C.lontano) { const q = lagoVicino(C.x, C.y); if (q && b.fuel > voloConti(b, ...q).l + 1) { FL.auto = null; cercaPista(b, ...q); FL.cerca.lontano = 1; FL.lato = 0; log(`Qui sotto non c'è ${b.pil ? 'acqua' : 'né acqua né un prato abbastanza lungo'}: l'aereo va al lago più vicino, ${fmtDist(distTo(...q))} verso ${dirOf(q[0] - st.x, q[1] - st.y)}.`, '#e8d27a'); return; } }
+  FL.cerca = null; FL.auto = null; FL.meta = b.on ? [C.x, C.y] : null; FL.avviso = BOATS[b.type].terra ? 'Qui non c\'è un prato abbastanza lungo. Clic destro su un altro prato, o su una pista' : 'Qui non c\'è abbastanza acqua, né un prato lungo. Clic destro dove è più largo'; log(BOATS[b.type].terra ? 'Qui sotto non c\'è un prato abbastanza lungo e sgombro. Prova più in là.' : 'Qui sotto non c\'è un tratto d\'acqua, né un prato, abbastanza lungo e sgombro. Prova più in là.', '#d0643a');
 }
 function guidaPista(b, P, R, v) { // la direzione da tenere per posarsi
   const c = Math.cos(P.ang), s = Math.sin(P.ang), dx = st.x - P.a[0], dy = st.y - P.a[1], lungo2 = dx * c + dy * s, lato = -dx * s + dy * c, len = Math.hypot(P.b[0] - P.a[0], P.b[1] - P.a[1]); P.l = lungo2;
@@ -7537,13 +7561,62 @@ function guidaPista(b, P, R, v) { // la direzione da tenere per posarsi
 }
 function tocca(b, P) { // i galleggianti sull'acqua, le ruote sull'erba, o il peggio
   const d = BOATS[b.type], V = d.volo, lv = voloLv(b), k = 1 - .12 * lv, X = Math.floor(st.x), Y = Math.floor(st.y), auto = FL.auto, dur = FL.dur, vv = Math.min(FL.v, V.vmin) * KMH;
-  const buono = d.terra ? dryAt(X, Y) : boatable(X, Y) && !lotOver(X, Y); delete b.vola; b.x = st.x; b.y = st.y; zoomK = Math.max(.25, Math.min(1.2, (FL.sc || 8) / zoom)); flNuovo(); path = null; action = null; waterC.k = ''; env = null; osmAcc = 9; bScanT = 0; PL.v = boatV = vv; PL.helm = 0;
-  if (buono) { const botta = P ? lv < 2 && Math.random() < .4 ? 4 : 0 : Math.round(16 * k); b.cond = Math.max(10, b.cond - botta); sfxStep(d.terra ? 'grass' : 'water', true); if (!b.pil && P) train('volo', 3);
-    log(!P ? 'Tocchi male e forte, l\'aereo rimbalza e scricchiola, ma sta insieme. Sei giù.' : d.terra ? `Le ruote toccano, un sobbalzo, un altro, e sei a terra.${botta ? ' Un po\' forte: il carrello ha scricchiolato.' : ''}` : `I galleggianti sfiorano l'acqua, poi la tagliano: sei giù.${botta ? ' Un po\' forte: ha scricchiolato tutto.' : ''}`, '#8fb36a');
+  const acqua = !d.terra && boatable(X, Y) && !lotOver(X, Y), secco = !acqua && (d.terra || !b.pil) && dryAt(X, Y), buono = acqua || secco; b.asciutto = secco && !d.terra ? 1 : 0; if (P && secco) b.pista = [...P.a, ...P.b]; else delete b.pista; if (b.corso) b.corso.on = false; delete b.vola; b.x = st.x; b.y = st.y; zoomK = Math.max(.25, Math.min(1.2, (FL.sc || 8) / zoom)); flNuovo(); path = null; action = null; waterC.k = ''; env = null; osmAcc = 9; bScanT = 0; PL.v = boatV = vv; PL.helm = 0;
+  if (buono) { const botta = P ? lv < 2 && Math.random() < .4 ? 4 : 0 : Math.round(16 * k); b.cond = Math.max(10, b.cond - botta); sfxStep(secco ? 'grass' : 'water', true); if (!b.pil && P) train('volo', 3);
+    log(!P ? 'Tocchi male e forte, l\'aereo rimbalza e scricchiola, ma sta insieme. Sei giù.' : b.asciutto ? `I galleggianti strisciano sull'erba, saltano, frenano: sei giù, su un prato. Per ripartire V, come sempre.${botta ? ' Un po\' forte: ha scricchiolato tutto.' : ''}` : d.terra ? `Le ruote toccano, un sobbalzo, un altro, e sei a terra.${botta ? ' Un po\' forte: il carrello ha scricchiolato.' : ''}` : `I galleggianti sfiorano l'acqua, poi la tagliano: sei giù.${botta ? ' Un po\' forte: ha scricchiolato tutto.' : ''}`, '#8fb36a');
     if (b.pil) pilotaGiu(b, auto, dur); return save(); }
   PL.v = boatV = 0; b.on = false; sfxEngine(null); b.cond = Math.max(8, b.cond - 60 * k); if (b.eng > 0 && Math.random() < .7) b.eng = -1; sfxStep('wood', true); noise(80, 'Lo schianto'); const male = 48 * k * (d.terra && landAt(X * TILE, Y * TILE) === 80 ? .6 : 1); st.hp = Math.max(0, st.hp - male); if (Math.random() < .5 * k) st.bleed = (st.bleed || 0) + 1;
   st.boat = null; bTouch(b); const q = findSpot(X, Y, false); if (q) { st.x = q[0] + .5; st.y = q[1] + .5; }
-  log(`${d.terra ? 'Non c\'è un posto dove scendere, e scendi lo stesso' : 'Sotto non c\'è acqua'}: lo schianto ti toglie il fiato. Esci dai rottami su quattro zampe.`, '#d04a3a'); sting('danger'); if (st.hp <= 0) { st.cause = 'un atterraggio di fortuna'; return die(); } save();
+  log(`${d.terra ? 'Non c\'è un posto dove scendere, e scendi lo stesso' : 'Sotto non c\'è né acqua né un prato sgombro'}: lo schianto ti toglie il fiato. Esci dai rottami su quattro zampe.`, '#d04a3a'); sting('danger'); if (st.hp <= 0) { st.cause = 'un atterraggio di fortuna'; return die(); } save();
+}
+// ---- la rotta tracciata sulla carta, come quella del barcone: b.corso = { tap: [{ x, y }], on, v }. Da una tappa all'altra si va dritti, e all'ultima l'aereo scende da solo ----
+const rottaFretta = b => b?.corso?.on && b.on && !FL.pista && !FL.cerca && b.fuel > 5 && st.hp > 25 ? b.corso.v || 1 : 1;
+let rottaC = null;
+function rottaConti(b) { // tratto per tratto: km, minuti, litri, e la montagna più alta che c'è in mezzo
+  const V = BOATS[b.type].volo, T = b.corso?.tap || [], k = b.id + Math.round(b.x / 300) + ',' + Math.round(b.y / 300) + T.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(';'), lk = V.cons / 100 * (1 - .04 * voloLv(b));
+  if (rottaC?.k !== k) { let [x, y] = [b.x, b.y]; rottaC = { k, su: T.map(p => { let su = 0; const n = Math.max(2, Math.ceil(Math.hypot(p.x - x, p.y - y) / 250)); for (let i = 1; i <= n; i++) su = Math.max(su, quotaA(x + (p.x - x) * i / n, y + (p.y - y) * i / n)); [x, y] = [p.x, p.y]; return su; }) }; }
+  let [x, y] = [b.x, b.y], km = 0; const L = T.map((p, i) => { const d = Math.hypot(p.x - x, p.y - y) / 1000; km += d; [x, y] = [p.x, p.y]; return { d, km, m: km * 1.05 / V.v * 60, su: rottaC.su[i], alto: rottaC.su[i] > V.tang - 100 }; });
+  return { L, km, m: km * 1.05 / V.v * 60, l: km * 1.05 * lk + (km ? 1 : 0), fin: b.fuel / lk }; // un litro in più per scendere
+}
+const minTxt = m => m < 60 ? `${Math.max(1, Math.round(m))} min` : fmtH(m / 60);
+function rottaTxt(b) { const n = b.corso.tap.length, C = rottaConti(b); return `${n === 1 ? 'una tappa' : n + ' tappe'}, ${fmtN(C.km)} km, circa ${minTxt(C.m)}, ${fmtN(C.l)} l`; }
+function rottaAggiungi(b, x, y) {
+  const T = b.corso?.tap || [], z = quotaA(x, y), V = BOATS[b.type].volo; if (T.length >= CORSO_MAX) return `Basta così: al massimo ${CORSO_MAX} tappe per volta.`; if (z > V.tang - 250) return `Lì ci sono ${Math.round(z / 10) * 10} metri di montagna: questo aereo non ci passa sopra.`;
+  b.corso ||= { tap: [], v: 1 }; b.corso.tap.push({ x, y }); bTouch(b); save(); return '';
+}
+function rottaParti(b) { // in volo si comincia a seguirla; da fermi prima si decolla
+  closeModal(); if (!b.corso?.tap.length) return; if (!b.vola) return FL.decollo || decolla(b); if (!b.on) return log('Il motore è spento.', '#d0643a');
+  FL.pista = FL.cerca = FL.auto = FL.avviso = FL.meta = FL.mR = null; FL.lato = 0; b.corso.on = true; save(); log(`Segui la rotta: ${rottaTxt(b)}. Se prendi i comandi si mette in pausa.`, '#8fb36a');
+}
+function rottaPausa(b, msg) { if (!b.corso?.on) return; b.corso.on = false; FL.mR = null; save(); if (msg) log(`${msg} Per riprenderla premi C.`, '#e8d27a'); }
+function rottaTempo(b) { b.corso.v = CORSO_V[(CORSO_V.indexOf(b.corso.v || 1) + 1) % CORSO_V.length]; save(); }
+function rottaPasso(b, dt) { // da voloPasso: dove puntare adesso
+  const C = b.corso; if (!C?.on) return; if (!C.tap.length) { delete b.corso; return; }
+  if (!b.on) return rottaPausa(b, 'Il motore è spento: la rotta è in pausa.'); if (FL.pista || FL.cerca || FL.mR && FL.meta !== FL.mR) return rottaPausa(b, 'Prendi tu i comandi: la rotta è in pausa.');
+  const V = BOATS[b.type].volo, T = C.tap[0], fine = C.tap.length === 1, D = distTo(T.x, T.y), R = FL.v * KMH / V.giro * 1.5;
+  if (D < (fine ? 1500 : Math.max(250, R * 1.6))) { C.tap.shift(); FL.lato = 0; FL.mR = FL.meta = null; FL.rD = 1e9; FL.rT = 0;
+    if (fine) { delete b.corso; const prato = !acquaLi(T.x, T.y); cercaPista(b, T.x, T.y, prato); FL.cerca.prec = 1; log(`Fine della rotta: adesso l'aereo cerca dove ${ruoteB(b) || prato && !b.pil ? 'atterrare' : 'ammarare'}, vicino all'ultima tappa.`, '#8fb36a'); if (modalOpen && zone?.nav?.id === b.id && $('zmap')) closeModal(); return save(); }
+    log(`Tappa raggiunta. Alla prossima: ${fmtDist(distTo(C.tap[0].x, C.tap[0].y))}, ${C.tap.length === 1 ? 'è l\'ultima' : 'ne mancano ' + C.tap.length}.`, '#e8d27a'); save(); }
+  if (D < FL.rD - 60) { FL.rD = D; FL.rT = 0; } else if ((FL.rT += dt) > 120) { FL.rT = 0; FL.meta = [st.x, st.y]; return rottaPausa(b, 'L\'aereo non trova il passaggio fra le montagne: aggiungi una tappa per girarci intorno.'); }
+  const q = C.tap[0]; if (!FL.mR || FL.mR[0] !== q.x || FL.mR[1] !== q.y) { FL.meta = FL.mR = [q.x, q.y]; FL.lato = 0; FL.rD = 1e9; FL.rT = 0; }
+}
+function rottaTabella(b, box, redraw) { // il riquadro accanto alla carta
+  const T = b.corso?.tap || [], C = rottaConti(b), V = BOATS[b.type].volo, on = !!b.corso?.on && !!b.vola, no = !T.length || b.vola ? '' : voloNo(b), solo = BOATS[b.type].terra, male = t => `<p style="color:#e07a5a">${t}</p>`;
+  const righe = T.map((p, i) => { const l = C.L[i], z = i === T.length - 1, giu = !z ? '' : !solo && acquaLi(p.x, p.y) ? ' · ammara qui' : ' · atterra qui'; return `<div class="it"><div>Tappa ${i + 1}${z ? ', arrivo' : ''}<small>${fmtN(l.d)} km · ${clockAt(st.t + l.m)}${giu}${l.alto ? ` · <strong style="color:#e07a5a">montagna di ${Math.round(l.su / 10) * 10} m in mezzo</strong>` : ''}</small></div><div class="row"><button data-ct="${i}" title="Togli la tappa ${i + 1}">Togli</button></div></div>`; }).join('');
+  box.innerHTML = `<div class="zc"><b>Rotta: ${esc(boatLow(b))}</b><p>${T.length ? `${fmtN(C.km)} km, circa ${minTxt(C.m)}, <strong>${fmtN(C.l)} l di benzina su ${fmtN(b.fuel || 0)}</strong>` : `Fai clic sulla carta per segnare le tappe, in ordine. Fra una e l'altra si va dritti, e all'ultima l'aereo scende da solo${solo ? ' sul prato più vicino' : b.pil ? ' sull\'acqua' : ': sull\'acqua, o su un prato'}. Con questa benzina fai circa ${Math.floor(C.fin)} km.`}</p>${T.length && C.l > (b.fuel || 0) ? male(`La benzina non basta: fai circa ${Math.floor(C.fin)} km.`) : ''}${C.L.some(l => l.alto) ? male('C\'è una montagna troppo alta per questo aereo: sposta le tappe per girarci intorno.') : ''}${no ? male(esc(no)) : ''}
+    ${T.length ? `<div class="row">${on ? '<button id="cPausa">Pausa</button>' : `<button class="pri" id="cVia" ${no ? 'disabled' : ''}>${b.vola ? 'Segui la rotta' : 'Decolla e parti'}</button>`}<button id="cTutto">Cancella la rotta</button></div>` : ''}</div>${on ? `<div class="row" style="align-items:center">Tempo ${CORSO_V.map(k => `<button data-cv="${k}" class="${(b.corso.v || 1) === k ? 'pri' : ''}">×${k}</button>`).join('')}</div>` : ''}<div class="list">${righe}</div>${T.length ? '<p class="k">Clic sulla carta: aggiungi una tappa in fondo. Clic destro su una tappa: la togli.</p>' : ''}`;
+  const q = id => box.querySelector('#' + id); if (q('cVia')) q('cVia').onclick = () => { const v = b.vola; rottaParti(b); if (v && b.corso?.on) openZoneMap(b); }; if (q('cPausa')) q('cPausa').onclick = () => { FL.meta = [st.x, st.y]; rottaPausa(b); redraw(); };
+  if (q('cTutto')) q('cTutto').onclick = () => { if (b.corso.on && b.vola) FL.meta = [st.x, st.y]; delete b.corso; FL.mR = null; save(); redraw(); };
+  box.querySelectorAll('[data-ct]').forEach(e => e.onclick = () => { corsoTogli(b, +e.dataset.ct); redraw(); }); box.querySelectorAll('[data-cv]').forEach(e => e.onclick = () => { b.corso.v = +e.dataset.cv; save(); redraw(); });
+}
+function voloCorre(dt) { const b = volando(), n = rottaFretta(b); for (let i = 0; i < n; i++) { voloPasso(dt); if (st.hp <= 0 || !volando() || i && !b.corso?.on) break; } }
+function voloInCarta(dt) { // la carta è aperta e l'aereo va avanti: false se non c'è niente da seguire
+  const b = volando(); if (!b || !modalOpen || combat || zone?.nav?.id !== b.id || !$('zmap') || !b.corso?.on) return false;
+  voloCorre(dt); if ((zone.navT = (zone.navT || 0) - dt) <= 0 && $('zmap')) { zone.navT = .2; zone.segui?.(); } return true;
+}
+function rottaDisegna(b, sc, ox, oy) { // in volo: la linea e i numeri delle tappe
+  const T = b.corso?.tap; if (!T?.length) return; const X = x => x * sc - ox, Y = y => y * sc - oy, on = b.corso.on; ctx.save(); ctx.strokeStyle = on ? 'rgba(127,214,255,.85)' : 'rgba(210,210,210,.55)'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(X(st.x), Y(st.y)); T.forEach(p => ctx.lineTo(X(p.x), Y(p.y))); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '700 13px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; T.forEach((p, i) => { const x = X(p.x), y = Y(p.y); if (x < -30 || y < -30 || x > W + 30 || y > H + 30) return; ctx.fillStyle = '#0f6f9c'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 13, 0, 6.283); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(i + 1, x, y + .5); }); ctx.restore();
 }
 // il viaggio in un colpo solo, fin quasi sopra l'obiettivo
 function voloConti(b, x, y) { const V = BOATS[b.type].volo, m = distTo(x, y), kmv = m / 1000 * 1.08, l = kmv * V.cons / 100 * (1 - .04 * voloLv(b)); let su = 0; for (let i = 1; i < 60; i++) su = Math.max(su, quotaA(st.x + (x - st.x) * i / 60, st.y + (y - st.y) * i / 60)); return { km: kmv, mins: Math.max(1, Math.round(kmv / V.v * 60)), l, su, alto: su > V.tang - 80, basta: b.fuel > l + 1.5 }; }
@@ -7560,6 +7633,8 @@ function voloAzioni() {
   A.push(['aereo', giu ? 'Rinuncia a scendere' : BOATS[b.type].terra ? 'Atterra qui vicino' : 'Ammara qui vicino', giu ? FL.cerca ? 'Cerchi un posto adatto' : 'Ti stai allineando' : 'Fa tutto da solo. O clic destro dove vuoi tu', 'E', () => voloGiu()]);
   if (g) { const D = distTo(g.x, g.y), C = D > 6000 && voloConti(b, g.x, g.y); A.push(['walk', `Vira verso: ${g.n}`, `${fmtDist(D)}, segui la freccia`, '', () => { FL.pista = FL.cerca = FL.auto = null; FL.lato = 0; FL.meta = [g.x, g.y]; }]);
     if (C) A.push(['map', `Vola fino a: ${g.n}`, C.alto ? 'Le montagne in mezzo sono troppo alte: girale tu' : C.basta ? `${fmtN(C.km)} km, ${C.mins} minuti, ${fmtN(C.l)} l di benzina` : `La benzina non basta: ne servono ${fmtN(C.l)} l`, '', C.alto || !C.basta ? null : () => voloViaggio(b, g.x, g.y, g.n)]); }
+  if (b.corso) A.push(b.corso.on ? ['pause', 'Metti in pausa la rotta', rottaTxt(b), '', () => { FL.meta = [st.x, st.y]; rottaPausa(b, 'La rotta è in pausa: l\'aereo gira qui sopra.'); }] : ['aereo', 'Riprendi la rotta', rottaTxt(b), 'C', () => rottaParti(b)]);
+  A.push(['map', b.corso ? 'Rotta sulla carta' : 'Traccia una rotta sulla carta', b.corso ? 'Guardala o cambiala' : 'Segni le tappe con un clic, e l\'aereo le segue da solo', 'M', () => openZoneMap(b)]);
   if (b.pil) A.push(['hand', 'Parla col pilota', FL.auto ? 'Tiene lui i comandi' : 'Tieni tu i comandi', '', () => pilotaPanel(b)]);
   else A.push(['aereo', `${boatN(b)}: comandi e carico`, `${fmtN(b.fuel)} l, circa ${Math.round(b.fuel / V.cons * 100 / (1 - .04 * voloLv(b)))} km`, 'V', () => boatPanel(b)]);
   return A;
@@ -7568,6 +7643,7 @@ const VOLO_SI = new Set(['i', 'j', 'k', 'm', 'h', '?', 'l', 'r', 'n', 'y', 't', 
 function voloTasto(k, e) { // true: il tasto finisce qui
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { e.preventDefault(); keys[k] = true; return true; }
   if (e.repeat) return true; if (k === 'e') { voloGiu(); return true; } if (k === 'v') { boatPanel(volando()); return true; }
+  if (k === 'm') { keys = {}; openZoneMap(volando()); return true; } if (k === 'c' && volando().corso) { if (!volando().corso.on) rottaParti(volando()); return true; } if (k === 'x' && volando().corso?.on) { rottaTempo(volando()); return true; }
   if (VOLO_SI.has(k) && !(e.shiftKey && 'lk'.includes(k))) return false;
   e.preventDefault(); if (k.length === 1) log('In volo no: tieni le mani sui comandi.'); return true;
 }
@@ -7600,7 +7676,8 @@ function renderVolo(dt) {
   if (sc > 5) drawManiche(ctx, r, vede, vento().da, w.kmh / 40);
   const P = FL.pista; if (P) { const c = Math.cos(P.ang), s = Math.sin(P.ang), l = d.terra ? 5 : 9, X = (p, q) => [(p[0] - s * q) * sc - ox, (p[1] + c * q) * sc - oy]; ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#8fe06a'; ctx.fillStyle = 'rgba(143,224,106,.14)'; ctx.beginPath(); [X(P.a, -l), X(P.b, -l), X(P.b, l), X(P.a, l)].forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(...X(P.A, 0)); ctx.lineTo(...X(P.a, 0)); ctx.stroke(); ctx.restore(); }
   if (!FL.pista && Math.abs(FL.helm) > .12) { let x = st.x, y = st.y, a = b.ang; const v = FL.v * KMH; ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.moveTo(x * sc - ox, y * sc - oy); for (let i = 0; i < 24; i++) { a += FL.helm * V.giro * 1.25 * .12; x += Math.cos(a) * v * .12; y += Math.sin(a) * v * .12; ctx.lineTo(x * sc - ox, y * sc - oy); } ctx.stroke(); ctx.restore(); } // dove porta la virata
-  if (FL.meta && !FL.auto) { const x = FL.meta[0] * sc - ox, y = FL.meta[1] * sc - oy; ctx.strokeStyle = 'rgba(232,210,122,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(now / 300) * 2, 0, 7); ctx.stroke(); }
+  rottaDisegna(b, sc, ox, oy);
+  if (FL.meta && !FL.auto && !b.corso?.on) { const x = FL.meta[0] * sc - ox, y = FL.meta[1] * sc - oy; ctx.strokeStyle = 'rgba(232,210,122,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 9 + Math.sin(now / 300) * 2, 0, 7); ctx.stroke(); }
   const px = st.x * sc - ox, py = st.y * sc - oy, s = Math.max(sc, (d.terra ? 6.4 : 7) * Math.min(1.25, Math.max(.8, voloZ))), om = Math.min(150, h * .32 * Math.min(sc, 3) + s * .3);
   ctx.save(); ctx.translate(px + om * .75, py + om); ctx.rotate(b.ang); ombraAereo(ctx, b.type, s * Math.max(.55, 1 - h / 1500), Math.max(.13, .34 - h / 2500)); ctx.restore();
   { const cop = Math.max(w.precip * .9, w.fog, w.type === 'sereno' ? .08 : .4); for (let j = -1; j < 5; j++) for (let i = -1; i < 7; i++) { const G2 = 420, vx = ox * 1.5 + now * .006, vy = oy * 1.5, a = Math.floor(vx / G2) + i, c = Math.floor(vy / G2) + j; if (hash(a, c, 91) > cop) continue; const x = (a + hash(a, c, 92)) * G2 - vx, y = (c + hash(a, c, 93)) * G2 - vy, R = 130 + hash(a, c, 94) * 150, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(236,240,244,.17)'); g.addColorStop(1, 'rgba(236,240,244,0)'); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2); } } // le nuvole, sotto l'aereo
@@ -7610,7 +7687,7 @@ function renderVolo(dt) {
   { const q = 1 - (now - doorT) / 320; if (q > 0) { ctx.fillStyle = `rgba(8,8,10,${q})`; ctx.fillRect(0, 0, W, H); } }
   const g = st.goal; if (g) { const dx = g.x - st.x, dy = g.y - st.y, a = Math.atan2(dy, dx), D = Math.hypot(dx, dy), R = Math.min(Math.min(W, H) * .36, D * sc), x = px + Math.cos(a) * R, y = py + Math.sin(a) * R; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#e8d27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.restore();
     ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const t = `${g.n} ${fmtDist(D)}`; ctx.strokeText(t, x, y + 24); ctx.fillStyle = '#e8d27a'; ctx.fillText(t, x, y + 24); }
-  const m = g ? [g.x, g.y] : FL.meta; drawStrumenti(ctx, W / 2 - 226, 14, { kmh: FL.v, vmax: V.v * 1.1, stallo: V.vmin, quota: b.vola.q, tang: V.tang, fuel: b.fuel, tank: d.tank, ang: b.ang, meta: m ? Math.atan2(m[1] - st.y, m[0] - st.x) : null, alt: h });
+  const m = g && !b.corso?.on ? [g.x, g.y] : FL.meta; drawStrumenti(ctx, W / 2 - 226, 14, { kmh: FL.v, vmax: V.v * 1.1, stallo: V.vmin, quota: b.vola.q, tang: V.tang, fuel: b.fuel, tank: d.tank, ang: b.ang, meta: m ? Math.atan2(m[1] - st.y, m[0] - st.x) : null, alt: h });
   if (P && !P.fase) { const x = P.a[0] * sc - ox, y = P.a[1] * sc - oy; if (x < 60 || y < 120 || x > W - 60 || y > H - 230) { const a = Math.atan2(P.a[1] - st.y, P.a[0] - st.x), X = px + Math.cos(a) * 95, Y = py + Math.sin(a) * 95; ctx.save(); ctx.translate(X, Y); ctx.rotate(a); ctx.fillStyle = '#8fe06a'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -10); ctx.lineTo(-4, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.fill(); ctx.restore(); } } // il tratto scelto è fuori dallo schermo: è di là
   if ((hudTick += dt) > .25) { hudTick = 0; updateHud(); }
   $('hint').hidden = true; voloComandi();
@@ -7619,15 +7696,15 @@ function renderVolo(dt) {
 let voloCmd = '';
 function voloComandi() {
   const el = $('volocmd'), b = view === 'local' && st?.boat && !isPocket(st.x) && myBoat(), vivo = b && aereo(b) && !modalOpen && !aim && !bino && !pesca && !perf; let t = '';
-  if (vivo) { const d = BOATS[b.type], ala = !!d.terra, P = FL.pista, T = (k, x) => `<span>${k.map(q => `<kbd>${q}</kbd>`).join('')}${x}</span>`, B = (a, k, x, c = '') => `<button data-v="${a}" class="${c}"><kbd>${k}</kbd>${x}</button>`, giu = ala ? 'Atterra' : 'Ammara';
+  if (vivo) { const d = BOATS[b.type], P = FL.pista, ala = P ? !!P.terra : FL.cerca ? !!FL.cerca.terra : ruoteB(b), R = b.corso, Rt = R && rottaConti(b), T = (k, x) => `<span>${k.map(q => `<kbd>${q}</kbd>`).join('')}${x}</span>`, B = (a, k, x, c = '') => `<button data-v="${a}" class="${c}"><kbd>${k}</kbd>${x}</button>`, giu = d.terra ? 'Atterra' : 'Ammara', carta = B('carta', 'M', R ? 'Rotta sulla carta' : b.vola ? 'Rotta' : 'Traccia una rotta');
     if (b.vola && (P || FL.cerca)) { const n = !P ? 0 : !P.fase ? 1 : 2, dist = P ? distTo(...P.a) : 0, F = ['Cerca il posto', 'Si allinea', 'Scende', ala ? 'A terra' : 'In acqua'];
       t = `<b>${ala ? 'Atterraggio' : 'Ammaraggio'}: fa tutto da solo, non toccare niente</b><ol>${F.map((f, i) => `<li class="${i < n ? 'ok' : i === n ? 'ora' : ''}">${i < n ? '✓' : i + 1} ${f}</li>`).join('')}</ol><div>${T([], !P ? FL.cerca.lontano && distTo(FL.cerca.x, FL.cerca.y) > 1500 ? `Va al lago più vicino: ${fmtDist(Math.round(distTo(FL.cerca.x, FL.cerca.y) / 100) * 100)}` : FL.cerca.giri ? 'La mappa qui sotto si sta caricando' : 'Guarda di sotto' : `${ala ? 'La pista' : 'Il tratto'} in verde è a ${fmtDist(Math.round(dist / 50) * 50)}`)}${B('giu', 'E', 'Rinuncia')}</div>`; }
-    else if (b.vola) t = `${!b.on ? '<b class="male">Motore spento: stai scendendo. Premi E adesso</b>' : FL.avviso ? `<b class="male">${esc(FL.avviso)}</b>` : FL.schiva != null && FL.dur > 15 ? '<b>Montagna troppo alta davanti: l\'aereo ci gira intorno da solo</b>' : FL.auto ? `<b>Nando vola verso ${esc(FL.auto.n)}. A o D per prendere i comandi</b>` : FL.piano ? `<b>Più piano di così non va, e non scende: per scendere premi E</b>` : ''}<div>${T(['Clic'], 'vai lì')}${T(['A', 'D'], 'gira')}${T(['W', 'S'], 'veloce, piano')}</div><div>${B('giu', 'E', `${giu} qui vicino`, 'pri')}${T(['Clic destro'], `${giu.toLowerCase()} in quel punto`)}</div>`;
-    else if (FL.decollo) t = `<b>Decollo: fa tutto da solo, non toccare niente</b><div>${T([], `${Math.round(Math.abs(PL.v) / KMH)} km/h, si stacca a ${d.volo.dec}`)}${B('su', 'V', 'Interrompi')}</div>`;
-    else { const no = voloNo(b); t = `${no ? `<b class="male">Adesso non si decolla. ${esc(no)}</b>` : ''}<div>${B('su', 'V', 'Decolla da solo', no ? 'no' : 'pri')}${T(['Clic'], ala ? 'vai lì a terra' : 'vai lì, o accosta a riva')}${landing() ? T(['E'], 'scendi') : barcaE() ? B('passa', 'E', esc(barcaTxt(barcaE()))) : ''}</div>`; } }
+    else if (b.vola) t = `${b.on && R?.on && !FL.schiva ? `<b>Rotta: ${R.tap.length > 1 ? `prossima tappa a ${fmtDist(Math.round(Rt.L[0].d * 10) * 100)}, ` : ''}arrivo a ${fmtN(Rt.km)} km, circa ${minTxt(Rt.m)}</b>` : ''}${!b.on ? '<b class="male">Motore spento: stai scendendo. Premi E adesso</b>' : FL.avviso ? `<b class="male">${esc(FL.avviso)}</b>` : FL.schiva != null && FL.dur > 15 ? '<b>Montagna troppo alta davanti: l\'aereo ci gira intorno da solo</b>' : FL.auto ? `<b>Nando vola verso ${esc(FL.auto.n)}. A o D per prendere i comandi</b>` : FL.piano ? `<b>Più piano di così non va, e non scende: per scendere premi E</b>` : ''}${R?.on && b.on ? '' : `<div>${T(['Clic'], 'vai lì')}${T(['A', 'D'], 'gira')}${T(['W', 'S'], 'veloce, piano')}${R ? '' : carta}</div>`}<div>${B('giu', 'E', `${giu} qui vicino`, 'pri')}${T(['Clic destro'], d.terra || b.pil ? `${giu.toLowerCase()} in quel punto` : 'scendi lì, su acqua o prato')}</div>${!R ? '' : `<div>${carta}${b.on ? R.on ? B('tempo', 'X', `Tempo ×${R.v || 1}`, (R.v || 1) > 1 ? 'pri' : '') : B('rotta', 'C', 'Riprendi la rotta', 'pri') : ''}</div>`}`;
+    else if (FL.decollo) t = `<b>${FL.decollo.da ? 'Torna in fondo al prato, poi decolla da solo' : 'Decollo: fa tutto da solo, non toccare niente'}</b><div>${T([], `${Math.round(Math.abs(PL.v) / KMH)} km/h, si stacca a ${d.volo.dec}`)}${B('su', 'V', 'Interrompi')}</div>`;
+    else { const no = voloNo(b); t = `${no ? `<b class="male">Adesso non si decolla. ${esc(no)}</b>` : ''}<div>${B('su', 'V', 'Decolla da solo', no ? 'no' : 'pri')}${skl('volo') || R ? carta : ''}${T(['Clic'], ala ? 'vai lì a terra' : 'vai lì, o accosta a riva')}${landing() ? T(['E'], 'scendi') : barcaE() ? B('passa', 'E', esc(barcaTxt(barcaE()))) : ''}</div>`; } }
   if (t !== voloCmd) { voloCmd = t; el.innerHTML = t; el.hidden = !t; document.body.classList.toggle('vola', !!t); }
 }
-$('volocmd').addEventListener('pointerdown', e => { const a = e.target.closest('[data-v]')?.dataset.v, b = st?.boat && myBoat(); if (!a || !aereo(b)) return; e.preventDefault(); if (a === 'giu') { if (volando()) voloGiu(); } else if (a === 'passa') { const o = barcaE(); if (o) passaSu(o); } else voloSu(b); });
+$('volocmd').addEventListener('pointerdown', e => { const a = e.target.closest('[data-v]')?.dataset.v, b = st?.boat && myBoat(); if (!a || !aereo(b)) return; e.preventDefault(); if (a === 'giu') { if (volando()) voloGiu(); } else if (a === 'carta') openZoneMap(b); else if (a === 'tempo') { if (b.corso) rottaTempo(b); } else if (a === 'rotta') rottaParti(b); else if (a === 'passa') { const o = barcaE(); if (o) passaSu(o); } else voloSu(b); });
 function voloSu(b) { if (FL.decollo) { FL.decollo = null; log('Togli gas: niente decollo.'); return; } b.pil && !skl('volo') ? pilotaPanel(b) : decolla(b); }
 // ---- dove sono ----
 function voloSiti(X, Y) { // hangar, campi volo e laghetto: ci sono sempre, anche nelle partite già iniziate. Gli altri idrovolanti: uno per lago, in un porto solo
@@ -7647,7 +7724,7 @@ function pilotaStep() { // ogni due secondi, da boatScan
   if (!S.s && d < 900) { S.s = 1; sting('discover'); log(d < 250 ? 'Sull\'acqua, lontano dalla riva, c\'è un aereo con i galleggianti. Fermo. Un uomo in piedi su un galleggiante agita un telo arancione: ti ha visto.' : 'In mezzo al laghetto c\'è un aereo con i galleggianti, fermo. Qualcosa di arancione si muove: qualcuno sta facendo segno a te. Serve una barca, sulla riva dev\'essercene una.', '#e8d27a'); diaryAdd('voce', 'Un idrovolante fermo in mezzo a un laghetto, e un uomo che agita un telo arancione. È vivo, e chiede aiuto.', 'quello che ho visto dalla riva'); save(); }
   if (S.s > 2 && !volando()) for (const k of ['lecco', 'como']) { const s = sitoVolo(k), D = distTo(...s.porta), id = 'idro_' + k; if (D > 1600 || D < 45 || S['v_' + k] || st.boats?.[id]) continue; S['v_' + k] = S.hangar = 1; // sei dalle parti di uno degli altri due: dove guardare, e la freccia
     log(`Lungo la riva, a ${fmtDist(D)} verso ${dirOf(s.porta[0] - st.x, s.porta[1] - st.y)}, c'è un hangar con lo scivolo: l'altro idrovolante è in acqua lì davanti. Segui la freccia.`, '#e8d27a'); goalGo({ id: 'hangar:' + k, n: `L'hangar sul ramo di ${k === 'lecco' ? 'levante' : 'ponente'}`, x: s.porta[0], y: s.porta[1] }); save(); }
-  if (b.att && st.boat !== b.id && ((st.t > b.att || S.lez !== 1) && d > 25 || d > 6000)) { if (d < 600) { log('Alle tue spalle il motore di Nando sale di giri. L\'idrovolante corre sull\'acqua, si stacca, fa un mezzo giro sopra di te e sparisce dietro le montagne.', '#9ac3e0'); noise(60, 'Il motore dell\'aereo'); } pilotaACasa(b); } // ti ha portato: saluta e se ne va, e lo ritrovi al suo laghetto
+  if (b.att && st.boat !== b.id && d > 25) { if (d < 600) { log('Alle tue spalle il motore di Nando sale di giri. L\'idrovolante corre sull\'acqua, si stacca, fa un mezzo giro sopra di te e sparisce dietro le montagne.', '#9ac3e0'); noise(60, 'Il motore dell\'aereo'); } pilotaACasa(b); } // ti ha portato: saluta e se ne va, e lo ritrovi al suo laghetto
 }
 function pilotaACasa(b, qui) { const s = sitoVolo('novate'); b.att = 0; b.on = false; b.x = s.posto.x; b.y = s.posto.y; b.ang = s.posto.ang; b.fuel = Math.max(b.fuel, 50); b.fill = 0; bTouch(b); pilS().casa = 1; if (qui) { doorT = performance.now(); log('Alza una mano, chiude il portello e dà gas. In un minuto è un puntino sopra le montagne.', '#9ac3e0'); } save(); }
 function pilotaDest(b) { // dove può portarti, e quello che serve
@@ -8118,7 +8195,7 @@ const FILA_MAX = 4, CIMA = 1.6; // quante barche traina un barcone, e quanta cim
 // Anche una barca qualsiasi ne traina una, se è più piccola di lei: stessa b.tows, ma una sola e con la cima più lunga
 const stazza = b => BOATS[b.type].l * BOATS[b.type].w, filaMax = b => isBarge(b) ? FILA_MAX : 1, CIMA_B = 3.2, TRAINO_KMH = 30;
 // L'idrovolante si traina anche se è più lungo: pesa poco e scivola sui galleggianti. Ci vuole una barca vera, non un kayak; quello di Nando resta a lui
-const trainabile = t => !aereo(t) || t.type === 'idrovolante' && !t.pil && !t.vola, tiraAereo = b => !aereo(b) && !['kayak', 'canoa', 'pedalo', 'zattera'].includes(b.type);
+const trainabile = t => !aereo(t) || t.type === 'idrovolante' && !t.pil && !t.vola && !t.asciutto, tiraAereo = b => !aereo(b) && !['kayak', 'canoa', 'pedalo', 'zattera'].includes(b.type);
 const puoTrainare = (b, t) => t !== b && !aereo(b) && !isBarge(b) && !isBarge(t) && (aereo(t) ? trainabile(t) && tiraAereo(b) : stazza(b) > stazza(t));
 const mole = t => aereo(t) ? 14 : stazza(t); // quanto frena al traino: di un aereo in acqua ci sono solo i due galleggianti
 const trainaTxt = t => aereo(t) ? 'Lo leghi a poppa per i galleggianti e ti viene dietro' : 'Più piccola della tua: la leghi a poppa';
@@ -8177,8 +8254,9 @@ function filaStep(b) { // ogni barca segue quella davanti, tirata dalla cima; se
 const bargeN = b => `Barcone «${b.name}»`, bargeInn = b => innerOf(bargeOut(b.slot * 256, 0), st.mods);
 const hullHit = (x, y, k = .35) => { if (st.barges) for (const b of blive.values()) if (isBarge(b) && b.id !== st.boat && Math.abs(b.x - x) < 14 && Math.abs(b.y - y) < 14 && boatDist(b, x, y) < k) return true; return false; };
 const WIDE = [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, 2], [2, -2], [-2, -2]];
+const laghetto = (x, y) => boatable(x, y) && WIDE.reduce((n, [a, c]) => n + (boatable(x + a, y + c) ? 1 : 0), 0) >= 4; // un fosso no
 function sailable(x, y) { // dove passa la barca su cui sei
-  if (ruote()) return dryAt(x, y);
+  if (ruote()) return dryAt(x, y) || !!myBoat().asciutto && !FL.decollo && laghetto(x, y); // dal prato si scivola in acqua, dall'acqua al prato no
   if (!boatable(x, y) || hullHit(x + .5, y + .5, BOATS[myBoat()?.type]?.wide || .5)) return false;
   if (velando() && lotOver(x, y)) return false; // con l'albero su, sotto un ponte non si passa
   return !BOATS[myBoat()?.type]?.wide || WIDE.every(([a, c]) => boatable(x + a, y + c));
@@ -8534,6 +8612,7 @@ function corsoStep(dt, kb) { // true: al timone c'è la rotta
   return !st.below && !!b.corso?.on;
 }
 function corsoInCarta(dt) { // la carta è aperta, ma il barcone va avanti e lo vedi muoversi
+  if (voloInCarta(dt)) return;
   const b = modalOpen && !combat && st.barges && zone?.nav && $('zmap') && bargeOn(); if (!b?.corso?.on || osmWaiting) return;
   corsoStep(dt, false); minuteAcc += dt * MOVE_CLOCK / 60; corsoVivo = true; while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) { corsoVivo = false; return die(); } } corsoVivo = false;
   boatV = st.below ? 0 : corsoKmh(b) * KMH; bargeStep(dt); const [kx, ky] = km(); exploreHere(...pixToHex(kx, ky, SUB)); st.visited[key(...pixToHex(kx, ky, BIG))] = 1;
@@ -11488,7 +11567,7 @@ function frame(now) {
 }
 function stepLocal(dt) {
   if (modalOpen || combat) return corsoInCarta(dt);
-  if (volando()) return voloPasso(dt);
+  if (volando()) return voloCorre(dt);
   if (isPocket(st.x) && !st.below && !inAssalto()) stallaRifai(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.out);
   suStep();
   if ((vScanT -= dt) <= 0) { vScanT = 1.5; vehScan(); }
@@ -11829,7 +11908,7 @@ addEventListener('keydown', e => {
   if (k === 'b') openWeapons();
   if (k === 'c') openCraft();
   if (k === 'j') openDiary();
-  if (k === 'm') { keys = {}; if (hasDetailMap()) openZoneMap(); else openSubMap(); }
+  if (k === 'm') { keys = {}; const v = !isPocket(st.x) && myBoat(); if (aereo(v) && (skl('volo') || v.corso)) openZoneMap(v); else if (hasDetailMap()) openZoneMap(); else openSubMap(); }
   if (k === 'l') { if (e.shiftKey) return openWait(); openGoals(); }
   if (k === 'r') e.shiftKey ? openMil() : openRadio();
   if (k === 'h' || k === '?') { if (st.diff === 'semplice') openGuide(); else openHelp(); }
@@ -12109,7 +12188,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { pathV: () => path, mappa: (X, Y) => { let o = ''; for (let y = Y - 26; y <= Y + 10; y++) { for (let x = X - 30; x <= X + 30; x++) o += x === X && y === Y ? '@' : lotOver(x, y) ? 'o' : sailable(x, y) ? '.' : boatable(x, y) ? ',' : dryAt(x, y) ? '#' : '?'; o += '\n'; } return o; }, sx: (x, y) => boatTo(Math.floor(x), Math.floor(y), false), dxSu: (x, y) => { const c = document.querySelector('canvas'), r = [c.clientWidth, c.clientHeight]; for (let i = 0; i < r[1]; i += 4) for (let j = 0; j < r[0]; j += 4) { const p = screenToTile(j, i); if (p && Math.hypot(p[0] - x, p[1] - y) < .4) return onRightClick(j, i, false); } return 'fuori'; }, boardBarge: b => boardBarge(b), volo: { FL, stacca: () => alzata(myBoat()), decolla: (m, a) => decolla(myBoat(), m, a), giu: () => voloGiu(), volando: () => volando(), no: () => voloNo(myBoat()), siti: () => sitiVolo(), scan: () => { bScanT = 0; boatScan(); }, live: id => blive.get(id), pil: b => pilotaPanel(b), act: a => pilotaAct(pilAereo(), a), VT, viaggio: (x, y, n) => voloViaggio(volando(), x, y, n), sail: (x, y) => boardBoat(blive.get(x)), azioni: () => contextActions(), passo: dt => voloPasso(dt), z: v => { voloZ = v; }, hash, stock: () => { const n = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); return n?.stock && Object.fromEntries(Object.entries(n.stock).map(([t, L2]) => [t, L2.map(k => lootFor(k, t, n.kind))])); } }, path0: () => !!path || !!action, vela: { ventoLago, brezzePoi, wx: (s, t) => wxAt(s, t), S: VS, su: () => velaSuGiu(myBoat()), vento, forza: v => { ventoC = { t: st.t, s: st, v }; } }, via: () => openViaNord(), isolaIdea: () => isolaIdea(), ind: { indizio, strade: () => realMapData().roads.filter(r => /^(primary|secondary|tertiary)/.test(r[0])).map(r => r[2]), chiedi: p => tellNews(p, {}), radio: () => openRadio(), voce: k => scegliVoce(captaCtx(), {}, k), step: () => { indT = 1; indiziStep(0); }, zona: zonaDi, vero: luogoVero, noto: luogoNoto, mete: () => goalsList(), go: g => goalGo(g), st: () => st, carica: s => loadGame(s) }, pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: (k, l) => dovePescare(k, l), piedi: () => piedi(), lancia: (x, y) => lancia(x, y), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, goalsTutti, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { pathV: () => path, mappa: (X, Y) => { let o = ''; for (let y = Y - 26; y <= Y + 10; y++) { for (let x = X - 30; x <= X + 30; x++) o += x === X && y === Y ? '@' : lotOver(x, y) ? 'o' : sailable(x, y) ? '.' : boatable(x, y) ? ',' : dryAt(x, y) ? '#' : '?'; o += '\n'; } return o; }, sx: (x, y) => boatTo(Math.floor(x), Math.floor(y), false), dxSu: (x, y) => { const c = document.querySelector('canvas'), r = [c.clientWidth, c.clientHeight]; for (let i = 0; i < r[1]; i += 4) for (let j = 0; j < r[0]; j += 4) { const p = screenToTile(j, i); if (p && Math.hypot(p[0] - x, p[1] - y) < .4) return onRightClick(j, i, false); } return 'fuori'; }, boardBarge: b => boardBarge(b), volo: { FL, stacca: () => alzata(myBoat()), decolla: (m, a) => decolla(myBoat(), m, a), giu: () => voloGiu(), volando: () => volando(), no: () => voloNo(myBoat()), siti: () => sitiVolo(), scan: () => { bScanT = 0; boatScan(); }, live: id => blive.get(id), pil: b => pilotaPanel(b), act: a => pilotaAct(pilAereo(), a), VT, usa: k => useItem(k), viaggio: (x, y, n) => voloViaggio(volando(), x, y, n), sail: (x, y) => boardBoat(blive.get(x)), azioni: () => contextActions(), passo: dt => voloPasso(dt), px: (x, y) => { const r = $('zmap').getBoundingClientRect(), sc = zoneSc(); return [r.left + (x - zone.x) * sc + zone.W / 2, r.top + (y - zone.y) * sc + zone.H / 2]; }, z: v => { voloZ = v; }, hash, stock: () => { const n = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); return n?.stock && Object.fromEntries(Object.entries(n.stock).map(([t, L2]) => [t, L2.map(k => lootFor(k, t, n.kind))])); } }, path0: () => !!path || !!action, vela: { ventoLago, brezzePoi, wx: (s, t) => wxAt(s, t), S: VS, su: () => velaSuGiu(myBoat()), vento, forza: v => { ventoC = { t: st.t, s: st, v }; } }, via: () => openViaNord(), isolaIdea: () => isolaIdea(), ind: { indizio, strade: () => realMapData().roads.filter(r => /^(primary|secondary|tertiary)/.test(r[0])).map(r => r[2]), chiedi: p => tellNews(p, {}), radio: () => openRadio(), voce: k => scegliVoce(captaCtx(), {}, k), step: () => { indT = 1; indiziStep(0); }, zona: zonaDi, vero: luogoVero, noto: luogoNoto, mete: () => goalsList(), go: g => goalGo(g), st: () => st, carica: s => loadGame(s) }, pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: (k, l) => dovePescare(k, l), piedi: () => piedi(), lancia: (x, y) => lancia(x, y), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, goalsTutti, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { boatV: () => boatV, fila: b => fila(b), rimorchiabili: b => rimorchiabili(b), maggiore: b => maggiore(b), rimorchio: (b, t, k) => rimorchio(b, t, k), trainoK: b => trainoK(b), boatPanel: b => boatPanel(b), PL, shoreNear: (x, y) => shoreNear(x, y), aquaC: () => aquaC, lago: { step: () => { lagoT = 0; lagoStep(1); }, S: () => lagoS(), panel: n => paperaPanel(n), gruppi: () => [...lagoC.values()].filter(Boolean), centro } });
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uccA, nasce: k => uNasce(cieloQ, uccMondo(), k), via: () => { cieloQ = uCielo(); }, S: () => falcoS(), open: id => openFalco(id), selvatico: b => selvaticoPanel(b), nutri: b => nutri(cieloQ.stormi.find(f => f.uc.includes(b)), b, pastiPer(b.k, skl('falconeria'))), manda: (m, c, a) => manda(m, c, a), esca: (k, c) => esca(k, c), lezione: (m, c, k) => lezione(m, c, k), volatile: m => volatile(m), ora: () => falcoOra(), step: dt => uccelliStep(dt), azioni: () => contextActions(), fischia: () => richiama() } });

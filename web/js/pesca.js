@@ -8,7 +8,7 @@ export const CANNE = {
 };
 // n: quante volte si innesca con un pezzo · lure: esca finta, non si consuma (si perde solo se si strappa la lenza)
 export const ESCHE = {
-  vermi: { n: 1, d: 'Vanno bene quasi per tutto' }, cucchiaino: { lure: 1, d: 'Per i predatori: lucci, trote, persici. Vuole una canna col mulinello' },
+  vermi: { n: 1, d: 'Vanno bene quasi per tutto' }, cucchiaino: { lure: 1, d: 'Per i predatori: lo lanci e lo recuperi. Vuole una canna col mulinello' },
   pesce: { n: 4, d: 'A pezzi, per lucci, siluri e bottatrici' }, carne: { n: 6, d: 'Per siluri, anguille e bottatrici, soprattutto di notte' },
   polenta: { n: 8, d: 'L\'esca di una volta per carpe, barbi e cavedani' }, pane: { n: 8, d: 'Per carpe, cavedani e scardole' },
   bacche: { n: 4, d: 'Ai cavedani piacciono' }, cracker: { n: 4, d: 'Meglio di niente' },
@@ -91,6 +91,30 @@ export const reggeKg = (canna, lv) => CANNE[canna].kg * (1 + .08 * lv);
 // quando lasci passare le ore: quanti ne porti a riva di quelli che abboccano
 export const aRiva = (f, canna, lv, guadino) => Math.max(.05, Math.min(.95, (.45 + .06 * lv) - Math.max(0, f.kg * PESCI[f.id].forza / reggeKg(canna, lv) - .6) * .45 + (guadino ? .08 : 0)));
 
+// ---------- il cucchiaino: lanci, lasci affondare, recuperi ----------
+// d: metri da te · q: metri sotto il pelo dell'acqua · tira: secondi che recuperi senza fermarti · fermo: secondi che lo lasci andare giù · vivo: quanto sembra un pesciolino, 1..1.6
+export const lancioMax = lv => 14 + 1.2 * lv; // metri, a piena forza
+export const fondale = fondo => 1 + .35 * fondo; // metri d'acqua, da quanto è lontana la riva
+export const nuovoSpin = d => ({ d, q: .1, tira: 0, fermo: 0, vivo: 1, v: 0 });
+export function spin(L, dt, tira, fm) {
+  if (tira) { if (L.fermo > .15 && L.fermo < 1.4 && L.d < 40) L.vivo = Math.min(1.6, L.vivo + .3); L.fermo = 0; L.tira += dt; } else { L.fermo += dt; if (L.fermo > .1) L.tira = 0; }
+  L.vivo = Math.max(1, L.vivo - dt * .12); L.v += ((tira ? 1.25 : 0) - L.v) * Math.min(1, dt * 6); L.d -= L.v * dt;
+  L.q = Math.max(.1, Math.min(fm, L.q + (tira ? -.3 : .8) * dt)); if (L.d < 5) L.q = Math.min(L.q, Math.max(.1, fm * L.d / 5)); // verso di te il filo lo porta su
+  return L.q >= fm - .05 && !tira; // è posato sul fondo
+}
+export const stratoDi = (L, fm) => L.q < fm * .3 ? 0 : L.q < fm * .75 ? 1 : 2;
+// come vuole il recupero ogni predatore: costante, a pause lunghe, a scatti
+const GUSTO = { luccio: 'pausa', marmorata: 'pausa', persico: 'scatti' }, SPINTE = { costante: [.24, .1, .04], pausa: [.05, .75, .2], scatti: [.05, .32, .36] }; // al secondo mentre tiri, al secondo nella pausa breve, a ogni ripartenza
+export const inseguitore = (f, R = Math.random) => ({ ...f, voglia: .25 + R() * .25, gap: 3.4, era: true, fermo: 0 });
+// il predatore dietro al cucchiaino. Torna null, 'attacca' o 'via'
+export function insegue(S, L, dt, tira, posato, vicino = 2.6) {
+  const [a, b, c] = SPINTE[GUSTO[S.id] || 'costante'];
+  if (tira) { if (!S.era && S.fermo > .15 && S.fermo < 1.3) S.voglia += c; S.fermo = 0; if (L.tira > .5) S.voglia += a * dt; }
+  else { S.fermo += dt; S.voglia += (posato || S.fermo > 1.3 ? -.6 : S.fermo > .12 ? b : 0) * dt; }
+  S.era = tira; S.voglia -= .1 * dt; S.gap += (3 - 2.2 * Math.max(0, Math.min(1, S.voglia)) - S.gap) * Math.min(1, dt * 2.5);
+  return S.voglia >= 1 ? 'attacca' : S.voglia <= 0 || L.d < vicino ? 'via' : null;
+}
+
 // ---------- la lotta ----------
 // presa: quanto è ben piantato l'amo, 0..1 (dipende da quando hai ferrato) · usura: quanto è rovinata la lenza, 0..1 · side: dove sta rispetto a te, in radianti circa
 // salto: secondi che resta per aria · vista: quante volte, arrivato vicino, ti ha visto ed è ripartito
@@ -147,15 +171,19 @@ export function drawPesce(c, id, x, y, w) {
 }
 function cerchi(c, x, y, r, k, col = '220,235,240') { for (let i = 0; i < 2; i++) { const q = (k + i * .5) % 1; c.strokeStyle = `rgba(${col},${.55 * (1 - q)})`; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, r * (.3 + q), r * (.3 + q) * .75, 0, 0, 7); c.stroke(); } }
 // o: { fase, k: 0..1 del lancio, a: direzione della canna, me: [x, y], at: [x, y] galleggiante o pesce, s, now, canna, lure, f: la lotta, buio,
-//   passo: trema | mezza | fermo durante gli assaggi, tocco: giu | sale | corre, piega: da che parte tieni la canna, segno: mostra il «!» }
+//   passo: trema | mezza | fermo durante gli assaggi, tocco: giu | sale | corre, piega: da che parte tieni la canna, segno: mostra il «!»,
+//   spin: { q: 0..1 quanto è a fondo, segue: l'inseguitore } col cucchiaino in acqua, mira: { d, forza } mentre scegli il lancio }
 export function drawLenza(c, o) {
   const { me, at, s, now } = o, T = now / 1000, C = CANNE[o.canna], piega = o.f ? Math.min(1, o.f.ten) : 0, su = o.f?.salto > 0 ? Math.sin(Math.min(1, o.f.salto / .75) * Math.PI) : 0, L = s * (o.canna === 'canna_impro' ? 1.9 : 2.3);
-  const hx = me[0] + Math.cos(o.a) * s * .45, hy = me[1] + Math.sin(o.a) * s * .45, sw = o.fase === 'lancio' ? Math.sin(o.k * Math.PI) * -.9 : 0, a = o.a + sw + (o.piega || 0) * .55;
+  const hx = me[0] + Math.cos(o.a) * s * .45, hy = me[1] + Math.sin(o.a) * s * .45, sw = o.fase === 'lancio' ? Math.sin(o.k * Math.PI) * -.9 : o.fase === 'carica' ? -.3 - 1.7 * o.mira.forza : 0, a = o.a + sw + (o.piega || 0) * .55;
   const la = Math.atan2(at[1] - hy, at[0] - hx), ta = a + Math.atan2(Math.sin(la - a), Math.cos(la - a)) * piega * .8, l = L * (1 - .18 * piega);
   const mx = hx + Math.cos(a) * L * .55, my = hy + Math.sin(a) * L * .55, tx = hx + Math.cos(ta) * l, ty = hy + Math.sin(ta) * l;
   c.save(); c.lineCap = 'round';
   // il filo: molle quando aspetti, teso quando il pesce tira
-  if (o.fase !== 'preso') { const vola = o.fase === 'lancio' ? o.k : 1, ax = tx + (at[0] - tx) * vola, ay = ty + (at[1] - ty) * vola, sag = o.f ? (1 - piega) * s * .5 : s * .35;
+  if (o.mira) { // dove cade: una linea leggera, e il cerchio all'altezza della forza che hai
+    const x = me[0] + Math.cos(o.a) * o.mira.d * s, y = me[1] + Math.sin(o.a) * o.mira.d * s; c.strokeStyle = 'rgba(245,248,250,.45)'; c.lineWidth = 1.5; c.setLineDash([s * .25, s * .3]); c.beginPath(); c.moveTo(me[0] + Math.cos(o.a) * L, me[1] + Math.sin(o.a) * L); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = o.fase === 'carica' ? '#ffd84a' : 'rgba(245,248,250,.6)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, s * .7, s * .52, 0, 0, 7); c.stroke(); }
+  else if (o.fase !== 'preso') { const vola = o.fase === 'lancio' ? o.k : 1, ax = tx + (at[0] - tx) * vola, ay = ty + (at[1] - ty) * vola, sag = o.f ? (1 - piega) * s * .5 : s * .35;
     c.strokeStyle = o.f && piega > .85 ? '#ff8d6a' : o.buio ? 'rgba(235,238,240,.5)' : 'rgba(245,248,250,.8)'; c.lineWidth = Math.max(1, s * .035); c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo((tx + ax) / 2, (ty + ay) / 2 + sag, ax, ay); c.stroke();
     if (o.f) { // sotto il pelo dell'acqua: l'ombra del pesce che si dibatte
       const w = s * Math.min(2.6, .5 + .55 * Math.cbrt(o.f.kg) * 1.1), b = la + (o.f.fuga ? 0 : Math.PI) + Math.sin(T * (o.f.fuga ? 14 : 5)) * .25;
@@ -164,8 +192,15 @@ export function drawLenza(c, o) {
     } else { // il galleggiante, rosso e bianco
       const r = Math.max(3.2, s * .13), giu = o.fase === 'giu', tocca = o.fase === 'tocca', come = giu ? o.tocco : null, trema = tocca && o.passo === 'trema', mz = tocca && o.passo === 'mezza',
         dy = (trema ? Math.abs(Math.sin(T * 11)) * r * .6 : 0) + (mz ? r * .9 : 0) + Math.sin(T * 1.7) * .15 * r, dx = (trema ? Math.sin(T * 17) * r * .3 : 0) + (come === 'corre' ? r * 5 * Math.min(1, o.k * 1.6) : 0);
-      if (o.fase !== 'lancio') cerchi(c, ax + dx, ay, r * (giu ? 5 : trema || mz ? 3.4 : 2.6), T * (giu ? 2.4 : trema || mz ? 1.6 : .4));
-      if (o.lure) { c.fillStyle = '#d9dde0'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.ellipse(ax + dx, ay + dy * .5, r * .8, r * .45, T * (o.fase === 'attesa' ? 3 : 9), 0, 7); if (!giu) { c.fill(); c.stroke(); } }
+      if (o.fase !== 'lancio' && !(o.fase === 'spin' && o.spin.q > .3)) cerchi(c, ax + dx, ay, r * (giu ? 5 : trema || mz ? 3.4 : 2.6), T * (giu ? 2.4 : trema || mz ? 1.6 : .4));
+      if (o.lure) {
+        const q = o.spin?.q || 0, G = o.spin?.segue;
+        if (G) { // l'ombra che lo segue, più netta quanto più è decisa
+          const w = s * Math.min(2.6, .5 + .6 * Math.cbrt(G.kg)), on = Math.sin(T * 3.2) * .25, bx = ax + Math.cos(la + on * .5) * (G.gap * s + w * .4), by = ay + Math.sin(la + on * .5) * (G.gap * s + w * .4);
+          c.save(); c.translate(bx, by); c.rotate(la + Math.PI + on * .6); c.fillStyle = `rgba(8,18,24,${(.35 + .4 * Math.min(1, G.voglia)) * (1 - .35 * q)})`; c.beginPath(); c.ellipse(0, 0, w * .5, w * .14, 0, 0, 7); c.fill(); c.translate(-w * .42, 0); c.rotate(Math.sin(T * 9) * .3); c.beginPath(); c.moveTo(0, 0); c.lineTo(-w * .3, -w * .16); c.lineTo(-w * .3, w * .16); c.closePath(); c.fill(); c.restore(); }
+        if (!giu) { const lampo = .5 + .5 * Math.sin(T * (o.spin?.v > .3 ? 22 : 7)); c.globalAlpha = 1 - .5 * q; c.fillStyle = lampo > .55 ? '#ffffff' : '#aeb6bb'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.ellipse(ax, ay, r * (.5 + .5 * lampo), r * .5, la, 0, 7); c.fill(); c.stroke(); c.globalAlpha = 1; }
+        if (o.fase === 'spin') { const h = Math.max(44, s * 1.7), x = ax + s * 1.1, y = ay - h / 2; c.fillStyle = 'rgba(12,18,22,.7)'; c.beginPath(); c.roundRect(x - 5, y - 5, 10, h + 10, 5); c.fill(); c.fillStyle = '#8a6a44'; c.fillRect(x - 5, y + h, 10, 3); c.fillStyle = '#6fb0d0'; c.fillRect(x - 1, y, 2, h); c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(x, y + h * q, 4.5, 0, 7); c.fill(); } // quanto è a fondo
+      }
       else if (come !== 'giu' || o.k < .12) { // coricato se il pesce alza il piombo, mezzo sotto se lo tira appena
         c.save(); c.translate(ax + dx, ay + dy); if (come === 'sale') c.rotate(1.35 * Math.min(1, o.k * 4)); if (come === 'corre') c.rotate(.6); const h = mz ? .45 : 1; c.beginPath(); c.rect(-r * 4, -r * 4, r * 8, r * (4 + (mz ? .1 : 4))); c.clip();
         c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 1.2; c.fillStyle = '#f4efe2'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#e2442c'; c.beginPath(); c.arc(0, 0, r, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(0, -r); c.lineTo(0, -r * (1 + h)); c.strokeStyle = '#e2442c'; c.lineWidth = Math.max(1.5, r * .3); c.stroke(); c.restore(); }

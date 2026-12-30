@@ -44,7 +44,7 @@ import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, dra
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
 import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, startLanding, landingStep, drawDrone, drawScan } from './drone.js';
-import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
+import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, tocco, assaggi, doveStanno, PROF, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import * as ABB from './abbandono.js';
 import { CANCELLO } from './centro.js';
@@ -4380,11 +4380,11 @@ function drawPerf(c, x, y, s, T) { // le note che salgono dallo strumento, o dal
 // ================= PESCA =================
 // Da riva, da un molo, da una barca o dal ponte di un barcone. Numeri, pesci e disegno sono in pesca.js.
 // st.pesca: { canna, esca: le ultime usate, rotta: { canna: 1 } senza lenza, resto: { esca: inneschi rimasti da un pezzo già aperto },
-//   tot, kg, max, sp: { specie: [quanti, il più pesante] }, zone: { cella: { n, t } } dove hai già preso pesci, verm: { cella: t } }
-// pesca (non si salva): { canna, esca, x, y: dove galleggia, acqua, fondo, fase: lancio | attesa | tocca | giu | lotta | preso, t: secondi nella fase, f: il pesce, giu: tieni premuto, dose, t0, n }
+//   prof: 0 a galla, 1 a mezz'acqua, 2 sul fondo, tot, kg, max, sp: { specie: [quanti, il più pesante] }, zone: { cella: { n, t } } dove hai già preso pesci, verm: { cella: t } }
+// pesca (non si salva): { canna, esca, x, y: dove galleggia, cx, cy: dove hai mirato, lato: -1 o 1 dal barcone, passi, vero: gli assaggi in corso, nuda: l'amo è senza esca, tasti: per piegare la canna, fase: lancio | attesa | tocca | giu | lotta | preso, t: secondi nella fase, f: il pesce, giu: tieni premuto, dose, t0, n }
 let pesca = null;
 const PESCA_CLOCK = 2; // minuti di gioco al secondo mentre aspetti che abbocchi
-const pescaS = () => { const P = st.pesca ||= {}; P.rotta ||= {}; P.resto ||= {}; P.sp ||= {}; P.zone ||= {}; P.verm ||= {}; P.tot ||= 0; P.kg ||= 0; P.max ||= 0; return P; };
+const pescaS = () => { const P = st.pesca ||= {}; P.rotta ||= {}; P.resto ||= {}; P.sp ||= {}; P.zone ||= {}; P.verm ||= {}; P.prof ??= 1; P.tot ||= 0; P.kg ||= 0; P.max ||= 0; return P; };
 const mieCanne = () => Object.keys(CANNE).filter(k => has(k));
 const cannaOk = k => has(k) && (!pescaS().rotta[k] || has('lenza') && has('ami'));
 const escheDi = k => Object.keys(ESCHE).filter(e => has(e) && !(ESCHE[e].lure && !CANNE[k]?.reel) || pescaS().resto[e] > 0);
@@ -4392,10 +4392,22 @@ const acquaPesca = (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g ===
 const OTTO = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
 const fondoA = (x, y) => { let m = 12; for (const [a, b] of OTTO) for (let d = 1; d < m; d++) if (!acquaPesca(x + a * d, y + b * d)) { m = d; break; } return m; };
 function puntoOk(x, y) { const b = myBoat(); return acquaPesca(x, y) && !(b && boatDist(b, x, y) < .8) && !boatAt(x, y) && lineOfSight(st.x, st.y, x, y, st.mods); }
+// Sul barcone non peschi dal timone: ti metti al parapetto, dal lato dove lanci. Torna [dx, dy] rispetto a te; lato: 1 dritta, -1 sinistra
+const PARAPETTO = [.3, 2.05];
+function sporto(lato) { const b = myBoat(); if (!isBarge(b) || !lato) return [0, 0]; const c = Math.cos(b.ang), s = Math.sin(b.ang), [x, y] = PARAPETTO; return [c * x - s * y * lato, s * x + c * y * lato]; }
+const latoDi = (x, y) => { const b = myBoat(); return isBarge(b) ? -Math.sin(b.ang) * (x - b.x) + Math.cos(b.ang) * (y - b.y) >= 0 ? 1 : -1 : 0; };
+const piedi = () => { const [x, y] = sporto(pesca?.lato); return [st.x + x, st.y + y]; }; // dove sta chi pesca
+const LATO_N = { 1: 'dritta', [-1]: 'sinistra' };
 // dove lanciare: l'acqua più aperta fin dove arriva la canna, meglio se è dalla parte in cui guardi
-function dovePescare(canna) {
+function dovePescare(canna, lato = 0) { // lato: solo da quella parte del barcone
   if (isPocket(st.x)) return null;
-  const R0 = CANNE[canna].reach; let best = null, bs = 0;
+  const R0 = CANNE[canna].reach, b = myBoat(); let best = null, bs = 0;
+  if (isBarge(b)) { // dal parapetto verso fuori, mai sopra il ponte
+    for (const l of lato ? [lato] : [1, -1]) { const n = b.ang + l * Math.PI / 2, [ox, oy] = sporto(l);
+      for (const o of [0, .3, -.3, .6, -.6, .9, -.9]) for (let d = R0 * .8; d >= 2; d -= 2) { const x = st.x + ox + Math.cos(n + o) * d, y = st.y + oy + Math.sin(n + o) * d; if (!puntoOk(x, y)) continue;
+        const s = fondoA(x, y) + d * .15 + Math.cos(o) * 1.5 + Math.cos(n - st.dir) * .6; if (s > bs || !best) { bs = s; best = [x, y]; } break; } }
+    return best;
+  }
   for (let i = 0; i < 24; i++) { const a = st.dir + i * Math.PI / 12, ca = Math.cos(a), sa = Math.sin(a);
     for (let d = R0; d >= 2; d -= 2) { const x = st.x + ca * d, y = st.y + sa * d; if (!puntoOk(x, y)) continue;
       const s = fondoA(x, y) + d * .15 + Math.cos(a - st.dir) * 1.5; if (s > bs || !best) { bs = s; best = [x, y]; } break; } }
@@ -4407,7 +4419,7 @@ function acquaQui(x, y) { // che acqua è: quanto è larga in ogni direzione
 }
 const zonaP = (x, y) => Math.floor(x / 25) + ',' + Math.floor(y / 25);
 function stufo(x, y) { const z = pescaS().zone[zonaP(x, y)]; return z ? Math.max(0, z.n * (1 - (st.t - z.t) / 2880)) : 0; }
-function condizioni(x, y, esca) { const w = wx(); return { acqua: acquaQui(x, y), esca, ora: hourOf(), fondo: fondoA(x, y), T: w.T, pioggia: w.precip, vento: w.wind, stufo: stufo(x, y), lv: skl('pesca') }; }
+function condizioni(x, y, esca) { const w = wx(); return { acqua: acquaQui(x, y), esca, ora: hourOf(), fondo: fondoA(x, y), T: w.T, pioggia: w.precip, stufo: stufo(x, y), lv: skl('pesca'), prof: pescaS().prof }; }
 // perché qui e adesso non si può pescare (null: si può)
 function pescaNo() {
   if (view !== 'local' || combat || st.hp <= 0) return 'Adesso non puoi pescare.';
@@ -4444,24 +4456,29 @@ function openPesca() {
   if (pesca) endPesca(true);
   const no = pescaNo(); if (no) return log(no);
   const P = pescaS(), own = mieCanne(); if (!own.includes(P.canna)) P.canna = own.sort((a, b) => cannaOk(b) - cannaOk(a))[0] || null;
-  const L2 = P.canna ? escheDi(P.canna) : [], at = dovePescare(P.canna || 'canna_pesca'); if (!at) return log('Con questa canna da qui non arrivi all\'acqua aperta. Avvicinati, o cerca un punto più libero.');
-  const rate = e => abbocco(condizioni(...at, e)); if (!L2.includes(P.esca)) P.esca = L2.slice().sort((a, b) => rate(b) - rate(a))[0] || null;
+  const bg = isBarge(myBoat()), L2 = P.canna ? escheDi(P.canna) : [], at = dovePescare(P.canna || 'canna_pesca', bg ? openPesca.lato : 0) || dovePescare(P.canna || 'canna_pesca'); if (!at) return log('Con questa canna da qui non arrivi all\'acqua aperta. Avvicinati, o cerca un punto più libero.');
+  const lato = latoDi(...at), rate = e => abbocco({ ...condizioni(...at, e), prof: null }), lv = skl('pesca'); // il giudizio vale alla profondità giusta: trovarla tocca a te
+  if (!L2.includes(P.esca)) P.esca = L2.slice().sort((a, b) => rate(b) - rate(a))[0] || null;
   const ok = P.canna && cannaOk(P.canna) && P.esca, C = condizioni(...at, P.esca), k = terraVermi(), pala = has('pala') || has('zappa');
   const it = (t, d, btn) => `<div class="it"><div>${esc(t)}<small>${esc(d)}</small></div><div class="row">${btn}</div></div>`, sel = (a, v, on, dis) => `<button data-${a}="${v}" aria-pressed="${on}"${on ? ' class="pri"' : ''}${dis ? ' disabled' : ''}>${on ? 'Scelta' : 'Scegli'}</button>`;
   const consigli = [C.stufo > 2 ? 'Qui hai già preso parecchio: spostati.' : '', C.fondo < 4 && !st.boat ? 'Da una barca o da un molo arrivi dove l\'acqua è più fonda.' : '', waterK() > .15 ? 'L\'acqua porta ancora la ricaduta: il pesce va sempre cotto.' : ''].filter(Boolean).join(' ');
   const quad = Object.entries(P.sp).sort((a, b) => b[1][1] - a[1][1]);
-  openModal('Pesca', `<p class="k">${ACQUE[C.acqua]} · <strong>${P.esca ? giudizio(abbocco(C)) : 'ti manca l\'esca'}</strong>${consigli ? `<br>${esc(consigli)}` : ''}</p>
+  openModal('Pesca', `<p class="k">${ACQUE[C.acqua]} · <strong>${P.esca ? giudizio(rate(P.esca)) : 'ti manca l\'esca'}</strong>${consigli ? `<br>${esc(consigli)}` : ''}</p>
     <h4>Canna</h4><div class="list">${own.length ? own.map(c => it(ITEMS[c].n, `Lanci fino a ${CANNE[c].reach} m, regge pesci fino a ${fmtN(Math.round(reggeKg(c, skl('pesca')) * 10) / 10)} kg${CANNE[c].reel ? ', e coi più grossi puoi dare filo' : ''}${P.rotta[c] ? has('lenza') && has('ami') ? '. Senza lenza: la rimonti con quella che hai' : '. La lenza si è spezzata: servono una lenza e un amo' : ''}`, sel('canna', c, c === P.canna))).join('') : it('Non hai una canna', 'Si fa con un ramo, una lenza, un amo e un coltello. Si trovano anche nei garage, sulle barche, nei negozi di sport', '<button id="pcCrea">Crea</button>')}</div>
     <h4>Esca</h4><div class="list">${L2.map(e => it(`${ITEMS[e].n}${st.inv[e] ? ` × ${st.inv[e]}` : ' (un avanzo)'}`, `${ESCHE[e].d}. Qui: ${giudizio(rate(e)).split(':')[0].toLowerCase()}`, sel('esca', e, e === P.esca))).join('')}${k ? it('Cerca vermi nella terra', `${pala ? `Con la pala, ${durata(10)} min` : `Con le mani, ${durata(25)} min`}${P.verm[k] && st.t - P.verm[k] < 1440 ? '. Qui hai già cercato' : ''}`, `<button id="pcVermi"${P.verm[k] && st.t - P.verm[k] < 1440 ? ' disabled' : ''}>Cerca</button>`) : L2.length ? '' : it('Non hai esche', 'Vermi, pane, polenta, un pezzo di carne o di pesce, un cucchiaino', '')}</div>
+    <h4>Profondità dell'amo</h4><div class="row">${PROF.map((n, i) => `<button data-prof="${i}" aria-pressed="${P.prof === i}"${P.prof === i ? ' class="pri"' : ''}>${n}</button>`).join('')}</div><p class="need">${lv >= 2 && P.esca ? `A quest'ora stanno soprattutto ${PROF[doveStanno(C)].toLowerCase()}.` : 'Ogni pesce ha la sua, e col gelo scendono. Se non tocca niente, cambiala: con la lenza in acqua premi 1, 2 o 3.'}</p>
+    ${bg ? `<h4>Da che lato del barcone</h4><div class="row">${[-1, 1].map(l => `<button data-lato="${l}" aria-pressed="${lato === l}"${lato === l ? ' class="pri"' : ''}${dovePescare(P.canna || 'canna_pesca', l) ? '' : ' disabled'}>A ${LATO_N[l]}</button>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:12px"><button class="pri" id="pcVia"${ok ? '' : ' disabled'}>Lancia la lenza</button><button id="pcNo">Chiudi</button></div>
     <h4>Lascia passare le ore</h4><p class="need">Peschi con calma mentre il tempo corre: prendi meno pesci di quando stai attento alla lenza.</p><div class="row">${[[60, '1 ora'], [120, '2 ore'], [240, '4 ore']].map(([m, l]) => `<button data-ore="${m}" title="Fino ${clockAt(st.t + m)}"${ok ? '' : ' disabled'}>${l}</button>`).join('')}</div>
     ${quad.length ? `<h4>I tuoi pesci: ${P.tot}, ${fmtN(Math.round(P.kg * 10) / 10)} kg in tutto</h4><div class="list pesci">${quad.map(([id, [n, kg]]) => `<div class="it"><canvas width="180" height="64" data-pesce="${id}"></canvas><div>${esc(PESCI[id].n)} × ${n}<small>Il più grosso: ${kgTxt(kg)}</small></div></div>`).join('')}</div>` : ''}`, b => {
     b.querySelectorAll('[data-canna]').forEach(x => x.onclick = () => { P.canna = x.dataset.canna; openPesca(); });
     b.querySelectorAll('[data-esca]').forEach(x => x.onclick = () => { P.esca = x.dataset.esca; openPesca(); });
+    b.querySelectorAll('[data-prof]').forEach(x => x.onclick = () => { P.prof = +x.dataset.prof; openPesca(); });
+    b.querySelectorAll('[data-lato]').forEach(x => x.onclick = () => { openPesca.lato = +x.dataset.lato; openPesca(); });
     b.querySelectorAll('[data-pesce]').forEach(x => drawPesce(ctxPannello(x), x.dataset.pesce, 92, 32, 150));
     b.querySelectorAll('[data-ore]').forEach(x => x.onclick = () => pescaOre(+x.dataset.ore));
     const on = (id, f) => { const e = b.querySelector(id); if (e) e.onclick = f; };
-    on('#pcVia', () => startPesca()); on('#pcNo', () => closeModal()); on('#pcCrea', () => { craftTab = 'Attrezzi'; openCraft(); }); on('#pcVermi', () => { closeModal(); cercaVermi(); if (st.hp > 0 && !pescaNo()) openPesca(); });
+    on('#pcVia', () => startPesca(...at)); on('#pcNo', () => closeModal()); on('#pcCrea', () => { craftTab = 'Attrezzi'; openCraft(); }); on('#pcVermi', () => { closeModal(); cercaVermi(); if (st.hp > 0 && !pescaNo()) openPesca(); });
   });
 }
 const kgTxt = kg => kg < 1 ? `${Math.round(kg * 100) * 10} g` : `${kg.toFixed(1).replace('.', ',')} kg`;
@@ -4481,22 +4498,36 @@ function startPesca(x, y) {
   closeModal(); const P = pescaS(), no = pescaNo(); if (no) return log(no);
   const at = x == null ? dovePescare(P.canna) : [x, y]; if (!at || !prontaCanna(P.canna, P.esca) || st.hp <= 0) return;
   if (aim) endAim(); endBino(); if (perf) endPerf(); path = null; action = null; place = null; moving = false; st.hidden = false; keys = {};
-  pesca = { canna: P.canna, esca: P.esca, n: 0, kg: 0, t0: st.t, dose: st.dose, giu: false };
+  pesca = { canna: P.canna, esca: P.esca, n: 0, kg: 0, t0: st.t, dose: st.dose, giu: false, tasti: {} };
   $('pesca').innerHTML = '<div><b></b><small></small><div class="ten" hidden><u></u></div></div><button id="pcEsca">Canna ed esca</button><button id="pcStop">Smetti</button>'; show('pesca', true);
   $('pcEsca').onclick = () => openPesca(); $('pcStop').onclick = () => endPesca();
   lancia(...at);
-  if (saidOnce('pesca1')) log('Aspetta che il galleggiante vada giù, poi premi Spazio o clicca per ferrare. Se trema soltanto, non avere fretta.', '#e8d27a');
+  if (saidOnce('pesca1')) log('Se il galleggiante trema, il pesce assaggia: aspetta. Ferra (Spazio o clic) quando affonda del tutto, si corica o fila via di lato.', '#e8d27a');
 }
 const fasePesca = (f, d = 0) => { pesca.fase = f; pesca.t = 0; pesca.dur = d; };
-function lancia(x, y) {
-  const P = pesca; P.x = x; P.y = y; P.f = null; P.giu = false; st.dir = Math.atan2(y - st.y, x - st.x); P.mx = st.x; P.my = st.y; fasePesca('lancio', .7); sfxPlay('lancio');
+function lancia(x, y) { // x, y: dove miri; la mano di chi è alle prime armi sbaglia di qualche metro
+  const P = pesca; P.lato = latoDi(x, y); P.cx = x; P.cy = y; const [ox, oy] = piedi(), k = Math.min(1, Math.hypot(x - ox, y - oy) / 10) * Math.max(0, 1.4 - .3 * skl('pesca'));
+  P.x = x; P.y = y; for (let i = 0; i < 6; i++) { const nx = x + (Math.random() - .5) * 2 * k, ny = y + (Math.random() - .5) * 2 * k; if (puntoOk(nx, ny) && latoDi(nx, ny) === P.lato) { P.x = nx; P.y = ny; break; } }
+  P.f = null; P.giu = false; P.nuda = false; P.next = null; P.tasti = {}; st.dir = Math.atan2(P.y - oy, P.x - ox); P.mx = st.x; P.my = st.y; fasePesca('lancio', .7); sfxPlay('lancio');
+}
+// tirare su la lenza da sola: sul fondo ogni tanto l'amo si impiglia. Torna false se la lenza è rimasta giù
+function ritira() {
+  const P = pesca; if (pescaS().prof !== 2 || !['attesa', 'tocca'].includes(P.fase) || Math.random() > .06 - .01 * skl('pesca')) return true;
+  if (Math.random() < .5) { usaEsca(P.esca); log('L\'amo si impiglia sul fondo. Tiri piano, da un lato e dall\'altro, e viene via: l\'esca è persa.', '#e0a060'); return true; }
+  persoPesce('L\'amo si impiglia tra i sassi del fondo. Tiri, e la lenza si spezza.', true); return false;
 }
 function rilancia(mx, my) { // clic destro sull'acqua: un altro punto, fin dove arriva la canna
   const p = screenToTile(mx, my); if (!p || !['attesa', 'tocca'].includes(pesca.fase)) return;
-  const d = Math.hypot(p[0] - st.x, p[1] - st.y), k = Math.min(1, CANNE[pesca.canna].reach / Math.max(.1, d)), x = st.x + (p[0] - st.x) * k, y = st.y + (p[1] - st.y) * k;
+  const b = myBoat(), bg = isBarge(b), l = latoDi(...p), [ox, oy] = sporto(l), fx = st.x + ox, fy = st.y + oy; let a = Math.atan2(p[1] - fy, p[0] - fx); const d = Math.min(CANNE[pesca.canna].reach, Math.hypot(p[0] - fx, p[1] - fy));
+  if (bg) { const n = b.ang + l * Math.PI / 2; a = n + Math.max(-1.05, Math.min(1.05, angD(a, n))); } // dal parapetto in fuori
+  const x = fx + Math.cos(a) * d, y = fy + Math.sin(a) * d;
   if (d < 1.5 || !puntoOk(x, y)) return log('Lì non puoi lanciare: scegli un punto d\'acqua aperta.');
-  lancia(x, y);
+  if (ritira()) riarma(x, y);
 }
+function riarma(x = pesca.cx, y = pesca.cy) { // rilanci: se l'amo era nudo, ci metti un'altra esca
+  const P = pesca; if (!escheDi(P.canna).includes(P.esca)) return ancora(); if (P.nuda) log('L\'amo era pulito: ci metti un\'altra esca.'); lancia(x, y);
+}
+function profondita(i) { const P = pesca; if (pescaS().prof === i || !['attesa', 'tocca'].includes(P.fase)) return; if (!ritira()) return; pescaS().prof = i; log(`Sposti il galleggiante: adesso peschi ${PROF[i].toLowerCase()}.`); riarma(); }
 function endPesca(zitto) {
   const P = pesca; if (!P) return; pesca = null; show('pesca', false); if (st.hp <= 0) return;
   if (!zitto) log(P.n ? `Riavvolgi la lenza: ${P.n === 1 ? 'un pesce' : P.n + ' pesci'}, ${kgTxt(P.kg)}${doseTxt(P.dose)}. Sono le ${fmtTime()}.` : `Riavvolgi la lenza${st.t - P.t0 > 20 ? ' a mani vuote' : ''}. Sono le ${fmtTime()}.`);
@@ -4511,9 +4542,12 @@ function pescato(f, x, y, xp) {
   add('pesce', q); gev('pescato'); train('pesca', xp + (nuova ? 6 : 0)); return { nuova, record, q };
 }
 function premiPesca() { // Spazio o clic: ferrare, o cominciare a tirare
-  const P = pesca; P.giu = true;
-  if (P.fase === 'giu') { P.f = nuovaLotta(P.preda, Math.hypot(P.x - st.x, P.y - st.y), P.canna, skl('pesca')); P.a = Math.atan2(P.y - st.y, P.x - st.x); fasePesca('lotta'); sfxPlay('tonfo'); }
-  else if (P.fase === 'tocca') { fasePesca('attesa'); P.next = null; log('Troppo presto: il galleggiante tremava soltanto. Il pesce se n\'è andato.', '#e0a060'); }
+  const P = pesca; P.giu = true; const lure = ESCHE[P.esca].lure, passo = P.passi?.[0]?.[0];
+  if (P.fase === 'giu' || P.fase === 'tocca' && passo === 'mezza' && Math.random() < .35) { // presto o tardi, l'amo prende peggio
+    const q = P.fase === 'giu' ? P.t / P.dur : 1, presa = Math.max(.25, Math.min(1, (P.fase !== 'giu' ? .3 : q < .7 ? .95 - Math.abs(q - .35) * .5 : .75 - (q - .7) * 1.3) + (Math.random() - .5) * .2 + .03 * skl('pesca'))), [ox, oy] = piedi();
+    P.f = nuovaLotta(P.preda, Math.hypot(P.x - ox, P.y - oy), P.canna, skl('pesca'), presa); P.a = Math.atan2(P.y - oy, P.x - ox); P.avviso = null; P.passi = null; fasePesca('lotta'); sfxPlay('tonfo'); }
+  else if (P.fase === 'tocca' && passo !== 'fermo') { P.passi = null; P.nuda = !lure && Math.random() < .5; if (P.nuda) usaEsca(P.esca); fasePesca('attesa'); P.next = null; log(`Troppo presto: stava solo assaggiando, e se n'è andato.${P.nuda ? ' Con l\'esca.' : ''}`, '#e0a060'); }
+  else if (P.fase === 'attesa' && !lure && P.next != null) P.next += .25; // strattoni a vuoto: li spaventi
 }
 function persoPesce(msg, rotta) {
   const P = pesca; train('pesca', 1); if (rotta) { spezzata(P.canna, P.esca); sfxPlay('strappo'); } else if (!(skl('pesca') >= 3 && Math.random() < .5)) usaEsca(P.esca);
@@ -4523,27 +4557,38 @@ function ancora() { // si rilancia nello stesso punto, se c'è ancora con che co
   const P = pesca, S = pescaS(); P.f = null; P.next = null;
   if (S.rotta[P.canna] && !(has('lenza') && has('ami'))) { log('Per rimontare la canna servono una lenza e un amo.', '#e0a060'); return endPesca(); }
   if (!escheDi(P.canna).includes(P.esca)) { log(`Hai finito l'esca: ${ITEMS[P.esca].n.toLowerCase()}.`); endPesca(); if (escheDi(P.canna).length) openPesca(); return; }
-  prontaCanna(P.canna, P.esca); if (st.hp <= 0) return; lancia(P.cx ?? P.x, P.cy ?? P.y);
+  prontaCanna(P.canna, P.esca); if (st.hp <= 0) return; lancia(P.cx, P.cy);
 }
 function pescaTick(dt) { // a ogni fotogramma
   if (combat || view !== 'local' || st.hp <= 0) return endPesca(true); if (modalOpen) return;
   const P = pesca; if (moving || path || myBoat()?.on || Math.hypot(st.x - P.mx, st.y - P.my) > 3) return endPesca();
   P.mx = st.x; P.my = st.y; P.t += dt; const lv = skl('pesca');
-  if (P.fase !== 'lotta') st.dir = Math.atan2(P.y - st.y, P.x - st.x);
-  if (P.fase === 'lancio') { if (P.t >= P.dur) { fasePesca('attesa'); P.next = null; P.cx = P.x; P.cy = P.y; P.scan = 0; sfxPlay('plin'); } }
+  const [ox, oy] = piedi(), lure = ESCHE[P.esca].lure;
+  if (P.fase !== 'lotta') st.dir = Math.atan2(P.y - oy, P.x - ox);
+  if (P.fase === 'lancio') { if (P.t >= P.dur) { fasePesca('attesa'); P.next = null; P.scan = 0; sfxPlay('plin'); } }
   else if (P.fase === 'attesa') {
     if (P.next == null) P.next = -Math.log(1 - Math.random() * .98); // «quanta fortuna» manca alla prossima abboccata
     if ((P.scan -= dt) <= 0) { P.scan = 1; P.rate = abbocco(condizioni(P.x, P.y, P.esca)); }
-    if ((P.next -= P.rate * PESCA_CLOCK * dt) <= 0) { P.preda = chiAbbocca(condizioni(P.x, P.y, P.esca)); P.next = null; fasePesca('tocca', .5 + Math.random() * 2.2); sfxPlay('plin'); } }
-  else if (P.fase === 'tocca') { if (P.t >= P.dur) { fasePesca('giu', finestra(lv)); sfxPlay('plin'); sfxPlay('tonfo'); } }
-  else if (P.fase === 'giu') { if (P.t >= P.dur) persoPesce('Hai ferrato tardi: il galleggiante torna su, e l\'amo è pulito.'); }
+    if (lure && P.giu) { // il cucchiaino pesca solo se lo recuperi: arrivato sotto la canna, si rilancia
+      const d = Math.hypot(P.x - ox, P.y - oy); if (d < 2.2) return lancia(P.cx, P.cy);
+      P.x -= Math.cos(st.dir) * dt * 1.1; P.y -= Math.sin(st.dir) * dt * 1.1; if ((P.click = (P.click || 0) - dt) <= 0) { P.click = .3; sfxPlay('cric'); } }
+    if (!P.nuda && (P.next -= P.rate * PESCA_CLOCK * dt * (lure ? P.giu ? 2.2 : 0 : 1)) <= 0) {
+      P.preda = chiAbbocca(condizioni(P.x, P.y, P.esca)); P.next = null; sfxPlay('plin');
+      if (lure) { P.giu = false; fasePesca('giu', finestra(lv, P.preda.id) * 1.25); sfxPlay('tonfo'); } else { const A = assaggi(P.preda, lv); P.passi = A.passi; P.vero = A.vero; fasePesca('tocca', P.passi[0][1]); } } }
+  else if (P.fase === 'tocca') { if (P.t >= P.dur) { P.passi.shift();
+    if (P.passi.length) { fasePesca('tocca', P.passi[0][1]); if (P.passi[0][0] !== 'fermo') sfxPlay('plin'); }
+    else if (P.vero) { fasePesca('giu', finestra(lv, P.preda.id)); if (tocco(P.preda.id) === 'giu') sfxPlay('tonfo'); else sfxPlay('plin'); }
+    else { P.passi = null; P.next = null; P.nuda = Math.random() < .55; if (P.nuda) usaEsca(P.esca); fasePesca('attesa'); } } } // ha assaggiato e basta: forse si è mangiato l'esca
+  else if (P.fase === 'giu') { if (P.t >= P.dur) persoPesce(lure ? 'Una botta secca, ma non ferri in tempo: il pesce è andato.' : 'Hai ferrato tardi: il galleggiante torna su, e l\'amo è pulito.'); }
   else if (P.fase === 'lotta') {
-    const f = P.f, r = lotta(f, dt, P.giu), a = P.a + f.side * .7 * Math.min(1, f.d / 6); P.x = st.x + Math.cos(a) * f.d; P.y = st.y + Math.sin(a) * f.d; st.dir = a;
+    const f = P.f, r = lotta(f, dt, P.giu, P.piega = piegaCanna()), a = P.a + f.side * .8 * Math.min(1, f.d / 5); P.x = ox + Math.cos(a) * f.d; P.y = oy + Math.sin(a) * f.d; st.dir = a;
+    if (f.ev) { P.avviso = [f.ev, 1.6]; if (f.ev !== 'ostacolo') sfxPlay('tonfo'); } else if (P.avviso && (P.avviso[1] -= dt) <= 0) P.avviso = null;
     if (f.fuga && !P.wasF) sfxPlay(CANNE[P.canna].reel ? 'mulinello' : 'tonfo'); P.wasF = f.fuga; if (P.giu && (P.click = (P.click || 0) - dt) <= 0) { P.click = .16; sfxPlay('cric'); }
-    if (r === 'rotta') persoPesce(`La lenza si spezza di colpo${f.kg > 3 ? '. Era grosso, molto grosso' : ''}. Quando il pesce scappa, molla.`, true);
-    else if (r === 'slamato') persoPesce('La lenza resta molle e il pesce si slama.');
+    if (r === 'rotta') persoPesce(f.usura >= .8 ? `La lenza, rovinata a forza di sfregare, cede${f.kg > 3 ? '. Era grosso, molto grosso' : ''}. Tieni la canna dalla parte opposta a dove scappa.` : `La lenza si spezza di colpo${f.kg > 3 ? '. Era grosso, molto grosso' : ''}. Quando il pesce scappa, molla.`, true);
+    else if (r === 'slamato') persoPesce(f.presa <= 0 ? f.salto > 0 ? 'Salta, scuote la testa e l\'amo vola via. Quando è in aria, molla.' : 'L\'amo ha allargato il buco e si sfila. Non tirare mentre scappa.' : 'La lenza resta molle e il pesce si slama.');
     else if (r === 'preso') {
-      if (f.kg > 1.5 && !has('guadino') && lv < 4 && Math.random() < .3 - .05 * lv) return persoPesce(`${PESCI[f.id].un[0].toUpperCase() + PESCI[f.id].un.slice(1)} di ${kgTxt(f.kg)}, a un passo da te: un colpo di coda e si slama. Con un guadino l'avresti preso.`);
+      const alto = isBarge(myBoat()) ? .2 : 0; // dal ponte del barcone va sollevato di peso
+      if (f.kg > 1.2 && !has('guadino') && lv < 4 && Math.random() < .32 + alto - .06 * lv) return persoPesce(`${PESCI[f.id].un[0].toUpperCase() + PESCI[f.id].un.slice(1)} di ${kgTxt(f.kg)}, ${alto ? 'mentre lo tiri su lungo la fiancata' : 'a un passo da te'}: un colpo di coda e si slama. Con un guadino l'avresti preso.`);
       const q = pescato(f, P.cx, P.cy, 4 + (f.kg > 3 ? 2 : 0)); P.n++; P.kg += f.kg; usaEsca(P.esca); fai(5); if (pesca !== P) return;
       P.presa = { id: f.id, t1: `${PESCI[f.id].n} · ${kgTxt(f.kg)}`, t2: `${q.nuova ? 'Prima volta! ' : q.record ? 'Il tuo più grosso! ' : ''}${q.q} pesc${q.q === 1 ? 'e' : 'i'} da cuocere`, rec: q.nuova || q.record };
       log(`Hai preso ${PESCI[f.id].un} di ${kgTxt(f.kg)}.${q.nuova ? ' Non ne avevi mai pescato uno.' : q.record ? ' È il più grosso che hai preso.' : ''}`, '#8fb36a'); sfxPlay('tonfo'); fasePesca('preso', 2.6); }
@@ -4551,19 +4596,28 @@ function pescaTick(dt) { // a ogni fotogramma
   else if (P.fase === 'preso' && P.t >= P.dur) ancora();
   if (pesca !== P) return;
   const el = $('pesca'), F = P.f, tn = el.querySelector('.ten'), S = pescaS(), avanzo = st.inv[P.esca] || 0;
-  const t = P.fase === 'giu' ? 'Adesso! Ferra!' : P.fase === 'lotta' ? F.ten > .82 ? 'Molla! La lenza sta per spezzarsi' : F.molle > .7 ? 'Tira, o si slama' : F.fuga ? 'Scappa: lascialo sfogare' : 'Recupera' : P.fase === 'tocca' ? 'Qualcosa tocca l\'esca… aspetta' : P.fase === 'preso' ? 'Preso!' : P.fase === 'lancio' ? 'Lanci la lenza' : 'Aspetti che abbocchi';
-  const s = P.fase === 'lotta' ? `A ${Math.max(1, Math.round(F.d))} m · tieni premuto Spazio o il mouse per tirare` : `${fmtTime()} · ${ITEMS[P.esca].n}${ESCHE[P.esca].lure ? '' : avanzo ? ` × ${avanzo}` : S.resto[P.esca] ? ' (ultimo pezzo)' : ''}${P.rate != null ? ' · ' + giudizio(P.rate).split(':')[0].toLowerCase() : ''}${P.n || !['attesa', 'tocca'].includes(P.fase) ? '' : ' · Spazio o clic per ferrare quando va giù, clic destro per lanciare altrove'}`;
+  const mossa = F?.fuga && versoCanna(-F.sv), AVV = { salta: 'Salta! Molla la lenza', vista: 'Ti ha visto: riparte', ostacolo: st.boat ? 'Si infila sotto la barca: portalo fuori' : 'Va verso gli ostacoli: portalo fuori' }, novello = lv < 1 && S.tot < 3;
+  const t = P.fase === 'giu' ? novello ? { giu: 'Affonda! Ferra!', sale: 'Si corica! Ferra!', corre: 'Fila via! Ferra!' }[lure ? 'giu' : tocco(P.preda.id)] : lure ? 'Una botta!' : 'Si muove…' : P.fase === 'lotta' ? F.ten > .82 ? 'Molla! La lenza sta per spezzarsi' : F.molle > .5 ? 'Tira, o si slama' : P.avviso ? AVV[P.avviso[0]] : F.fuga ? `Scappa: molla${mossa ? ` e piega la canna ${mossa[1]}` : ''}` : F.stam < .15 ? 'È stanco: recupera' : 'Recupera' : P.fase === 'tocca' ? novello ? 'Assaggia l\'esca… aspetta' : 'Si muove…' : P.fase === 'preso' ? 'Preso!' : P.fase === 'lancio' ? 'Lanci la lenza' : lure ? P.giu ? 'Recuperi il cucchiaino' : 'Tieni premuto per recuperare il cucchiaino' : P.nuda && lv >= 2 ? 'L\'amo è pulito: rilancia (R)' : 'Aspetti che abbocchi';
+  const s = P.fase === 'lotta' ? `A ${Math.max(1, Math.round(F.d))} m · Spazio o mouse: tira · WASD: piega la canna${F.usura > .3 ? F.usura > .65 ? ' · lenza quasi andata' : ' · lenza rovinata' : ''}` : `${fmtTime()} · ${PROF[S.prof]} · ${ITEMS[P.esca].n}${lure ? '' : avanzo ? ` × ${avanzo}` : S.resto[P.esca] ? ' (ultimo pezzo)' : ''}${P.lato ? ` · a ${LATO_N[P.lato]}` : ''}${!['attesa', 'tocca'].includes(P.fase) ? '' : lure ? ' · alla botta lascia e ripremi' : ' · 1 2 3 profondità, R controlla l\'esca, clic destro lancia altrove'}`;
   const b = el.querySelector('b'), sm = el.querySelector('small'); if (b.textContent !== t) b.textContent = t; if (sm.textContent !== s) sm.textContent = s;
   tn.hidden = P.fase !== 'lotta'; if (F) tn.firstChild.style.left = Math.min(99, F.ten * 97) + '%';
 }
+// da che parte tieni la canna durante la lotta, nel verso in cui il pesce gira attorno a te (-1, 0, 1): WASD e frecce, o il mouse mentre tieni premuto
+function piegaCanna() {
+  const P = pesca, K = P.tasti, a = st.dir; let x = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), y = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0), soglia = .35;
+  if (!x && !y) { const m = P.mouse && hoverMouse && screenToTile(...hoverMouse); if (!m) return 0; const [ox, oy] = piedi(), d = Math.hypot(m[0] - ox, m[1] - oy); if (d < 1) return 0; x = (m[0] - ox) / d; y = (m[1] - oy) / d; soglia = .25; }
+  const q = Math.cos(a) * y - Math.sin(a) * x; return Math.abs(q) < soglia ? 0 : Math.sign(q);
+}
+// il tasto e la parola per piegare la canna in un verso
+function versoCanna(q) { const x = -Math.sin(st.dir) * Math.sign(q), y = Math.cos(st.dir) * Math.sign(q); return Math.abs(x) > Math.abs(y) ? x > 0 ? ['d', 'a destra (D)'] : ['a', 'a sinistra (A)'] : y > 0 ? ['s', 'in basso (S)'] : ['w', 'in alto (W)']; }
 function renderPesca(s, rox, roy, dark) {
-  const P = pesca, me = [st.x * s - rox, st.y * s - roy];
-  drawLenza(ctx, { fase: P.fase, k: Math.min(1, P.t / (P.dur || 1)), a: st.dir, me, at: [P.x * s - rox, P.y * s - roy], s, now: performance.now(), canna: P.canna, lure: ESCHE[P.esca].lure, f: P.fase === 'lotta' ? P.f : null, buio: dark > .5 });
+  const P = pesca, [ox, oy] = piedi(), me = [ox * s - rox, oy * s - roy];
+  drawLenza(ctx, { fase: P.fase, k: Math.min(1, P.t / (P.dur || 1)), a: st.dir, me, at: [P.x * s - rox, P.y * s - roy], s, now: performance.now(), canna: P.canna, lure: ESCHE[P.esca].lure, f: P.fase === 'lotta' ? P.f : null, buio: dark > .5, passo: P.passi?.[0]?.[0], tocco: P.preda && tocco(P.preda.id), piega: P.fase === 'lotta' ? P.piega : 0, segno: skl('pesca') < 1 && pescaS().tot < 3 });
   if (P.fase === 'preso') drawPresa(ctx, me[0], me[1] - s * 1.6, P.presa.id, P.presa.t1, P.presa.t2, P.presa.rec);
 }
 // lasci passare le ore con la canna in acqua
 function pescaOre(mins) {
-  const P = pescaS(), canna = P.canna, esca = P.esca, at = dovePescare(canna), no = pescaNo(); closeModal(); if (no || !at) return log(no || 'Da qui non arrivi all\'acqua aperta.');
+  const P = pescaS(), canna = P.canna, esca = P.esca, at = dovePescare(canna, isBarge(myBoat()) ? openPesca.lato : 0) || dovePescare(canna), no = pescaNo(); closeModal(); if (no || !at) return log(no || 'Da qui non arrivi all\'acqua aperta.');
   if (!prontaCanna(canna, esca) || st.hp <= 0) return;
   st.dir = Math.atan2(at[1] - st.y, at[0] - st.x); const t0 = st.t, dose = st.dose, risk = sleepRisk() * .8, presi = [], boat = st.boat; let why = null, fine = '';
   while (st.t - t0 < mins && st.hp > 0 && !why && !fine) {
@@ -7588,7 +7642,7 @@ function bargePanel(b) {
     A.push(['stufa', b.stufa ? 'Spegni la stufa' : 'Accendi la stufa', b.fuel > 0 && b.batt > 1 ? 'Calda in ogni cabina, un quarto di litro di gasolio all\'ora' : 'Servono gasolio e batteria', b.stufa || b.fuel > 0 && b.batt > 1]);
     A.push(['pota', b.pota ? 'Spegni il potabilizzatore' : 'Accendi il potabilizzatore', b.h2o >= H2O_MAX ? 'Il serbatoio è pieno' : `${USE.potaL} litri all'ora dal lago: filtra anche la ricaduta. Consuma molta batteria`, b.pota || b.batt > 5 && b.h2o < H2O_MAX]);
     if (low) A.push(['radio', 'Radio di bordo', b.batt > 1 ? 'Era schermata nella cabina d\'acciaio: funziona' : 'Batterie scariche', b.batt > 1]);
-    if (!low) A.push(['fish', 'Pesca dal ponte', b.on ? 'Prima spegni il motore' : mieCanne().length ? 'Con la canna, dal parapetto' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on]);
+    if (!low) A.push(['fish', 'Pesca dal ponte', b.on ? 'Prima spegni il motore' : mieCanne().length ? 'Con la canna, dal parapetto: a dritta o a sinistra' : 'Serve una canna: si fa anche con un ramo, una lenza e un amo', !b.on]);
     A.push(['nassa', b.nassa ? 'Tira su la nassa' : 'Cala la nassa', b.nassa ? (st.t - b.nassa < 360 ? `Lasciala lavorare: ancora ${fmtH((360 - st.t + b.nassa) / 60)}` : 'È ora di guardare') : 'In sei ore prende pesce da sola, a barca ferma', !b.on && (!b.nassa || st.t - b.nassa >= 360)]);
   }
   if (on) { const L2 = legabili(b).slice(0, 5); if (F.length || L2.length) A.push(['@', `Barche al traino: ${F.length} su ${FILA_MAX}`]);
@@ -9485,7 +9539,7 @@ function aimCam(dt) {
     const [l, r, t, b] = AIM_BOX(); tx = (aim.x - st.x) * .5; ty = (aim.y - st.y) * .5;
     tx = Math.max(aim.x - st.x - (r - W / 2) / px, Math.min(aim.x - st.x + (W / 2 - l) / px, tx)); ty = Math.max(aim.y - st.y - (b - H / 2) / px, Math.min(aim.y - st.y + (H / 2 - t) / px, ty)); }
   else if (aim && hoverMouse) { tx = (hoverMouse[0] / W * 2 - 1) * mx * .9; ty = (hoverMouse[1] / H * 2 - 1) * my * .9; }
-  else if (pesca) { tx = (pesca.x - st.x) * .5; ty = (pesca.y - st.y) * .5 + 50 / px; } // tu e il galleggiante tutti e due sopra il pannello
+  else if (pesca) { const [ox, oy] = piedi(); tx = (pesca.x + ox) / 2 - st.x; ty = (pesca.y + oy) / 2 - st.y + 50 / px; } // tu e il galleggiante tutti e due sopra il pannello
   tx = Math.max(-mx, Math.min(mx, tx)); ty = Math.max(-my, Math.min(my, ty));
   const k = Math.min(1, dt * (pesca ? 2.5 : 5)); camOff[0] += (tx - camOff[0]) * k; camOff[1] += (ty - camOff[1]) * k;
   if (!aim && Math.hypot(...camOff) < .02) camOff = [0, 0];
@@ -10645,7 +10699,7 @@ function render(dt) {
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
     segnaFatti(st.isola); segnaRestauri(st.castello?.up);
-    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: velaQui() ? (c, r) => { drawPower(c, r); drawRaffiche(c, W / zoomK, H / zoomK, r.s, r.ox, r.oy, vento(), performance.now(), (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER); } : drawPower, sotto: (c, r) => { drawSasq(c, r); drawUccelli(c, r, false); }, cam: [st.x + camOff[0], st.y + camOff[1]], snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() && (!pesca || velaQui()) ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat()), velaVista(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino && !pesca ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && !pesca && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
+    const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: velaQui() ? (c, r) => { drawPower(c, r); drawRaffiche(c, W / zoomK, H / zoomK, r.s, r.ox, r.oy, vento(), performance.now(), (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER); } : drawPower, sotto: (c, r) => { drawSasq(c, r); drawUccelli(c, r, false); }, cam: [st.x + camOff[0], st.y + camOff[1]], io: pesca ? sporto(pesca.lato) : null, snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() && (!pesca || velaQui()) ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat()), velaVista(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino && !pesca ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && !pesca && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
     for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
@@ -10835,7 +10889,10 @@ addEventListener('keydown', e => {
   if (view !== 'local') return;
   if (perf && !'ny+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) { endPerf(); if (k === ' ' || k === ',') return e.preventDefault(); } // qualunque altra azione: smetti di suonare
   if (pesca && !modalOpen && !combat) { // Spazio ferra e tira; zoom, luce, musica e pannello non disturbano; qualunque altra azione: smetti
-    if (k === ' ') { e.preventDefault(); if (!e.repeat) premiPesca(); return; }
+    if (k === ' ') { e.preventDefault(); if (!e.repeat) { pesca.mouse = false; premiPesca(); } return; }
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && (pesca.fase === 'lotta' || e.repeat)) { e.preventDefault(); if (pesca.fase === 'lotta') pesca.tasti[k] = true; return; } // piega la canna
+    if ('123'.includes(k)) { if (!e.repeat) profondita(+k - 1); return; }
+    if (k === 'r' && !e.shiftKey) { if (!e.repeat && ['attesa', 'tocca'].includes(pesca.fase) && ritira()) riarma(); return; }
     if (!'nyt+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) endPesca(); }
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }
@@ -10880,8 +10937,8 @@ addEventListener('keydown', e => {
   if (k === '-') setZoom(zoom - 4);
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
 });
-addEventListener('keyup', e => { if (e.key === ' ' && pesca) pesca.giu = false; keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
-addEventListener('blur', () => { keys = {}; if (pesca) pesca.giu = false; });
+addEventListener('keyup', e => { if (pesca) { if (e.key === ' ') pesca.giu = false; delete pesca.tasti[e.key.toLowerCase()]; } keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
+addEventListener('blur', () => { keys = {}; if (pesca) { pesca.giu = false; pesca.tasti = {}; } });
 
 
 let drag = null;
@@ -10912,7 +10969,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousedown', e => {
   if (view !== 'local' || modalOpen) return;
   if (perf) endPerf();
-  if (pesca) { if (e.button === 0) premiPesca(); if (e.button === 2) rilancia(cvX(e), e.clientY); return; }
+  if (pesca) { if (e.button === 0) { pesca.mouse = true; premiPesca(); } if (e.button === 2) rilancia(cvX(e), e.clientY); return; }
   if (bino) { if (e.button === 0) binoGoal(); if (e.button === 2) endBino(); return; }
   if (aim) { if (e.button === 0) aimShoot(); if (e.button === 2) endAim(); return; }
   if (clicIndicatore(e)) return;
@@ -11147,7 +11204,7 @@ function die() {
 }
 
 // accesso per i test dalla console
-window.dbg = { path0: () => !!path || !!action, vela: { ventoLago, brezzePoi, wx: (s, t) => wxAt(s, t), S: VS, su: () => velaSuGiu(myBoat()), vento, forza: v => { ventoC = { t: st.t, s: st, v }; } }, via: () => openViaNord(), isolaIdea: () => isolaIdea(), ind: { indizio, strade: () => realMapData().roads.filter(r => /^(primary|secondary|tertiary)/.test(r[0])).map(r => r[2]), chiedi: p => tellNews(p, {}), radio: () => openRadio(), voce: k => scegliVoce(captaCtx(), {}, k), step: () => { indT = 1; indiziStep(0); }, zona: zonaDi, vero: luogoVero, noto: luogoNoto, mete: () => goalsList(), go: g => goalGo(g), st: () => st, carica: s => loadGame(s) }, pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: k => dovePescare(k), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, goalsTutti, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
+window.dbg = { path0: () => !!path || !!action, vela: { ventoLago, brezzePoi, wx: (s, t) => wxAt(s, t), S: VS, su: () => velaSuGiu(myBoat()), vento, forza: v => { ventoC = { t: st.t, s: st, v }; } }, via: () => openViaNord(), isolaIdea: () => isolaIdea(), ind: { indizio, strade: () => realMapData().roads.filter(r => /^(primary|secondary|tertiary)/.test(r[0])).map(r => r[2]), chiedi: p => tellNews(p, {}), radio: () => openRadio(), voce: k => scegliVoce(captaCtx(), {}, k), step: () => { indT = 1; indiziStep(0); }, zona: zonaDi, vero: luogoVero, noto: luogoNoto, mete: () => goalsList(), go: g => goalGo(g), st: () => st, carica: s => loadGame(s) }, pesca: { get stato() { return pesca; }, open: () => openPesca(), start: (x, y) => startPesca(x, y), ore: n => pescaOre(n), premi: () => premiPesca(), dove: (k, l) => dovePescare(k, l), piedi: () => piedi(), lancia: (x, y) => lancia(x, y), cond: (x, y, e) => condizioni(x, y, e), no: () => pescaNo(), tick: dt => pescaTick(dt), end: () => endPesca() }, diario: t => openDiary(t), diarioStep: () => { raccT = 0; diarioStep(0); }, boats: () => [...blive.values()], boatScan: () => boatScan(), boatPanel: b => boatPanel(b), boatAct: (b, a) => boatAct(b, a), boatTo: (x, y) => boatTo(x, y, false), myBoat: () => myBoat(), leaveBoat: () => leaveBoat(), bTouch: b => bTouch(b), placeAt: (r, x, y) => { place = { r }; placeStruct(x, y); }, openCraft: () => openCraft(), cargoNpc: () => cargoNpc(), npcs, step: (dt, n = 1) => { for (let i = 0; i < n && view === 'local' && !modalOpen && !combat; i++) stepLocal(dt); }, path: (x, y) => startPath(x, y, false, false) && path.slice(), walkable: (x, y) => walkable(x, y), water: () => waterHere(), innerOf: b => innerOf(b, st.mods), goIn: b => goIn(b), goOut: () => goOut(), goToDoor: (x, y) => goToDoor(x, y, false), geoPos: () => [gx(), gy()], save: () => save(), load: d => loadGame(d), subSel: (dx, dy) => { const [kx, ky] = km(); subView.sel = curBig.list.slice().sort((a, b) => Math.hypot(a.cx - kx - dx, a.cy - ky - dy) - Math.hypot(b.cx - kx - dx, b.cy - ky - dy))[0]; updateSubSide(); }, stable: () => stablePanel(), home: () => homeGearPanel(), puddleAt: (x, y) => puddleAt(x, y), drink: () => drinkSource(), nearWater: () => nearWater(), cps: r => cpList(r || 3000), vis: n => visibility(n), lightOn: () => lightOn(), music: musicDebug, sting, back: () => backToLocal(), add: (k, n) => add(k, n), subKnow, bigKnow, spawn: (t, dx, dy, n, ex) => spawnGroup(t, st.x + dx, st.y + dy, n, Math.random, ex), dogPanel: n => dogPanel(n), animalPanel: n => animalPanel(n), lockedAnimals: b => lockedAnimals(b), dayLight: () => dayLight(), attack: () => attack(), lotKind, getLot: (x, y) => getLot(x, y, st.mods), tileAt: (x, y) => tileAt(x, y, st.mods), buildingAt: (x, y) => buildingAt(x, y, st.mods), get st() { return st; }, set: f => { f(st); env = null; }, train: (k, n, f) => train(k, n, f), sk: k => sk(k), forage: () => forage(), openSkills: () => openSkills(), throwBomb: k => throwBomb(k), openSubMap: () => openSubMap(), openMainMap: () => openMainMap(), interact: tgt => interact(tgt), use: k => useItem(k), weight, comfortKg, capacity, attack2: n => attack(n), get combat() { return combat; }, sunElev, DF: () => DF(), passTime: (n, sl) => passTime(n, sl), saveSlot: i => saveSlot(i), slotInfo, openPause: () => openPause(), trySpawn: () => trySpawn(), sfx: () => sfxDebug(), sfxPlay: (k, p, d) => sfxPlay(k, p, d), bodies: r => bodiesNear(r || 60), bodyPanel: b => bodyPanel(b), hiddenFrom: n => hiddenFrom(n), people: () => st.people, peopleStep: () => peopleStep(), personPanel: n => personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null), diary: () => openDiary(), homeRec: b => homeRec(b), knock: (b, x, y) => knockPanel(homeRec(b), x, y, () => {}), makePerson, cbAct: (a, x) => cbAct(a, x), petOrder: o => petOrder(o), goals: f => openGoals(f), goalsList, goalsTutti, zone: () => openZoneMap(), horsePanel: n => horsePanel(n), whistle: () => { whistleT = -1e9; whistle(); }, dogNpc: () => dogNpc(), cargo: n => cargoPanel(n), myDog: n => myDogPanel(n), petsTick: () => petsTick(), horseNpc: () => horseNpc(), dogNpc: () => dogNpc(), mount: n => mountHorse(n), toggleHorse: () => toggleHorse(), homeList: () => openHomeList(), centroAt: () => centroAt(), bunker: () => bunkerZone(), ctx: () => contextActions().map(a => a[1]), packDown: () => packDown(), packUp: () => packUp(), packPanel: () => packPanel(), openInv: () => openInventory(), dropAt: (x, y, id, n) => dropAt(x, y, id, n), cpStep: () => cpStep(), blds: k => realBldsOf(k), cpActive: c => cpActive(c), view: () => view, wait: () => openWait(), doWait: m => doWait(m), doSleep: (q, m) => doSleep(q, m), sleepRisk: () => sleepRisk(), sleepHere: () => sleepHere(), grazeAt: (x, y) => grazeAt(x, y), setTile: (x, y, o) => setTile(x, y, null, o), freeAnimal: n => freeAnimal(n), exitRoute: n => exitRoute(n), osm: () => ({ waiting: osmWaiting, t: osmWaitT, pend: [...osmPend.keys()], fail: [...osmFail.keys()] }), realCovers: (x, y) => realCovers(Math.floor(x / L), Math.floor(y / L)), horseSpot: (x, y) => horseSpot(x, y), collide: (x, y) => collide(x, y), bolts: () => bolts, thunder: (d, p) => sfxThunder(d, p), routeLeg: (ax, ay, bx, by) => legInfo(ax, ay, bx, by), empHere: (x, y) => empHere(x, y), lootFor: (k, t, kd) => lootFor(k, t, kd), carPanel: c => carPanel(c), empTick: () => { empT = 0; empTick(1); }, wx: (t, z) => wx(t ?? st.t, z ?? hereZ()), wxAt: (t, z) => wxAt(wxSeed(), t, z), wxSit: t => wxSit(wxSeed(), t ?? st.t), snowDepth: z => snowDepth(z), forecast: () => forecastText(), radio: () => openRadio(), icy: () => icy(), vlist: () => [...vlive.values()], vscan: () => vehScan(), vehPanel: v => vehPanel(v), vehAct: (v, a) => vehAct(v, a), driving: () => driving(), spawnVeh: (type, old, x, y, ang = 0) => { const v = makeVeh("t" + Math.random().toString(36).slice(2, 7), type, x, y, ang, { old, emp: empHere(x, y) }); v.keys = "in"; v.batt = 1; v.starter = 1; v.flat = 0; v.fuel = 30; vTouch(v); vehOccUpdate(); return v; }, vehGround: (v, x, y, a) => vehGround(v, x, y, a), roadFor: (x, y, a) => roadFor(x, y, a, roadsFor(VEH.fuoristrada), 12), keys: k => { keys = k || {}; }, openC: (k, n, it) => openContainer(k, n, it, true), tame: n => tamePanel(n), myPet: n => myDogPanel(n), guide: id => openGuide(id), guideTick: () => guideTick(true), guideFocus: () => guideFocus()?.id };
 Object.assign(window.dbg, { lago: { step: () => { lagoT = 0; lagoStep(1); }, S: () => lagoS(), panel: n => paperaPanel(n), gruppi: () => [...lagoC.values()].filter(Boolean), centro } });
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uccA, nasce: k => uNasce(cieloQ, uccMondo(), k), via: () => { cieloQ = uCielo(); }, S: () => falcoS(), open: id => openFalco(id), selvatico: b => selvaticoPanel(b), nutri: b => nutri(cieloQ.stormi.find(f => f.uc.includes(b)), b, pastiPer(b.k, skl('falconeria'))), manda: (m, c, a) => manda(m, c, a), esca: (k, c) => esca(k, c), lezione: (m, c, k) => lezione(m, c, k), volatile: m => volatile(m), ora: () => falcoOra(), step: dt => uccelliStep(dt), azioni: () => contextActions(), fischia: () => richiama() } });

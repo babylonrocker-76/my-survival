@@ -129,8 +129,11 @@ export const GUIDE = [
     b: `<ul><li>Si pesca <b>da riva, dai moli, dalle barche e dai barconi</b>: <b>Maiusc+E</b> vicino all'acqua, o «Pesca» fra le azioni a destra.</li>
     <li><b>Canna:</b> col mulinello lanci lontano e tieni i pesci grossi. In mancanza, <b>ramo + lenza + amo</b> e un coltello. Lenza: da una corda o dal paracord. Ami: dai chiodi.</li>
     <li><b>Esche:</b> i <b>vermi</b> piacono a quasi tutti e si trovano scavando. Pane e polenta per carpe e cavedani; cucchiaino e pezzi di pesce per lucci e trote; carne, di notte, per anguille, bottatrici e siluri. In montagna solo vermi, cucchiaino o pesce.</li>
-    <li><b>Ferrare:</b> se il galleggiante trema aspetta. Quando va giù e vedi il <b>!</b>, premi <b>Spazio</b> o clicca.</li>
-    <li><b>Recuperare:</b> tieni premuto per tirare. Se il pesce scappa e la barra diventa rossa, <b>molla</b>. Ma non lasciare la lenza molle troppo a lungo, o si slama.</li>
+    <li><b>Profondità:</b> a galla, a mezz'acqua o sul fondo (tasti <b>1, 2, 3</b>). Cavedani e scardole stanno in alto; persici, trote e lucci in mezzo; carpe, barbi, bottatrici e siluri sul fondo. Col gelo scendono quasi tutti. Sul fondo però l'amo può impigliarsi.</li>
+    <li><b>Ferrare:</b> se il galleggiante trema o affonda a metà, il pesce assaggia: aspetta. Premi <b>Spazio</b> o clicca quando <b>affonda del tutto</b>, <b>si corica</b> (carpe, tinche, lavarelli) o <b>fila via di lato</b> (cavedani, trote). Troppo presto o troppo tardi, l'amo tiene peggio. Se poi è tutto fermo, forse l'esca non c'è più: <b>R</b> per controllare.</li>
+    <li><b>Cucchiaino:</b> pesca solo se lo recuperi, tenendo premuto. Alla botta lascia e ripremi subito.</li>
+    <li><b>Recuperare:</b> tieni premuto per tirare. Quando il pesce scappa <b>molla</b>, e <b>piega la canna dalla parte opposta</b> (WASD): si stanca prima e non porta la lenza contro sassi o scafo. Se salta, molla subito. Vicino a te riparte sempre.</li>
+    <li><b>Dal barcone</b> ti metti al parapetto, a dritta o a sinistra: lo scegli nel pannello, o con un clic destro sull'acqua. Il pesce va tirato su lungo la fiancata: senza <b>guadino</b> quelli grossi spesso cadono.</li>
     <li>Rende di più <b>all'alba e al tramonto</b> e lontano dalla riva. Dopo qualche cattura il posto si svuota: spostati.</li>
     <li>Se non hai voglia di stare a guardare, lascia passare le ore: prendi qualcosa lo stesso, ma meno.</li>
     <li>Il pesce porta un po' di <b>radiazioni</b>: va sempre cotto. In tanti, conviene affumicarlo.</li></ul>` },

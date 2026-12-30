@@ -182,6 +182,8 @@ export const NEWS = [
   'Se senti sparare e non ce l\'hanno con te, buttati a terra e aspetta. Lealisti, reazionari, sbandati, bande: quando si incontrano si sparano, tutti contro tutti.',
   'Dai reazionari di notte si dorme, bisogna dirlo. Però chi non è d\'accordo con loro il giorno dopo non c\'è più. Se n\'è andato, dicono.',
   'I lealisti hanno ricucito mio fratello e non hanno voluto niente in cambio. Gli hanno solo chiesto il nome, per il registro. Tengono ancora i registri.',
+  // l'Aquarama (AQUARAMA in barche.js)
+  'Sul lago di Como, in una darsena sotto una villa, c\'è ancora un Riva Aquarama. Un motoscafo di mogano, sotto un telo: nessuno ha avuto il coraggio di toccarlo. Un altro dicono sia rimasto a Sarnico, sul lago d\'Iseo, dove li costruivano. Niente su quell\'acqua corre così.',
 ];
 export const NEWS_RADIO = NEWS[22]; // chi l'ha sentita sa dove cercare la radio militare
 // alcune notizie valgono solo prima o solo dopo il collasso: indice -> [dal giorno, al giorno]

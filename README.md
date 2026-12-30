@@ -63,7 +63,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
 | U · B | Equipaggiamento indossato · Armi |
 | J | Diario: il racconto della tua partita giorno per giorno (si scrive da solo: fatti importanti, posti e cose scoperte), a che punto è la storia, le missioni, la pista della tua famiglia, voci e notizie, persone e bande |
 | N · Y | Musica on/off · Effetti sonori on/off (il volume di ciascuno si regola da «Volume», nella schermata del titolo, nella pausa e nel pannello dei comandi) |
-| + / − | Zoom |
+| + / − | Zoom. In navigazione (motore acceso, vela su, barcone) la vista si allarga con la velocità e arriva molto più lontano che a terra |
 
 ## Contenuti
 

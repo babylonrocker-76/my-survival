@@ -7841,6 +7841,7 @@ function guUccidi(g, u) {
   if (g.k === 'b' || g.k === 'n') bandaPersa({ banda: g.q }); else if (g.k === 'f') fazVoto(g.q.faz, -2, g.morti === 1 ? `Hai sparato dall'aria su ${g.nome}. Se ne ricorderanno.` : undefined); else st.rep = (st.rep || 0) - 1;
   if (guVivi(g).length) return; sting('discover');
   if (g.k === 'n') { (st.blocco ||= {}).giu = st.t + VEND.RIENTRO; racconta(st, 'bloccoAria', 'Ho sgombrato il blocco sulla statale dall\'alto, con lo Spitfire.', luogo()); }
+  if (g.k === 'f') { ((st.faz ||= {}).giu ||= {})[g.q.id] = st.t + 3 * 1440; if (st.faz.persi) st.faz.persi[g.q.id] = 0; } // come quando cade a terra: per qualche giorno resta vuoto
   if (g.k === 'c') { (st.cpGone ||= {})[g.q.id] = 1; const c = cpById.get(g.q.id); if (c) c.spawned = false; }
   log(`${g.nome}: laggiù non si muove più nessuno.`, g.k === 'c' ? '#d0643a' : '#8fb36a'); save();
 }

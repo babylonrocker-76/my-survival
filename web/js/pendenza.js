@@ -1,13 +1,15 @@
 // La pendenza sotto i piedi: quanto rallenta chi cammina, chi sta in sella e chi segue una strada.
 // Pendenze in m/m (1 = 100% = 45 gradi); le velocità sono orizzontali, in rapporto al passo in piano.
 const PIANO_KMH = 7;                 // il passo in piano (PACE_KMH in game.js)
-const SU_KMH = .5, GIU_KMH = .75;    // sul ripido vero si va a dislivello: 500 metri l'ora in salita, 750 in discesa
-export const VISTA_MIN = .2;         // sullo schermo non si va mai più piano di così: sotto, è l'orologio che corre di più
+const SU_KMH = .5;                   // sul ripido vero si sale a dislivello: 500 metri l'ora
+// Sullo schermo: sotto il 40% del passo si rallenta un po' meno del vero e per il resto corre l'orologio, così la salita
+// più ripida non è un'attesa infinita; ma chi va più piano davvero va più piano anche a vederlo (mai un minimo uguale per tutti)
+export const vista = k => k >= .4 ? k : Math.max(.09, .4 * (k / .4) ** .7);
 export const TROTTO_MAX = .25, GALOPPO_MAX = .2, CAVALLO_MAX = .45; // oltre CAVALLO_MAX il cavallo, col peso in sella, va più piano di te a piedi
 const STRADA = .12, STERRATO = .2;   // strade e sterrati salgono a tornanti: più di così non pendono, anche se il versante è una parete
 
-// funzione di Tobler lungo la direzione di marcia, finché ha senso; sul ripido vero, il dislivello che si fa in un'ora
-export const marcia = S => Math.min(1.12, Math.max(Math.exp(-3.5 * Math.abs(S + .05)) / Math.exp(-.175), (S > 0 ? SU_KMH : GIU_KMH) / PIANO_KMH / Math.max(.3, Math.abs(S))));
+// in salita la funzione di Tobler finché ha senso, poi il dislivello che si fa in un'ora; in discesa si rallenta molto meno
+export const marcia = S => S > 0 ? Math.max(Math.exp(-3.5 * S), SU_KMH / PIANO_KMH / Math.max(.3, S)) : Math.min(1.08, Math.exp(-1.6 * (Math.abs(S + .05) - .05)));
 // di traverso su un versante ripido non si sale, ma ogni passo va cercato lo stesso
 export const traverso = m => Math.max(.25, Math.min(1, 1 - (m - .3) * .9));
 export const passoK = (S, m) => Math.min(marcia(S), traverso(m));

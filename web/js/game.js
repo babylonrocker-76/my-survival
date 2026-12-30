@@ -1,7 +1,7 @@
 // The Last Winter: logica principale.
 import { ctxPannello } from './compat.js';
 import { drawFigure } from './figure.js';
-import { marcia, traverso, passoK, cavalloK, pendio, reggeTrotto, reggeGaloppo, verso, gradi, VISTA_MIN, CAVALLO_MAX } from './pendenza.js';
+import { marcia, traverso, passoK, cavalloK, pendio, reggeTrotto, reggeGaloppo, verso, gradi, vista, CAVALLO_MAX } from './pendenza.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
 import { startTitleFx } from './titlefx.js';
@@ -271,14 +271,14 @@ function pendioQui() {
   const g = tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g;
   return pendio(slopeHere().g, st.dir, g === G.ROAD || g === G.WALK ? 'strada' : g === G.DIRT ? 'sterrato' : null);
 }
-// quanto si rallenta (1 = in piano). Sotto VISTA_MIN lo schermo non scende: la differenza la fa l'orologio, che corre di più
+// quanto si rallenta (1 = in piano). Sul ripido lo schermo rallenta un po' meno del vero (vista) e la differenza la fa l'orologio
 let ripidoClock = 1;
 function slopeK() {
   const p = pendioQui(); st.grade = p.S;
   let k = st.horse ? cavalloK(p) : passoK(p.S, p.m);
   const steep = p.m > .35 && (tileAt(Math.floor(st.x), Math.floor(st.y), st.mods).g === G.SNOW);
   if (steep && !has('ramponi')) k *= has('piccozza') ? 0.85 : 0.7;
-  k = Math.max(.03, k); const visto = Math.max(VISTA_MIN, k); ripidoClock = visto / k;
+  k = Math.max(.03, k); const visto = vista(k); ripidoClock = visto / k;
   return visto;
 }
 // all'aperto, sotto il cielo? (per neve e vento)

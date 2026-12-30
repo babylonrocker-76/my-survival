@@ -1508,7 +1508,7 @@ function contextActions() {
       for (const t of issabili(g)) A.push(['boat', `Issa a bordo: ${boatLow(t)}`, `Col paranco, ${durata(issaMin(t))} min`, '', () => bargeAct(g, 'issa:' + t.id)]); if (!g.on) for (const k of issate(g)) A.push(['boat', `Cala in acqua e sali: ${boatLow(k)}`, `Per andare a riva, ${durata(5)} min`, '', () => bargeAct(g, 'kayak:' + k.id)]); } }
     const b = g ? null : myBoat(); if (b) {
     if (b.fill > 25) A.push(['drop', 'Svuota la barca', `Acqua dentro: ${Math.round(b.fill)}%`, '', () => boatAct(b, 'bail'), true]);
-    { const e1 = barcaE(); for (const o of barcheAccanto().slice(0, 3)) if (o !== e1 && (!isBarge(o) || !trainabile(b))) A.push(['boat', `Passa su: ${isBarge(o) ? `barcone «${o.name}»` : boatLow(o)}`, b.pil ? 'L\'idrovolante resta col pilota' : 'L\'idrovolante resta a galla qui', '', () => passaSu(o)]); }
+    { const e1 = barcaE(); for (const o of barcheAccanto().slice(0, 3)) if (o !== e1 && (!isBarge(o) || !trainabile(b))) A.push(['boat', barcaTxt(o), b.pil ? 'L\'idrovolante resta col pilota' : 'L\'idrovolante resta a galla qui', '', () => passaSu(o)]); }
     { const g = barconeVicino(b); if (g) A.push(['boat', `Lega al barcone «${g.name}» e sali`, legaTxt(g, b), '', () => boardBarge(g)]); }
     { const t = fila(b)[0], Q = !t && boatV < 1.2 ? rimorchiabili(b).slice(0, 2) : [], g = boatV < 1.2 && maggiore(b);
       if (t) A.push(['drop', `Slega: ${boatLow(t)}`, 'Al traino, a poppa', '', () => rimorchio(b, t, 'molla')]);
@@ -4137,7 +4137,7 @@ function describeTarget() {
   if (st.su) return st.su === TERRAZZO ? 'E: scendi dal terrazzo · Clic destro: cosa si vede' : 'E: scendi dall\'albero · Clic destro: rifugio';
   const [fx, fy] = frontTile(), t = tileAt(fx, fy, st.mods), k = fx + ',' + fy;
   { const b = aereoE(); if (b) return b.pil ? 'E: parla col pilota' : `E: ${boatLow(b)}: guarda o sali`; }
-  { const b = barcaE(); if (b) return `E: Passa su: ${isBarge(b) ? `barcone «${b.name}»` : boatLow(b)}`; }
+  { const b = barcaE(); if (b) return `E: ${barcaTxt(b)}`; }
   if (isBarge(myBoat())) return 'E: scendi sotto coperta'; { const n = bargeName(fx, fy) || isolaName(fx, fy); if (n) return 'E: ' + n; }
   if (st.boat && st.barges) { const b = nearBoat(2.4); if (isBarge(b)) return 'E: barcone: sali a bordo'; }
   if (st.below && t.o === O.USCITA) return 'E: sali sul ponte';
@@ -7005,6 +7005,7 @@ const aereoE = () => { const b = aereoAccanto(); return b && (pilChiama(b) || !i
 const PASSO_B = 4, suAereo = () => { const b = !isPocket(st.x) && myBoat(); return aereo(b) && !b.vola && !BOATS[b.type].terra ? b : null; };
 const barcheAccanto = () => !suAereo() ? [] : [...blive.values()].filter(b => !aereo(b) && !b.gone && !b.su && (!b.lock || isBarge(b)) && Math.hypot(b.x - st.x, b.y - st.y) < 40 && fiancoDist(b) < PASSO_B && launchSpot(b)).sort((p, q) => fiancoDist(p) - fiancoDist(q));
 const barcaE = () => { const b = suAereo() && !landing() && barcheAccanto()[0]; return b || null; }; // vicino a terra E resta per scendere
+const barcaTxt = b => `Passa su: ${isBarge(b) ? `barcone «${b.name}»` : boatLow(b)}`;
 function passaSu(b) {
   const v = suAereo(); if (!v || !barcheAccanto().includes(b)) return; if (boatV >= 1.2) return log('Prima fermati.');
   if (st.packAt) return log('Prima riprendi lo zaino.');
@@ -7621,10 +7622,10 @@ function voloComandi() {
       t = `<b>${ala ? 'Atterraggio' : 'Ammaraggio'}: fa tutto da solo, non toccare niente</b><ol>${F.map((f, i) => `<li class="${i < n ? 'ok' : i === n ? 'ora' : ''}">${i < n ? '✓' : i + 1} ${f}</li>`).join('')}</ol><div>${T([], !P ? FL.cerca.lontano && distTo(FL.cerca.x, FL.cerca.y) > 1500 ? `Va al lago più vicino: ${fmtDist(Math.round(distTo(FL.cerca.x, FL.cerca.y) / 100) * 100)}` : FL.cerca.giri ? 'La mappa qui sotto si sta caricando' : 'Guarda di sotto' : `${ala ? 'La pista' : 'Il tratto'} in verde è a ${fmtDist(Math.round(dist / 50) * 50)}`)}${B('giu', 'E', 'Rinuncia')}</div>`; }
     else if (b.vola) t = `${!b.on ? '<b class="male">Motore spento: stai scendendo. Premi E adesso</b>' : FL.avviso ? `<b class="male">${esc(FL.avviso)}</b>` : FL.schiva != null && FL.dur > 15 ? '<b>Montagna troppo alta davanti: l\'aereo ci gira intorno da solo</b>' : FL.auto ? `<b>Nando vola verso ${esc(FL.auto.n)}. A o D per prendere i comandi</b>` : FL.piano ? `<b>Più piano di così non va, e non scende: per scendere premi E</b>` : ''}<div>${T(['Clic'], 'vai lì')}${T(['A', 'D'], 'gira')}${T(['W', 'S'], 'veloce, piano')}</div><div>${B('giu', 'E', `${giu} qui vicino`, 'pri')}${T(['Clic destro'], `${giu.toLowerCase()} in quel punto`)}</div>`;
     else if (FL.decollo) t = `<b>Decollo: fa tutto da solo, non toccare niente</b><div>${T([], `${Math.round(Math.abs(PL.v) / KMH)} km/h, si stacca a ${d.volo.dec}`)}${B('su', 'V', 'Interrompi')}</div>`;
-    else { const no = voloNo(b); t = `${no ? `<b class="male">Adesso non si decolla. ${esc(no)}</b>` : ''}<div>${B('su', 'V', 'Decolla da solo', no ? 'no' : 'pri')}${T(['Clic'], ala ? 'vai lì a terra' : 'vai lì, o accosta a riva')}${landing() ? T(['E'], 'scendi') : ''}</div>`; } }
+    else { const no = voloNo(b); t = `${no ? `<b class="male">Adesso non si decolla. ${esc(no)}</b>` : ''}<div>${B('su', 'V', 'Decolla da solo', no ? 'no' : 'pri')}${T(['Clic'], ala ? 'vai lì a terra' : 'vai lì, o accosta a riva')}${landing() ? T(['E'], 'scendi') : barcaE() ? B('passa', 'E', esc(barcaTxt(barcaE()))) : ''}</div>`; } }
   if (t !== voloCmd) { voloCmd = t; el.innerHTML = t; el.hidden = !t; document.body.classList.toggle('vola', !!t); }
 }
-$('volocmd').addEventListener('pointerdown', e => { const a = e.target.closest('[data-v]')?.dataset.v, b = st?.boat && myBoat(); if (!a || !aereo(b)) return; e.preventDefault(); if (a === 'giu') { if (volando()) voloGiu(); } else voloSu(b); });
+$('volocmd').addEventListener('pointerdown', e => { const a = e.target.closest('[data-v]')?.dataset.v, b = st?.boat && myBoat(); if (!a || !aereo(b)) return; e.preventDefault(); if (a === 'giu') { if (volando()) voloGiu(); } else if (a === 'passa') { const o = barcaE(); if (o) passaSu(o); } else voloSu(b); });
 function voloSu(b) { if (FL.decollo) { FL.decollo = null; log('Togli gas: niente decollo.'); return; } b.pil && !skl('volo') ? pilotaPanel(b) : decolla(b); }
 // ---- dove sono ----
 function voloSiti(X, Y) { // hangar, campi volo e laghetto: ci sono sempre, anche nelle partite già iniziate. Gli altri idrovolanti: uno per lago, in un porto solo

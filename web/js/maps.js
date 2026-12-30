@@ -8,6 +8,7 @@ import { drawTerritori } from './societa.js';
 import { fiammella } from './incendi.js';
 import { drawMete, drawTu } from './carta.js';
 import { ctxPannello } from './compat.js';
+import { PAESI, nomiPaesi } from './paesi.js';
 
 const S3 = Math.sqrt(3);
 
@@ -45,12 +46,14 @@ export function bigHexInfo(q, r) {
     const comp = hexComposition(cx, cy, BIG, 1.6);
     let town = null, best = 1e9;
     for (const t of townsKm) { const [tq, tr] = pixToHex(t.xy[0], t.xy[1], BIG); if (tq === q && tr === r) { const sc = -t.rank * 100 + Math.hypot(t.xy[0] - cx, t.xy[1] - cy); if (sc < best) { best = sc; town = t.n; } } }
+    town ||= PAESI.find(t => { const [tq, tr] = pixToHex(t.xy[0], t.xy[1], BIG); return tq === q && tr === r; })?.n || null; // il più grande
     bigInfo.set(k, { q, r, cx, cy, comp, town, rad: radBaseAt(cx, cy), destr: destructionAt(cx, cy), sea: comp.frac(0) > 0.85 });
   }
   return bigInfo.get(k);
 }
 
 // ================= MAPPA PRINCIPALE =================
+const cittaGrandi = new Set(townsKm.filter(t => t.rank > 1).map(t => t.n)); // hanno già il loro segno
 export const mainView = { cx: 0, cy: 0, sc: 3, hover: null, sel: null };
 
 export function drawMain(c, W, H, st, opts) {
@@ -105,7 +108,7 @@ export function drawMain(c, W, H, st, opts) {
   // città
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const t of townsKm) {
-    if (t.rank === 1 && v.sc < 6) continue;
+    if (t.rank === 1) continue; // con gli altri paesi, qui sotto
     if (t.rank === 2 && v.sc < 1.5) continue;
     if (st.names && !st.names(t.xy[0], t.xy[1])) continue; // i nomi si leggono solo su una carta
     const x = X(t.xy[0]), y = Y(t.xy[1]);
@@ -114,6 +117,14 @@ export function drawMain(c, W, H, st, opts) {
     c.fillStyle = hit ? '#ff8a4a' : '#efe7d6'; c.beginPath(); c.arc(x, y, t.rank === 3 ? 4 : 2.5, 0, 7); c.fill();
     c.font = `${t.rank === 3 ? 600 : 500} ${t.rank === 3 ? 14 : 12}px "IBM Plex Sans", sans-serif`;
     c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.8)'; c.strokeText(t.n, x, y - 12); c.fillText(t.n, x, y - 12);
+  }
+  // gli altri paesi, avvicinandosi: prima le cittadine, poi i comuni, poi le frazioni, dove c'è posto
+  if (v.sc >= 6) {
+    const presi = [...townsKm.filter(t => t.rank > 1), ...strikesKm].map(t => [X(t.xy[0]), Y(t.xy[1]) - 6, t.n.length * 4]).filter(([x, y]) => x > -200 && y > -50 && x < W + 200 && y < H + 50);
+    for (const p of nomiPaesi(c, W, H, { X, Y: y => Y(y) - 11, min: v.sc >= 26 ? 0 : v.sc >= 11 ? 1 : 2, aria: [16, 28], presi, vede: t => !cittaGrandi.has(t.n) && (!st.names || st.names(...t.xy)), font: () => '500 11px "IBM Plex Sans", sans-serif' })) {
+      c.font = p.font; c.fillStyle = '#d5ccb8'; c.beginPath(); c.arc(p.x, p.y + 11, 2, 0, 7); c.fill();
+      c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.8)'; c.strokeText(p.n, p.x, p.y); c.fillText(p.n, p.x, p.y);
+    }
   }
   for (const s of strikesKm) {
     if (townsKm.some(t => t.n === s.n)) continue;
@@ -203,14 +214,10 @@ export function drawSub(c, W, H, st, big, opts) {
   for (const f of st.fuochi || []) { const [tq, tr] = pixToHex(f.x, f.y, BIG); if (tq === big.q && tr === big.r) fiammella(c, X(f.x), Y(f.y), Math.max(5, Math.min(13, sc * .3)), performance.now()); }
   // paesi
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  const nomi = []; // prima i centri più grandi: un nome che ne coprirebbe un altro compare con lo zoom
-  for (const t of [...townsKm].sort((a, b) => b.rank - a.rank)) {
-    const [tq, tr] = pixToHex(t.xy[0], t.xy[1], BIG);
-    if (tq !== big.q || tr !== big.r) continue;
-    if (st.names && !st.names(t.xy[0], t.xy[1])) continue;
-    const x = X(t.xy[0]), y = Y(t.xy[1]);
-    c.font = `600 ${t.rank > 1 ? 15 : 12}px "IBM Plex Sans", sans-serif`; const w = c.measureText(t.n).width / 2 + 4; if (nomi.some(n => Math.abs(n[0] - x) < n[2] + w && Math.abs(n[1] - y) < 16)) continue; nomi.push([x, y, w]);
-    c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(t.n, x, y); c.fillStyle = '#f2ead8'; c.fillText(t.n, x, y);
+  // prima i centri più grandi: un nome che ne coprirebbe un altro compare con lo zoom, e così le frazioni
+  const quiDentro = t => { const [q, r] = pixToHex(t.xy[0], t.xy[1], BIG); return q === big.q && r === big.r && (!st.names || st.names(...t.xy)); };
+  for (const p of nomiPaesi(c, W, H, { X, Y, min: subCam.z >= 2.2 ? 0 : 1, aria: [20, 34], vede: quiDentro, font: l => `${l ? 600 : 500} ${l > 2 ? 15 : l ? 12 : 11}px "IBM Plex Sans", sans-serif` })) {
+    c.font = p.font; c.lineWidth = 3; c.strokeStyle = 'rgba(15,12,10,.85)'; c.strokeText(p.n, p.x, p.y); c.fillStyle = p.t.liv ? '#f2ead8' : '#d5ccb8'; c.fillText(p.n, p.x, p.y);
   }
   for (const r of st.huts || []) { // dalla guida ai rifugi: il nome con lo zoom o scegliendo l'esagono
     const [tq, tr] = pixToHex(r.kx, r.ky, BIG); if (tq !== big.q || tr !== big.r) continue;

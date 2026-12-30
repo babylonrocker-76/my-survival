@@ -60,6 +60,7 @@ import { LUOGHI, INDIZI, giro, noti, certo, zona, consiglio, senzaNomi, cinqueBu
 import { riflessione, VIA_DIARIO, ISOLA_IDEA } from './vianord.js';
 import { racconta, addio, raccontoStep, raccontoHtml, quandoDove } from './diario.js';
 import { BRACI, probIncendio, incendioIn, forzaFuoco, bruciata, drawBruciato, drawFiamme, drawLontano, fiammella } from './incendi.js';
+import { nomiPaesi, paeseVicino } from './paesi.js';
 import { COL, iconaDi, coloreDi, iconaSvg, drawMete, drawTu, metaSotto } from './carta.js';
 import { PKIND, LIVES, household, makePerson, signOf, NEWS, newsOk, NEWS_RADIO, NEWS_FAZ, LIES, LIES_DOPO, FAMILY, FAM_DA, REQUESTS, val } from './people.js';
 import { loadReal, realPickStable, realPickHome, realBldsOf, realHome, realMapData, addTile, armaPezzo, pezziCaricati, tileLoaded, realCovers, OSM_TILE , roadFor, realBldsIn, realRoadsIn, realWaterIn, tuttiMoli, addMolo, delMolo } from './real.js';
@@ -187,8 +188,8 @@ function subKnow(q, r, cx, cy) {
   if (st.nearSub?.[k] || d < 10 || mp.stradale) return 2; // i dintorni li ricordi, o li vedi sull'atlante
   return 0;
 }
-// i nomi dei luoghi si leggono solo su una carta: l'atlante per tutto il Nord Italia, la topografica per la sua zona
-function namesAt(x, y) { const mp = st.maps || {}; return !!(mp.stradale || mp['t' + key(...pixToHex(x, y, BIG))]); }
+// i nomi dei luoghi si leggono solo su una carta: l'atlante per tutto il Nord Italia, la topografica e quella dei sentieri per la loro zona
+function namesAt(x, y) { const mp = st.maps || {}, k = key(...pixToHex(x, y, BIG)); return !!(mp.stradale || mp['t' + k] || mp['s' + k]); }
 function bigKnow(q, r) {
   const k = key(q, r), mp = st.maps || {};
   if (st.visited[k] || mp['t' + k]) return 3;
@@ -2888,6 +2889,7 @@ function zoneBase(c, W, H, sc, k) {
       const q = Math.floor(tx / T2) + ',' + Math.floor(ty / T2); if (cartaQ.has(q)) { coperti.add(q); c.rect(X(tx * T), Y(ty * T), T * sc, T * sc); } else vuoti.push([X(tx * T), Y(ty * T)]); }
     if (coperti.size) { c.clip(); const Q = [...coperti].map(q => cartaQ.get(q)); disegna({ areas: Q.flatMap(q => q.areas), water: Q.flatMap(q => q.water), roads: Q.flatMap(q => q.roads) }); } c.restore();
     if (vuoti.length) { const l = T * sc; c.save(); c.beginPath(); for (const [x, y] of vuoti) c.rect(x, y, l, l); c.clip(); c.strokeStyle = 'rgba(70,64,54,.22)'; c.lineWidth = 1.5; c.beginPath(); for (let d = -H; d < W; d += 12) { c.moveTo(d, H); c.lineTo(d + H, 0); } c.stroke(); c.restore(); } }
+  const poi = []; // i nomi dei luoghi già scritti: quelli dei paesi non li coprono
   if (md) {
     disegna(md, () => { if (R <= 7000) for (const b of md.blds) { if (b.x1 < ox || b.x0 > ex || b.y1 < oy || b.y0 > ey) continue; c.fillStyle = b.kind === 'casa_tua' ? '#c0392b' : ZONE_LABEL[b.kind] ? '#7a5a48' : '#a89d90'; poly(b.ring, true); c.fill(); } });
     // i moli: un tratto di legno bordato di bianco, che da lontano resta visibile
@@ -2895,12 +2897,18 @@ function zoneBase(c, W, H, sc, k) {
     if (R <= 1800) { // i luoghi che non sono già fra le mete: un puntino e il nome in piccolo
       c.font = '600 11px "IBM Plex Sans",sans-serif'; const messi = zone.mete.map(m => [X(m.x), Y(m.y)]);
       for (const b of md.blds) { if (!ZONE_LABEL[b.kind] || (b.kind === 'isola' || b.kind === 'faro' || SPECIALI.has(b.kind)) && !isolaNota()) continue; const [bx, by] = bCenter(b), x = X(bx), y = Y(by); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue;
-        messi.push([x, y]); c.fillStyle = '#5a3a2a'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill(); scritta(ZONE_LABEL[b.kind], x, y - 7, '#4a3a2c'); }
-      for (const m of mo) { const x = X((m.box[0] + m.box[2]) / 2), y = Y((m.box[1] + m.box[3]) / 2); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue; messi.push([x, y]); scritta('Molo', x, y - 9, '#5f3b18'); } }
+        messi.push([x, y]); poi.push([x, y - 9, 26]); c.fillStyle = '#5a3a2a'; c.beginPath(); c.arc(x, y, 3, 0, 6.283); c.fill(); scritta(ZONE_LABEL[b.kind], x, y - 7, '#4a3a2c'); }
+      for (const m of mo) { const x = X((m.box[0] + m.box[2]) / 2), y = Y((m.box[1] + m.box[3]) / 2); if (x < 0 || y < 0 || x > W || y > H || messi.some(([a, d]) => Math.hypot(a - x, d - y) < 46)) continue; messi.push([x, y]); poi.push([x, y - 11, 16]); scritta('Molo', x, y - 9, '#5f3b18'); } }
   }
   // griglia leggera (500 m, da lontano 2 km) e nomi dei paesi
   const gr = R <= 2500 ? 500 : 2000; c.strokeStyle = 'rgba(40,40,60,.1)'; c.lineWidth = 1; for (let g = Math.ceil(ox / gr) * gr; g < ex; g += gr) { c.beginPath(); c.moveTo(X(g), 0); c.lineTo(X(g), H); c.stroke(); } for (let g = Math.ceil(oy / gr) * gr; g < ey; g += gr) { c.beginPath(); c.moveTo(0, Y(g)); c.lineTo(W, Y(g)); c.stroke(); }
-  const nomi = []; c.letterSpacing = '1.5px'; for (const t of [...townsKm].sort((a, b) => b.rank - a.rank)) { const x = X(t.xy[0] / TILE), y = Y(t.xy[1] / TILE); if (x < 20 || y < 10 || x > W - 20 || y > H - 10 || x > W - 120 && y < 240 || !namesAt(...t.xy)) continue; c.font = `700 ${t.rank > 1 ? 16 : 13}px "IBM Plex Sans",sans-serif`; const w = c.measureText(t.n.toUpperCase()).width / 2 + 6; if (nomi.some(n => Math.abs(n[0] - x) < n[2] + w && Math.abs(n[1] - y) < 20)) continue; nomi.push([x, y, w]); scritta(t.n.toUpperCase(), x, y, '#3c3a36'); } c.letterSpacing = '0px';
+  // chi apre questa carta ce l'ha in mano: i nomi ci sono sempre. Da lontano i comuni, da vicino anche le frazioni
+  c.letterSpacing = '1.5px';
+  for (const p of nomiPaesi(c, W, H, { X: x => X(x / TILE), Y: y => Y(y / TILE), min: R <= 5000 ? 0 : 1, presi: poi, aria: R > 5000 ? [32, 36] : [12, 22], testo: t => t.liv ? t.n.toUpperCase() : t.n, font: l => `${l ? 700 : 600} ${l > 2 ? 16 : l > 1 ? 13 : 12}px "IBM Plex Sans",sans-serif` })) {
+    if (p.x < 20 || p.y < 10 || p.x > W - 20 || p.y > H - 10 || p.x > W - 120 && p.y < 240) continue;
+    c.font = p.font; scritta(p.n, p.x, p.y, p.t.liv > 1 ? '#3c3a36' : '#56524a');
+  }
+  c.letterSpacing = '0px';
 }
 function zoneInfo(cv2) {
   const comp = hasCompass(), deg = a => Math.round(((a * 180 / Math.PI) + 90 + 360) % 360);
@@ -5101,7 +5109,7 @@ function updateSubSide() {
     const d = subHexDetails(h, (lx, ly) => lottoPezzi(lx, ly).some(([a, b]) => osmFail.has(a + ',' + b))), here = h.q === pq && h.r === pr, dist = Math.hypot(h.cx - kx, h.cy - ky);
     const kn = subKnow(h.q, h.r, h.cx, h.cy);
     subAttesa = kn === 3 && d.mancano.length ? [...new Map(d.mancano.flatMap(([lx, ly]) => lottoPezzi(lx, ly)).filter(([a, b]) => !tileLoaded(a, b)).map(p => [p[0] + ',' + p[1], p])).values()] : null;
-    const name = kn === 0 ? 'Terreno sconosciuto' : (namesAt(h.cx, h.cy) && nearestTown(h.cx, h.cy, 2.2)) || (h.built > 0.6 ? 'Centro abitato' : h.built > 0.3 ? 'Case sparse' : landName(h.dom));
+    const name = kn === 0 ? 'Terreno sconosciuto' : (namesAt(h.cx, h.cy) && (paeseVicino(h.cx, h.cy, 1.3) || nearestTown(h.cx, h.cy, 2.2))) || (h.built > 0.6 ? 'Centro abitato' : h.built > 0.3 ? 'Case sparse' : landName(h.dom));
     const quota = d.zmax > 300 ? `<p>Quota: <strong>${d.zmax - d.zmin < 60 ? Math.round(d.zmin / 10) * 10 + ' m' : Math.round(d.zmin / 10) * 10 + '–' + Math.round(d.zmax / 10) * 10 + ' m'}</strong>${d.zmax > snowLine - 300 ? ' · innevato' : ''}${d.zmax - d.zmin > 500 ? ' · terreno ripido' : ''}</p>` : '';
     html += `<hr style="border-color:var(--line)"><p class="k">Esagono ${h.q},${h.r} · lato 1 km · ${['mai visto', '', 'lo conosci a grandi linee', here ? 'sei qui' : st.seenSub[key(h.q, h.r)] ? 'esplorato' : 'conosciuto'][kn]}</p><h3>${esc(name)}</h3>`;
     { const qui = meteMappa.mete.filter(m => key(...pixToHex(m.x * TILE, m.y * TILE, SUB)) === key(h.q, h.r)); if (qui.length) html += `<p class="k">Mete in questo esagono</p><div class="zlist">${qui.map(m => `<button data-meta="${esc(m.id)}" class="${m === meteMappa.goal ? 'goal' : ''}" ${m === meteMappa.goal || meteMappa.goal?.fisso ? 'disabled' : ''}>${iconaSvg(m.ic, m === meteMappa.goal ? COL.goal : m.col || COL.elenco)}<span>${esc(m.n)}<small>${m === meteMappa.goal ? 'È il tuo obiettivo' : 'Segna come obiettivo'}</small></span></button>`).join('')}</div>`; }

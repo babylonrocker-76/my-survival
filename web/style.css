@@ -92,7 +92,7 @@ body.bino #log{top:122px;bottom:auto;max-width:210px;font-size:12px}body.bino #l
 #pesca[hidden]{display:none}body:has(#pesca:not([hidden])) #log{top:122px;bottom:auto;max-width:250px;font-size:12px}body:has(#pesca:not([hidden])) #log p:nth-last-child(n+4){display:none}
 #pesca>div{flex:1}#pesca b,#pesca small{display:block}#pesca small{color:var(--dim);font-size:13px}
 #pesca .ten{position:relative;height:12px;border-radius:6px;margin-top:7px;overflow:hidden;background:linear-gradient(90deg,#3d5566 0 9%,#4f7a45 14% 66%,#b98a2c 78%,#b3321f 92%)}
-#pesca .ten u{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
+#pesca .ten.forza{background:linear-gradient(90deg,#3d5566,#d6b25a)}#pesca .ten u{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
 #pesca button{min-height:36px;padding:5px 10px;font-size:13px;white-space:nowrap}
 #ster{position:fixed;left:calc((100vw - var(--pwn)) / 2);bottom:96px;transform:translateX(-50%);z-index:6;width:min(500px,calc(100vw - var(--pwn) - 24px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 #ster .stm{display:flex;gap:8px;align-items:center}#ster .stm>div{flex:1;min-width:0}#ster b,#ster small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ster small{color:var(--dim);font-size:12px}

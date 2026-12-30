@@ -44,7 +44,7 @@ import { SASQ, FRASI, DIARIO, URLA, attesa, attesaUrlo, cerca, fugge, muovi, dra
 import { ZONA, CELLA, CIBO_DURA, UOVA_MAX, uovaP, gruppo, meta, TESTI } from './lago.js';
 import { gente, VUOTO, selvatico, INCONTRO, DA_LONTANO } from './fauna.js';
 import { DRONE, DRONE_LAP, MARK, PRATICA, SILENZIO, START_A, pilot, raggio as scoutR, sweptOver, startLanding, landingStep, drawDrone, drawScan } from './drone.js';
-import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, tocco, assaggi, doveStanno, PROF, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
+import { CANNE, ESCHE, ACQUE, PESCI, cheAcqua, abbocco, giudizio, chiAbbocca, porzioni, finestra, tocco, assaggi, doveStanno, PROF, lancioMax, fondale, nuovoSpin, spin, stratoDi, inseguitore, insegue, reggeKg, aRiva as sorteLotta, nuovaLotta, lotta, drawPesce, drawLenza, drawPresa } from './pesca.js';
 import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, drawStuck, drawFallen, drawTiroMark, drawTiroEdge, aimChance, aimDamage, drawAim, drawShots } from './aim.js';
 import * as ABB from './abbandono.js';
 import { CANCELLO } from './centro.js';
@@ -4389,7 +4389,7 @@ function drawPerf(c, x, y, s, T) { // le note che salgono dallo strumento, o dal
 // Da riva, da un molo, da una barca o dal ponte di un barcone. Numeri, pesci e disegno sono in pesca.js.
 // st.pesca: { canna, esca: le ultime usate, rotta: { canna: 1 } senza lenza, resto: { esca: inneschi rimasti da un pezzo già aperto },
 //   prof: 0 a galla, 1 a mezz'acqua, 2 sul fondo, tot, kg, max, sp: { specie: [quanti, il più pesante] }, zone: { cella: { n, t } } dove hai già preso pesci, verm: { cella: t } }
-// pesca (non si salva): { canna, esca, x, y: dove galleggia, cx, cy: dove hai mirato, lato: -1 o 1 dal barcone, passi, vero: gli assaggi in corso, nuda: l'amo è senza esca, tasti: per piegare la canna, fase: lancio | attesa | tocca | giu | lotta | preso, t: secondi nella fase, f: il pesce, giu: tieni premuto, dose, t0, n }
+// pesca (non si salva): { canna, esca, x, y: dove galleggia, cx, cy: dove hai mirato, lato: -1 o 1 dal barcone, passi, vero: gli assaggi in corso, nuda: l'amo è senza esca, tasti: per piegare la canna, fase: lancio | attesa | tocca | giu | lotta | preso (col cucchiaino: mira | carica | lancio | spin | giu | lotta | preso), t: secondi nella fase, f: il pesce, giu: tieni premuto, dose, t0, n }
 let pesca = null;
 const PESCA_CLOCK = 2; // minuti di gioco al secondo mentre aspetti che abbocchi
 const pescaS = () => { const P = st.pesca ||= {}; P.rotta ||= {}; P.resto ||= {}; P.sp ||= {}; P.zone ||= {}; P.verm ||= {}; P.prof ??= 1; P.tot ||= 0; P.kg ||= 0; P.max ||= 0; return P; };
@@ -4427,7 +4427,7 @@ function acquaQui(x, y) { // che acqua è: quanto è larga in ogni direzione
 }
 const zonaP = (x, y) => Math.floor(x / 25) + ',' + Math.floor(y / 25);
 function stufo(x, y) { const z = pescaS().zone[zonaP(x, y)]; return z ? Math.max(0, z.n * (1 - (st.t - z.t) / 2880)) : 0; }
-function condizioni(x, y, esca) { const w = wx(); return { acqua: acquaQui(x, y), esca, ora: hourOf(), fondo: fondoA(x, y), T: w.T, pioggia: w.precip, stufo: stufo(x, y), lv: skl('pesca'), prof: pescaS().prof }; }
+function condizioni(x, y, esca) { const w = wx(); return { acqua: acquaQui(x, y), esca, ora: hourOf(), fondo: fondoA(x, y), T: w.T, pioggia: w.precip, stufo: stufo(x, y), lv: skl('pesca'), prof: ESCHE[esca]?.lure ? pesca?.L ? stratoDi(pesca.L, pesca.fm) : null : pescaS().prof }; }
 // perché qui e adesso non si può pescare (null: si può)
 function pescaNo() {
   if (view !== 'local' || combat || st.hp <= 0) return 'Adesso non puoi pescare.';
@@ -4474,7 +4474,7 @@ function openPesca() {
   openModal('Pesca', `<p class="k">${ACQUE[C.acqua]} · <strong>${P.esca ? giudizio(rate(P.esca)) : 'ti manca l\'esca'}</strong>${consigli ? `<br>${esc(consigli)}` : ''}</p>
     <h4>Canna</h4><div class="list">${own.length ? own.map(c => it(ITEMS[c].n, `Lanci fino a ${CANNE[c].reach} m, regge pesci fino a ${fmtN(Math.round(reggeKg(c, skl('pesca')) * 10) / 10)} kg${CANNE[c].reel ? ', e coi più grossi puoi dare filo' : ''}${P.rotta[c] ? has('lenza') && has('ami') ? '. Senza lenza: la rimonti con quella che hai' : '. La lenza si è spezzata: servono una lenza e un amo' : ''}`, sel('canna', c, c === P.canna))).join('') : it('Non hai una canna', 'Si fa con un ramo, una lenza, un amo e un coltello. Si trovano anche nei garage, sulle barche, nei negozi di sport', '<button id="pcCrea">Crea</button>')}</div>
     <h4>Esca</h4><div class="list">${L2.map(e => it(`${ITEMS[e].n}${st.inv[e] ? ` × ${st.inv[e]}` : ' (un avanzo)'}`, `${ESCHE[e].d}. Qui: ${giudizio(rate(e)).split(':')[0].toLowerCase()}`, sel('esca', e, e === P.esca))).join('')}${k ? it('Cerca vermi nella terra', `${pala ? `Con la pala, ${durata(10)} min` : `Con le mani, ${durata(25)} min`}${P.verm[k] && st.t - P.verm[k] < 1440 ? '. Qui hai già cercato' : ''}`, `<button id="pcVermi"${P.verm[k] && st.t - P.verm[k] < 1440 ? ' disabled' : ''}>Cerca</button>`) : L2.length ? '' : it('Non hai esche', 'Vermi, pane, polenta, un pezzo di carne o di pesce, un cucchiaino', '')}</div>
-    <h4>Profondità dell'amo</h4><div class="row">${PROF.map((n, i) => `<button data-prof="${i}" aria-pressed="${P.prof === i}"${P.prof === i ? ' class="pri"' : ''}>${n}</button>`).join('')}</div><p class="need">${lv >= 2 && P.esca ? `A quest'ora stanno soprattutto ${PROF[doveStanno(C)].toLowerCase()}.` : 'Ogni pesce ha la sua, e col gelo scendono. Se non tocca niente, cambiala: con la lenza in acqua premi 1, 2 o 3.'}</p>
+    ${ESCHE[P.esca]?.lure ? '<h4>Lancio e recupero</h4><p class="need">Mira col mouse, tieni premuto per caricare e lascia per lanciare. Più aspetti prima di recuperare, più va a fondo. Recupera, fermati un attimo, riparti: quando un\'ombra lo segue, il ritmo decide se attacca.</p>' : `<h4>Profondità dell'amo</h4><div class="row">${PROF.map((n, i) => `<button data-prof="${i}" aria-pressed="${P.prof === i}"${P.prof === i ? ' class="pri"' : ''}>${n}</button>`).join('')}</div><p class="need">${lv >= 2 && P.esca ? `A quest'ora stanno soprattutto ${PROF[doveStanno(C)].toLowerCase()}.` : 'Ogni pesce ha la sua, e col gelo scendono. Se non tocca niente, cambiala: con la lenza in acqua premi 1, 2 o 3.'}</p>`}
     ${bg ? `<h4>Da che lato del barcone</h4><div class="row">${[-1, 1].map(l => `<button data-lato="${l}" aria-pressed="${lato === l}"${lato === l ? ' class="pri"' : ''}${dovePescare(P.canna || 'canna_pesca', l) ? '' : ' disabled'}>A ${LATO_N[l]}</button>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:12px"><button class="pri" id="pcVia"${ok ? '' : ' disabled'}>Lancia la lenza</button><button id="pcNo">Chiudi</button></div>
     <h4>Lascia passare le ore</h4><p class="need">Peschi con calma mentre il tempo corre: prendi meno pesci di quando stai attento alla lenza.</p><div class="row">${[[60, '1 ora'], [120, '2 ore'], [240, '4 ore']].map(([m, l]) => `<button data-ore="${m}" title="Fino ${clockAt(st.t + m)}"${ok ? '' : ' disabled'}>${l}</button>`).join('')}</div>
@@ -4509,6 +4509,7 @@ function startPesca(x, y) {
   pesca = { canna: P.canna, esca: P.esca, n: 0, kg: 0, t0: st.t, dose: st.dose, giu: false, tasti: {} };
   $('pesca').innerHTML = '<div><b></b><small></small><div class="ten" hidden><u></u></div></div><button id="pcEsca">Canna ed esca</button><button id="pcStop">Smetti</button>'; show('pesca', true);
   $('pcEsca').onclick = () => openPesca(); $('pcStop').onclick = () => endPesca();
+  if (ESCHE[P.esca].lure) { const l = latoDi(...at); pesca.lato = l; const [ox, oy] = piedi(); pesca.a0 = Math.atan2(at[1] - oy, at[0] - ox); miraSpin(); if (saidOnce('pesca2')) log('Col cucchiaino si lancia e si recupera. Tieni premuto Spazio o il mouse per caricare il lancio, lascia per lanciare, poi tieni premuto per recuperare.', '#e8d27a'); return; }
   lancia(...at);
   if (saidOnce('pesca1')) log('Se il galleggiante trema, il pesce assaggia: aspetta. Ferra (Spazio o clic) quando affonda del tutto, si corica o fila via di lato.', '#e8d27a');
 }
@@ -4518,6 +4519,46 @@ function lancia(x, y) { // x, y: dove miri; la mano di chi è alle prime armi sb
   P.x = x; P.y = y; for (let i = 0; i < 6; i++) { const nx = x + (Math.random() - .5) * 2 * k, ny = y + (Math.random() - .5) * 2 * k; if (puntoOk(nx, ny) && latoDi(nx, ny) === P.lato) { P.x = nx; P.y = ny; break; } }
   P.f = null; P.giu = false; P.nuda = false; P.next = null; P.tasti = {}; st.dir = Math.atan2(P.y - oy, P.x - ox); P.mx = st.x; P.my = st.y; fasePesca('lancio', .7); sfxPlay('lancio');
 }
+// ---- il cucchiaino: mira, lancio, recupero ----
+const inSpin = () => pesca && ['mira', 'carica', 'spin'].includes(pesca.fase);
+function miraSpin() { const P = pesca; P.f = P.L = P.segue = P.inc = null; P.giu = false; P.tasti = {}; P.mx = st.x; P.my = st.y; fasePesca('mira'); puntaSpin(0); }
+function puntaSpin(dt) { // da che parte lanci: il mouse, o A e D
+  const P = pesca, K = P.tasti, g = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0), m = hoverMouse, b = myBoat();
+  if (g) { P.a0 += g * dt * 1.3; P.mm = m && m.join(); }
+  else if (m && P.mm !== m.join() && dt) { P.mm = null; const p = screenToTile(...m); if (p) { if (P.fase === 'mira') P.lato = latoDi(...p); const [ox, oy] = piedi(); if (Math.hypot(p[0] - ox, p[1] - oy) > 1) P.a0 = Math.atan2(p[1] - oy, p[0] - ox); } }
+  if (isBarge(b)) { const n = b.ang + P.lato * Math.PI / 2; P.a0 = n + Math.max(-1.05, Math.min(1.05, angD(P.a0, n))); }
+  const [ox, oy] = piedi(), d = distSpin(); st.dir = P.a0; P.x = ox + Math.cos(P.a0) * d; P.y = oy + Math.sin(P.a0) * d;
+}
+const forzaSpin = () => pesca.fase === 'carica' ? 1 - Math.abs(1 - pesca.t / 1.1 % 2) : .5; // sale e scende
+const distSpin = () => 3.5 + (lancioMax(skl('pesca')) - 3.5) * forzaSpin();
+function lanciaSpin(d, a = pesca.a0) {
+  const P = pesca, [ox, oy] = piedi(); a += (Math.random() - .5) * Math.max(.02, .2 - .04 * skl('pesca'));
+  let ok = 0; for (let q = 2.5; q <= d; q += .5) if (puntoOk(ox + Math.cos(a) * q, oy + Math.sin(a) * q)) ok = q; else if (ok) break; // si ferma alla prima riva
+  if (ok < 3) { log('Di lì non c\'è abbastanza acqua per recuperare: cambia direzione.'); return miraSpin(); }
+  P.x = ox + Math.cos(a) * ok; P.y = oy + Math.sin(a) * ok; P.cx = P.x; P.cy = P.y; P.a0 = st.dir = a; P.L = P.segue = P.inc = null; P.next = null; P.giu = false; fasePesca('lancio', .45 + ok * .03); sfxPlay('lancio');
+}
+function spinTick(dt) { // il cucchiaino in acqua
+  const P = pesca, lv = skl('pesca'), [ox, oy] = piedi(), L = P.L;
+  if (P.inc) return; // impigliato: ci pensano gli strattoni (premiPesca)
+  if ((P.scan -= dt) <= 0) { P.scan = .5; P.fm = fondale(fondoA(P.x, P.y)); P.rate = abbocco(condizioni(P.x, P.y, P.esca)); }
+  const posato = spin(L, dt, P.giu, P.fm); P.x = ox + Math.cos(st.dir) * L.d; P.y = oy + Math.sin(st.dir) * L.d;
+  if (P.giu && (P.click = (P.click || 0) - dt) <= 0) { P.click = .2; sfxPlay('cric'); }
+  if (L.d < 1.9) { if (P.segue) log(`${P.segue.kg > 2 ? 'Un\'ombra grossa' : 'Un\'ombra'} lo segue fin sotto la canna, ti vede e sparisce.`, '#e0a060'); return miraSpin(); }
+  if (posato && L.fermo > 1 && Math.random() < dt * (.14 - .015 * lv)) { P.inc = 1; P.segue = null; return log('Il cucchiaino si è impigliato sul fondo. Dai qualche strattone (Spazio o clic).', '#e0a060'); }
+  if (P.segue) {
+    const q = insegue(P.segue, L, dt, P.giu, posato);
+    if (q === 'attacca') { P.preda = { id: P.segue.id, kg: P.segue.kg }; P.segue = null; P.teso = P.giu; P.giu = false; fasePesca('giu', finestra(lv, P.preda.id) * 1.15); sfxPlay('tonfo'); }
+    else if (q) { log(L.d < 2.6 ? 'L\'ombra arriva fin quasi a te, ti vede e scappa.' : 'L\'ombra perde interesse e si gira.', '#a79f90'); P.segue = null; P.next = null; }
+  } else if (L.d > 4 && !posato) {
+    if (P.next == null) P.next = -Math.log(1 - Math.random() * .98);
+    if ((P.next -= P.rate * PESCA_CLOCK * .9 * L.vivo * (L.fermo > 1.5 ? .3 : 1) * dt) <= 0) { P.next = null; P.segue = inseguitore(chiAbbocca(condizioni(P.x, P.y, P.esca))); }
+  }
+}
+function strattone() { // impigliato: o viene via, o si spezza
+  const P = pesca, q = Math.random(); sfxPlay('cric');
+  if (q < .4 + .06 * skl('pesca')) { P.inc = null; P.L.fermo = 0; P.L.q = Math.max(.1, P.L.q - .6); return log('Uno strattone di lato, e il cucchiaino viene via.', '#8fb36a'); }
+  if (q > .9) persoPesce('Tiri una volta di troppo: la lenza si spezza e il cucchiaino resta laggiù.', true);
+}
 // tirare su la lenza da sola: sul fondo ogni tanto l'amo si impiglia. Torna false se la lenza è rimasta giù
 function ritira() {
   const P = pesca; if (pescaS().prof !== 2 || !['attesa', 'tocca'].includes(P.fase) || Math.random() > .06 - .01 * skl('pesca')) return true;
@@ -4525,7 +4566,9 @@ function ritira() {
   persoPesce('L\'amo si impiglia tra i sassi del fondo. Tiri, e la lenza si spezza.', true); return false;
 }
 function rilancia(mx, my) { // clic destro sull'acqua: un altro punto, fin dove arriva la canna
-  const p = screenToTile(mx, my); if (!p || !['attesa', 'tocca'].includes(pesca.fase)) return;
+  const p = screenToTile(mx, my); if (p && pesca.fase === 'spin' && !pesca.inc) return miraSpin();
+  if (p && pesca.fase === 'mira') { pesca.lato = latoDi(...p); pesca.mm = null; puntaSpin(.001); const [ox, oy] = piedi(); return lanciaSpin(Math.max(3.5, Math.min(lancioMax(skl('pesca')), Math.hypot(p[0] - ox, p[1] - oy)))); }
+  if (!p || !['attesa', 'tocca'].includes(pesca.fase)) return;
   const b = myBoat(), bg = isBarge(b), l = latoDi(...p), [ox, oy] = sporto(l), fx = st.x + ox, fy = st.y + oy; let a = Math.atan2(p[1] - fy, p[0] - fx); const d = Math.min(CANNE[pesca.canna].reach, Math.hypot(p[0] - fx, p[1] - fy));
   if (bg) { const n = b.ang + l * Math.PI / 2; a = n + Math.max(-1.05, Math.min(1.05, angD(a, n))); } // dal parapetto in fuori
   const x = fx + Math.cos(a) * d, y = fy + Math.sin(a) * d;
@@ -4535,7 +4578,7 @@ function rilancia(mx, my) { // clic destro sull'acqua: un altro punto, fin dove 
 function riarma(x = pesca.cx, y = pesca.cy) { // rilanci: se l'amo era nudo, ci metti un'altra esca
   const P = pesca; if (!escheDi(P.canna).includes(P.esca)) return ancora(); if (P.nuda) log('L\'amo era pulito: ci metti un\'altra esca.'); lancia(x, y);
 }
-function profondita(i) { const P = pesca; if (pescaS().prof === i || !['attesa', 'tocca'].includes(P.fase)) return; if (!ritira()) return; pescaS().prof = i; log(`Sposti il galleggiante: adesso peschi ${PROF[i].toLowerCase()}.`); riarma(); }
+function profondita(i) { const P = pesca; if (ESCHE[P.esca].lure || pescaS().prof === i || !['attesa', 'tocca'].includes(P.fase)) return; if (!ritira()) return; pescaS().prof = i; log(`Sposti il galleggiante: adesso peschi ${PROF[i].toLowerCase()}.`); riarma(); }
 function endPesca(zitto) {
   const P = pesca; if (!P) return; pesca = null; show('pesca', false); if (st.hp <= 0) return;
   if (!zitto) log(P.n ? `Riavvolgi la lenza: ${P.n === 1 ? 'un pesce' : P.n + ' pesci'}, ${kgTxt(P.kg)}${doseTxt(P.dose)}. Sono le ${fmtTime()}.` : `Riavvolgi la lenza${st.t - P.t0 > 20 ? ' a mani vuote' : ''}. Sono le ${fmtTime()}.`);
@@ -4550,12 +4593,13 @@ function pescato(f, x, y, xp) {
   add('pesce', q); gev('pescato'); train('pesca', xp + (nuova ? 6 : 0)); return { nuova, record, q };
 }
 function premiPesca() { // Spazio o clic: ferrare, o cominciare a tirare
-  const P = pesca; P.giu = true; const lure = ESCHE[P.esca].lure, passo = P.passi?.[0]?.[0];
+  const P = pesca; P.giu = true; if (P.fase === 'mira') return fasePesca('carica'); if (P.fase === 'spin') { if (P.inc) strattone(); return; }
+  const passo = P.passi?.[0]?.[0];
   if (P.fase === 'giu' || P.fase === 'tocca' && passo === 'mezza' && Math.random() < .35) { // presto o tardi, l'amo prende peggio
     const q = P.fase === 'giu' ? P.t / P.dur : 1, presa = Math.max(.25, Math.min(1, (P.fase !== 'giu' ? .3 : q < .7 ? .95 - Math.abs(q - .35) * .5 : .75 - (q - .7) * 1.3) + (Math.random() - .5) * .2 + .03 * skl('pesca'))), [ox, oy] = piedi();
     P.f = nuovaLotta(P.preda, Math.hypot(P.x - ox, P.y - oy), P.canna, skl('pesca'), presa); P.a = Math.atan2(P.y - oy, P.x - ox); P.avviso = null; P.passi = null; fasePesca('lotta'); sfxPlay('tonfo'); }
-  else if (P.fase === 'tocca' && passo !== 'fermo') { P.passi = null; P.nuda = !lure && Math.random() < .5; if (P.nuda) usaEsca(P.esca); fasePesca('attesa'); P.next = null; log(`Troppo presto: stava solo assaggiando, e se n'è andato.${P.nuda ? ' Con l\'esca.' : ''}`, '#e0a060'); }
-  else if (P.fase === 'attesa' && !lure && P.next != null) P.next += .25; // strattoni a vuoto: li spaventi
+  else if (P.fase === 'tocca' && passo !== 'fermo') { P.passi = null; P.nuda = Math.random() < .5; if (P.nuda) usaEsca(P.esca); fasePesca('attesa'); P.next = null; log(`Troppo presto: stava solo assaggiando, e se n'è andato.${P.nuda ? ' Con l\'esca.' : ''}`, '#e0a060'); }
+  else if (P.fase === 'attesa' && P.next != null) P.next += .25; // strattoni a vuoto: li spaventi
 }
 function persoPesce(msg, rotta) {
   const P = pesca; train('pesca', 1); if (rotta) { spezzata(P.canna, P.esca); sfxPlay('strappo'); } else if (!(skl('pesca') >= 3 && Math.random() < .5)) usaEsca(P.esca);
@@ -4565,29 +4609,28 @@ function ancora() { // si rilancia nello stesso punto, se c'è ancora con che co
   const P = pesca, S = pescaS(); P.f = null; P.next = null;
   if (S.rotta[P.canna] && !(has('lenza') && has('ami'))) { log('Per rimontare la canna servono una lenza e un amo.', '#e0a060'); return endPesca(); }
   if (!escheDi(P.canna).includes(P.esca)) { log(`Hai finito l'esca: ${ITEMS[P.esca].n.toLowerCase()}.`); endPesca(); if (escheDi(P.canna).length) openPesca(); return; }
-  prontaCanna(P.canna, P.esca); if (st.hp <= 0) return; lancia(P.cx, P.cy);
+  prontaCanna(P.canna, P.esca); if (st.hp <= 0) return; if (ESCHE[P.esca].lure) return miraSpin(); lancia(P.cx, P.cy);
 }
 function pescaTick(dt) { // a ogni fotogramma
   if (combat || view !== 'local' || st.hp <= 0) return endPesca(true); if (modalOpen) return;
   const P = pesca; if (moving || path || myBoat()?.on || Math.hypot(st.x - P.mx, st.y - P.my) > 3) return endPesca();
   P.mx = st.x; P.my = st.y; P.t += dt; const lv = skl('pesca');
   const [ox, oy] = piedi(), lure = ESCHE[P.esca].lure;
-  if (P.fase !== 'lotta') st.dir = Math.atan2(P.y - oy, P.x - ox);
-  if (P.fase === 'lancio') { if (P.t >= P.dur) { fasePesca('attesa'); P.next = null; P.scan = 0; sfxPlay('plin'); } }
+  if (P.fase === 'mira' || P.fase === 'carica') { puntaSpin(dt); if (P.fase === 'carica' && !P.giu) return lanciaSpin(distSpin()); }
+  else if (P.fase !== 'lotta') st.dir = Math.atan2(P.y - oy, P.x - ox);
+  if (P.fase === 'lancio') { if (P.t >= P.dur) { P.next = null; P.scan = 0; sfxPlay('plin'); if (lure) { P.L = nuovoSpin(Math.hypot(P.x - ox, P.y - oy)); P.fm = fondale(fondoA(P.x, P.y)); fasePesca('spin'); } else fasePesca('attesa'); } }
+  else if (P.fase === 'spin') { spinTick(dt); if (pesca !== P) return; }
   else if (P.fase === 'attesa') {
     if (P.next == null) P.next = -Math.log(1 - Math.random() * .98); // «quanta fortuna» manca alla prossima abboccata
     if ((P.scan -= dt) <= 0) { P.scan = 1; P.rate = abbocco(condizioni(P.x, P.y, P.esca)); }
-    if (lure && P.giu) { // il cucchiaino pesca solo se lo recuperi: arrivato sotto la canna, si rilancia
-      const d = Math.hypot(P.x - ox, P.y - oy); if (d < 2.2) return lancia(P.cx, P.cy);
-      P.x -= Math.cos(st.dir) * dt * 1.1; P.y -= Math.sin(st.dir) * dt * 1.1; if ((P.click = (P.click || 0) - dt) <= 0) { P.click = .3; sfxPlay('cric'); } }
-    if (!P.nuda && (P.next -= P.rate * PESCA_CLOCK * dt * (lure ? P.giu ? 2.2 : 0 : 1)) <= 0) {
+    if (!P.nuda && (P.next -= P.rate * PESCA_CLOCK * dt) <= 0) {
       P.preda = chiAbbocca(condizioni(P.x, P.y, P.esca)); P.next = null; sfxPlay('plin');
-      if (lure) { P.giu = false; fasePesca('giu', finestra(lv, P.preda.id) * 1.25); sfxPlay('tonfo'); } else { const A = assaggi(P.preda, lv); P.passi = A.passi; P.vero = A.vero; fasePesca('tocca', P.passi[0][1]); } } }
+      const A = assaggi(P.preda, lv); P.passi = A.passi; P.vero = A.vero; fasePesca('tocca', P.passi[0][1]); } }
   else if (P.fase === 'tocca') { if (P.t >= P.dur) { P.passi.shift();
     if (P.passi.length) { fasePesca('tocca', P.passi[0][1]); if (P.passi[0][0] !== 'fermo') sfxPlay('plin'); }
     else if (P.vero) { fasePesca('giu', finestra(lv, P.preda.id)); if (tocco(P.preda.id) === 'giu') sfxPlay('tonfo'); else sfxPlay('plin'); }
     else { P.passi = null; P.next = null; P.nuda = Math.random() < .55; if (P.nuda) usaEsca(P.esca); fasePesca('attesa'); } } } // ha assaggiato e basta: forse si è mangiato l'esca
-  else if (P.fase === 'giu') { if (P.t >= P.dur) persoPesce(lure ? 'Una botta secca, ma non ferri in tempo: il pesce è andato.' : 'Hai ferrato tardi: il galleggiante torna su, e l\'amo è pulito.'); }
+  else if (P.fase === 'giu') { if (P.t >= P.dur && lure && P.teso && Math.random() < .4) { P.t = P.dur; premiPesca(); P.giu = false; P.f.presa = .35; log('Non hai ferrato, ma a lenza tesa si è attaccato da solo. L\'amo tiene poco.', '#e0a060'); } else if (P.t >= P.dur) persoPesce(lure ? 'Una botta secca, ma non ferri in tempo: il pesce è andato.' : 'Hai ferrato tardi: il galleggiante torna su, e l\'amo è pulito.'); }
   else if (P.fase === 'lotta') {
     const f = P.f, r = lotta(f, dt, P.giu, P.piega = piegaCanna()), a = P.a + f.side * .8 * Math.min(1, f.d / 5); P.x = ox + Math.cos(a) * f.d; P.y = oy + Math.sin(a) * f.d; st.dir = a;
     if (f.ev) { P.avviso = [f.ev, 1.6]; if (f.ev !== 'ostacolo') sfxPlay('tonfo'); } else if (P.avviso && (P.avviso[1] -= dt) <= 0) P.avviso = null;
@@ -4605,10 +4648,10 @@ function pescaTick(dt) { // a ogni fotogramma
   if (pesca !== P) return;
   const el = $('pesca'), F = P.f, tn = el.querySelector('.ten'), S = pescaS(), avanzo = st.inv[P.esca] || 0;
   const mossa = F?.fuga && versoCanna(-F.sv), AVV = { salta: 'Salta! Molla la lenza', vista: 'Ti ha visto: riparte', ostacolo: st.boat ? 'Si infila sotto la barca: portalo fuori' : 'Va verso gli ostacoli: portalo fuori' }, novello = lv < 1 && S.tot < 3;
-  const t = P.fase === 'giu' ? novello ? { giu: 'Affonda! Ferra!', sale: 'Si corica! Ferra!', corre: 'Fila via! Ferra!' }[lure ? 'giu' : tocco(P.preda.id)] : lure ? 'Una botta!' : 'Si muove…' : P.fase === 'lotta' ? F.ten > .82 ? 'Molla! La lenza sta per spezzarsi' : F.molle > .5 ? 'Tira, o si slama' : P.avviso ? AVV[P.avviso[0]] : F.fuga ? `Scappa: molla${mossa ? ` e piega la canna ${mossa[1]}` : ''}` : F.stam < .15 ? 'È stanco: recupera' : 'Recupera' : P.fase === 'tocca' ? novello ? 'Assaggia l\'esca… aspetta' : 'Si muove…' : P.fase === 'preso' ? 'Preso!' : P.fase === 'lancio' ? 'Lanci la lenza' : lure ? P.giu ? 'Recuperi il cucchiaino' : 'Tieni premuto per recuperare il cucchiaino' : P.nuda && lv >= 2 ? 'L\'amo è pulito: rilancia (R)' : 'Aspetti che abbocchi';
-  const s = P.fase === 'lotta' ? `A ${Math.max(1, Math.round(F.d))} m · Spazio o mouse: tira · WASD: piega la canna${F.usura > .3 ? F.usura > .65 ? ' · lenza quasi andata' : ' · lenza rovinata' : ''}` : `${fmtTime()} · ${PROF[S.prof]} · ${ITEMS[P.esca].n}${lure ? '' : avanzo ? ` × ${avanzo}` : S.resto[P.esca] ? ' (ultimo pezzo)' : ''}${P.lato ? ` · a ${LATO_N[P.lato]}` : ''}${!['attesa', 'tocca'].includes(P.fase) ? '' : lure ? ' · alla botta lascia e ripremi' : ' · 1 2 3 profondità, R controlla l\'esca, clic destro lancia altrove'}`;
+  const t = P.fase === 'giu' ? novello ? { giu: 'Affonda! Ferra!', sale: 'Si corica! Ferra!', corre: 'Fila via! Ferra!' }[lure ? 'giu' : tocco(P.preda.id)].replace('Affonda', lure ? 'Una botta' : 'Affonda') : lure ? 'Una botta! Ferra!' : 'Si muove…' : P.fase === 'lotta' ? F.ten > .82 ? 'Molla! La lenza sta per spezzarsi' : F.molle > .5 ? 'Tira, o si slama' : P.avviso ? AVV[P.avviso[0]] : F.fuga ? `Scappa: molla${mossa ? ` e piega la canna ${mossa[1]}` : ''}` : F.stam < .15 ? 'È stanco: recupera' : 'Recupera' : P.fase === 'tocca' ? novello ? 'Assaggia l\'esca… aspetta' : 'Si muove…' : P.fase === 'preso' ? 'Preso!' : P.fase === 'lancio' ? 'Lanci la lenza' : P.fase === 'mira' ? 'Scegli dove lanciare' : P.fase === 'carica' ? 'Lascia per lanciare' : P.fase === 'spin' ? P.inc ? 'Impigliato! Dai degli strattoni' : P.segue ? `${lv >= 2 ? PESCI[P.segue.id].un[0].toUpperCase() + PESCI[P.segue.id].un.slice(1) : 'Un\'ombra'} lo segue${P.segue.voglia > .7 ? ': è lì lì per attaccare' : ''}` : P.giu ? 'Recuperi' : P.L.q >= P.fm - .05 ? 'È sul fondo: recupera' : P.L.fermo > .3 ? 'Affonda' : 'Recuperi' : P.nuda && lv >= 2 ? 'L\'amo è pulito: rilancia (R)' : 'Aspetti che abbocchi';
+  const s = lure && P.fase !== 'lotta' ? P.fase === 'mira' ? 'Mouse o A e D: direzione · tieni premuto Spazio o il mouse per caricare · clic destro: lancia lì' : P.fase === 'carica' ? `Circa ${Math.round(distSpin())} m` : P.fase === 'spin' ? `A ${Math.round(P.L.d)} m, ${PROF[stratoDi(P.L, P.fm)].toLowerCase()} · tieni premuto: recupera · lascia: affonda · R: rilancia` : P.fase === 'giu' ? 'Premi Spazio o clicca: se stavi recuperando, lascia e ripremi' : `${fmtTime()} · ${ITEMS[P.esca].n}` : P.fase === 'lotta' ? `A ${Math.max(1, Math.round(F.d))} m · Spazio o mouse: tira · WASD: piega la canna${F.usura > .3 ? F.usura > .65 ? ' · lenza quasi andata' : ' · lenza rovinata' : ''}` : `${fmtTime()} · ${PROF[S.prof]} · ${ITEMS[P.esca].n}${avanzo ? ` × ${avanzo}` : S.resto[P.esca] ? ' (ultimo pezzo)' : ''}${P.lato ? ` · a ${LATO_N[P.lato]}` : ''}${!['attesa', 'tocca'].includes(P.fase) ? '' : ' · 1 2 3 profondità, R controlla l\'esca, clic destro lancia altrove'}`;
   const b = el.querySelector('b'), sm = el.querySelector('small'); if (b.textContent !== t) b.textContent = t; if (sm.textContent !== s) sm.textContent = s;
-  tn.hidden = P.fase !== 'lotta'; if (F) tn.firstChild.style.left = Math.min(99, F.ten * 97) + '%';
+  tn.hidden = P.fase !== 'lotta' && P.fase !== 'carica'; tn.classList.toggle('forza', P.fase === 'carica'); if (P.fase === 'carica') tn.firstChild.style.left = forzaSpin() * 99 + '%'; if (F) tn.firstChild.style.left = Math.min(99, F.ten * 97) + '%';
 }
 // da che parte tieni la canna durante la lotta, nel verso in cui il pesce gira attorno a te (-1, 0, 1): WASD e frecce, o il mouse mentre tieni premuto
 function piegaCanna() {
@@ -4620,7 +4663,8 @@ function piegaCanna() {
 function versoCanna(q) { const x = -Math.sin(st.dir) * Math.sign(q), y = Math.cos(st.dir) * Math.sign(q); return Math.abs(x) > Math.abs(y) ? x > 0 ? ['d', 'a destra (D)'] : ['a', 'a sinistra (A)'] : y > 0 ? ['s', 'in basso (S)'] : ['w', 'in alto (W)']; }
 function renderPesca(s, rox, roy, dark) {
   const P = pesca, [ox, oy] = piedi(), me = [ox * s - rox, oy * s - roy];
-  drawLenza(ctx, { fase: P.fase, k: Math.min(1, P.t / (P.dur || 1)), a: st.dir, me, at: [P.x * s - rox, P.y * s - roy], s, now: performance.now(), canna: P.canna, lure: ESCHE[P.esca].lure, f: P.fase === 'lotta' ? P.f : null, buio: dark > .5, passo: P.passi?.[0]?.[0], tocco: P.preda && tocco(P.preda.id), piega: P.fase === 'lotta' ? P.piega : 0, segno: skl('pesca') < 1 && pescaS().tot < 3 });
+  drawLenza(ctx, { fase: P.fase, k: Math.min(1, P.t / (P.dur || 1)), a: st.dir, me, at: [P.x * s - rox, P.y * s - roy], s, now: performance.now(), canna: P.canna, lure: ESCHE[P.esca].lure, f: P.fase === 'lotta' ? P.f : null, buio: dark > .5, passo: P.passi?.[0]?.[0], tocco: P.preda && tocco(P.preda.id), piega: P.fase === 'lotta' ? P.piega : 0, segno: skl('pesca') < 1 && pescaS().tot < 3 || ESCHE[P.esca].lure,
+    spin: P.fase === 'spin' ? { q: P.L.q / P.fm, v: P.L.v, segue: P.segue } : null, mira: P.fase === 'mira' || P.fase === 'carica' ? { d: distSpin(), forza: P.fase === 'carica' ? forzaSpin() : 0 } : null });
   if (P.fase === 'preso') drawPresa(ctx, me[0], me[1] - s * 1.6, P.presa.id, P.presa.t1, P.presa.t2, P.presa.rec);
 }
 // lasci passare le ore con la canna in acqua
@@ -5037,7 +5081,7 @@ function openHelp() {
   <tr><td>Maiusc+E</td><td>Dentro un edificio, davanti all'uscita o a una porta: chiudila (l'ingresso con il chiavistello, senza attrezzi) oppure barricala con martello, chiodi e assi (o lamiere, più resistenti). Chi vuole entrare deve prima sfondarla.</td></tr>
   <tr><td>Q</td><td>Bevi direttamente da fiumi e laghi (acqua contaminata).</td></tr>
   <tr><td>Fiumi</td><td>A piedi clicca sull'altra riva e li passi a nuoto: ti bagni fradicio, ti raffreddi e ti stanchi, di più se sei carico; senza fiato si annega. Nei fossi l'acqua è bassa. A cavallo si passano a guado, quasi asciutti. Se c'è un ponte vicino il percorso lo prende da solo. I mezzi non passano; chi ti insegue si ferma sulla riva.</td></tr>
-  <tr><td>Pesca</td><td>Maiusc+E vicino all'acqua, su un molo, in barca o sul ponte di un barcone. Servono una canna (anche un ramo con lenza e amo) e un'esca: vermi, pane, polenta, carne, pesce o un cucchiaino. Quando il galleggiante va giù premi Spazio o clicca per ferrare; poi tieni premuto per tirare e molla quando il pesce scappa, prima che la barra arrivi al rosso. Clic destro sull'acqua: lanci lì. Muoviti o premi Esc per smettere.</td></tr>
+  <tr><td>Pesca</td><td>Maiusc+E vicino all'acqua, su un molo, in barca o sul ponte di un barcone. Servono una canna (anche un ramo con lenza e amo) e un'esca: vermi, pane, polenta, carne, pesce o un cucchiaino. Quando il galleggiante affonda, si corica o fila via premi Spazio o clicca per ferrare; col cucchiaino carichi il lancio tenendo premuto, poi recuperi a ritmo. Nella lotta tieni premuto per tirare e molla quando il pesce scappa, prima che la barra arrivi al rosso. Clic destro sull'acqua: lanci lì. Muoviti o premi Esc per smettere.</td></tr>
   <tr><td>Barche a vela</td><td>V issa o ammaina la vela. Clic sull'acqua per la rotta (controvento bordeggia da sola), oppure A e D per il timone, W e S per tirare e mollare la scotta (col mouse: trascina il pallino sulla barra «Scotta» in alto), X per lasciarla regolare da sé. Contro il vento non si va; sotto i ponti si passa solo con la vela giù.</td></tr>
   <tr><td>Barche</td><td>Sulle rive di fiumi e laghi trovi kayak, canoe, barche a remi, pedalò, gommoni: clic destro per guardarle e salire. In acqua clicca dove vuoi andare, o sulla riva per approdare e scendere (E). Il cane sale con te dove c'è posto; i cavalli, e il cane dietro a un kayak, ti seguono a nuoto.</td></tr>
   <tr><td>, (virgola)</td><td>Suona l'armonica che hai in tasca, o una chitarra se la trovi: scegli la melodia e per quanto, e il tempo passa. Suoni quando e dove vuoi. All'inizio esce solo qualche nota; più ti eserciti con uno strumento, più canzoni impari. Ti stanchi meno e chi è onesto si fida di più. Ma ti sente anche chi è ostile: da 14 m la chitarra, da 20 l'armonica, la metà attraverso i muri. Muoverti o premere un tasto ti fa smettere.</td></tr>
@@ -10650,7 +10694,7 @@ function stepLocal(dt) {
   // da fermo l'orologio va allo stesso passo di quando cammini, per quanto resti fermo: guardarsi intorno e pensare non costa la giornata
   idleT = moving || aim || bino || pesca ? 0 : idleT + dt; // anche mentre prendi la mira
   if (idleT > 25 && !st.attesaDetta && !st.drone && !perf) { st.attesaDetta = 1; log('Anche da fermo il tempo scorre piano: puoi pensarci con calma. Se invece vuoi far passare le ore, aspetta (Maiusc+L) o dormi.', '#e8d27a'); }
-  minuteAcc += perf ? 0 : dt * (pesca && ['attesa', 'tocca'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60); // mentre suoni il tempo lo fa passare perfTick
+  minuteAcc += perf ? 0 : dt * (pesca && ['attesa', 'tocca', 'spin'].includes(pesca.fase) ? PESCA_CLOCK : MOVE_CLOCK / 60); // mentre suoni il tempo lo fa passare perfTick
   while (minuteAcc >= 1) { minuteAcc -= 1; env = computeEnv(); simMinute(); env = null; if (st.hp <= 0) return die(); }
   const [kx, ky] = km(), [sq, sr] = pixToHex(kx, ky, SUB), [bq, br] = pixToHex(kx, ky, BIG);
   exploreHere(sq, sr); st.visited[key(bq, br)] = 1;
@@ -10898,9 +10942,9 @@ addEventListener('keydown', e => {
   if (perf && !'ny+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) { endPerf(); if (k === ' ' || k === ',') return e.preventDefault(); } // qualunque altra azione: smetti di suonare
   if (pesca && !modalOpen && !combat) { // Spazio ferra e tira; zoom, luce, musica e pannello non disturbano; qualunque altra azione: smetti
     if (k === ' ') { e.preventDefault(); if (!e.repeat) { pesca.mouse = false; premiPesca(); } return; }
-    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && (pesca.fase === 'lotta' || e.repeat)) { e.preventDefault(); if (pesca.fase === 'lotta') pesca.tasti[k] = true; return; } // piega la canna
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && (pesca.fase === 'lotta' || inSpin() && pesca.fase !== 'spin' && ['a', 'd', 'arrowleft', 'arrowright'].includes(k) || e.repeat)) { e.preventDefault(); if (pesca.fase !== 'spin') pesca.tasti[k] = true; return; } // piega la canna, o gira la mira
     if ('123'.includes(k)) { if (!e.repeat) profondita(+k - 1); return; }
-    if (k === 'r' && !e.shiftKey) { if (!e.repeat && ['attesa', 'tocca'].includes(pesca.fase) && ritira()) riarma(); return; }
+    if (k === 'r' && !e.shiftKey) { if (!e.repeat && pesca.fase === 'spin' && !pesca.inc) miraSpin(); else if (!e.repeat && ['attesa', 'tocca'].includes(pesca.fase) && ritira()) riarma(); return; }
     if (!'nyt+-='.includes(k) && !['shift', 'tab', 'control', 'alt', 'meta'].includes(k)) endPesca(); }
   if (combat) { e.preventDefault(); return combatKey(k); }
   if (modalOpen) { if ('icmrhkoubl'.includes(k)) closeModal(); else return; }

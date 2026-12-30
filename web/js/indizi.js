@@ -7,7 +7,7 @@ import { TOWNS } from './data.js';
 // r: il raggio della zona, in metri, con 0, 1, 2... indizi. certi: gli indizi che da soli bastano
 export const LUOGHI = {
   centro: { n: 'Il centro di accoglienza', r: [2600, 1100, 500], certi: ['vista', 'noto'], vicino: 700 },
-  grande: { n: 'Il centro grande, a nord', r: [15000, 7000, 3500, 1800], certi: ['vista'], vicino: 1500 },
+  grande: { n: 'Il centro grande, a nord', r: [15000, 7000, 3500, 1800], certi: ['vista', 'pilota'], vicino: 1500 },
   bunker: { n: 'La valle fra le montagne', r: [24000, 14000, 8000, 5000, 3000, 1500], certi: ['vista'], vicino: 3500 },
 };
 // c: { dir: da che parte sta il posto, km: quanta strada dalla tappa di prima, quota: a che altezza, z: la quota arrotondata }
@@ -25,6 +25,7 @@ export const INDIZI = {
     autista: { txt: () => 'I camion hanno risalito tutta la riva del lago, fino in cima. Dove l\'acqua finisce c\'è una piana, con le montagne attorno. Il centro grande è lì in mezzo.', da: 'Walter, autista' },
     radio: { txt: () => 'Alla radio i militari dicevano che per il centro grande i camion risalgono il lago, e che ci vuole un giorno.', da: 'i militari, alla radio' },
     nastro1: { txt: () => 'Un pezzo di nastro rosso legato a un paletto, all\'altezza della mano di un bambino. Un nodo solo. Stavano bene, e sono passati di qui.', da: 'un nastro rosso, lungo la strada' },
+    pilota: { txt: () => 'In cima al lago, dove si allarga la piana, c\'è un campo pieno di tende, con i camion dei militari fermi al cancello. Dal cielo si vede benissimo: è lì che hanno portato la gente dei paesi.', da: 'Nando, il pilota dell\'idrovolante' },
     vista: { txt: c => `Verso ${c.dir} la valle si allarga, e in mezzo alla piana ci sono file di tende che non finiscono più. Dev'essere il centro grande.`, da: 'quello che ho visto da lontano' },
   },
   bunker: {

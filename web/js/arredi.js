@@ -205,7 +205,7 @@ function piani(c, b, ox, oy, s, at) {
 // ---------- la porta d'ingresso vista da fuori ----------
 const LEGNI = ['#8f4a2c', '#2f5d4a', '#2f4c74', '#7a3030', '#6b4a2c', '#47603a'];
 const VETRINE = new Set(['bar', 'alimentari', 'supermercato', 'farmacia', 'ferramenta', 'armeria', 'brico', 'sport', 'elettronica', 'abbigliamento', 'panetteria', 'macelleria', 'vivaio', 'agrario', 'posta', 'banca', 'ospedale', 'ambulatorio', 'veterinario', 'municipio', 'scuola']);
-const PORTONI = new Set(['capannone', 'officina', 'pompieri', 'box', 'fienile', 'maneggio']);
+const PORTONI = new Set(['hangar', 'capannone', 'officina', 'pompieri', 'box', 'fienile', 'maneggio']);
 // x, y: il centro della soglia sul filo della facciata; a: la direzione verso l'esterno; w: larghezza in metri; stato: 'chiusa' | 'aperta' | 'rotta' | 'serratura'
 export function drawIngresso(c, x, y, a, w, s, b, stato, t = 0) {
   const W = w * s, col = LEGNI[Math.floor(hash(b.x0, b.y0, 47) * LEGNI.length)], tenda = { bar: '#7a2f2a', farmacia: '#2f8a4c', posta: '#d2b93a', banca: '#2f4c74', carabinieri: '#1f2f55' }[b.kind] || col;

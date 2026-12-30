@@ -6,6 +6,7 @@ import { drawEnergy } from './energia.js';
 import { drawCharacter } from './character.js';
 import { drawBarricata } from './barricate.js';
 import { drawArredi, drawIngresso, isArredo } from './arredi.js';
+import { drawHangar } from './volo.js';
 import { drawBuildingTop, drawRealSign, drawCanopy, shade } from './buildings.js';
 import { drawAia, drawStalla } from './stalla.js';
 // colore dei muri secondo l'edificio
@@ -464,6 +465,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if (b.canopy) drawCanopy(c, b, ox, oy, s, [camX * s - ox, camY * s - oy]);
     if ((b.noRoof && b.kind !== 'cantiere') || b === inB || (inB && b.x0 === inB.x0 && b.y0 === inB.y0)) continue;
     if (b.poly) { // edifici reali: il tetto segue la sagoma vera
+      if (b.volo) { drawHangar(c, b, ox, oy, s, innevato(lot) || extra.snow > .2); roofDoors(c, b, ox, oy, s, mods); continue; }
       if (SPECIALI.has(b.kind)) { drawSpeciale(c, b, centro(), ox, oy, s, innevato(lot) || extra.snow > .2); roofDoors(c, b, ox, oy, s, mods); continue; }
       c.save(); c.beginPath(); b.poly.forEach(([x, y], i) => i ? c.lineTo(x * s - ox, y * s - oy) : c.moveTo(x * s - ox, y * s - oy)); c.closePath(); c.clip();
       drawBuildingTop(c, b, ox, oy, s, lot.destr, innevato(lot) || extra.snow > .2); c.restore();

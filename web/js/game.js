@@ -1501,6 +1501,7 @@ function contextActions() {
   if (dayLight() < 0.5 && lightOn() && curfew()) A.push(['light', 'Spegni la luce', 'Di notte ti vedono da lontano', 'T', 't']);
   { const cp = !e.b && !st.horse && cpVicino(); if (cp) A.push(['hand', cpMil(cp) ? 'Fruga nel presidio abbandonato' : 'Fruga nell\'auto di servizio', cpMil(cp) ? 'Casse sfondate, un camion vuoto' : 'L\'hanno lasciata qui, le portiere aperte', '', () => cpFruga(cp)]); }
   missAzioni(A); abbAzioni(A);
+  { const n = !combat && npcs.find(n => soldatoOstile(n) && tiSente(n)); if (n) A.push(['use', 'Alza le mani e parla', `${FZ.FAZ[fazDi(n)].n}: niente scontro`, 'Clic dx', () => treguaPanel(n), true]); }
   { const n = !foe && npcs.find(n => n.hp > 0 && n.person?.kind === 'militare' && !n.hostile && n.state !== 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6); if (n) A.push(['heal', n.ferito ? 'Soccorri il ferito' : n.capoG ? 'Parla con la Rinaldi' : n.person.faz && !n.cp ? `Parla con i ${FZ.chi(n.person.faz)}` : 'Parla con i militari', n.ferito ? 'Servono delle bende' : n.capoG ? 'Comanda lei, qui' : n.person.faz === 'r' ? 'La loro versione, uno scambio, notizie' : 'Una razione, un medico, notizie', 'Clic dx', () => milPanel(n)]); }
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
@@ -2320,7 +2321,7 @@ function goalsList() { // visto: ci sei già stato
   { // chi comanda: solo quello che hai scoperto, passandoci o perché te l'hanno detto
     const lon = p => distTo(...postoXY(p)), N = postiNoti().filter(p => lon(p) < 25000).sort((a, b) => lon(a) - lon(b)).slice(0, 5);
     if (fr?.vero && !st.bk?.trovati && !N.some(p => p.faz === 'l')) { const p = postiFaz(25).find(p => p.faz === 'l' && !postoGiu(p)); if (p) { const q = postoXY(p); add2('lealisti', 'Trovare i lealisti', 'Sono stati loro a portare via i rifugiati. Qualcuno deve sapere dove. Cerca una stella bianca sui pali, o chiedi a chi incontri.', [q[0] + 500, q[1] - 400]); G2[G2.length - 1].r = 1300; } }
-    for (const p of N) add2('faz:' + p.id, p.n, postoGiu(p) ? 'Adesso è vuoto: per qualche giorno qui non comanda nessuno.' : p.faz === 'l' ? `Un posto dei lealisti. ${fazTxt(st.faz.l)} ${fr?.vero && !luogoNoto('bunker') ? 'Hanno portato loro i rifugiati a nord: chiedi.' : 'Curano i feriti e hanno notizie.'}` : `Una zona dei reazionari. ${fazTxt(st.faz.r)} ${fazOstile('r') ? 'Meglio girarci al largo.' : 'Scambiano roba, e qui le bande non entrano.'}`, postoXY(p));
+    for (const p of N) add2('faz:' + p.id, p.n, postoGiu(p) ? 'Adesso è vuoto: per qualche giorno qui non comanda nessuno.' : p.faz === 'l' ? `Un posto dei lealisti. ${fazCome('l')} ${fr?.vero && !luogoNoto('bunker') ? 'Hanno portato loro i rifugiati a nord: chiedi.' : 'Curano i feriti e hanno notizie.'}` : `Una zona dei reazionari. ${fazCome('r')} ${fazOstile('r') ? 'Meglio girarci al largo.' : 'Scambiano roba, e qui le bande non entrano.'}`, postoXY(p));
     for (const b of bandeNote().filter(b => b !== NORD && !st.bande[b.id].sciolta && Math.hypot(b.x - km()[0], b.y - km()[1]) < 8).sort((p, q) => Math.hypot(p.x - km()[0], p.y - km()[1]) - Math.hypot(q.x - km()[0], q.y - km()[1])).slice(0, 2)) { const B = st.bande[b.id];
       add2('banda:' + b.id, `Il territorio di una banda: ${b.n}`, `${passOk(b) ? 'Hai pagato: per ora ti lasciano passare.' : B.ostile ? 'Hai versato il loro sangue: se ti vedono, sparano.' : paga(b) ? 'Chi passa di lì paga.' : 'Prendono tutto quello che trovano.'} ${B.persi ? `Hanno già perso ${B.persi === 1 ? 'un uomo' : `${B.persi} uomini`}: se ne perdono abbastanza, la zona torna libera.` : 'Aggirali, oppure indeboliscili: se perdono abbastanza uomini si sfaldano.'}`, [b.x / TILE, b.y / TILE]); }
     if (bandeNote().includes(NORD) && Math.hypot(BLOCCO.x - gx(), BLOCCO.y - gy()) < 12000) add2('banda:nord', 'Il blocco sulla statale', `${passOk(NORD) ? 'Hai pagato: per oggi si passa.' : bloccoGiu() ? 'Per ora è sgombro.' : ricercato() ? 'Lì ti cercano: ti sparano appena ti vedono.' : 'Si paga, si combatte, o si trova un\'altra strada.'} Lo tengono ${NORD.n}.`, [BLOCCO.x, BLOCCO.y]); }
@@ -5118,7 +5119,7 @@ function openHelp() {
   <h4>Trappole</h4><p>Da Crea (C), scheda Trappole: lacci, pietre e gabbie per la selvaggina; punte, fosse, reti e tagliole per gli animali grossi e per gli uomini; fili con i barattoli per l'allarme; armi ed esplosivi a filo. Quelle per la selvaggina lavorano da sole nelle ore, meglio con un'esca e lontano dalle case. Le altre scattano quando qualcuno ci passa sopra: attira chi ti insegue, o mettile davanti alla porta. Clic destro per controllarle, riarmarle, disinnescarle. Le tue le conosci e i percorsi ci girano attorno, ma se ci corri sopra da tastiera scattano anche per te.</p>
   <h4>I primi sette giorni: il coprifuoco</h4><p>In paese restano carabinieri e polizia. Presidiano alcuni posti di blocco sulle strade principali, con l'auto di servizio (un vecchio fuoristrada senza elettronica, o un mezzo militare schermato: tutto il resto, qui, l'impulso l'ha bruciato) e i lampeggianti accesi giorno e notte, e ogni tanto passa una pattuglia a piedi. Fermano chiunque sia in strada: se ti vedono ti inseguono, se ti raggiungono ti fermano e ti sequestrano armi e provviste. Alla terza volta ti trasferiscono in un centro di raccolta lontano e la partita finisce. I lampeggianti si vedono da centinaia di metri: con la luce spenta, di notte, puoi vederli senza essere visto e girare al largo. Con la torcia accesa ti notano da lontano anche loro. Vicino all'auto i fari illuminano la strada. Gli agenti non entrano negli edifici: entra e aspetta. Nei primi tre giorni non ci sono predoni. Dal giorno 3 compaiono sbandati isolati, affamati e poco pericolosi; dal settimo gruppi di predoni. Loro entrano negli edifici, attaccano e ti derubano. Correre ti rende più visibile; il buio ti nasconde, se tieni la luce spenta.</p>
   <h4>Dal settimo giorno: il collasso</h4><p>All'alba del settimo giorno carabinieri e polizia abbandonano i posti di blocco: niente più coprifuoco, e nessuno a cui chiedere aiuto. Le auto di servizio vuote si possono perquisire. I pochi militari superstiti tengono qualche presidio di soccorso agli incroci, col camion e la gente in fila: non ti fermano, e a loro puoi chiedere una razione, cure e notizie, dare una mano o donare medicinali. Non dureranno: entro due settimane dall'attacco se ne vanno anche loro. Intanto, fra il giorno 7 e il 15, le bande organizzate si prendono dei territori, che crescono di giorno in giorno. Li riconosci dai segni di vernice sulle strade e dalla fascia colorata al braccio dei loro uomini: dentro, i gruppi sono più numerosi e armati. Qualche banda chiede un pedaggio e poi ti lascia in pace per tre giorni; se attacchi i loro, il patto salta. Chi incontri e la radio possono dirti da che parte stanno, ma sulle mappe (M) e nel diario (J) un territorio compare solo quando trovi i loro segni o hai a che fare con loro. In montagna non arrivano.</p>
-  <h4>Lealisti e reazionari</h4><p>Dal giorno dopo il collasso chi portava una divisa è diviso in due. I lealisti hanno una fascia bianca con la stella: sono rimasti ai loro compiti, curano, danno razioni. I reazionari hanno una fascia color ruggine: si sono presi armi e mezzi e tengono l'ordine nelle loro zone, dove sbandati e bande non girano. Clic destro per parlare: puoi sentire la loro versione, dare una mano, donare medicinali, scambiare roba con i reazionari. Aiutarli migliora come ti vedono; attaccarli ti rende un nemico per diversi giorni. Lealisti, reazionari, sbandati e bande sono tutti nemici fra loro: quando si incontrano si sparano. Stai fuori dalla linea di tiro, prendi le parti di qualcuno se vuoi, e dopo guarda se c'è un ferito da soccorrere. I loro posti compaiono fra gli obiettivi (L), sulle mappe (M) e nel diario (J) quando li trovi, o quando te ne parla qualcuno.</p>
+  <h4>Lealisti e reazionari</h4><p>Dal giorno dopo il collasso chi portava una divisa è diviso in due. I lealisti hanno una fascia bianca con la stella: sono rimasti ai loro compiti, curano, danno razioni. I reazionari hanno una fascia color ruggine: si sono presi armi e mezzi e tengono l'ordine nelle loro zone, dove sbandati e bande non girano. Clic destro per parlare: puoi sentire la loro versione, dare una mano, donare medicinali, scambiare roba con i reazionari. Aiutarli migliora come ti vedono; attaccarli ti rende un nemico per diversi giorni. Anche da nemico puoi parlare: clic destro su uno di loro, o «Alza le mani e parla» durante lo scontro. Posi l'arma, hai un giorno di tregua, e se in quel tempo dai una mano, doni medicinali o soccorri un ferito fate pace. Se attacchi durante la tregua, per mezza giornata non ti ascoltano più. Lealisti, reazionari, sbandati e bande sono tutti nemici fra loro: quando si incontrano si sparano. Stai fuori dalla linea di tiro, prendi le parti di qualcuno se vuoi, e dopo guarda se c'è un ferito da soccorrere. I loro posti compaiono fra gli obiettivi (L), sulle mappe (M) e nel diario (J) quando li trovi, o quando te ne parla qualcuno.</p>
   <h4>Chi comanda le bande</h4><p>Ogni banda ha un capo. Se ne perde molti, di uomini, prima o poi scende in strada anche lui. Senza di lui la banda si sfalda, ma ucciderlo può avere un seguito: anche i capi hanno una famiglia. Se diventi ricercato, ti cercano all'aperto e bussano alle porte: conviene spostarsi spesso, stare in alto o sull'acqua, e non fidarsi di chiunque. E non tutte le strade sono aperte: davanti a un blocco si paga, si combatte, o si trova un altro modo di passare.</p>
   <h4>In montagna</h4><p>Salendo la gente si dirada: sopra gli ${VUOTO} metri non ci sono bande, predoni né posti di blocco, e quasi tutte le case sono vuote. Solo di rado incontri qualcuno, da solo. Lassù vivono caprioli, cervi, camosci, cinghiali, volpi, lepri e, oltre i 1700 metri, stambecchi: scappano se ti avvicini, meno se vai furtivo, e si possono cacciare. Restano i pericoli veri della montagna: lupi, orsi e freddo.</p>
   <h4>Incendi</h4><p>Dal settimo giorno in città e dove girano sbandati e predoni scoppiano incendi, sempre più spesso, e nessuno li spegne. Il fumo e il bagliore si vedono da lontano: un segnale al bordo dello schermo dice da che parte e quanto manca, e sulle mappe c'è una fiamma. In una casa che brucia non si entra, e dopo non resta niente da prendere. Da vicino il fuoco scalda, ma attaccato alle fiamme ti ustioni, e la luce attira gente.</p>
@@ -5697,7 +5698,7 @@ function bloccoLuci(lights, s, rox, roy) { if (!bloccoVede() || bloccoGiu()) ret
 // Testi, posizioni e disegni in fazioni.js. Dal giorno dopo il collasso le due fazioni hanno dei posti sul territorio, e chi porta le armi spara a tutti gli
 // altri: lealisti, reazionari, sbandati e bande sono nemici fra loro (guerra). st.faz = { l, r: come ti vedono, sa: quando hai scoperto che ci sono,
 // come: da chi, cap: il capitolo letto, note: { id: 1 } i posti che conosci, p: { id: [x, y] } dove sono di preciso, giu: { id: fino a quando } i posti
-// vuoti, prox: il prossimo scontro, sentite: { l, r } quante versioni, cura, raz, mano: l'ultimo giorno in cui te le hanno date }
+// vuoti, tregua: { l, r } fino a quando parlano con te anche se sei un nemico, rotta: { l, r } quando l'hai violata, prox: il prossimo scontro, sentite: { l, r } quante versioni, cura, raz, mano: l'ultimo giorno in cui te le hanno date }
 // st.frattura = { t: quando sei entrato nel centro grande, v: { id: minuto } i segni, capo: hai parlato con la Rinaldi, vero, ostile, persi }
 const fazS = () => st.faz ||= { l: 0, r: 0, note: {}, p: {}, giu: {}, sentite: {} };
 const fazAttive = () => st.t >= T_CROLLO + 1440;
@@ -5707,7 +5708,8 @@ const postoGiu = p => (st.faz?.giu?.[p.id] || 0) > st.t;
 const postiNoti = () => fazAttive() ? Object.keys(st.faz?.note || {}).map(id => FZ.postoDaId(id, fazSeme())).filter(Boolean) : [];
 const zoneNote = () => [...bandeNote(), ...postiNoti()];
 const postoXY = p => st.faz?.p?.[p.id] || [p.x / TILE, p.y / TILE];
-const fazOstile = f => (st.faz?.[f] || 0) <= FZ.NEMICO;
+const fazNemico = f => (st.faz?.[f] || 0) <= FZ.NEMICO, tregua = f => (st.faz?.tregua?.[f] || 0) > st.t;
+const fazOstile = f => fazNemico(f) && !tregua(f);
 const zonaFaz = (kx, ky) => fazAttive() ? FZ.postiVicini(kx, ky, 2, st.t / 1440, fazSeme()).find(p => !postoGiu(p) && Math.hypot(p.x - kx, p.y - ky) < raggio(p, st.t / 1440, Math.atan2(ky - p.y, kx - p.x))) || null : null;
 const fazSicura = (x, y) => { const z = zonaFaz(x * TILE, y * TILE); return !!z && !fazOstile(z.faz); }; // dove comandano loro gli sbandati e le bande non girano
 // a che punto è la storia del centro grande: prima, notte, dopo
@@ -5719,12 +5721,42 @@ function fazVoce() { // qualcuno ti dice dove sta il posto più vicino che non c
   const p = postiFaz(16).find(p => !st.faz?.note?.[p.id] && !postoGiu(p)); if (!p) return ''; fazNota(p); fazSa('voce'); const [kx, ky] = km(), d = Math.hypot(p.x - kx, p.y - ky);
   return `${p.faz === 'l' ? `C'è un posto dei lealisti, ${p.n}` : `C'è una zona tenuta dai reazionari, ${p.n}`}: ${fmtDist(d * 1000)} verso ${dirOf(p.x - kx, p.y - ky)}. ${FZ.FAZ[p.faz].d}`;
 }
-const fazTxt = v => v <= FZ.NEMICO ? 'Ti sparano a vista.' : v < 0 ? 'Non si fidano di te.' : v >= FZ.AMICO ? 'Ti considerano uno di loro.' : v > 0 ? 'Ti vedono di buon occhio.' : 'Per loro sei uno qualunque.';
+const fazCome = f => fazNemico(f) && tregua(f) ? 'C\'è una tregua, ma per loro sei ancora un nemico.' : fazTxt(st.faz?.[f] || 0);
+const fazTxt = v => v <= FZ.NEMICO ? 'Ti sparano a vista, ma puoi alzare le mani e chiedere di parlare (clic destro su di loro).' : v < 0 ? 'Non si fidano di te.' : v >= FZ.AMICO ? 'Ti considerano uno di loro.' : v > 0 ? 'Ti vedono di buon occhio.' : 'Per loro sei uno qualunque.';
 function fazVoto(f, v, perche) { // come ti vedono cambia; se diventi un nemico, lo sanno subito tutti
-  const F = fazS(), era = fazOstile(f), e = FZ.FAZ[f]; F[f] = Math.max(-8, Math.min(8, (F[f] || 0) + v));
+  const F = fazS(), era = fazOstile(f), e = FZ.FAZ[f], T = tregua(f);
+  if (T && v > 0) F[f] = Math.max(F[f] || 0, FZ.NEMICO); // durante la tregua basta un gesto per fare pace
+  F[f] = Math.max(-8, Math.min(8, (F[f] || 0) + v));
+  if (T && (v < 0 || !fazNemico(f))) { delete F.tregua[f]; if (v < 0) (F.rotta ||= {})[f] = st.t; else { log(`Hai fatto pace: ${e.n.toLowerCase()} non ti considerano più un nemico.`, '#8fb36a'); racconta(st, '', `Ho fatto pace con ${f === 'l' ? 'i lealisti' : 'i reazionari'}. Ho alzato le mani, e mi hanno ascoltato.`, luogo()); } }
   if (perche) log(perche, v < 0 ? '#d04a3a' : '#8fb36a');
   if (!era && fazOstile(f)) { log(`${e.n} adesso ti considerano un nemico. Ci vorrà del tempo.`, '#d04a3a'); racconta(st, '', `${e.n} mi considerano un nemico. Dove li vedo, devo cambiare strada.`, luogo()); for (const n of npcs) if (n.person?.faz === f && !n.grande && !n.ferito && !ceduto(n)) n.hostile = true; }
   save();
+}
+// ---------- la tregua: le mani in alto, e si parla anche da nemici ----------
+const soldato = n => n.type === 'civile' && n.person?.kind === 'militare', fazDi = n => n.person.faz || 'l';
+const soldatoOstile = n => soldato(n) && n.hp > 0 && !n.ferito && !ceduto(n) && (n.hostile || n.state === 'chase');
+const VOCE_M = 40, ROTTA = 12 * 60; // fin dove ti sentono; per quanto non ti ascoltano, se hai violato una tregua
+const tiSente = n => !hiddenFrom(n) && Math.hypot(n.x - st.x, n.y - st.y) < VOCE_M && lineOfSight(st.x, st.y, n.x, n.y, st.mods);
+const treguaNo = f => { const t = st.faz?.rotta?.[f]; return t != null && st.t - t < ROTTA ? `L'ultima volta hai sparato durante una tregua, e per ora non ti ascoltano. Riprova fra ${Math.ceil((ROTTA - (st.t - t)) / 60)} ore.` : ''; };
+function treguaFa(n) { // posi l'arma: loro abbassano le loro
+  const f = fazDi(n), F = fazS(); st.wield = 'pugni'; st.hidden = false; if (aim) endAim();
+  if (fazNemico(f)) (F.tregua ||= {})[f] = st.t + 1440; if (n.grande && st.frattura) st.frattura.ostile = 0;
+  for (const m of npcs) if (soldato(m) && fazDi(m) === f && m.hp > 0 && !ceduto(m) && !!m.grande === !!n.grande) { m.hostile = m.provocato = m.shotAt = m.sottoTiro = false; m.fazT = 0; fazAiuti.delete('t' + m.group); if (['chase', 'allerta'].includes(m.state)) { m.state = 'wary'; m.lost = 0; } m.calm = 6; }
+  save(); const detto = 'Posi l\'arma e alzi le mani. Si guardano. Poi, uno alla volta, abbassano i fucili.';
+  log(`${detto}${fazNemico(f) ? ' La tregua dura un giorno. Se in questo tempo dai una mano, doni medicinali o soccorri uno dei loro, è pace.' : ''}`, '#8fb36a');
+  n.cp ? milPanel(n) : fazPanel(n, `${detto} «Va bene. Parla.»${fazNemico(f) ? ' Hai un giorno di tregua: dai una mano o dona dei medicinali, e sarà pace.' : ''}`);
+}
+function treguaPanel(n) {
+  if (!tiSente(n)) return log('Da qui non ti sentono: devi vederli in faccia, e stare più vicino.');
+  const f = fazDi(n), no = treguaNo(f), row = (id, a, b, l, dis) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-m="${id}" ${dis ? 'disabled' : ''}>${l}</button></div></div>`;
+  openModal('Ti tengono sotto tiro', `<p>${n.grande ? 'Li hai attaccati al centro grande, e se lo ricordano.' : `${FZ.FAZ[f].n} ti considerano un nemico: hai attaccato qualcuno dei loro.`} Se vuoi parlare, è adesso.</p><div class="list">
+    ${row('mani', 'Posa l\'arma e alza le mani', no || 'Abbassano le armi e ti ascoltano. Niente scontro.', 'Parla', !!no)}
+    ${row('att', 'Attacca', 'La voce arriverà anche agli altri.', 'Attacca')}</div><div class="row" style="margin-top:10px"><button id="mGo">Allontanati</button></div>`, b => {
+    b.querySelector('#mGo').onclick = closeModal;
+    b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { closeModal(); if (n.hp <= 0 || !npcs.includes(n)) return; x.dataset.m === 'mani' ? treguaFa(n) : action = { type: 'npc', n }; }); });
+}
+function treguaFinita() { // il giorno è passato senza un gesto
+  const T = st.faz?.tregua; if (T) for (const f in T) if (T[f] <= st.t) { delete T[f]; if (!fazNemico(f)) continue; log(`La tregua con ${f === 'l' ? 'i lealisti' : 'i reazionari'} è finita.`, '#d04a3a'); for (const m of npcs) if (soldato(m) && fazDi(m) === f && !m.grande && !m.ferito && !ceduto(m)) m.hostile = true; }
 }
 const fazCaduto = n => { if (n.fpost) { const P = fazS().persi ||= {}; P[n.fpost] = (P[n.fpost] || 0) + 1; } if (n.grande) (st.frattura ||= { v: {} }).persi = (st.frattura.persi || 0) + 1; }; // un posto si svuota solo se li perde quasi tutti
 const fazAiuti = new Set(); // gli scontri in cui hai già preso le parti di qualcuno
@@ -5809,7 +5841,7 @@ function scontroNasce(coppia) {
 // ---------- i posti e le pattuglie ----------
 let fazT = 0, pattT = 0;
 function fazStep(dt) {
-  if ((fazT -= dt) > 0) return; fazT = 1; if (!crollo() || !st.homeAt) return; const F = fazS();
+  if ((fazT -= dt) > 0) return; fazT = 1; if (!crollo() || !st.homeAt) return; const F = fazS(); treguaFinita();
   for (const n of npcs) if (n.viaFra && (n.viaFra -= 1) <= 0) { n.viaFra = 0; if (n.hp > 0 && n.state !== 'chase' && !n.home) setVia(n, 1); }
   scontroFine(); if (!fazAttive()) return;
   if ((F.perdono ??= day()) !== day()) { F.perdono = day(); for (const f of ['l', 'r']) if (F[f] < 0 && day() % 2) F[f]++; } // col tempo si dimentica
@@ -5817,7 +5849,7 @@ function fazStep(dt) {
   if (isPocket(st.x) || combat || stormOff() || view !== 'local') return;
   const z = zonaFaz(...km()), id = z?.id || null;
   if (id !== (F.in || null)) { F.in = id; if (z) { const nuova = fazNota(z); fazSa('posto'); if (nuova) sting('discover');
-    log(`${nuova ? (z.faz === 'l' ? `Sui pali c'è una stella bianca, dipinta con cura: qui stanno i lealisti, ${z.n}.` : `Sui muri un portone color ruggine, e una scritta: «Qui ci pensiamo noi». Zona dei reazionari, ${z.n}.`) + ' È segnato sulle mappe (M) e fra gli obiettivi (L).' : z.faz === 'l' ? `Di nuovo la stella bianca: ${z.n}.` : `Di nuovo il segno del portone: ${z.n}.`} ${fazTxt(F[z.faz])}`, fazOstile(z.faz) ? '#d04a3a' : '#e8d27a');
+    log(`${nuova ? (z.faz === 'l' ? `Sui pali c'è una stella bianca, dipinta con cura: qui stanno i lealisti, ${z.n}.` : `Sui muri un portone color ruggine, e una scritta: «Qui ci pensiamo noi». Zona dei reazionari, ${z.n}.`) + ' È segnato sulle mappe (M) e fra gli obiettivi (L).' : z.faz === 'l' ? `Di nuovo la stella bianca: ${z.n}.` : `Di nuovo il segno del portone: ${z.n}.`} ${fazCome(z.faz)}`, fazOstile(z.faz) ? '#d04a3a' : '#e8d27a');
     if (nuova) { diaryAdd('cronaca', z.faz === 'l' ? `Ho trovato un posto dei lealisti, ${z.n}.` : `Qui comandano i reazionari: ${z.n}.`, 'i segni sui muri e sui pali'); save(); } } }
   for (const p of postiFaz(.9)) {
     if (!F.p[p.id]) { const c = [p.x / TILE, p.y / TILE]; if (distTo(...c) > 600 || !missCopre(Math.floor(c[0]) - 60, Math.floor(c[1]) - 60) || !missCopre(Math.floor(c[0]) + 60, Math.floor(c[1]) + 60)) continue; const s = missSpiazzo(c, [0, 160]) || missSpiazzo(c, [60, 260], 3); if (!s) { fazT = 6; continue; }
@@ -5849,10 +5881,10 @@ function feritoPanel(n) {
   });
 }
 function fazPanel(n, detto = '') {
-  const p = n.person, f = p.faz, F = fazS(), e = FZ.FAZ[f], v = F[f] || 0; if (n.ferito) return feritoPanel(n); if (n.hostile || n.state === 'chase') return; fazSa('voce'); n.state = 'wary'; n.calm = 6; meet(p);
+  const p = n.person, f = p.faz, F = fazS(), e = FZ.FAZ[f], v = F[f] || 0; if (n.ferito) return feritoPanel(n); if (soldatoOstile(n)) return treguaPanel(n); fazSa('voce'); n.state = 'wary'; n.calm = 6; meet(p);
   if (n.capoG) return rinaldiPanel(n); const oggi = k => F[k + f] === day(), med = ['bende', 'disinfettante', 'antibiotici', 'antidolorifici', 'kit_medico'].find(k => has(k)), malato = st.bleed || st.hp < 70;
   const row = (id, a, b, l, dis) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-m="${id}" ${dis ? 'disabled' : ''}>${l}</button></div></div>`;
-  openModal(f === 'l' ? 'Un lealista' : 'Un reazionario', `<p>${esc(p.name)}, ${esc(p.role)}. ${p.clues[0]} ${esc(p.story)}</p>${detto ? `<p>${detto}</p>` : ''}<p class="need">${e.n}: ${fazTxt(v).toLowerCase()}</p><div class="list">
+  openModal(f === 'l' ? 'Un lealista' : 'Un reazionario', `<p>${esc(p.name)}, ${esc(p.role)}. ${p.clues[0]} ${esc(p.story)}</p>${detto ? `<p>${detto}</p>` : ''}<p class="need">${e.n}: ${fazCome(f).toLowerCase()}</p><div class="list">
     ${row('parla', f === 'l' ? 'Chiedi degli altri, i reazionari' : 'Chiedi degli altri, i lealisti', 'Come la raccontano loro.', 'Parla')}
     ${row('news', 'Chiedi notizie', 'Delle bande, delle strade, di chi comanda qui attorno.', 'Chiedi')}
     ${st.frattura?.registroF || st.frattura?.v?.registro || st.fam >= 5 ? f === 'l' ? row('fam', 'Chiedi dei rifugiati del centro grande', 'Li hanno portati via loro, verso nord.', 'Chiedi') : '' : ''}
@@ -5917,7 +5949,7 @@ function fazSegni(c, s, rox, roy, now) {
 }
 function fazDiario() { // nella scheda «Persone e bande»
   const F = st.faz; if (!F?.sa) return ''; const N = postiNoti();
-  return `<h4>Lealisti e reazionari</h4><div class="list">${['l', 'r'].map(f => `<div class="it"><div><strong style="color:${FZ.FAZ[f].col}">${FZ.FAZ[f].n}</strong><small>${FZ.FAZ[f].d} ${fazTxt(F[f] || 0)}</small></div></div>`).join('')}${N.map(p => `<div class="it"><div>${esc(p.n)}${esc(bandaDove(p))}<small>${p.faz === 'l' ? 'Un posto dei lealisti.' : 'Una zona dei reazionari.'}${postoGiu(p) ? ' Adesso è vuoto.' : ''}</small></div></div>`).join('')}</div>${N.length ? '' : '<p class="k">Non sai ancora dove stanno. Chiedi in giro.</p>'}<p class="k">Lealisti, reazionari, sbandati e bande sono tutti nemici fra loro.</p>`;
+  return `<h4>Lealisti e reazionari</h4><div class="list">${['l', 'r'].map(f => `<div class="it"><div><strong style="color:${FZ.FAZ[f].col}">${FZ.FAZ[f].n}</strong><small>${FZ.FAZ[f].d} ${fazCome(f)}</small></div></div>`).join('')}${N.map(p => `<div class="it"><div>${esc(p.n)}${esc(bandaDove(p))}<small>${p.faz === 'l' ? 'Un posto dei lealisti.' : 'Una zona dei reazionari.'}${postoGiu(p) ? ' Adesso è vuoto.' : ''}</small></div></div>`).join('')}</div>${N.length ? '' : '<p class="k">Non sai ancora dove stanno. Chiedi in giro.</p>'}<p class="k">Lealisti, reazionari, sbandati e bande sono tutti nemici fra loro.</p>`;
 }
 // gli agenti ancora in servizio (e più avanti i soldati e la gente dei presidi finiti) se ne vanno
 function crolloStep() {
@@ -5944,8 +5976,9 @@ function milFigures(cp) { return binoFigures('m' + cp.id, () => Array.from({ len
 // il presidio: soldati allo stremo, con poca roba per troppa gente
 function milPanel(n) {
   if (n?.person?.faz && !n.cp) return fazPanel(n);
+  if (n && soldatoOstile(n)) return treguaPanel(n);
   const cp = n && cpById.get(n.cp), p = n?.person, S = cp && st.presidi?.[cp.id]; if (!S || !milActive(cp)) return log('«Non abbiamo più niente. Stiamo andando via anche noi.»');
-  if (n.state === 'chase' || n.hostile) return; n.state = 'wary'; n.calm = 4;
+  n.state = 'wary'; n.calm = 4;
   const left = cp.fine - day(), pronta = !(S.raz > st.t - PRESIDIO.ogni), dati = S.dati || 0, scorte = PRESIDIO.scorte + (S.doni || 0), malato = st.bleed || st.hp < 70, med = ['bende', 'disinfettante', 'antibiotici', 'antidolorifici', 'kit_medico'].find(k => has(k));
   const row = (id, a, b, l, dis) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-m="${id}" ${dis ? 'disabled' : ''}>${l}</button></div></div>`;
   openModal('Il presidio dei militari', `<p>${whoIs(p)}, ${esc(p.role)}. ${p.clues[0]} ${esc(p.story)}</p>
@@ -7945,6 +7978,7 @@ function npcStep(dt) {
         orso: ['L\'orso si gira di scatto, sbuffa e carica!', 'Sei troppo vicino all\'orso. Carica!'],
         civile: n.person?.faz ? ['«È lui! Quello che ha sparato ai nostri!»', '«Fermo! Butta l\'arma!»', '«Eccolo. Allargatevi.»'] : ['«Eccolo. Chiudi la porta, che non scappa.»', '«Hai sbagliato casa, amico.»', '«Lascia giù lo zaino e forse esci vivo.»'],
       }[n.type];
+      if (soldato(n)) return log(`${ndef(n).n}: «Fermo! Tu sei quello che ci ha attaccato!» Vengono verso di te. Clic destro su di loro per alzare le mani e parlare.`, '#d04a3a');
       const LT = { 1: ['«Ehi... hai da mangiare? Dammelo!»', 'Uno sbandato, gli occhi spiritati, ti viene incontro con un bastone.', '«Dammi lo zaino! Ho fame, capito?»'], 3: ['«Fianco sinistro! Non lasciatelo scappare!»', 'Un fischio, e gli uomini si aprono a ventaglio: sanno cosa fanno.', '«Quello lì. Prendetelo vivo, ha roba.»'] }[n.tier];
       log((LT || L)[n.id % (LT || L).length], n.type === 'agente' ? '#e8d27a' : '#d04a3a');
       if (n.tier && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
@@ -10114,6 +10148,7 @@ function cbAct(a, arg) {
     if (Math.random() < .85 && n) { for (const f of live()) if (uomo(f)) { f.gone = 'left'; setVia(f, 1); } cbLog(`Consegni metà delle provviste (${n} pezzi). Se ne vanno ridendo.`, '#e8d27a'); }
     else cbLog(n ? 'Prendono le provviste... e restano. Non basta.' : 'Non hai niente da dargli.', '#d04a3a');
   } else if (a === 'surrender') { const s = live().find(f => f.type === 'agente'); endCombat('captured'); return capture(s); }
+  else if (a === 'mani') { const n = live()[0]; if (!live().every(soldato) || treguaNo(fazDi(n))) return; endCombat('tregua'); return treguaFa(n); }
   else if (a === 'intima') {
     svela('Ti fai sentire: adesso sanno dove sei.'); const L2 = live().filter(uomo), ok = Math.random() < intimaP(); combat.prove++;
     if (ok) { cbLog('«Giù le armi! Adesso!» Si guardano. È finita.', '#8fb36a'); L2.sort((x, y) => x.cd - y.cd).forEach((f, i) => cede(f, i === 0 || Math.random() < .4)); }
@@ -10235,6 +10270,7 @@ function renderCombat() {
   if (has('spray')) A.push(['spray', 'Usa lo spray al peperoncino', t && t.cd <= 3 ? `85% · acceca per due turni · ne hai ${st.inv.spray}` : 'fino a 3 m', t && t.cd <= 3]);
   { const m = falcoLotta(); if (m) A.push(['uccello', `Manda ${m.name}`, `${Math.round(pDistrai(skl('falconeria')) * 100)}% · acceca per un turno, energia ${Math.round(m.forza)}%`, !!t]); }
   if (soldier) A.push(['surrender', 'Arrenditi', 'ti arrestano: perdi armi e metà delle provviste', true]);
+  if (!combat.ignoto && L.length && L.every(soldato)) { const no = treguaNo(fazDi(L[0])); A.push(['mani', 'Alza le mani e parla', no || 'posi l\'arma, lo scontro finisce', !no]); }
   if (bandit) A.push(['intima', 'Intima la resa', `${pct(intimaP())} · dipende da armi, compagno e quanti sono`, true]);
   if (bandit && !live().some(f => f.miss)) A.push(['pay', 'Consegna le provviste', 'metà del cibo e dell\'acqua, se ne vanno', true]);
   if (beast) A.push(['meat', 'Getta della carne', meat ? 'per distrarre cani e lupi' : 'non hai carne', meat]);
@@ -10349,6 +10385,15 @@ function findPath(sx, sy, gx, gy, goalAdj, thru, free) { // free: dove passa, se
   return null;
 }
 function screenToTile(mx, my) { if (!lastView) return null; return [(mx / lastView.k + lastView.ox) / lastView.s, (my / lastView.k + lastView.oy) / lastView.s]; }
+function clicParla(n) { // l'etichetta sotto il mouse, per chi col clic destro si parla e non si attacca. '': non è uno di questi
+  const N = n.person?.miss ? n.person.name : ndef(n).n;
+  if (n.state === 'resa') return `${N}: si è arreso · clic destro: decidi cosa farne`;
+  if (n.state === 'tratta') return `${N}: vuole trattare · clic destro: parla`;
+  if (n.type !== 'civile') return '';
+  if (soldatoOstile(n)) return `${N}: ti considera un nemico · clic destro: alza le mani e parla`;
+  if (n.state === 'chase' || n.held > 0) return '';
+  return `${N} · clic destro: ${n.ferito ? 'soccorri' : 'parla'}`;
+}
 function npcAtPoint(wx, wy) { return npcs.filter(n => n.hp > 0 && Math.hypot(n.x - wx, n.y - wy) < 0.9).sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy))[0] || null; }
 function tileLabel(tx, ty) {
   const t = tileAt(tx, ty, st.mods), k = tx + ',' + ty;
@@ -10416,6 +10461,7 @@ function onRightClick(mx, my, run) {
     if (n.state === 'resa') return resaPanel(n);
     if (n.held > 0 && !n.person?.child && vicinoPreso(n)) return presoPanel(n);
     if (n.state === 'tratta' && lineOfSight(st.x, st.y, n.x, n.y, st.mods)) return trattaPanel(n);
+    if (soldatoOstile(n)) return treguaPanel(n);
     if (n.state === 'friend') return dogPanel(n);
     if (n.lead || n.type === 'cavallo' && st.parkedHorse && n.hname === st.parkedHorse.name) return horsePanel(n);
     if (n.type === 'papera' && (st.boat || distTo(n.x, n.y) < PAPERA_M)) return distTo(n.x, n.y) < PAPERA_M + 2 ? paperaPanel(n) : boatTo(Math.floor(n.x), Math.floor(n.y), run);
@@ -10455,7 +10501,7 @@ function doAction() {
 function followPath(dt) {
   if (action && action.type === 'feed') {
     const n = action.n;
-    if (n.hp <= 0 || !npcs.includes(n) || n.state === 'chase') { action = n.state === 'chase' ? { type: 'npc', n } : null; return false; }
+    if (n.hp <= 0 || !npcs.includes(n) || n.state === 'chase') { action = n.state === 'chase' && n.type !== 'civile' ? { type: 'npc', n } : null; return false; } // volevi parlargli: se diventa ostile non lo attacchi da solo
     if (Math.hypot(n.x - st.x, n.y - st.y) < (n.type === 'civile' ? 6 : TAME[n.type] || n.type === 'papera' ? PAPERA_M : n.type === 'mucca' || n.type === 'cavallo' ? 3 : 2.6) && (n.type !== 'civile' || lineOfSight(st.x, st.y, n.x, n.y, st.mods))) { path = null; action = null; st.dir = Math.atan2(n.y - st.y, n.x - st.x); n.type === 'civile' ? (n.person.child ? log(`${whoIs(n.person)} si nasconde dietro un adulto e non ti parla.`) : personPanel(n.person, n, n.bldKey ? st.people?.[n.bldKey] : null)) : n.type === 'cane' ? dogPanel(n) : TAME[n.type] ? tamePanel(n) : n.type === 'papera' ? paperaPanel(n) : animalPanel(n); return false; }
     repathT -= dt;
     if (repathT <= 0) { repathT = 0.5; if (!startPath(Math.floor(n.x), Math.floor(n.y), true, false)) { action = null; return false; } }
@@ -11016,9 +11062,9 @@ function render(dt) {
     if (view === 'local') renderBino(s, rox, roy, cps);
     if (view === 'local') renderAim(e, s, rox, roy, snowA, Math.max(0, Math.min(darkMax, dark)));
     if (view === 'local' && hoverMouse && !modalOpen && !aim && !bino && !pesca) {
-      let lab = hoverNpc ? (hoverNpc.person?.miss ? `${hoverNpc.person.name} · clic destro: parla` : hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom && !NPC_DEF[hoverNpc.type].wild) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
+      let lab = hoverNpc ? (clicParla(hoverNpc) || (hoverNpc.person?.miss ? `${hoverNpc.person.name} · clic destro: parla` : hoverNpc.state === 'friend' ? `${st.dog?.name || 'Il tuo cane'} · clic destro` : (hoverNpc.type === 'cane' || NPC_DEF[hoverNpc.type].dom && !NPC_DEF[hoverNpc.type].wild) && hoverNpc.state !== 'chase' ? `${NPC_DEF[hoverNpc.type].n} · clic destro: avvicinati` : `${ndef(hoverNpc).n} · corre ${(NPC_DEF[hoverNpc.type].run / WALK).toFixed(1)}× il tuo passo · clic destro: attacca`)) : hoverTile ? (place ? 'Clic sinistro: costruisci qui' : (tileLabel(hoverTile[0], hoverTile[1]) ? tileLabel(hoverTile[0], hoverTile[1]) + ' · clic destro' : null)) : null;
       const hu = !hoverNpc && !place && uccelloA(...screenToTile(...hoverMouse)); if (hu) lab = hu.mio ? `${ilTuo(hu.mio)} · clic destro` : `${SPECIE[hu.k].n}${UCCELLI[hu.k] ? ' · clic destro' : ''}`;
-      if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
+      if (lab) { ctx.font = '600 13px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'left'; const w = ctx.measureText(lab).width; ctx.fillStyle = 'rgba(15,16,18,.85)'; ctx.fillRect(hoverMouse[0] + 14, hoverMouse[1] + 10, w + 14, 24); ctx.fillStyle = hoverNpc && !(clicParla(hoverNpc) && !soldatoOstile(hoverNpc)) ? '#e07a5a' : '#efe7d6'; ctx.fillText(lab, hoverMouse[0] + 21, hoverMouse[1] + 27); }
     }
     if (view === 'local') {
       if ((hudTick += dt) > 0.25) { hudTick = 0; updateHud(); }
@@ -11387,7 +11433,7 @@ Object.assign(window.dbg, { vend: { step: () => { vendT = 0; vendStep(1); }, blo
 Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });
 Object.assign(window.dbg, { ignoto: { sa: n => saDiTe(n), occhio: n => occhio(n), vede: n => tiVede(n), scontro: () => combat }, startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r), toScreen: (x, y) => [(x * lastView.s - lastView.ox) * lastView.k, (y * lastView.s - lastView.oy) * lastView.k], trapStep: dt => trapStep(dt), trapHours: () => trapHours(), trapPanel: (x, y) => structPanel(x, y, structAt(x, y).id), trapRaid: (b, n, t) => trapRaid(b, n, t), raidStart: b => raidStart(b, false), presoPanel: n => presoPanel(n), recipe: (id, x, y) => { place = { r: RECIPES.find(r => r.struct === id) }; placeStruct(x, y); } });
 
-Object.assign(window.dbg, { faz: { FZ, S: fazS, posti: r => postiFaz(r), step: () => { fazT = 0; fazStep(1); }, scontro: c => scontroNasce(c), sa: c => fazSa(c), voce: () => fazVoce(), voto: (f, v) => fazVoto(f, v), ora: () => scontroOra, panel: n => fazPanel(n), xy: p => postoXY(p), punti: () => fraPunti(), guarda: k => fraGuarda(k), angolo: () => fraAngolo(), zona: () => zonaFaz(...km()), schiera, inScena: () => inScena(), goals: () => goalsList() } });
+Object.assign(window.dbg, { faz: { FZ, S: fazS, posti: r => postiFaz(r), step: () => { fazT = 0; fazStep(1); }, scontro: c => scontroNasce(c), sa: c => fazSa(c), voce: () => fazVoce(), voto: (f, v) => fazVoto(f, v), ora: () => scontroOra, panel: n => fazPanel(n), clicParla, soldatoOstile, tregua, dx: (x, y) => onRightClick(x, y), act: a => cbAct(a), xy: p => postoXY(p), punti: () => fraPunti(), guarda: k => fraGuarda(k), angolo: () => fraAngolo(), zona: () => zonaFaz(...km()), schiera, inScena: () => inScena(), goals: () => goalsList() } });
 
 // ================= AVVIO =================
 (async () => {

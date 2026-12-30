@@ -382,7 +382,7 @@ function friendStep(n, dt, api, dist) {
 }
 
 export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo questi (chi si vede nel binocolo)
-  for (const n of list || npcs) {
+  for (const n of list || npcs) { if (n.stiva) continue; // nella stiva dell'aereo
     const x = n.x * s - ox, y = n.y * s - oy;
     if (x < -40 || y < -40 || x > c.canvas.width + 40 || y > c.canvas.height + 40) continue;
     const b = buildingAt(Math.floor(n.x), Math.floor(n.y), mods);

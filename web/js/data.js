@@ -846,7 +846,7 @@ Object.assign(LOOT, {
   hangar_scaffale: [['nastro', .4, 1, 2], ['plastica', .4, 1, 2], ['bottiglia', .4, 1, 2], ['corda', .3, 1, 2], ['coperta', .25, 1, 1], ['torcia', .2, 1, 1], ['guanti', .2, 1, 1]].filter(r => ITEMS[r[0]]),
   hangar_ufficio: [['mappa_carta', .5, 1, 1], ['caffe', .3, 1, 2], ['cioccolato', .25, 1, 1], ['batteria', .3, 1, 2], ['denaro', .2, 1, 1], ['fiammiferi', .3, 1, 1], ['kit_medico', .15, 1, 1]].filter(r => ITEMS[r[0]]),
 });
-BUILDINGS.hangar = { n: 'Hangar', d: 'Il ricovero degli idrovolanti, sulla riva, con lo scivolo che scende nell\'acqua. Ce n\'è uno a Como, uno a Lecco e uno a Novate Mezzola; nei pochissimi campi volo c\'è una rimessa più piccola, con un deltaplano a motore accanto alla pista.', sh: 0.65, roof: '#8f999d', dims: [20, 22, 15, 17, 0], floor: 'CONC', layout: 'rooms',
+BUILDINGS.hangar = { n: 'Hangar', d: 'Il ricovero degli idrovolanti, sulla riva, con lo scivolo che scende nell\'acqua. Ce n\'è uno a Como, uno a Lecco e uno a Novate Mezzola; nei pochissimi campi volo c\'è una rimessa più piccola, con un deltaplano a motore accanto alla pista. In cima al lago tre hangar danno su una pista asfaltata, con gli aerei abbandonati.', sh: 0.65, roof: '#8f999d', dims: [20, 22, 15, 17, 0], floor: 'CONC', layout: 'rooms',
   loot: { bancale: ['hangar_casse', 'Bancale'], attrezzi: ['hangar_banco', 'Banco del meccanico'], scaffale: ['hangar_scaffale', 'Scaffale dei ricambi'], scrivania: ['hangar_ufficio', 'Scrivania'], cassetto: ['hangar_ufficio', 'Cassettiera'], armadio: ['armadio', 'Armadietto del pilota'] } };
 // quello che c'è di sicuro: la benzina per l'aereo e il manuale
 export const HANGAR_STOCK = {

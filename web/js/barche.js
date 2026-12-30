@@ -4,6 +4,7 @@ import { hash, rng } from './world.js';
 import { drawBarge, DECK } from './barcone.js';
 import { drawVele } from './vela.js';
 import { drawAereo, ombraAereo } from './volo.js';
+import { AEREI } from './aerei.js';
 
 // l = lunghezza, w = larghezza (m); kmh = a remi (o a pedali); mot = a motore; load = kg che regge, te compreso;
 // oar = cosa serve per spingerla; dog = c'è posto per il cane; land = si trova tirata in secco; drag = si può trascinare a terra;
@@ -22,6 +23,7 @@ export const BOATS = {
   // tang = quota massima, sale = salita (m al secondo), giro = quanto vira stretto, cons = litri ogni 100 km in aria, spazio = metri liberi per staccarsi e per posarsi, vento = quanto ne regge (km/h)
   idrovolante: { n: 'Idrovolante', f: 0, l: 8.6, w: 5, kmh: 1.4, mot: 96, load: 520, oar: null, dog: true, wind: .5, sleep: .6, tank: 90, cons: 60, entro: true, plana: true, raro: true, cols: ['#c0392b', '#2f6f9e', '#d98a1f'], volo: { v: 165, vmin: 85, dec: 76, tang: 3000, sale: 7, giro: .5, cons: 24, spazio: 240, vento: 40 } },
   deltaplano: { n: 'Deltaplano a motore', f: 0, l: 3.8, w: 7, kmh: 2, mot: 62, load: 260, oar: null, dog: true, terra: true, wind: .3, tank: 40, cons: 40, entro: true, plana: true, raro: true, cols: ['#c8452e', '#2f7f9e', '#d9a521', '#5c8a3a', '#8a4fa0'], volo: { v: 75, vmin: 48, dec: 42, tang: 1900, sale: 4, giro: .75, cons: 18, spazio: 130, vento: 24 } },
+  ...AEREI, // quelli a ruote del campo volo in cima al lago (aerei.js)
   // a vela (vela.js): v = km/h al massimo, w = quanto vento le serve, h = vento (km/h) a cui si sdraia, albero e boma in parti di lunghezza, giro = timone, scuffia = può rovesciarsi
   deriva: { n: 'Deriva a vela', f: 1, l: 4.4, w: 1.65, kmh: 2.8, load: 260, oar: 'pagaia', dog: true, land: true, drag: .5, wind: .5, sleep: .35, vela: { v: 15, w: 16, h: 38, albero: .16, boma: .56, giro: 1.15, scuffia: true }, cols: ['#e4e0d4', '#b8452f', '#2f6f8e'] },
   cabinato: { n: 'Barca a vela con cabina', f: 1, l: 7, w: 2.5, kmh: 2, mot: 9, load: 1100, oar: 'remi', dog: true, lock: .5, wind: .35, sleep: .95, tank: 12, cons: 22, vela: { v: 12, w: 19, h: 62, albero: .1, boma: .46, giro: .7, fiocco: true }, cols: ['#ece8dc', '#27465c', '#7a2f2a'] },
@@ -61,7 +63,7 @@ export const cellPoint = (cx, cy) => [(cx + hash(cx, cy, 1203)) * CELL, (cy + ha
 
 // acqua che entra (punti su 100 al minuto di gioco): scafo malridotto o troppo carico
 export const leakOf = (b, kg) => Math.max(0, 50 - b.cond) / 50 * 10 + (kg > BOATS[b.type].load ? 4 + (kg / BOATS[b.type].load - 1) * 20 : 0);
-export const hullTxt = b => b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 30 ? 'crepato: fa acqua' : 'malridotto: fa molta acqua';
+export const hullTxt = b => BOATS[b.type]?.terra ? b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 35 ? 'malridotto' : 'troppo malridotto per volare' : b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 30 ? 'crepato: fa acqua' : 'malridotto: fa molta acqua';
 // velocità massima (km/h). oars = ha di che remare; o.sneak, o.hard, o.winded, o.wind (0..1), o.kg
 export function boatKmh(b, oars, o) {
   const d = BOATS[b.type], motor = b.on && b.eng === 1;
@@ -119,7 +121,7 @@ export function drawBoat(c, b, px, py, s, o = {}) { // o.wake: velocità 0..1; o
     if (o.gru) { const [x, y] = DECK.gru; c.save(); c.translate(s * .3, -s * .1); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x * s, y * s, 2.1 * s, .72 * s, 0, 0, 7); c.fill(); c.restore(); drawBoat(c, { ...o.gru, ang: 0 }, x * s, y * s, s); // la barca a remi, appesa alle gruette
       for (const k of [-1.45, 1.25]) { c.lineCap = 'round'; for (const [col2, w2] of [['#1f2326', .2], ['#c9ced1', .11]]) { c.strokeStyle = col2; c.lineWidth = w2 * s; c.beginPath(); c.moveTo((x + k) * s, -2.2 * s); c.lineTo((x + k) * s, y * s); c.stroke(); } c.fillStyle = '#2b2f32'; c.beginPath(); c.arc((x + k) * s, -2.2 * s, .17 * s, 0, 7); c.fill(); c.fillStyle = '#d8c9a0'; c.beginPath(); c.arc((x + k) * s, y * s, .12 * s, 0, 7); c.fill(); } }
     c.restore(); return; }
-  if (d.volo) { c.save(); c.rotate(-b.ang); c.translate(s * .35, s * .45); c.rotate(b.ang); ombraAereo(c, b.type, s, .3); c.restore(); drawAereo(c, b.type, col, s, { on: b.on, segnala: o.segnala }); c.restore(); return; }
+  if (d.volo) { c.save(); c.rotate(-b.ang); c.translate(s * .35, s * .45); c.rotate(b.ang); ombraAereo(c, b.type, s, .3); c.restore(); drawAereo(c, b.type, col, s, { on: b.on, segnala: o.segnala, bombe: b.bombe }); c.restore(); return; }
   c.save(); c.translate(s * .08, s * .1); c.fillStyle = 'rgba(0,0,0,.28)'; if (LOOK[b.type]) hull(c, l, w, ...LOOK[b.type]); else { c.beginPath(); c.roundRect(-l / 2, -w / 2, l, w, w * .2); } c.fill(); c.restore();
   const edge = () => { c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = Math.max(1, s * .04); c.stroke(); };
   const bench = (x, h = .2) => { c.fillStyle = wood; c.fillRect(x * l - h * s / 2, -w * .4, h * s, w * .8); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(x * l + h * s / 2, -w * .4, s * .05, w * .8); };

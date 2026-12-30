@@ -302,6 +302,8 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
   - Scegli un rifugio e la freccia ti ci porta. Con la guida i rifugi compaiono anche sulla carta della zona, sulla mappa dell'esagono e su quella principale.
   - I dati sono in `web/js/rifugi_dati.js`, si rigenerano con `python3 tools/build_rifugi.py`; punteggio e disegno in `web/js/rifugi.js`.
 - Mappe da scoprire: della mappa principale ricordi solo le grandi città e i dintorni di casa, il resto è nebbia. Si svela camminando (vedi l'esagono in cui sei e quelli accanto) o trovando carte: l'atlante stradale (auto, poste, caserme) mostra tutto il Nord Italia e paesi e strade, la carta topografica (caserme, poste, negozi di montagna, rifugi) fa conoscere in dettaglio la zona in cui l'hai trovata, con negozi e luoghi notevoli.
+- Nomi dei paesi: circa 13.000 città, comuni e frazioni vere (OpenStreetMap) su carta della zona, mappa dell'esagono e mappa principale. Da lontano si leggono i centri più grandi, avvicinandosi compaiono i comuni e poi le frazioni, senza che un nome ne copra un altro. Sulla carta della zona ci sono sempre; sulle altre due solo dove hai l'atlante, una carta topografica o una dei sentieri. Servono solo a leggere le mappe: la storia continua a non nominarli.
+  - I dati sono in `web/js/paesi_dati.js`, si rigenerano con `python3 tools/build_paesi.py`; scelta dei nomi in `web/js/paesi.js`.
 - Colonna sonora generativa (Web Audio, nessun file): un tappeto d'archi scuro, vento, campane sparse che tornano come un tema; di notte si fa più cupa, al riparo vicino al fuoco più calda, quando qualcuno ti insegue entrano battito e tremolo dissonante. Brevi temi segnano la scoperta di terre nuove, il ritorno a casa, i progressi e la morte.
 - L'attacco: testate da 100 kt fatte esplodere in quota sulle 20 città italiane più popolose (da Roma e Milano a Taranto e Modena) e sulle basi americane e NATO (Aviano e Ghedi, dove erano le bombe nucleari, Vicenza, Camp Darby, Sigonella e i comandi di Solbiate Olona, Poggio Renatico e Lago Patria). Gran parte dell'esercito è andata distrutta: in paese restano solo carabinieri e polizia.
 - Clima di panico: coprifuoco in vigore da subito, fino al collasso del settimo giorno. Niente esercito in paese: carabinieri e polizia presidiano alcuni posti di blocco sugli incroci delle strade principali (nella zona reale sono 7, sulle provinciali; altrove circa uno ogni 600 m nei centri abitati), con l'auto di servizio messa di traverso, i coni e due o tre agenti. Qualche posto di blocco viene abbandonato già dal quarto giorno, tutti gli altri all'alba del settimo. Le pattuglie a piedi sono rare e non passano vicino ai posti di blocco.
@@ -356,6 +358,7 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
   js/buildings.js     tetti, insegne e facciate degli edifici
   js/music.js         colonna sonora generativa
   js/maps.js          mappa principale e secondaria
+  js/paesi.js         i nomi dei paesi sulle mappe (dati in paesi_dati.js)
   js/trappole.js      trappole: numeri, prede e disegno
   js/energia.js       la corrente: generatori, pannelli, batterie, consumi, cavi
   js/missioni.js      le missioni secondarie: storie, scelte, forza delle bande, disegno dei campi
@@ -372,7 +375,7 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
 
 ## Crediti
 
-Mappa di dettaglio: Overture Maps Foundation, dati © OpenStreetMap contributors, ODbL.
+Mappa di dettaglio: Overture Maps Foundation, dati © OpenStreetMap contributors, ODbL. Nomi dei paesi: © OpenStreetMap contributors, ODbL.
 
 Mappa: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0.
 

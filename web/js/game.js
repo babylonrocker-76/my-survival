@@ -1221,7 +1221,7 @@ function genHeard() { // il generatore acceso più vicino, e quanto forte lo sen
 }
 // le prolunghe per terra, all'aperto: da ogni apparecchio alla porta, o al più vicino già collegato
 function drawPower(c, r) {
-  const X = v => v * r.s - r.ox, Y = v => v * r.s - r.oy, now = performance.now(), pk = isPocket(st.x), vis = q => (q.s.inn === 1) === pk && Math.abs(q.x - st.x - camOff[0]) < 90 && Math.abs(q.y - st.y - camOff[1]) < 60;
+  const X = v => v * r.s - r.ox, Y = v => v * r.s - r.oy, now = performance.now(), pk = isPocket(st.x), vis = q => (q.s.inn === 1) === pk && Math.abs(q.x - st.x - camOff[0]) < Math.max(90, vistaR()) && Math.abs(q.y - st.y - camOff[1]) < Math.max(60, vistaR());
   for (const n of nets()) { const V = n.nodes.filter(vis); if (!V.length) continue;
     if (!pk) V.forEach((q, i) => { const door = q.s.bk && st.quadri?.[q.s.bk]?.door, prev = V.slice(0, i).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0], to = door && (!prev || Math.hypot(door[0] - q.x, door[1] - q.y) < Math.hypot(prev.x - q.x, prev.y - q.y) || prev.s.bk !== q.s.bk) ? door : prev && [prev.x, prev.y]; if (to) drawCable(c, X(q.x), Y(q.y), X(to[0]), Y(to[1]), r.s); });
     for (const q of V) { if (!pk) drawEnergy(c, q.s.id, X(q.x - .5), Y(q.y - .5), r.s); drawEnergyFx(c, q, X(q.x), Y(q.y), r.s, now, pk ? 0 : wx().wind); } }
@@ -5100,7 +5100,7 @@ function openHelp() {
   <tr><td>Maiusc+R</td><td>La radio militare, se ne hai una: ascolti i militari su tre reti, e ogni tanto parlano delle famiglie portate via. Va a pile. Si sente meglio in alto, all'aperto e di notte; se il segnale è debole perdi le parole. Ce l'ha addosso un soldato morto sulla provinciale a nord di casa; si trova anche nelle caserme dei carabinieri, al centro di accoglienza e, di rado, addosso agli agenti.</td></tr>
   <tr><td>Guida ai rifugi</td><td>La trovi in casa, o nei cassetti, nelle poste, nei negozi di sport e nelle auto. Quando ce l'hai con te si apre con il pulsante «Consulta guida dei rifugi» in basso, oppure dallo zaino, dalla mappa o dagli obiettivi: la mappa di tutti i rifugi e bivacchi veri della regione, in ordine dal più comodo da raggiungere da dove sei. Scegline uno e la freccia ti ci porta.</td></tr>
   <tr><td>Maiusc+L</td><td>Aspetta: fai passare il tempo, da un quarto d'ora fino all'alba o al tramonto.</td></tr>
-  <tr><td>+ / −</td><td>Zoom della visuale.</td></tr>
+  <tr><td>+ / −</td><td>Zoom della visuale, come la rotellina. In barca a motore, a vela o sul barcone la vista si allarga da sola con la velocità, e puoi allargarla molto più che a terra.</td></tr>
   <tr><td>Esc</td><td>Chiudi finestre, annulla costruzione.</td></tr></table>
   <h4>Il tempo</h4><p>L'orologio va piano, che tu cammini o stia fermo: circa mezz'ora di gioco ogni quarto d'ora vero. Con un pannello aperto è fermo. Rovistare, mangiare, costruire e riparare costano qualche minuto in più, scritto accanto quando è tanto. Per far passare le ore aspetta (Maiusc+L), dormi, suona o pesca.</p>
   <h4>Velocità e fiato</h4><p>Più peso porti, più sei lento; oltre il peso comodo rallenti molto. Correre è circa 1,7 volte il passo ma consuma il fiato (la barra Fiato): a zero devi rallentare finché non lo recuperi. Il fiato massimo dipende dall'energia.</p>
@@ -10231,7 +10231,7 @@ function capture(n) {
 let path = null, pathRun = false, action = null, dest = null, hoverTile = null, hoverNpc = null, lastView = null, repathT = 0, walkPhase = 0, swingT = 0, flashT = 0;
 // A* su caselle, 8 direzioni senza tagliare gli angoli. goalAdj: basta arrivare accanto al bersaglio
 function findPath(sx, sy, gx, gy, goalAdj, thru, free) { // free: dove passa, se a camminare non sei tu; thru: un tipo di ostacolo che chi cerca la strada conta di sfondare
-  const LIM = 90, W2 = LIM * 2 + 1, bx = Math.round((sx + gx) / 2) - LIM, by = Math.round((sy + gy) / 2) - LIM;
+  const LIM = st.boat && !free ? Math.max(90, Math.min(260, Math.ceil(Math.max(Math.abs(gx - sx), Math.abs(gy - sy)) / 2) + 60)) : 90, W2 = LIM * 2 + 1, bx = Math.round((sx + gx) / 2) - LIM, by = Math.round((sy + gy) / 2) - LIM;
   if (Math.abs(gx - sx) > LIM * 1.8 || Math.abs(gy - sy) > LIM * 1.8) return null;
   const id = (x, y) => (y - by) * W2 + (x - bx), inB = (x, y) => x >= bx && y >= by && x < bx + W2 && y < by + W2;
   const g = new Float64Array(W2 * W2).fill(Infinity), from = new Int32Array(W2 * W2).fill(-1), closed = new Uint8Array(W2 * W2);
@@ -10550,6 +10550,18 @@ function drawAlberi(c, r, w, h, snow) {
 const ZMIN = 10, ZMAX = 60;
 let zoom = Math.max(ZMIN, Math.min(ZMAX, +localStorage.getItem(SAVE + '.zoom') || 24)), zoomK = 1;
 function setZoom(z) { z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z))); if (z === zoom) return false; zoom = z; localStorage.setItem(SAVE + '.zoom', z); buildSprites(zoom); return true; }
+// in navigazione (barca a motore, a vela, barcone) la vista è più larga, di più se vai veloce, e oltre il minimo di terra
+// la rotellina continua ad allargarla fino a NAVMIN pixel per metro: navK è quanto l'hai allargata tu
+const NAVMIN = 4, inRotta = () => { const b = myBoat(); return !!b && !!(b.on || b.vela) && !isPocket(st.x); };
+let navK = Math.max(.4, Math.min(1, +localStorage.getItem(SAVE + '.zoomNav') || 1));
+const navAuto = () => { const v = velando() ? Math.abs(VS.v) : boatV / KMH; return .8 - .25 * Math.min(1, v / 20) - .15 * Math.max(0, Math.min(1, (v - 20) / 60)); }, navZoom = () => Math.max(NAVMIN / zoom, navAuto() * navK);
+function zoomTo(z) { // rotellina e tasti + e −
+  if (st && inRotta() && !aim && (z < zoom ? zoom <= ZMIN : navK < 1)) {
+    const k = Math.max(.4, Math.min(1, navK * (z < zoom ? 1 / 1.12 : 1.12))); if (z < zoom && zoom * navAuto() * navK <= NAVMIN) return;
+    navK = k; localStorage.setItem(SAVE + '.zoomNav', k); return; }
+  setZoom(z);
+}
+const vistaR = () => Math.hypot(W, H) / 2 / (zoom * zoomK) + 12; // quanti metri si vedono dal centro agli angoli dello schermo
 // ---------- la mappa reale a pezzi da 2 km: si scaricano in anticipo quelli intorno a te ----------
 // Finché il pezzo sotto i tuoi piedi non è arrivato il gioco aspetta (si vede un avviso): così cammini sempre sul
 // territorio vero. Senza rete, dopo un po' si rinuncia e resta la mappa satellitare.
@@ -10746,7 +10758,7 @@ function render(dt) {
     const anim = { crouch: st.sneak, hidden: st.hidden, walk: walkPhase, moving: moving && !st.boat, swing: now - swingT < 250 ? 1 - (now - swingT) / 250 : 0, flash: now - flashT < 90, play: perf?.ins || pesca && 'canna', beat: perf ? perf.el * perf.bpm / 60 : 0 };
     // dentro gli edifici la visuale si avvicina
     if (doorFx) { zoomK = e.b && !e.b.noRoof ? 1.6 : 1; doorFx = false; }
-    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : bino ? binoZoom() : velando() && !aim ? .8 : st.su === TERRAZZO && !aim ? .62 : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * (bino ? 1 : Math.min(1, dt * (dv ? 1.5 : 4))); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto la vista si allarga con la velocità
+    const dv = driving(), zt = dv ? Math.max(.5, 1 - Math.abs(dv.spd || 0) / KMH / 110) : bino ? binoZoom() : !aim && inRotta() ? navZoom() : st.su === TERRAZZO && !aim ? .62 : aim ? aimZoom(!!(e.b && !e.b.noRoof)) : e.b && !e.b.noRoof ? 1.6 : 1; zoomK += (zt - zoomK) * (bino ? 1 : Math.min(1, dt * (dv || !aim && inRotta() ? 1.5 : 4))); if (Math.abs(zt - zoomK) < .004) zoomK = zt; // in auto e in barca la vista si allarga con la velocità
     ctx.setTransform(DPR * zoomK, 0, 0, DPR * zoomK, 0, 0);
     const sdC = snowDepth(), snowA = !isPocket(st.x) && sdC >= 2 && (!e.b || e.b.poly) ? Math.min(.72, .12 + sdC / 40) : 0;
     aimCam(dt);
@@ -10754,7 +10766,7 @@ function render(dt) {
     const r = drawLocal(ctx, W / zoomK, H / zoomK, st, st.mods, { ground: velaQui() ? (c, r) => { drawPower(c, r); drawRaffiche(c, W / zoomK, H / zoomK, r.s, r.ox, r.oy, vento(), performance.now(), (x, y) => tileAt(Math.floor(x), Math.floor(y), st.mods).g === G.WATER); } : drawPower, sotto: (c, r) => { drawSasq(c, r); drawUccelli(c, r, false); }, cam: [st.x + camOff[0], st.y + camOff[1]], io: pesca ? sporto(pesca.lato) : null, snap: aim || bino ? DPR * zoomK : 1, inBuilding: e.b, zoom: zoomK, snow: snowA, vehicles: isPocket(st.x) ? [] : [...vlive.values()].filter(v => Math.abs(v.x - st.x - camOff[0]) < 160 / zoomK && Math.abs(v.y - st.y - camOff[1]) < 110 / zoomK).map(vehView), driving: dv || !!st.su, boats: boatsInView(zoomK), crew: st.boat && myBoat() && (!pesca || velaQui()) ? (c2, x, y, s) => drawCrew(c2, myBoat(), x, y, s, strokeP, moving, boatOars(myBoat()), velaVista(myBoat())) : null, water: waterHere(), moving, look, anim, mount, hover: hoverTile && !place && !aim && !bino && !pesca ? hoverTile : null, path: view === 'local' ? path : null, dest, target: view === 'local' && !path && !aim && !bino && !pesca && describeTarget() ? [fx, fy] : null, ghost: place && hoverTile ? { id: place.r.struct, x: hoverTile[0], y: hoverTile[1], ok: (() => { const t = tileAt(hoverTile[0], hoverTile[1], st.mods); if (place.r.struct === 'casetta') return !!grandeVicino(hoverTile[0] + .5, hoverTile[1] + .5, CHIOMA); return !t.o && !groundBlocks(t.g); })() } : ghost });
     lastView = { ...r, k: zoomK };
     const cps = view === 'local' ? bino ? bino.cps : cpView(W, H, r.s, r.ox, r.oy) : [], nowT = performance.now();
-    for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : 80)) { // durante il temporale gli agenti salgono in macchina e se ne vanno
+    for (const cp of isPocket(st.x) ? [] : cpList(bino ? BINO.range + 60 : aim ? 140 : Math.max(80, vistaR()))) { // durante il temporale gli agenti salgono in macchina e se ne vanno
       if (cpMil(cp)) { drawPresidio(ctx, cp, r.ox, r.oy, r.s, nowT, milActive(cp)); continue; }
       const off = cpCarOff(cp);
       drawCheckpoint(ctx, cp, r.ox, r.oy, r.s, nowT, cpActive(cp) || (off != null && off > 0), off); }
@@ -10769,7 +10781,7 @@ function render(dt) {
     if (corda && !sottoCorda) drawLead(ctx, r);
     sottoPonti(ctx, r, () => { if (sottoCorda) drawLead(ctx, r); drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, bassi); drawSwimmers(ctx, r); });
     drawNpcs(ctx, r.ox, r.oy, r.s, st, st.mods, e.b, chi.filter(n => !bassi.includes(n))); drawPresi(ctx, r.ox, r.oy, r.s, e.b, bino?.draw);
-    if (!isPocket(st.x) && distIsola(st.x + camOff[0], st.y + camOff[1]) < 170) drawIsola(ctx, r, st.isola, isolaB(), (x, y, d) => Math.hypot(st.x - x, st.y - y) < d, snowA, (x, y, n) => drawDomestic(ctx, x, y, r.s, n, 0));
+    if (!isPocket(st.x) && distIsola(st.x + camOff[0], st.y + camOff[1]) < Math.max(170, vistaR() + 60)) drawIsola(ctx, r, st.isola, isolaB(), (x, y, d) => Math.hypot(st.x - x, st.y - y) < d, snowA, (x, y, n) => drawDomestic(ctx, x, y, r.s, n, 0));
     if (st.boat) sottoPonti(ctx, r, () => drawAddosso(ctx, r)); else drawAddosso(ctx, r);
     drawAlberi(ctx, r, W / zoomK, H / zoomK, snowA);
     drawUccelli(ctx, r, true);
@@ -10804,8 +10816,8 @@ function render(dt) {
         const ix = x === n.x0 ? 1.6 : x === n.x1 ? -1.6 : 0, iy = y === n.y0 ? 1.6 : y === n.y1 ? -1.6 : 0; lights.push({ x: (x + .5 + ix) * s - rox, y: (y + .5 + iy) * s - roy, r: s * (3 + 3.5 * dayL), k: .38 * dayL }); } }
     if (e.b?.kind === 'barcone' && bargeBelow()?.luci) for (const rm of e.b.rooms) { const w = rm.x1 - rm.x0 + 1, n = Math.max(1, Math.round(w / 9)); // le lampade di bordo
       for (let i = 0; i < n; i++) lights.push({ x: (rm.x0 + w * (i + .5) / n) * s - rox, y: ((rm.y0 + rm.y1 + 1) / 2) * s - roy, r: s * 6.5, k: .85, warm: true }); }
-    if (st.barges && !isPocket(st.x)) for (const b of barges()) if (b.luci && Math.abs(b.x - st.x) < 90 && Math.abs(b.y - st.y) < 70) for (const k of [-7.2, -3.6, .6, 4.2]) lights.push({ x: (b.x + Math.cos(b.ang) * k) * s - rox, y: (b.y + Math.sin(b.ang) * k) * s - roy, r: s * 4.2, k: .7, warm: true });
-    if (st.barges && !isPocket(st.x)) for (const b of barges()) if (b.fari && Math.abs(b.x - st.x) < 110 && Math.abs(b.y - st.y) < 90) { const c = Math.cos(b.ang), q = Math.sin(b.ang); for (const [x, y, r, k] of FARI) lights.push({ x: (b.x + c * x - q * y) * s - rox, y: (b.y + q * x + c * y) * s - roy, r: s * r, k, warm: true }); } // le luci esterne
+    if (st.barges && !isPocket(st.x)) for (const b of barges()) if (b.luci && distTo(b.x, b.y) < Math.max(110, vistaR())) for (const k of [-7.2, -3.6, .6, 4.2]) lights.push({ x: (b.x + Math.cos(b.ang) * k) * s - rox, y: (b.y + Math.sin(b.ang) * k) * s - roy, r: s * 4.2, k: .7, warm: true });
+    if (st.barges && !isPocket(st.x)) for (const b of barges()) if (b.fari && distTo(b.x, b.y) < Math.max(140, vistaR() + 20)) { const c = Math.cos(b.ang), q = Math.sin(b.ang); for (const [x, y, r, k] of FARI) lights.push({ x: (b.x + c * x - q * y) * s - rox, y: (b.y + q * x + c * y) * s - roy, r: s * r, k, warm: true }); } // le luci esterne
     // candele alle finestre delle case abitate (i delinquenti no: stanno al buio)
     if (!isPocket(st.x)) for (const rec of bino ? bino.homes : nearHomes) { if (!rec.win || !alive(rec).some(p => p.kind !== 'delinquente')) continue; const fl = .92 + Math.sin(performance.now() / 130 + rec.win[0]) * .05 + Math.sin(performance.now() / 47 + rec.win[1]) * .03;
       lights.push({ x: (rec.win[0] + .5) * s - rox, y: (rec.win[1] + .5) * s - roy, r: s * 3.2 * fl, k: .6, warm: true }); }
@@ -10985,8 +10997,8 @@ addEventListener('keydown', e => {
   if (k === 'h' || k === '?') { if (st.diff === 'semplice') openGuide(); else openHelp(); }
   if (k === 'guida') openGuide();
   if (k === 'guida_rifugi') openRifugi();
-  if (k === '+' || k === '=') setZoom(zoom + 4);
-  if (k === '-') setZoom(zoom - 4);
+  if (k === '+' || k === '=') zoomTo(zoom + 4);
+  if (k === '-') zoomTo(zoom - 4);
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
 });
 addEventListener('keyup', e => { if (pesca) { if (e.key === ' ') pesca.giu = false; delete pesca.tasti[e.key.toLowerCase()]; } keys[e.key.toLowerCase()] = false; keys.shift = e.shiftKey; });
@@ -11011,7 +11023,7 @@ cv.addEventListener('wheel', e => {
   const f = e.deltaY < 0 ? 1.15 : 1 / 1.15;
   if (view === 'main') { e.preventDefault(); mainView.sc = Math.max(0.8, Math.min(30, mainView.sc * f)); }
   else if (view === 'sub') { e.preventDefault(); subZoomAt(W - sideW(), H, curBig, cvX(e), e.clientY, f); }
-  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); if (bino) return binoMag(e.deltaY < 0 ? 1 : -1); if (aim) { aim.z = Math.max(.6, Math.min(3, aim.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); return; } setZoom(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
+  else if (view === 'local' && !modalOpen && !combat) { e.preventDefault(); if (bino) return binoMag(e.deltaY < 0 ? 1 : -1); if (aim) { aim.z = Math.max(.6, Math.min(3, aim.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); return; } zoomTo(e.deltaY < 0 ? Math.max(zoom + 1, zoom * 1.12) : Math.min(zoom - 1, zoom / 1.12)); }
 }, { passive: false });
 cv.addEventListener('click', e => {
   if (view === 'sub') { const h = subPick(W - sideW(), H, curBig, cvX(e), e.clientY); if (h) { subView.sel = h; updateSubSide(); } }

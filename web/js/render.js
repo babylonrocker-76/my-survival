@@ -348,6 +348,8 @@ function drawRoof(c, b, ox, oy, s, destr) {
 }
 
 // Disegna la scena. cam = centro in caselle (float). Ritorna nulla.
+const eAcqua = g => g === G.WATER;
+const lottoAcqua = k => sprites['lago' + k] ||= mk(T * L, c => { for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) c.drawImage(sprites['g' + G.WATER][hash(x + k * L, y, 2) * 4 | 0], x * T, y * T); });
 export function drawLocal(c, W, H, st, mods, extra) {
   flick = performance.now() / 1000;
   const s = T, camX = st.x, camY = st.y, [vx, vy] = extra.cam || [camX, camY]; // la vista può spostarsi dal personaggio (mentre prende la mira)
@@ -361,6 +363,9 @@ export function drawLocal(c, W, H, st, mods, extra) {
   // terreno
   if (!pocket) for (const lot of lotsV) {
     const bx = lot.lx * L, by = lot.ly * L, PB = polyBlds(lot);
+    if (T <= 30 && !lot.shade && !PB.length && lot.g.every(eAcqua)) { // in mezzo al lago: un lotto tutto d'acqua è un disegno solo invece di 900, e la vista larga in barca resta fluida
+      if (bx < tx1 && bx + L > tx0 && by < ty1 && by + L > ty0) c.drawImage(lottoAcqua(hash(lot.lx, lot.ly, 2) * 4 | 0), bx * s - ox, by * s - oy);
+      continue; }
     for (let y = Math.max(ty0, by); y < Math.min(ty1, by + L); y++) for (let x = Math.max(tx0, bx); x < Math.min(tx1, bx + L); x++) {
       const i = (y - by) * L + (x - bx), pb = PB.length ? polyAt(PB, x, y) : null, g = pb ? outGround(pb, mods) : lot.g[i]; // sotto la sagoma vera: il terreno di fuori (il pavimento lo disegna l'interno)
       const v = hash(x, y, 2) * 4 | 0;
@@ -432,7 +437,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
   if (extra.ground) extra.ground(c, { ox, oy, s }); // cavi stesi per terra, spie e fumo dei generatori: sotto il giocatore e sotto i tetti
   // giocatore
   if (extra.dest) { const a = 1 - (performance.now() - extra.dest.t) / 700; if (a > 0) { c.strokeStyle = `rgba(232,210,122,${a})`; c.lineWidth = 2; c.beginPath(); c.arc((extra.dest.x + .5) * s - ox, (extra.dest.y + .5) * s - oy, s * (.6 - a * .3), 0, 7); c.stroke(); c.lineWidth = 1; } }
-  if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2, 0, 7); c.fill(); } }
+  if (extra.path && extra.path.length) { c.fillStyle = 'rgba(232,210,122,.35)'; for (let i = 0; i < extra.path.length; i += 2) { const [px, py] = extra.path[i]; c.beginPath(); c.arc((px + .5) * s - ox, (py + .5) * s - oy, 2 / Math.min(1, extra.zoom || 1), 0, 7); c.fill(); } }
   for (const v of extra.vehicles || []) drawVehicle(c, v, v.x * s - ox, v.y * s - oy, s);
   const R = { ox, oy, s }, boats = extra.boats || [], mia = boats.find(([, o]) => o.crew);
   const io = () => {

@@ -3,7 +3,9 @@
 // quello che ti hanno già raccontato i sopravvissuti non si ripete. Il CONTORNO racconta come vanno le cose ai militari, giorno per giorno.
 // Il pannello e il passare del tempo sono in game.js (openMil, listenMil).
 import { hash } from './world.js';
-import { vere } from './bunker.js';
+import { vere, T_VUOTI } from './bunker.js';
+
+const saLassu = s => !!(s.bk?.noto || s.frattura?.vero) && !s.bk?.partiti; // sa che i suoi li hanno portati fra le montagne
 
 export const PILE = 2, CARICA = 6, ASCOLTO = 30; // due pile bastano per sei ascolti da mezz'ora
 export const PAUSA_PISTA = 10 * 60, PAUSA_RETE = 4 * 60; // minuti prima del prossimo pezzo di pista, e prima che una rete torni a parlare
@@ -51,26 +53,47 @@ export const PISTA = [
     ['Comando', 'Non possiamo mandare messaggi personali, lo sa.'],
     ['Castagno', 'Lo so. Infatti lo sto solo dicendo alla radio.']],
     diario: 'Il secondo giorno i camion sono arrivati al centro grande, a nord. Dal settore dodici, il nostro paese, c\'era una donna con dei ragazzi. Stanno bene. Ha chiesto di far sapere che il biglietto lasciato a casa è ancora valido: ti aspettano.' },
-  // le montagne: ci sono arrivati con i lealisti, dopo la frattura al centro grande (fazioni.js). Perché nessuno apra non è ancora deciso
-  { id: 'bunker', rete: 'montagna', giorno: 7, min: .55, quando: s => !s.bunker1 && Object.keys(s.indizi?.bunker || {}).length > 0, posto: 'bunker', righe: [
+  // le montagne: ci sono arrivati con i lealisti, dopo la frattura al centro grande (fazioni.js). fino: l'ultimo giorno in cui succede davvero; dopo, è una registrazione (i bunker si svuotano all'alba del 18)
+  { id: 'bunker', rete: 'montagna', giorno: 7, fino: 17, min: .55, quando: s => !s.bunker1 && Object.keys(s.indizi?.bunker || {}).length > 0, posto: 'bunker', righe: [
     ['Slitta 1', 'Vetta, qui Slitta 1, siamo col gasolio. Non trovo l\'ingresso, è tutto bianco.'],
     ['Vetta', 'Lascia il fondovalle e prendi la valle stretta. Sali finché la strada finisce. Il piazzale lo teniamo sgombro dalla neve.'],
     ['Slitta 1', 'Vedo una parete di roccia e delle telecamere.'],
     ['Vetta', 'È la porta. Avvicinati piano, con le mani in vista. Vale per tutti.']],
     diario: 'Il bunker è in fondo a una valle stretta, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
   // i cinque bunker: ogni notizia ha due versioni, secondo dov'è la famiglia in questa partita. traccia: il tratto che si viene a sapere
-  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 8, min: .45, traccia: 'acqua', quando: s => s.bk?.noto && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
+  ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 8, fino: 17, min: .45, traccia: 'acqua', quando: s => s.bk?.noto && !s.bk.partiti && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
     ['Fureria', 'Dal settore dodici c\'è una donna che fa domande. Tutte le sere la stessa.'],
     ['Vetta', 'Che domanda?'],
     ['Fureria', v ? 'Se si può fare qualcosa per la cascata. I ragazzi non dormono, con quel rumore.' : 'Se è normale tutto questo silenzio. Dice che a casa almeno si sentiva la grondaia, e lì neanche una goccia.'],
     ['Vetta', 'Non dirlo per radio.'], ['Fureria', 'Non ho detto quale porta.']],
     diario: v ? 'Una donna del settore dodici si lamenta della cascata: di notte i ragazzi non dormono. Dove stanno loro c\'è una cascata.' : 'Una donna del settore dodici dice che c\'è troppo silenzio, nemmeno una goccia d\'acqua. Dove stanno loro non c\'è nessuna cascata.' })),
-  ...[1, 0].map(v => ({ id: 'campana' + v, rete: 'montagna', giorno: 8, min: .5, traccia: 'campana', quando: s => s.bk?.noto && !s.bk.tr.campana && vere(s, 'campana') === !!v, righe: [
+  ...[1, 0].map(v => ({ id: 'campana' + v, rete: 'montagna', giorno: 8, fino: 17, min: .5, traccia: 'campana', quando: s => s.bk?.noto && !s.bk.partiti && !s.bk.tr.campana && vere(s, 'campana') === !!v, righe: [
     ['Vetta', 'Controllo della sera. Settore dodici?'],
     ['Fureria', 'Presenti. Mangiano, dormono. Il più piccolo ha chiesto se fuori nevica.'],
     ['Vetta', 'E tu cosa gli hai detto?'],
     ['Fureria', v ? 'Che nevica. Adesso vuole suonare lui la campana, alle sei. L\'ho lasciato fare.' : 'Che nevica. Poi mi ha chiesto che ore erano. Lì non suona niente, nemmeno una campana: il tempo non lo sentono passare.']],
     diario: v ? 'I miei sono vivi. Il più piccolo la sera suona la campana. Dove stanno loro c\'è una campana.' : 'I miei sono vivi. Il più piccolo chiede sempre che ore sono: dove stanno loro non suona nessuna campana.' })),
+  // i bunker si svuotano
+  { id: 'scorte', rete: 'montagna', giorno: 15, fino: 17, min: .5, quando: saLassu, righe: [
+    ['Fureria', 'Ho rifatto i conti. Per tutti, scorte per sei giorni. Quattro, se do il latte ai bambini.'],
+    ['Vetta', 'Dai il latte ai bambini.'],
+    ['Fureria', 'E il comando cosa dice?'],
+    ['Vetta', 'Il comando non dice più niente. Ho smesso di aspettare che lo dica.'],
+    ['Fureria', 'Stanotte ne mancavano altri tre, al cambio della guardia.'],
+    ['Vetta', 'Lo so. Uno mi ha salutato.']],
+    diario: 'Dove hanno portato i rifugiati, fra le montagne, le scorte stanno finendo. Dal comando non arrivano più ordini, e i soldati se ne vanno di notte, uno alla volta.' },
+  { id: 'partenza', rete: 'montagna', giorno: 18, da: T_VUOTI, fino: 18, min: .5, quando: saLassu, righe: [
+    ['Vetta', 'A tutte le porte, qui Vetta. È l\'ultima chiamata, poi spengo.'],
+    ['Fureria', 'Ti sento.'],
+    ['Vetta', 'Abbiamo diviso tutto. A noi quanto a loro, fino all\'ultima scatola. Chi va in città, chi nei boschi. Un gruppo ha sentito parlare di un posto isolato, e prova lì.'],
+    ['Fureria', 'E tu?'],
+    ['Vetta', 'Io ho aperto la porta. Adesso cammino.']],
+    diario: 'I soldati rimasti fra le montagne hanno diviso le ultime scorte con i rifugiati e hanno aperto le porte. Ogni gruppo è andato per la sua strada: in città, nei boschi, verso un posto isolato. I miei erano con loro.' },
+  { id: 'riparo', rete: 'montagna', giorno: 18, da: T_VUOTI, fino: 19, min: .5, quando: s => !!s.bk?.partiti && !s.riparo && !s.indizi?.riparo?.vista, righe: [
+    ['Voce', 'C\'è ancora qualcuno, su questa rete? Siamo in quindici, a piedi. I ragazzi stanno davanti e battono la neve. Lo fanno diventare un gioco.'],
+    ['Voce', 'Non chiedo niente. Volevo solo dire che camminiamo.'],
+    ['Voce', '...Spengo, che le pile servono.']],
+    diario: 'Un soldato parlava da solo, alla radio: erano in quindici, a piedi, con dei ragazzi che battevano la neve davanti a tutti. È il gruppo dei miei.' },
 ];
 // giorni: [dal, al]. nota: la notizia che finisce nel diario
 export const CONTORNO = [
@@ -110,7 +133,7 @@ export const CONTORNO = [
     ['Centrale', 'Quanti?'],
     ['Airone 4', 'Una ventina, e organizzati. Uno dava gli ordini. Si sono presi il camion.'],
     ['Centrale', 'D\'ora in poi si viaggia solo di notte, a fari spenti.']], nota: 'Bande organizzate fermano i convogli con un tronco sulla strada. Se vedi una strada sbarrata, giraci al largo.' },
-  { id: 'c9', rete: 'montagna', giorni: [7, 30], min: .45, righe: [
+  { id: 'c9', rete: 'montagna', giorni: [7, 17], min: .45, righe: [
     ['Vetta', 'Sale gente a piedi, a famiglie intere. Con le scarpe da città.'],
     ['Comando', 'Fermateli prima della neve.'],
     ['Vetta', 'E per dirgli di andare dove? Io apro il rifugio e accendo la stufa.']], nota: 'Tanta gente sale a piedi verso le montagne, senza l\'attrezzatura giusta. Gli alpini aprono i rifugi a chi arriva.' },
@@ -119,11 +142,15 @@ export const CONTORNO = [
     ['Comando', 'Non ingaggiate. Non abbiamo né gli uomini né le munizioni.'],
     ['Quercia', 'Quindi la valle è loro.'],
     ['Comando', 'Per ora la valle è loro.']], nota: 'Interi territori sono in mano alle bande, che fanno pagare chi passa. I militari hanno l\'ordine di non affrontarle.' },
-  { id: 'c12', rete: 'montagna', giorni: [15, 90], min: .45, righe: [
+  { id: 'c12', rete: 'montagna', giorni: [15, 17], min: .45, righe: [
     ['Vetta', 'Qui Vetta. Dalla pianura non risponde più nessuno da ieri sera.'],
     ['Fureria', 'Neanche a me. Il comando non c\'è più.'],
     ['Vetta', 'E noi?'],
     ['Fureria', 'Noi abbiamo della gente da tenere al caldo. Finché c\'è, restiamo.']], nota: 'Il comando dei militari non risponde più. In montagna resistono solo i reparti in montagna, che tengono al riparo un po\' di gente. Dove, non l\'hanno detto.' },
+  { id: 'c16', rete: 'presidi', giorni: [19, 90], min: .35, righe: [
+    ['Quercia', 'Vetta, qui Quercia. Vetta, rispondi.'],
+    ['Quercia', 'Fureria? ...Qualcuno, lassù?'],
+    ['Quercia', 'Va bene. Riprovo stasera.']], nota: 'Dalle montagne non risponde più nessuno. Anche gli ultimi reparti in quota hanno spento le radio.' },
   { id: 'c13', rete: 'presidi', giorni: [5, 6], min: .35, righe: [
     ['Castagno', 'Qui Castagno. L\'ordine di trasferire i civili. Chi l\'ha firmato?'],
     ['Comando', 'È arrivato dal governo.'],
@@ -160,7 +187,7 @@ export function inOnda(s, rete, giorno, t) {
   return CONTORNO.find(c => c.rete === rete && !m.ok[c.id] && giorno >= c.giorni[0] && giorno <= c.giorni[1]) || null;
 }
 // un pezzo della pista ascoltato giorni dopo i fatti: non parlano adesso, è una registrazione rimandata in onda
-export const registrata = (c, giorno) => c.fam !== undefined && giorno > c.giorno;
+export const registrata = (c, giorno) => giorno > (c.fino ?? (c.fam !== undefined ? c.giorno : Infinity));
 export const diPista = c => PISTA.includes(c);
 export const notaDi = c => c.diario || c.nota;
 // le battute come le senti: sotto il segnale che serve, più è debole e più parole si perdono nel fruscio

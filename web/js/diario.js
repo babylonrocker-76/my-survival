@@ -6,7 +6,7 @@ import { CRONACA, CROLLO, BANDE_FINE } from './societa.js';
 import { rifById, quota } from './rifugi.js';
 import { NUOVO_PAESE, certo } from './indizi.js';
 import { DUBBIO, CONTA, conto } from './abbandono.js';
-import { nome, stato, BUNKER } from './bunker.js';
+import { nome, stato, BUNKER, vuoti } from './bunker.js';
 import { contoF } from './fazioni.js';
 
 const G = 1440, INIZIO = 16 * 60 + 15, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,8 +93,11 @@ const ALBERO = 'Ho finito la piattaforma tra i rami. Quassù non mi raggiunge ne
 function punto(s, C) {
   const f = s.fam || 0, P = [];
   P.push(!s.home && !s.fam ? 'Non so niente dei miei. Prima cosa: arrivare a casa e mettermi al chiuso.'
-    : s.bk?.trovati ? `So dove sono: dentro ${nome(s.bk.vero)}. La porta non si apre, e nessuno mi dice perché.`
+    : s.riparo ? 'Ho trovato il rifugio verso cui sono partiti i miei. Se ci siano arrivati, ancora non lo so.'
+    : s.bk?.partiti ? `I miei hanno lasciato ${nome(s.bk.vero)} con un gruppo, quando le scorte sono finite. ${certo(s, 'riparo') ? 'Ho visto il rifugio dove andavano. Ci vado.' : 'Vanno verso un rifugio della zona. Non so quale: devo mettere insieme gli indizi.'}`
+    : s.bk?.trovati ? s.bk.avviso ? `L'ultima volta erano dentro ${nome(s.bk.vero)}, e le scorte stavano finendo. Devo tornare a vedere.` : `So dove sono: dentro ${nome(s.bk.vero)}. La porta non si apre: le scorte sono contate, e gli ordini arrivano sempre meno.`
     : s.bk?.certo ? `Ho capito qual è la porta: ${nome(s.bk.vero)}. È lì che devo andare.`
+    : s.bunker1 && vuoti(s) && Object.keys(s.bk?.vuoti || {}).length ? 'I bunker sono abbandonati. I miei erano dietro una di quelle cinque porte: devo trovare quale, e capire dove sono andati.'
     : s.bunker1 ? `I miei sono dietro una di cinque porte, e tutti dicono di no. ${(n => n ? `Ne ho escluse ${n}.` : 'Devo confrontare quello che vedo con quello che so.')(s.bk ? BUNKER.filter((_, i) => stato(s, i) === 'no').length : 0)}`
     : s.frattura?.vero ? `I miei li hanno portati a nord i lealisti, la notte in cui i soldati del centro grande si sono sparati fra di loro. ${certo(s, 'bunker') ? 'Lassù, dove finisce la strada, c\'è qualcosa. Vado a vedere.' : 'Mi resta quella valle cerchiata sulla carta.'}`
     : s.frattura?.t ? `Il centro grande è vuoto: lo tengono i reazionari. I miei li hanno portati via gli altri, verso nord. Voglio capire che cosa è successo lì dentro. ${contoF(s)}`

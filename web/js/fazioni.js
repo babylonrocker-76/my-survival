@@ -6,7 +6,7 @@
 // La frattura si è consumata nel centro grande, a nord del lago, nella notte fra il giorno 6 e il 7. I lealisti volevano portare i rifugiati in un
 // posto protetto, più a nord, come dicevano gli ordini; gli altri volevano aprire l'armeria, restare e difendere la valle. All'alba quel che restava
 // dei lealisti è partito verso nord con i rifugiati. I reazionari tengono il centro, che per il resto è vuoto.
-// Perché chi fa la guardia ai bunker non apra a nessuno, la storia non lo dice ancora.
+// Lassù le scorte finiscono e gli ordini non arrivano più: all'alba del giorno 18 i bunker vengono abbandonati (bunker.js).
 //
 // Qui ci sono numeri, testi, posizioni e disegni; la logica è in game.js («LEALISTI E REAZIONARI»).
 import { hash, elevAt, landAt } from './world.js';
@@ -126,9 +126,12 @@ export const RINALDI = {
 export const VERITA = {
   titolo: 'La notte della frattura',
   html: s => `<p>Rimetti insieme i pezzi: il registro, i teli, quello che dicono loro.</p><p>I camion con i tuoi sono arrivati qui il secondo giorno. Per quattro giorni il centro ha retto. Poi è arrivato un ordine, e nessuno sapeva più da chi: portare i rifugiati in un posto protetto, più a nord, e lasciare le armi chiuse.</p><p>Metà dei soldati voleva obbedire. L'altra metà voleva le armi, e restare. La notte del sesto giorno si sono sparati fra le tende. All'alba quel che restava dei <strong>lealisti</strong> ha caricato i rifugiati ed è partito verso nord. I <strong>reazionari</strong> sono rimasti, padroni di un centro vuoto.</p><p>È cominciato qui. Poi si sono divisi dappertutto.</p>
-    <p><strong>I tuoi sono con i lealisti.</strong> ${s.bk?.trovati ? 'Adesso sai come sono finiti dietro quella porta. Perché non la aprano, no.' : 'Quella valle cerchiata a matita comincia ad avere un senso.'}</p>`,
-  diario: s => `Adesso so che cosa è successo al centro grande. La notte del sesto giorno i soldati si sono divisi e si sono sparati. All'alba quel che restava dei lealisti ha portato i rifugiati verso nord, e i miei con loro. I reazionari sono rimasti. ${s.bk?.trovati ? 'Ecco come sono finiti in quel bunker. Perché la porta non si apra, ancora non lo so.' : 'Dove li abbiano portati di preciso non lo so.'}`,
+    <p><strong>I tuoi sono con i lealisti.</strong> ${s.bk?.partiti ? 'Adesso sai come erano finiti in quel bunker, prima di ripartire.' : s.bk?.trovati ? 'Adesso sai come sono finiti dietro quella porta.' : 'Quella valle cerchiata a matita comincia ad avere un senso.'}</p>`,
+  diario: s => `Adesso so che cosa è successo al centro grande. La notte del sesto giorno i soldati si sono divisi e si sono sparati. All'alba quel che restava dei lealisti ha portato i rifugiati verso nord, e i miei con loro. I reazionari sono rimasti. ${s.bk?.trovati || s.bk?.partiti ? 'Ecco come sono finiti in quel bunker.' : 'Dove li abbiano portati di preciso non lo so.'}`,
 };
+// quello che i lealisti sanno dei bunker, dopo l'abbandono
+export const LASSU = '«Dalle porte in montagna non risponde più nessuno. Le scorte erano alla fine, e gli ordini non arrivavano più. Prima sono andati via i nostri, uno alla volta. Gli ultimi hanno diviso tutto con i civili, in parti uguali, e hanno aperto. Ogni gruppo ha preso la sua strada.» Si sistema la fascia bianca. «Non so se chiamarlo disertare.»';
+export const LASSU_D = 'Un lealista mi ha detto che i posti sotto la montagna sono stati abbandonati. Le scorte erano finite e gli ordini non arrivavano più. Gli ultimi soldati hanno diviso tutto con i rifugiati, e ogni gruppo è andato in una direzione diversa.';
 export const POSTI_G = [[43, 86], [47, 86], [43.5, 61], [47.5, 62], [44.5, 75.5], [46.5, 45.5], [48.5, 57]], CAPO_G = [45.5, 58.5], FUOCO_G = [45.5, 60.5];
 export function drawFrattura(c, X, Y, s, neve, now) { // (X, Y): l'angolo dei nove lotti sullo schermo
   const at = (x, y, f) => { c.save(); c.translate(X + x * s, Y + y * s); f(); c.restore(); };

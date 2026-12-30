@@ -1,31 +1,58 @@
 // La vela: che vento c'è sul lago, quanto spinge una vela a ogni andatura, come si regola la scotta, e il disegno di vele e indicatore.
 // Angoli in radianti sulla mappa (x verso est, y verso sud: il nord è -90°). «da» = da dove viene il vento. Le andature sono in gradi: 0 = prua al vento, 180 = vento in poppa.
 import { hash } from './world.js';
-import { wxSits } from './weather.js';
+import { wxSits, wxNext } from './weather.js';
 
 const G = Math.PI / 180, cl = (a, b, x) => Math.max(a, Math.min(b, x));
 export const diff = (a, b) => ((a - b) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
 // ---------- il vento ----------
 // da dove soffia con ogni situazione (gradi bussola), più uno scarto diverso ogni volta
 const DA = { sereno: 340, nuvoloso: 210, perturbazione: 165, vento: 350, nebbia: 100, gelo: 25, bufera: 355, cenere: 215 };
-// le brezze del lago: il Tivano scende da nord di notte e al mattino presto, la Breva sale da sud dalla tarda mattinata al tramonto
-const BREZZA = { sereno: 1, nuvoloso: .45, nebbia: .15, cenere: .45, gelo: .35 };
-export function brezza(h) { // [gradi, km/h]
-  const su = (a, b) => h > a && h < b ? Math.sin((h - a) / (b - a) * Math.PI) : 0;
-  const breva = su(10.5, 18), tivano = Math.max(su(-2, 9.5), su(22, 33.5));
-  return breva > 0 ? [185, 18 * Math.pow(breva, .6)] : [5, 13 * Math.pow(tivano, .6)];
+// Le brezze del Lario col bel tempo. Il TIVANO scende dalla Valtellina: si leva circa tre ore dopo il tramonto, è al massimo fra l'alba e le nove
+// e cade verso le 10:30, sui 5 m/s, tutto l'anno. La BREVA sale da sud (Brivio, l'Adda) quando il Tivano è caduto e dura fino al tramonto, sui 7-8 m/s da marzo
+// a settembre; d'inverno il sole scalda poco: parte più tardi e soffia la metà. Fonti: portolago.com, lagodicomo.com, globekiter.net, tettamantire.it.
+const BREZZA = { sereno: 1, nuvoloso: .45, nebbia: .15, cenere: .45, gelo: .35 }, GUASTO = ['perturbazione', 'vento', 'bufera'];
+const TIV = 18, BRE = 27, TIV0 = 3, TIV1 = 10.5;
+export function orari(t) { // [stagione 0..1, tramonto, inizio della Breva], ore solari
+  const dec = -23.44 * Math.cos(2 * Math.PI * (353 + t / 1440 + 10) / 365.24), est = cl(0, 1, (dec + 23.44) / 21);
+  return [est, 12.4 + Math.acos(-Math.tan(45.9 * G) * Math.tan(dec * G)) / G / 15, 11.6 - .8 * est];
 }
+export function brezza(t) { // [Breva, Tivano] in km/h, col cielo sereno. Mai insieme: fra l'uno e l'altra il lago si ferma
+  const h = t / 60 % 24, [est, tr, b0] = orari(t), su = (x, a, b) => cl(0, 1, (x - a) / (b - a));
+  const n = h < 12 ? h + 24 : h, t0 = tr + TIV0; // la notte del Tivano: dalla sera a domattina
+  return [BRE * (.5 + .5 * est) * su(h, b0, b0 + 1.5) * (1 - su(h, tr - 1.2, tr)), TIV * (.6 * su(n, t0, t0 + 2) + .4 * su(n, 27, 30)) * (1 - su(n, 24 + TIV1 - 1.5, 24 + TIV1))];
+}
+// il vento si incanala fra i monti: su ogni ramo segue l'asse dell'acqua. [da dove viene il Tivano, da dove la Breva, forza del Tivano, della Breva]
+const LECCO = [335, 155, 1, 1], ALTO = [25, 205, .85, 1], COMO = [35, 215, .85, .65], FUORI = [5, 185, .7, .65];
+export const sulLario = (lat, lon) => lat > 45.74 && lat < 46.24 && lon > 9.02 && lon < 9.48;
+export function ramo(lat, lon) { // i due rami si uniscono davanti a Bellagio: lì il vento gira piano, in un paio di km
+  if (!sulLario(lat, lon)) return FUORI; const r = lon > 9.255 ? LECCO : COMO, k = cl(0, 1, (lat - 45.975) / .03), da = r === LECCO ? r[0] - 360 : r[0];
+  const d = da + (ALTO[0] - da) * k; return [(d + 360) % 360, (d + 180) % 360, r[2] + (ALTO[2] - r[2]) * k, r[3] + (ALTO[3] - r[3]) * k];
+}
+// se entro mezza giornata il tempo si guasta, il Tivano non si leva: i pescatori lo sanno
+export const tivanoManca = (seed, t, w) => { const n = w.sit.i >= 0 && wxNext(seed, t); return !!n && GUASTO.includes(n.type) && n.t0 - t < 720; };
 const ROSA = ['Tramontana', 'Grecale', 'Levante', 'Scirocco', 'Ostro', 'Libeccio', 'Ponente', 'Maestrale'], VERSI = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ovest', 'ovest', 'nord-ovest'];
-export function ventoLago(seed, t, w) { // w: il tempo di adesso (wxAt)
-  const s = w.sit, verso = q => (DA[q.type] ?? 340) + (hash(q.i, seed % 9973, 1301) - .5) * 40, h = t / 60 % 24;
+export function ventoLago(seed, t, w, lat = 45.856, lon = 9.385) { // w: il tempo di adesso (wxAt); lat, lon: dove sei
+  const s = w.sit, verso = q => (DA[q.type] ?? 340) + (hash(q.i, seed % 9973, 1301) - .5) * 40;
   let x = 0, y = 0; const piu = (g, v) => { x += Math.sin(g * G) * v; y -= Math.cos(g * G) * v; };
   const prev = s.i > 0 ? wxSits(seed, t)[s.i - 1] : null, k = prev ? Math.min(1, (t - s.t0) / 180) : 1; // gira piano da una situazione all'altra
-  piu(verso(s), w.wind * 75 * k); if (prev) piu(verso(prev), w.wind * 75 * (1 - k));
-  const [bg, bv] = brezza(h), bk = (BREZZA[s.type] || 0) * k + (prev ? (BREZZA[prev.type] || 0) * (1 - k) : 0); piu(bg, bv * bk);
+  const bk = (BREZZA[s.type] || 0) * k + (prev ? (BREZZA[prev.type] || 0) * (1 - k) : 0), [gt, gb, ft, fb] = ramo(lat, lon), [b0, t0] = brezza(t);
+  const breva = b0 * fb * bk, tivano = t0 * ft * bk * (t0 && tivanoManca(seed, t, w) ? .15 : 1), bv = breva + tivano;
+  const gen = w.wind * 75 * (1 - .7 * bk); // col bel tempo il vento generale passa alto sopra i monti: fra una brezza e l'altra c'è bonaccia
+  piu(verso(s), gen * k); if (prev) piu(verso(prev), gen * (1 - k)); piu(breva ? gb : gt, bv);
   const da = Math.atan2(y, x) + (6 * Math.sin(t * .09) + 4 * Math.sin(t * .031 + 2)) * G, kmh = Math.hypot(x, y);
   const g = (Math.atan2(Math.cos(da), -Math.sin(da)) / G + 360) % 360, i = Math.round(g / 45) % 8; // bussola
-  const nome = kmh < 3 ? 'Bonaccia' : bv * bk > w.wind * 75 && bv * bk > 4 ? bg > 90 ? 'Breva' : 'Tivano' : ROSA[i];
+  const nome = kmh < 3 ? 'Bonaccia' : bv > gen && bv > 3 ? sulLario(lat, lon) ? breva ? 'Breva' : 'Tivano' : breva ? 'Brezza di valle' : 'Brezza di monte' : ROSA[i];
   return { da, kmh, nome, verso: VERSI[i] };
+}
+const oraTxt = h => { const q = Math.round((h % 24) * 2) / 2 % 24; return `${Math.floor(q)}${q % 1 ? ':30' : ''}`; };
+// che cosa aspettarsi dalle brezze: la frase per il pannello della barca
+export function brezzePoi(seed, t, w, lat, lon) {
+  if (!sulLario(lat, lon)) return ''; const h = t / 60 % 24, [est, tr, b0] = orari(t), bk = BREZZA[w.sit.type] || 0;
+  if (!bk) return 'Finché il tempo è guasto, niente Tivano e niente Breva.';
+  if (bk < .2) return 'Con questa nebbia le brezze non si levano.';
+  const fiacca = bk < .6 ? ', fiacca con questo cielo' : '', B = `la Breva da sud, dalle ${oraTxt(b0)} circa al tramonto${fiacca || (est < .5 ? ', più debole che d\'estate' : '')}`, T = `il Tivano da nord, dalle ${oraTxt(tr + TIV0)} circa fino alle 10:30 di mattina${fiacca}`;
+  return h >= TIV1 && h < b0 ? `Fra poco: ${B}.` : tivanoManca(seed, t, w) ? 'Il Tivano stavolta manca: il tempo sta per guastarsi.' : h >= b0 && h < tr + TIV0 ? `Poi: ${T}.` : `Poi: ${B}.`;
 }
 // ---------- la fisica ----------
 export const MORTO = 38; // sotto quest'angolo la vela sbatte e basta: controvento non si va

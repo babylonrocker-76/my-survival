@@ -438,7 +438,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
   const io = () => {
     if (!extra.driving) {
       if (extra.mount) extra.mount(c, camX * s - ox, camY * s - oy, s);
-      drawCharacter(c, camX * s - ox, camY * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
+      drawCharacter(c, (camX + (extra.io?.[0] || 0)) * s - ox, (camY + (extra.io?.[1] || 0)) * s - oy, s * (extra.mount ? 0.92 : 1), st.dir, extra.look, extra.anim);
       if (extra.water) drawInWater(c, camX * s - ox, camY * s - oy, s, st.dir, extra.water, !!extra.mount, extra.moving);
     }
     if (extra.crew) extra.crew(c, camX * s - ox, camY * s - oy, s);

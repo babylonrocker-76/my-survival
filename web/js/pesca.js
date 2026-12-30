@@ -33,6 +33,20 @@ export const PESCI = {
   siluro: { n: 'Siluro', un: 'un siluro', kg: [3, 38], dove: { fiume: .35, lago: .25 }, esca: { pesce: 1.8, carne: 1.8, vermi: .35 }, ore: [2, 1.3, .4], fondo: 1, forza: 1, c: ['#33342e', '#87836c'], l: 1.3 },
 };
 
+// prof: quanto stanno a galla / a mezz'acqua / sul fondo · tocco: come si vede l'abboccata (giu: affonda, sale: il galleggiante si alza e si corica, corre: fila via di lato)
+// svelto: quanto dura la finestra per ferrare · falsi: quante volte assaggia soltanto · freddo: quanto mangia con l'acqua gelida · salta: in fuga può saltare fuori
+const MODI = {
+  cavedano: { prof: [1, .8, .35], tocco: 'corre', svelto: .8, falsi: .4, freddo: .9 }, trota: { prof: [.8, 1, .5], tocco: 'corre', svelto: .75, falsi: .2, freddo: 1, salta: 1 },
+  marmorata: { prof: [.3, .8, 1], tocco: 'giu', svelto: .9, falsi: .2, freddo: 1, salta: 1 }, salmerino: { prof: [.5, 1, .8], tocco: 'giu', svelto: .85, falsi: .25, freddo: 1, salta: 1 },
+  persico: { prof: [.3, 1, .8], tocco: 'giu', svelto: .95, falsi: .35, freddo: .9 }, lavarello: { prof: [.15, .6, 1], tocco: 'sale', svelto: .75, falsi: .35, freddo: 1 },
+  bottatrice: { prof: [0, .15, 1.2], tocco: 'giu', svelto: 1.3, falsi: .15, freddo: 1.2 }, luccio: { prof: [.6, 1, .5], tocco: 'giu', svelto: 1.1, falsi: .15, freddo: .9, salta: 1 },
+  tinca: { prof: [0, .2, 1.1], tocco: 'sale', svelto: 1, falsi: .5, freddo: .4 }, carpa: { prof: [.25, .4, 1.1], tocco: 'sale', svelto: 1, falsi: .5, freddo: .45 },
+  scardola: { prof: [1.1, .7, .1], tocco: 'corre', svelto: .8, falsi: .5, freddo: .5 }, barbo: { prof: [0, .15, 1.2], tocco: 'giu', svelto: .9, falsi: .3, freddo: .7 },
+  anguilla: { prof: [0, .1, 1.2], tocco: 'corre', svelto: 1.2, falsi: .4, freddo: .4 }, siluro: { prof: [.1, .6, 1], tocco: 'giu', svelto: 1.3, falsi: .1, freddo: .5 },
+};
+export const PROF = ['A galla', 'A mezz\'acqua', 'Sul fondo'];
+const strato = (id, i, T) => Math.min(1.2, MODI[id].prof[i] * (T < 5 ? [.6, .95, 1.2][i] : 1)); // col gelo scendono
+
 // da quante caselle d'acqua ci sono in ogni direzione (raggi in metri, a coppie opposte) si capisce che acqua è
 export function cheAcqua(raggi, quota) {
   const assi = [0, 1, 2, 3].map(i => raggi[i] + raggi[i + 4]), corto = Math.min(...assi), lungo = Math.max(...assi);
@@ -43,43 +57,73 @@ export function cheAcqua(raggi, quota) {
   return corto >= 9 ? 'fiume' : 'roggia';
 }
 const fascia = h => h < 6.5 || h >= 18.5 ? 0 : h < 9 || h >= 15.5 ? 1 : 2; // dicembre: alba e tramonto sono qui
-const peso = (p, o) => (p.dove[o.acqua] || 0) * (p.esca[o.esca] || 0) * p.ore[fascia(o.ora)] * (p.fondo ? Math.min(1, o.fondo / 9) : 1);
-// abboccate al minuto di gioco. o: { acqua, esca, ora, fondo: metri dalla riva più vicina, T, pioggia, vento, stufo: pesci già presi qui da poco, lv }
-export function abbocco(o) {
-  let s = 0; for (const p of Object.values(PESCI)) s += peso(p, o);
-  if (!s) return 0;
-  return .03 * Math.min(1.7, .35 + s / 9) * (.75 + .45 * Math.min(1, o.fondo / 8)) * (o.T < 0 ? .8 : 1) * (o.pioggia > .05 ? 1.15 : 1) * (o.vento > .7 ? .8 : 1) * Math.pow(.75, o.stufo) * (1 + .1 * o.lv);
+// o.prof: 0 a galla, 1 a mezz'acqua, 2 sul fondo; null: alla profondità giusta per ognuno. Dove l'acqua è bassa conta poco
+function peso(id, o) {
+  const p = PESCI[id], w = [0, 1, 2].map(i => strato(id, i, o.T)), z = o.prof == null ? Math.max(...w) : w[o.prof];
+  return (p.dove[o.acqua] || 0) * (p.esca[o.esca] || 0) * p.ore[fascia(o.ora)] * (p.fondo ? Math.min(1, o.fondo / 9) : 1) * (o.fondo < 4 ? Math.max(.7, z) : z) * (o.T < 5 ? MODI[id].freddo : 1);
 }
-export const giudizio = r => r <= 0 ? 'Con quest\'esca qui non abbocca niente' : r < .02 ? 'Poche speranze' : r < .035 ? 'Si può provare' : r < .05 ? 'Buono' : 'Ottimo: è il momento giusto';
+// a che profondità conviene pescare, con questa esca e a quest'ora
+export function doveStanno(o) { const t = [0, 1, 2].map(prof => Object.keys(PESCI).reduce((a, id) => a + peso(id, { ...o, prof }), 0)); return t.indexOf(Math.max(...t)); }
+// abboccate al minuto di gioco. o: { acqua, esca, ora, fondo: metri dalla riva più vicina, T, pioggia, stufo: pesci già presi qui da poco, lv }
+export function abbocco(o) {
+  let s = 0; for (const id of Object.keys(PESCI)) s += peso(id, o);
+  if (!s) return 0;
+  return .024 * Math.min(1.7, .12 + s / 8) * (.75 + .45 * Math.min(1, o.fondo / 8)) * (o.T < 0 ? .8 : 1) * (o.pioggia > .05 ? 1.15 : 1) * Math.pow(.75, o.stufo) * (1 + .1 * o.lv);
+}
+export const giudizio = r => r <= 0 ? 'Con quest\'esca qui non abbocca niente' : r < .014 ? 'Poche speranze' : r < .024 ? 'Si può provare' : r < .034 ? 'Buono' : 'Ottimo: è il momento giusto';
 // chi ha abboccato, e quanto pesa: i grossi sono rari, un po' meno lontano dalla riva e per chi è bravo
 export function chiAbbocca(o, R = Math.random) {
-  const L = Object.entries(PESCI).map(([k, p]) => [k, peso(p, o)]); let t = L.reduce((a, [, w]) => a + w, 0) * R(), id = L.find(l => l[1] > 0)[0];
+  const L = Object.keys(PESCI).map(k => [k, peso(k, o)]); let t = L.reduce((a, [, w]) => a + w, 0) * R(), id = L.find(l => l[1] > 0)[0];
   for (const [k, w] of L) if (w > 0 && (t -= w) <= 0) { id = k; break; }
   const [a, b] = PESCI[id].kg, e = 3.6 - Math.min(1, o.fondo / 10) - (o.lv >= 5 ? .7 : 0);
   return { id, kg: Math.round((a + (b - a) * Math.pow(R(), e)) * 100) / 100 };
 }
 export const porzioni = kg => Math.max(1, Math.min(24, Math.round(kg * .6 / .4))); // pulito: teste, lische e interiora non si mangiano
-export const finestra = lv => .95 + .11 * lv; // secondi per ferrare
+export const finestra = (lv, id) => (.85 + .08 * lv) * (id ? MODI[id].svelto : 1); // secondi per ferrare
+export const tocco = id => MODI[id].tocco;
+// come si presenta l'abboccata. Torna { passi: [[che, secondi]], vero }: trema = piccoli colpi, mezza = affonda a metà e torna su, fermo = pausa. vero: alla fine mangia davvero
+export function assaggi(f, lv, R = Math.random) {
+  const passi = [], n = 1 + (R() < .55) + (R() < MODI[f.id].falsi) + (f.kg < .4 && R() < .4);
+  for (let i = 0; i < n; i++) { passi.push(['trema', .35 + R() * 1.1]); if (R() < .3 + MODI[f.id].falsi * .5) passi.push(['mezza', .22 + R() * .2]); if (i < n - 1 || R() < .4) passi.push(['fermo', .3 + R() * 1.6]); }
+  return { passi, vero: R() > MODI[f.id].falsi * (.75 - .07 * lv) };
+}
 export const reggeKg = (canna, lv) => CANNE[canna].kg * (1 + .08 * lv);
 // quando lasci passare le ore: quanti ne porti a riva di quelli che abboccano
-export const aRiva = (f, canna, lv, guadino) => Math.max(.05, Math.min(.95, .62 + .05 * lv - Math.max(0, f.kg * PESCI[f.id].forza / reggeKg(canna, lv) - .6) * .45 + (guadino ? .08 : 0)));
+export const aRiva = (f, canna, lv, guadino) => Math.max(.05, Math.min(.95, (.45 + .06 * lv) - Math.max(0, f.kg * PESCI[f.id].forza / reggeKg(canna, lv) - .6) * .45 + (guadino ? .08 : 0)));
 
 // ---------- la lotta ----------
-export function nuovaLotta(f, dist, canna, lv, R = Math.random) {
-  return { ...f, d: Math.max(2.5, dist), d0: Math.max(2.5, dist), stam: 1, ten: .35, fuga: true, ft: .7 + R() * .6, over: 0, molle: 0, side: 0, sv: 0, F: Math.min(2.4, f.kg * PESCI[f.id].forza / reggeKg(canna, lv)), reel: CANNE[canna].reel, max: CANNE[canna].reel || CANNE[canna].reach + 2.5 };
+// presa: quanto è ben piantato l'amo, 0..1 (dipende da quando hai ferrato) · usura: quanto è rovinata la lenza, 0..1 · side: dove sta rispetto a te, in radianti circa
+// salto: secondi che resta per aria · vista: quante volte, arrivato vicino, ti ha visto ed è ripartito
+export function nuovaLotta(f, dist, canna, lv, presa = .8, R = Math.random) {
+  return { ...f, lv, presa, usura: 0, salto: 0, vista: 0, stam: 1, ten: .35, fuga: true, ft: .8 + R() * .8, over: 0, molle: 0, side: 0, sv: R() < .5 ? -.8 : .8, d: Math.max(2.5, dist), d0: Math.max(2.5, dist),
+    F: Math.min(2.3, f.kg * PESCI[f.id].forza / reggeKg(canna, lv)), reel: CANNE[canna].reel, max: CANNE[canna].reel || CANNE[canna].reach + 2.5 };
 }
-// un passo della lotta. tira: stai recuperando. Torna null, 'preso', 'rotta' (la lenza si spezza) o 'slamato'
-export function lotta(f, dt, tira, R = Math.random) {
-  f.ft -= dt; if (f.ft <= 0) { f.fuga = !f.fuga && R() < .35 + .65 * f.stam; f.ft = f.fuga ? (.6 + R() * 1.3) * (.4 + .6 * f.stam) : .8 + R() * 1.4; if (f.fuga) f.sv = (R() - .5) * 2; }
-  const v = .45 + .55 * f.stam, fine = f.d >= f.max - .05 && f.fuga && !tira; // non c'è più filo da dare
-  const t = tira ? .42 + .36 * f.F * v * (f.fuga ? 1.9 : 1) : f.fuga ? .16 + .3 * f.F * v + (fine ? .7 * f.F * v : 0) : .03;
-  f.ten += (t - f.ten) * Math.min(1, dt * (tira ? 2.4 : 2.8)); f.ten = Math.max(0, Math.min(1.15, f.ten));
-  if (tira) f.d -= dt * (f.fuga ? .25 : 1.9) / (.55 + f.F * v); else if (f.fuga) f.d = Math.min(f.max, f.d + dt * (.9 + 1.5 * f.F * v)); else f.d += dt * .1;
-  f.stam = Math.max(0, f.stam - dt * ((f.fuga ? .11 : .02) + (tira ? .075 : 0)) / (.45 + .75 * f.F));
-  f.side += (f.sv * (f.fuga ? 1 : .3) - f.side) * Math.min(1, dt * 1.5);
-  f.over = f.ten >= .97 ? f.over + dt : Math.max(0, f.over - dt * 1.5); f.molle = f.ten < .1 ? f.molle + dt : Math.max(0, f.molle - dt * 2);
-  if (f.over > .7) return 'rotta'; if (f.molle > 2) return 'slamato'; if (f.d <= 1.3) return 'preso';
-  return null;
+// un passo della lotta. tira: stai recuperando. piega: da che parte tieni la canna (-1, 0, 1, nel verso di side): va tenuta contro la fuga.
+// Torna null, 'preso', 'rotta' (la lenza si spezza) o 'slamato'; f.ev: quello che è appena successo ('salta', 'vista', 'ostacolo')
+export function lotta(f, dt, tira, piega = 0, R = Math.random) {
+  f.ev = null; f.ft -= dt;
+  if (f.ft <= 0) {
+    f.fuga = !f.fuga && R() < .3 + .7 * f.stam; f.ft = f.fuga ? (.8 + R() * 1.5) * (.45 + .55 * f.stam) : .7 + R() * 1.2;
+    if (f.fuga) { f.sv = (R() < .5 ? -1 : 1) * (.45 + R() * .55); if (MODI[f.id].salta && f.stam > .25 && f.d > 3.5 && R() < .3) { f.salto = .75; f.ev = 'salta'; } }
+  }
+  // a due passi da te ti vede, e riparte con quello che gli resta
+  if (f.d < 3.2 && !f.fuga && f.vista < (f.kg > 2 ? 2 : f.kg > .35 ? 1 : 0)) { f.vista++; f.fuga = true; f.ft = .9 + R() * .7; f.sv = R() < .5 ? -1 : 1; f.stam = Math.min(1, f.stam + .16); f.ev = 'vista'; }
+  const v = .45 + .55 * f.stam, fine = f.d >= f.max - .05 && f.fuga && !tira, contro = f.fuga ? -piega * Math.sign(f.sv) : 0; // fine: non c'è più filo da dare
+  const t = tira ? .42 + .36 * f.F * v * (f.fuga ? 2 : 1) + (f.fuga ? .12 : 0) : f.fuga ? .16 + .3 * f.F * v + (fine ? .8 * f.F * v : 0) + (contro > 0 ? .05 : 0) : .02;
+  f.ten += (t - f.ten) * Math.min(1, dt * (tira ? 2.6 : 2.8)); f.ten = Math.max(0, Math.min(1.15, f.ten));
+  if (tira) f.d -= dt * (f.fuga ? .2 : 1.7) / (.55 + f.F * v); else if (f.fuga) f.d = Math.min(f.max, f.d + dt * (.9 + 1.5 * f.F * v) * (contro > 0 ? .8 : 1)); else f.d += dt * .12;
+  f.d = Math.max(1, f.d);
+  f.stam = Math.max(0, f.stam - dt * ((f.fuga ? .085 : .015) + (tira ? .06 : 0)) * (contro > 0 ? 1.7 : contro < 0 ? .6 : 1) / (.45 + .8 * f.F));
+  f.side += (f.fuga ? f.sv * (contro > 0 ? .15 : contro < 0 ? 1.3 : 1) * dt * (.55 + .5 * v) : -f.side * dt * .5); f.side = Math.max(-1.3, Math.min(1.3, f.side));
+  if (Math.abs(f.side) > .95) { if (!f.osta) f.ev = 'ostacolo'; f.osta = 1; f.usura += dt * (.1 + .14 * f.ten); } else if (Math.abs(f.side) < .7) f.osta = 0; // sassi, rami, lo scafo: la lenza sfrega
+  if (f.ten > .84) f.usura += dt * .09;
+  if (f.salto > 0) { f.salto -= dt; if (f.ten > .5 || tira) f.presa -= dt * .8; } // in aria, a lenza tesa, scuote la testa e si libera
+  if (tira && f.fuga) f.presa -= dt * .2 * (1 - .1 * f.lv); // tirare mentre scappa allarga il buco: vale per tutti, anche per i piccoli
+  if (f.ten > .8) f.presa -= dt * .05;
+  f.over = f.ten >= .97 ? f.over + dt : Math.max(0, f.over - dt); f.molle = f.ten < .1 ? f.molle + dt : Math.max(0, f.molle - dt * 2);
+  if (f.over > .6 * (1 - .8 * f.usura) || f.usura >= 1) return 'rotta';
+  if (f.presa <= 0 || f.molle > .9 + 1.1 * f.presa) return 'slamato';
+  return f.d <= 1.3 ? 'preso' : null;
 }
 
 // ---------- disegno ----------
@@ -102,10 +146,11 @@ export function drawPesce(c, id, x, y, w) {
   c.restore();
 }
 function cerchi(c, x, y, r, k, col = '220,235,240') { for (let i = 0; i < 2; i++) { const q = (k + i * .5) % 1; c.strokeStyle = `rgba(${col},${.55 * (1 - q)})`; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, r * (.3 + q), r * (.3 + q) * .75, 0, 0, 7); c.stroke(); } }
-// o: { fase, k: 0..1 del lancio, a: direzione della canna, me: [x, y], at: [x, y] galleggiante o pesce, s, now, canna, lure, f: la lotta, buio }
+// o: { fase, k: 0..1 del lancio, a: direzione della canna, me: [x, y], at: [x, y] galleggiante o pesce, s, now, canna, lure, f: la lotta, buio,
+//   passo: trema | mezza | fermo durante gli assaggi, tocco: giu | sale | corre, piega: da che parte tieni la canna, segno: mostra il «!» }
 export function drawLenza(c, o) {
-  const { me, at, s, now } = o, T = now / 1000, C = CANNE[o.canna], piega = o.f ? Math.min(1, o.f.ten) : 0, L = s * (o.canna === 'canna_impro' ? 1.9 : 2.3);
-  const hx = me[0] + Math.cos(o.a) * s * .45, hy = me[1] + Math.sin(o.a) * s * .45, sw = o.fase === 'lancio' ? Math.sin(o.k * Math.PI) * -.9 : 0, a = o.a + sw;
+  const { me, at, s, now } = o, T = now / 1000, C = CANNE[o.canna], piega = o.f ? Math.min(1, o.f.ten) : 0, su = o.f?.salto > 0 ? Math.sin(Math.min(1, o.f.salto / .75) * Math.PI) : 0, L = s * (o.canna === 'canna_impro' ? 1.9 : 2.3);
+  const hx = me[0] + Math.cos(o.a) * s * .45, hy = me[1] + Math.sin(o.a) * s * .45, sw = o.fase === 'lancio' ? Math.sin(o.k * Math.PI) * -.9 : 0, a = o.a + sw + (o.piega || 0) * .55;
   const la = Math.atan2(at[1] - hy, at[0] - hx), ta = a + Math.atan2(Math.sin(la - a), Math.cos(la - a)) * piega * .8, l = L * (1 - .18 * piega);
   const mx = hx + Math.cos(a) * L * .55, my = hy + Math.sin(a) * L * .55, tx = hx + Math.cos(ta) * l, ty = hy + Math.sin(ta) * l;
   c.save(); c.lineCap = 'round';
@@ -114,14 +159,17 @@ export function drawLenza(c, o) {
     c.strokeStyle = o.f && piega > .85 ? '#ff8d6a' : o.buio ? 'rgba(235,238,240,.5)' : 'rgba(245,248,250,.8)'; c.lineWidth = Math.max(1, s * .035); c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo((tx + ax) / 2, (ty + ay) / 2 + sag, ax, ay); c.stroke();
     if (o.f) { // sotto il pelo dell'acqua: l'ombra del pesce che si dibatte
       const w = s * Math.min(2.6, .5 + .55 * Math.cbrt(o.f.kg) * 1.1), b = la + (o.f.fuga ? 0 : Math.PI) + Math.sin(T * (o.f.fuga ? 14 : 5)) * .25;
-      cerchi(c, ax, ay, s * (o.f.fuga ? 1.1 : .7), T * (o.f.fuga ? 2.2 : 1)); c.save(); c.translate(ax, ay); c.rotate(b); c.fillStyle = 'rgba(10,22,28,.72)'; c.beginPath(); c.ellipse(0, 0, w * .5, w * .15, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-w * .42, 0); c.lineTo(-w * .72, -w * .16); c.lineTo(-w * .72, w * .16); c.closePath(); c.fill(); c.restore();
+      cerchi(c, ax, ay, s * (o.f.fuga ? 1.1 : .7), T * (o.f.fuga ? 2.2 : 1)); c.save(); c.translate(ax, ay - su * s * .9); c.rotate(b); c.fillStyle = su ? PESCI[o.f.id].c[1] : 'rgba(10,22,28,.72)'; c.beginPath(); c.ellipse(0, 0, w * .5, w * .15, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(-w * .42, 0); c.lineTo(-w * .72, -w * .16); c.lineTo(-w * .72, w * .16); c.closePath(); c.fill(); c.restore();
       if (o.f.fuga) { c.fillStyle = 'rgba(235,245,250,.75)'; for (let i = 0; i < 6; i++) { const q = (T * 2.5 + i / 6) % 1, an = i * 1.9; c.beginPath(); c.arc(ax + Math.cos(an) * s * q * .7, ay + Math.sin(an) * s * q * .5 - Math.sin(q * 3.14) * s * .35, Math.max(1, s * .05 * (1 - q)), 0, 7); c.fill(); } }
     } else { // il galleggiante, rosso e bianco
-      const r = Math.max(3.2, s * .13), giu = o.fase === 'giu', tocca = o.fase === 'tocca', dy = tocca ? Math.abs(Math.sin(T * 11)) * r * .7 : Math.sin(T * 1.7) * r * .15, dx = tocca ? Math.sin(T * 17) * r * .35 : 0;
-      if (o.fase !== 'lancio') cerchi(c, ax, ay, r * (giu ? 6 : tocca ? 4 : 2.6), T * (giu ? 2.4 : tocca ? 1.6 : .4));
+      const r = Math.max(3.2, s * .13), giu = o.fase === 'giu', tocca = o.fase === 'tocca', come = giu ? o.tocco : null, trema = tocca && o.passo === 'trema', mz = tocca && o.passo === 'mezza',
+        dy = (trema ? Math.abs(Math.sin(T * 11)) * r * .6 : 0) + (mz ? r * .9 : 0) + Math.sin(T * 1.7) * .15 * r, dx = (trema ? Math.sin(T * 17) * r * .3 : 0) + (come === 'corre' ? r * 5 * Math.min(1, o.k * 1.6) : 0);
+      if (o.fase !== 'lancio') cerchi(c, ax + dx, ay, r * (giu ? 5 : trema || mz ? 3.4 : 2.6), T * (giu ? 2.4 : trema || mz ? 1.6 : .4));
       if (o.lure) { c.fillStyle = '#d9dde0'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.ellipse(ax + dx, ay + dy * .5, r * .8, r * .45, T * (o.fase === 'attesa' ? 3 : 9), 0, 7); if (!giu) { c.fill(); c.stroke(); } }
-      else if (!giu) { c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 1.2; c.fillStyle = '#f4efe2'; c.beginPath(); c.arc(ax + dx, ay + dy, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#e2442c'; c.beginPath(); c.arc(ax + dx, ay + dy, r, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(ax + dx, ay + dy - r); c.lineTo(ax + dx, ay + dy - r * 2); c.strokeStyle = '#e2442c'; c.lineWidth = Math.max(1.5, r * .3); c.stroke(); }
-      if (giu) { const q = 1 + .12 * Math.sin(T * 22); c.font = `800 ${Math.round(Math.max(26, s * .9) * q)}px "IBM Plex Sans", sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText('!', ax, ay - r * 2.4); c.fillStyle = '#ffd84a'; c.fillText('!', ax, ay - r * 2.4); }
+      else if (come !== 'giu' || o.k < .12) { // coricato se il pesce alza il piombo, mezzo sotto se lo tira appena
+        c.save(); c.translate(ax + dx, ay + dy); if (come === 'sale') c.rotate(1.35 * Math.min(1, o.k * 4)); if (come === 'corre') c.rotate(.6); const h = mz ? .45 : 1; c.beginPath(); c.rect(-r * 4, -r * 4, r * 8, r * (4 + (mz ? .1 : 4))); c.clip();
+        c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 1.2; c.fillStyle = '#f4efe2'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#e2442c'; c.beginPath(); c.arc(0, 0, r, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(0, -r); c.lineTo(0, -r * (1 + h)); c.strokeStyle = '#e2442c'; c.lineWidth = Math.max(1.5, r * .3); c.stroke(); c.restore(); }
+      if (giu && o.segno) { const q = 1 + .12 * Math.sin(T * 22); c.font = `800 ${Math.round(Math.max(26, s * .9) * q)}px "IBM Plex Sans", sans-serif`; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText('!', ax, ay - r * 2.4); c.fillStyle = '#ffd84a'; c.fillText('!', ax, ay - r * 2.4); }
     } }
   // la canna
   for (const [w, col] of [[.13, 'rgba(0,0,0,.5)'], [.075, C.col]]) { c.strokeStyle = col; c.lineWidth = Math.max(w > .1 ? 3.4 : 2, s * w); c.beginPath(); c.moveTo(hx - Math.cos(a) * s * .35, hy - Math.sin(a) * s * .35); c.quadraticCurveTo(mx, my, tx, ty); c.stroke(); }

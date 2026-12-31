@@ -139,13 +139,6 @@ export const PARTITI = {
   diario: i => `${nome(i)} era quello giusto, ma sono arrivato tardi. Le scorte erano finite, gli ordini non arrivavano più, e quasi tutti i soldati se n'erano andati. Gli ultimi quattro hanno diviso con gli altri quello che restava e hanno aperto la porta. Chi è andato in città, chi nei boschi. I miei, con un gruppo, verso un rifugio della zona. Mi hanno lasciato scritto che il biglietto è ancora valido.`,
 };
 export const RITORNO = 'Ripenso all\'uomo dietro quella porta, che contava le scatolette. Sono passati dei giorni. Devo tornare a vedere.';
-export const RIPARO = {
-  titolo: 'Il rifugio',
-  html: () => p('Muri di pietra, le imposte accostate, il bosco che finisce qualche metro più in basso. Isolato, lontano dalle strade. È come lo descriveva il foglio. <strong>È questo.</strong>',
-    'Nella neve davanti alla porta ci sono delle orme, tante, già mezze coperte. Forse arrivano, forse ripartono: non si capisce più. Dopo tutta questa strada, gli ultimi metri li fai piano.') +
-    '<p class="need">Hai trovato il rifugio verso cui è partita la tua famiglia. Se siano arrivati fin qui, ancora non lo sai.</p>',
-  diario: 'Ho trovato il rifugio di cui parlava il foglio. Davanti alla porta ci sono delle orme, mezze coperte dalla neve. Se siano le loro, ancora non lo so.',
-};
 export function diarioHtml(s, esc) { // la tabella del confronto
   if (!s.bk?.noto) return '';
   const N = K.filter(k => s.bk.tr[k]), c = (i, k) => s.bk.visti[i] === undefined && !s.bk.pianta ? '<td class="k">?</td>' : `<td${s.bk.tr[k] ? ` style="color:${ha(i, k) === vere(s, k) ? '#8fb36a' : '#d0643a'}"` : ''}>${ha(i, k) ? 'sì' : 'no'}</td>`;

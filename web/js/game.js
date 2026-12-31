@@ -52,6 +52,7 @@ import { REACH, SCOPE, AIM, FAMILIES, FAMILY_OF, MANO, practiceXp, ringPoints, d
 import * as ABB from './abbandono.js';
 import { CANCELLO } from './centro.js';
 import * as BK from './bunker.js';
+import * as AS from './assedio.js';
 import { BUNKER, PORTA, BIVIO, TROVATI } from './bunker.js';
 import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, segnale, inOnda, registrata, diPista, notaDi, ascolta, suona } from './radiomil.js';
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
@@ -737,7 +738,7 @@ function crossed(from) { // quello che succede a ogni passaggio, in un senso o n
     .map(n => ({ n, t: 1.2 + Math.hypot(n.x - from[0], n.y - from[1]) / (NPC_DEF[n.type].run || 5) + Math.random() }));
 }
 function goIn(b) {
-  st.shut = null;
+  st.shut = null; if (assPorta(b)) return;
   if (fuocoNo(b)) return;
   if (st.horse) return log('Non si entra a cavallo: smonta (V) e il cavallo ti aspetta qui fuori.');
   stallaRifai(b);
@@ -1535,7 +1536,7 @@ function contextActions() {
   if (st.hidden) A.push(['hide', 'Esci dal nascondiglio', 'Muoverti ti scopre', 'X', 'x']);
   if (dayLight() < 0.5 && lightOn() && curfew()) A.push(['light', 'Spegni la luce', 'Di notte ti vedono da lontano', 'T', 't']);
   { const cp = !e.b && !st.horse && cpVicino(); if (cp) A.push(['hand', cpMil(cp) ? 'Fruga nel presidio abbandonato' : 'Fruga nell\'auto di servizio', cpMil(cp) ? 'Casse sfondate, un camion vuoto' : 'L\'hanno lasciata qui, le portiere aperte', '', () => cpFruga(cp)]); }
-  missAzioni(A); abbAzioni(A);
+  missAzioni(A); abbAzioni(A); assAzioni(A);
   { const n = !combat && npcs.find(n => soldatoOstile(n) && tiSente(n)); if (n) A.push(['use', 'Alza le mani e parla', `${FZ.FAZ[fazDi(n)].n}: niente scontro`, 'Clic dx', () => treguaPanel(n), true]); }
   { const n = !foe && npcs.find(n => n.hp > 0 && n.person?.kind === 'militare' && !n.hostile && n.state !== 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6); if (n) A.push(['heal', n.ferito ? 'Soccorri il ferito' : n.capoG ? 'Parla con la Rinaldi' : n.elia ? 'Parla con il ragazzo' : n.person.faz && !n.cp ? `Parla con i ${FZ.chi(n.person.faz)}` : 'Parla con i militari', n.ferito ? 'Servono delle bende' : n.capoG ? 'Comanda lei, qui' : n.elia ? 'Ti aspettava' : n.person.faz === 'r' ? 'La loro versione, uno scambio, notizie' : 'Una razione, un medico, notizie', 'Clic dx', () => milPanel(n)]); }
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
@@ -2368,7 +2369,7 @@ function goalsList() { // visto: ci sei già stato
   if (st.bk?.noto) BUNKER.forEach((b, i) => { const B = st.bk, v = i === B.vero; if (!v && B.visti[i] === undefined && (B.partiti || BK.stato(st, i) === 'no')) return; const torna = v && B.avviso && !B.partiti, qui = torna || v && B.certo && !B.trovati && !B.partiti;
     add2(qui ? 'bk:certo' : 'bk:' + i, `Bunker ${BK.nome(i)}`, v && B.partiti ? 'Abbandonato. I tuoi erano qui, e sono ripartiti con un gruppo verso un rifugio della zona.' : B.vuoti?.[i] !== undefined ? 'Abbandonato. I nomi dei tuoi non c\'erano.' : torna ? 'L\'ultima volta erano lì dentro, e le scorte stavano finendo. Torna a vedere.' : v && B.trovati ? 'I tuoi sono lì dentro. La porta non si apre: le scorte sono contate.' : qui ? BK.vuoti(st) && Object.keys(B.vuoti || {}).length ? 'Combacia tutto: i tuoi erano lì. Guarda che cosa hanno lasciato.' : 'Combacia tutto: i tuoi sono lì. Torna alla porta, e stavolta non chiedere. Racconta quello che sai.' : BK.stTxt(st, i), bkPos(i), (B.visti[i] !== undefined || B.partiti) && !qui); });
   else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? BK.vuoti(st) ? 'Le tracce delle catene portano lassù, dove la strada finisce. Che cosa ci sia, lo capirai arrivando.' : 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Una valle fra le montagne, dove i militari hanno qualcosa. Che cosa ci sia, e che cosa c'entri con la tua famiglia, non lo sai. ${consiglio(st, 'bunker')}`);
-  if (st.riparo) add2('riparo', LUOGHI.riparo.n, 'È il rifugio di cui parlava il foglio. Se i tuoi siano arrivati fin qui, ancora non lo sai.', riparoAt(), 1);
+  if (st.riparo) { const A = st.ass; if (A?.casa) add2('riparo', LUOGHI.riparo.n, AS.META.dopo, riparoAt(), 1); else if (A?.esito) add2('assedio', AS.META.porta, AS.META.portaWhy, assPortaXY()); else if (A?.visto) add2('assedio', AS.META.t, AS.META.why(A), riparoAt()); else add2('assedio', LUOGHI.riparo.n, AS.META.prima, riparoAt()); if (!A?.casa) G2[G2.length - 1].resta = 1; }
   else if (luogoNoto('riparo')) add3('riparo', 'riparo', certo(st, 'riparo') ? 'Un tetto isolato, dove finisce il bosco. È lì che andava il gruppo dei tuoi.' : `Un rifugio isolato, con una stufa, lontano dalle strade. Il gruppo dei tuoi è partito per arrivare lì. ${consiglio(st, 'riparo')}`);
   for (const l of st.capt?.luoghi || []) if (!(l.fine < day()) && !(l.banda && st.bande?.[l.banda]?.nota && !st.bande[l.banda].sciolta) && !G2.some(q => Math.hypot(q.x - l.x, q.y - l.y) < 2)) { add2('capt:' + l.id, l.n, l.visto ? 'Ne parlavano alla radio. Ci sei già stato.' : l.why, [l.x, l.y], l.visto); if (l.rif) G2[G2.length - 1].rif = l.rif; }
   if (staffLeft() && !st.radioMil && !st.bunker1 && (st.capt?.ok.staffetta || st.diary?.some(x => x.txt === NEWS_RADIO))) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove hanno portato la gente.', st.staff);
@@ -2528,9 +2529,118 @@ function bkPartiti(i) {
   pagina(0);
 }
 const riparoAt = () => { const r = st.bk?.rif && rifById(st.bk.rif); return r ? [r.x, r.y] : null; };
-function riparoArrivo() { // la storia, per adesso, arriva fin qui
-  st.riparo = st.t; if (st.goal?.z === 'riparo') st.goal = null; racconta(st, 'riparo', BK.RIPARO.diario, luogo()); sting('home'); save();
-  openModal(BK.RIPARO.titolo, BK.RIPARO.html() + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; });
+// ---------- il rifugio assediato ----------
+// Testi e numeri in assedio.js. st.ass nasce quando arrivi in zona, a terra o in volo; gli uomini compaiono da vicino, come quelli dei campi delle missioni
+let assT = 0, assProve = 0;
+const assB = () => { const A = st.ass; return A?.b ? getLot(Math.floor(A.b[0] / L), Math.floor(A.b[1] / L), st.mods).blds.find(b => b.x0 === A.b[0] && b.y0 === A.b[1]) || null : null; };
+const assPortaXY = () => { const b = assB(); return b ? outSpot(b) : riparoAt(); };
+const assUomini = () => npcs.filter(n => n.ass && n.hp > 0 && !n.fuori), assInseguono = () => npcs.some(n => n.hp > 0 && n.state === 'chase');
+const assAperto = () => !!st.ass?.l && !st.ass.esito;
+function assNasce() { // il campo davanti al rifugio, su un pezzo di mappa già arrivato
+  const [rx, ry] = riparoAt(); if (!missCopre(rx - 60, ry - 60) || !missCopre(rx + 60, ry + 60)) return false;
+  const lx = Math.floor(rx / L), ly = Math.floor(ry / L); let b = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const q of getLot(lx + i, ly + j, st.mods).blds) { const d = Math.hypot((q.x0 + q.x1) / 2 - rx, (q.y0 + q.y1) / 2 - ry); if ((q.rif === st.bk.rif || q.kind === 'rifugio_alpino' || q.kind === 'bivacco') && d < 60 && (!b || d < b[1])) b = [q, d]; }
+  b = b?.[0]; const o = b ? bCenter(b) : [rx, ry], R = b ? Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2 : 5;
+  let l = missSpiazzo(o, [R + 15, R + 32], 5, { monte: 1, alberi: assProve > 0 }); if (!l && ++assProve < 5) return false; const campo = !!l; l ||= missAccanto(o, R + 16);
+  const n = AS.UOMINI(st.diff === 'semplice'), A = st.ass = { t: st.t, l, b: b && [b.x0, b.y0], n, n0: n }; if (campo) { A.campo = 1; missCampo({ id: 'assedio', l }, 'covo'); }
+  if (b?.door) { const [dx, dy, dw = 1] = b.door; for (const [x, y] of [[dx, dy], ...(dw > 1 ? [b.facing === 'left' || b.facing === 'right' ? [dx, dy + 1] : [dx + 1, dy]] : [])]) if (tileAt(x, y, st.mods).o === O.DOOR_LOCKED) { setTile(x, y, null, O.DOOR); if (st.knownLocked) delete st.knownLocked[x + ',' + y]; } }
+  assProve = 0; env = null; save(); return true;
+}
+function assVisto(come) {
+  const A = st.ass, prima = !!st.riparo && come !== 'aria'; if (!A || A.visto) return; A.visto = st.t; st.riparo ||= st.t; racconta(st, 'riparo2', AS.VISTO.diario, luogo()); sting('danger'); log(AS.VISTO.log(A.n), '#e8d27a'); save();
+  if (!st.goal || st.goal.z === 'riparo' || st.goal.rif === st.bk.rif) goalGo({ id: 'assedio', n: AS.META.t, x: riparoAt()[0], y: riparoAt()[1] });
+  openModal(AS.VISTO.titolo, AS.VISTO.html(come, A, prima) + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; });
+}
+function assArriva() { // gli uomini: metà al campo con chi comanda, gli altri a due a due attorno al rifugio
+  const A = st.ass, b = assB(), T = BANDIT_TIER[2], facile = st.diff === 'semplice', c = b ? bCenter(b) : riparoAt(), P = b ? outSpot(b) : c, dopo = [2 * c[0] - P[0], 2 * c[1] - P[1]], k = Math.hypot(P[0] - c[0], P[1] - c[1]) || 1, v = [(P[0] - c[0]) / k, (P[1] - c[1]) / k], campo = Math.ceil(A.n / 2); let gc = 0, gp = 0, gd = 0;
+  for (let i = 0; i < A.n; i++) { const alCampo = i < campo, davanti = (i - campo) % 4 < 2, [x, y] = missAccanto(alCampo ? A.l : davanti ? [P[0] + v[0] * 9, P[1] + v[1] * 9] : [dopo[0] - v[0] * 6, dopo[1] - v[1] * 6], alCampo ? 2.2 + i * .9 : 1 + i * .5), g = alCampo ? gc : davanti ? gp : gd, capo = !i && !A.capo, hp = capo ? facile ? 80 : 95 : T.ov.hp;
+    const [n] = spawnGroup('bandito', x, y, 1, Math.random, { tier: 2, ov: { ...T.ov, ...AS.CHI, hp, ...(capo ? { n: AS.CAPO, flee: 0 } : {}) }, hp, max: hp, ass: 1, home: [x, y], tx: x, ty: y, pass: st.t < (A.pace || 0) ? 1 : 0, ...(capo ? { assCapo: 1 } : {}), ...(g ? { group: g } : {}) }); if (alCampo) gc ||= n.group; else if (davanti) gp ||= n.group; else gd ||= n.group;
+    armFoe(n); if (capo) n.gun ||= [14, 26, 14, .55]; menteDi(n).trattato = 1; }
+}
+function assMeno(k = 1) { const A = st.ass; if (!assAperto()) return; A.n = Math.max(0, A.n - k); }
+function assFuori(n) { if (!n.ass || n.fuori) return; n.fuori = 1; if (n.assCapo) st.ass.capo = 1; assMeno(); } // uno di meno: a terra, in fuga o arreso
+function assVia(k) { // k di loro se ne vanno, i più lontani da te per primi
+  const L2 = assUomini().sort((a, b) => distTo(b.x, b.y) - distTo(a.x, a.y)).slice(0, k); for (const n of L2) { n.home = null; n.pass = 0; assFuori(n); setVia(n, 1); } assMeno(k - L2.length);
+}
+function assFine() { // ne sono rimasti pochi: gli ultimi lasciano perdere. true: è finita adesso
+  const A = st.ass; if (!assAperto()) return false; if (A.n > 0 && A.n <= AS.CEDONO(A.n0)) { log(AS.FATTI.cedono, '#8fb36a'); assVia(A.n); } if (A.n > 0) return false;
+  assLibero('armi'); return true;
+}
+function assLibero(esito) {
+  const A = st.ass; if (A.esito) return; assVia(A.n); A.n = 0; A.esito = esito; A.tf = st.t; st.riparo ||= st.t; A.visto ||= st.t; const g = GU.G.get('assedio'); if (g) g.U = g.U.filter(u => u.giu); sting('home'); log(AS.FATTI.libero, '#8fb36a');
+  if (!st.goal || st.goal.id === 'assedio' || st.goal.z === 'riparo' || st.goal.rif === st.bk.rif) { const [x, y] = assPortaXY(); goalGo({ id: 'assedio', n: AS.META.porta, x, y }); } save();
+}
+const assTregua = v => { for (const n of assUomini()) { n.pass = v; if (v) { n.provocato = false; n.state = 'wary'; n.lost = 0; } } };
+function assParla() { // «Fermo lì»: si tratta una volta sola, poi si passa ai fatti
+  const A = st.ass, U = assUomini().sort((a, b) => distTo(a.x, a.y) - distTo(b.x, b.y)); if (!U.length || A.tr === 2) return; const armato = wielded() !== 'pugni', serve = A.n * AS.PREZZO, q = cibarie().reduce((a, k) => a + st.inv[k], 0), html = AS.PARLA.html(A, armato);
+  A.tr = 1; A.pace = 0; assTregua(1); sting('danger'); save();
+  const row = (id, a, b, l, no) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-a="${id}" ${no ? 'disabled' : ''}>${l}</button></div></div>`, ostili = () => { A.tr = 2; A.pace = 0; assTregua(0); save(); };
+  openModal(AS.PARLA.titolo, `${html}<div class="list">${row('paga', 'Compra la loro partenza', q >= serve ? `Vogliono ${serve} pezzi fra cibo e acqua. Ne hai ${q}.` : `Vogliono ${serve} pezzi fra cibo e acqua. Ne hai solo ${q}.`, 'Dai', q < serve)}
+    ${row('paura', 'Digli di andarsene, adesso', !armato ? 'A mani vuote è un bluff.' : A.volo ? 'Hanno visto l\'aereo. Più sei armato e meno sono loro, più funziona.' : 'Più sei armato e meno sono loro, più funziona. Se non ci credono, sparano.', 'Minaccia')}
+    ${row('passo', 'Fai un passo indietro', 'Per dieci minuti ti lasciano stare. Puoi tornare a parlare.', 'Vattene')}
+    ${row('att', 'Attacca per primo', 'Hai l\'iniziativa.', 'Attacca')}</div>`, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { const a = x.dataset.a; closeModal();
+    if (a === 'paga') { let m = serve; for (const k of cibarie().sort((a, b) => st.inv[b] - st.inv[a])) { const v = Math.min(m, st.inv[k]); if (v > 0) { add(k, -v); m -= v; } } fai(5); assLibero('patto'); return log(AS.PARLA.paga, '#e8d27a'); }
+    if (a === 'passo') { A.pace = st.t + 10; save(); return log(AS.PARLA.passo, '#a79f90'); }
+    if (a === 'att') { ostili(); return startCombat(U[0], 'player'); }
+    const s = pauraDi(U[0], U) + (A.volo ? .35 : 0) + (A.n0 - A.n) * .12; if (Math.random() < Math.max(.08, Math.min(.92, .2 + (s - .5) * .7))) { assLibero('paura'); return log(AS.PARLA.paura, '#8fb36a'); }
+    log(AS.PARLA.no, '#d04a3a'); ostili(); for (const n of U) { n.state = 'chase'; n.lost = 0; n.lx = st.x; n.ly = st.y; } }));
+  A.pace = st.t + 3; // se chiudi il pannello senza scegliere, hai qualche minuto per allontanarti
+}
+function assPorta(b) { // true: alla porta ci pensa la storia
+  const A = st.ass; if (!A || A.casa || !A.b || b.x0 !== A.b[0] || b.y0 !== A.b[1]) return false; if (A.esito) { assCasa(); return true; }
+  if (assInseguono()) { log(AS.VOCE.no, '#d04a3a'); return true; } const h = AS.VOCE.html(A, esc(heroName())); A.visto ||= st.t; st.riparo ||= st.t;
+  if (!A.patto) { A.patto = st.t; racconta(st, 'assPatto', AS.VOCE.diario, luogo()); fai(4); sting('home'); save(); } openModal(AS.VOCE.titolo, h + '<div class="row"><button class="pri" id="bkC">Allontanati</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; }); return true;
+}
+function assCasa() { // la porta si apre
+  const A = st.ass; if (!A.esito || A.casa || assInseguono()) return; A.casa = st.t; if (st.goal?.id === 'assedio' || st.goal?.z === 'riparo' || st.goal?.rif === st.bk.rif) { st.goal = null; st.route = []; } racconta(st, 'assCasa', AS.APERTA.diario(A), luogo()); fai(30); sfxDoor(true); sting('home'); log(AS.APERTA.log, '#8fb36a'); save();
+  const P = AS.APERTA.pagine(A, esc(heroName())), pagina = k => openModal(AS.APERTA.titolo[k], P[k] + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = () => { closeModal(); if (k < P.length - 1) pagina(k + 1); }; }); pagina(0);
+}
+function assFamiglia() { // di giorno stanno davanti alla porta, di notte e quando entri sono dentro
+  const D = isPocket(st.x), b0 = assB(); if (!b0) return; const I = D ? buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) : null, qui = D && outer(I)?.x0 === b0.x0 && outer(I)?.y0 === b0.y0, fuori = !D && dayLight() > .35 && distTo(...riparoAt()) < 70;
+  for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].person?.fam && (isPocket(npcs[i].x) !== D || !D && !fuori && distTo(npcs[i].x, npcs[i].y) > 25)) npcs.splice(i, 1);
+  if (!qui && !fuori || npcs.some(n => n.person?.fam)) return; const P = outSpot(b0); let g = 0;
+  AS.GENTE.forEach((q, i) => { let s = null; if (fuori) s = missAccanto(P, 1.6 + i * .8); else for (let k = 0; k < 80 && !s; k++) { const x = I.x0 + 1 + Math.floor(Math.random() * (I.x1 - I.x0 - 1)), y = I.y0 + 1 + Math.floor(Math.random() * (I.y1 - I.y0 - 1)); if (walkable(x, y) && buildingAt(x, y, st.mods) === I && Math.hypot(x - st.x, y - st.y) > 1.5) s = [x + .5, y + .5]; } if (!s) return;
+    const pr = { ...makePerson(hashR(771 + i), 'onesto', 0, { child: !!q.child }), pid: 90210 + i * 7, fem: !!q.fem, name: q.n, fam: q.id, armed: false, gun: false, hostile: false }, ov = { ...PKIND.onesto, n: q.n, keep: 1.6, flee: 0, hp: 90 };
+    const [n] = spawnGroup('civile', ...s, 1, Math.random, { person: pr, ov, hp: 90, max: 90, scared: false, pass: 1, home: s, presidio: 1, tx: s[0], ty: s[1], ...(g ? { group: g } : {}) }); g ||= n.group; if (q.mil) n.look = npcLook('civile', n.id, null, { kind: 'militare', pid: 4, faz: 'l' }); });
+}
+const hashR = seme => { let k = 0; return () => hash(seme, ++k, 17); }; // sempre le stesse persone
+function famPanel(pr) { const q = AS.GENTE.find(g => g.id === pr.fam), D = st.ass.dice ||= {}, i = D[q.id] = ((D[q.id] ?? -1) + 1) % q.dice.length; fai(2); openModal(q.n, `<p>${q.dice[i]}</p><div class="row"><button class="pri" id="bkC">Resta un momento</button></div>`, b => { b.querySelector('#bkC').onclick = closeModal; }); }
+const assCampoQui = () => assAperto() && st.ass.campo && !isPocket(st.x) && distTo(...st.ass.l) < 6.5;
+function assBrucia() {
+  const A = st.ass; if (!assCampoQui() || A.arso) return; const m = has('molotov'); if (m) add('molotov', -1); A.arso = st.t; A.tr = 2; fai(2); const c = (st.miss?.campi || []).findLast(c => c.id === 'assedio'); if (c) { c.fuoco = st.t + 200; c.arso = 1; }
+  const [x, y] = A.l.map(Math.floor); for (const [a, b] of CAMPI.covo.B) if (tileAt(x + a, y + b, st.mods).o === O.BANCALE) { setTile(x + a, y + b, null, O.RUBBLE); delete st.cont[(x + a) + ',' + (y + b)]; }
+  const k = Math.floor(A.n / 2); if (k) { assVia(k); log(AS.FATTI.rogo(k), '#e8d27a'); } racconta(st, '', 'Ho dato fuoco alle provviste di quelli che assediano il rifugio.', luogo()); noise(80, 'Il fuoco'); env = null; save();
+}
+function assAzioni(A2) { // in "Qui e ora"
+  const A = st.ass; if (!A || combat) return; const via = assInseguono();
+  if (A.casa) { const n = !via && npcs.find(n => n.person?.fam && Math.hypot(n.x - st.x, n.y - st.y) < 4); if (n) A2.push(['use', `Parla: ${n.person.name.toLowerCase()}`, 'La tua famiglia', 'Clic dx', () => famPanel(n.person)]); return; }
+  if (isPocket(st.x) || via) return;
+  if (A.b && distTo(...assPortaXY()) < 3.5) A2.push(['door', A.esito ? 'Bussa alla porta' : 'Bussa piano, con un dito', A.esito ? 'Sono lì dietro' : 'Se non ti vede nessuno, puoi parlare con chi è dentro', '', () => { const b = assB(); if (b) assPorta(b); }, true]);
+  if (assCampoQui() && !A.arso) { const f = has('molotov') || has('accendino') || has('fiammiferi') || has('acciarino'); A2.push(['light', 'Dai fuoco alle loro provviste', f ? 'Senza cibo, quassù non resta nessuno. Lo vedranno tutti' : 'Ti serve qualcosa per accendere', '', f ? assBrucia : null, f]); }
+  if (!A.esito && A.visto && A.tr !== 2 && !(st.t < (A.pace || 0)) && assUomini().some(n => distTo(n.x, n.y) < 45)) A2.push(['use', 'Fatti vedere e parla', 'Con quelli che assediano il rifugio. Le mani bene in vista', '', assParla]);
+}
+function assStep(dt) {
+  if ((assT += dt) < .5) return; assT = 0; if (!st.bk?.partiti || !st.bk.rif || modalOpen || combat || view !== 'local') return; const d = distTo(...riparoAt()), D = isPocket(st.x);
+  if (!st.ass) { if (!D && d < 260) assNasce(); return; } const A = st.ass;
+  if (A.casa) { if (d < 90) assFamiglia(); return; }
+  for (const n of npcs) if (n.ass && !n.fuori && (n.state === 'via' || n.state === 'resa' || n.state === 'flee')) { assFuori(n); if (n.state === 'flee') setVia(n, 1); }
+  if (A.esito) { if (!D && !st.boat && !st.drive && d < 60 && distTo(...assPortaXY()) < (A.b ? 2.2 : 7)) assCasa(); return; }
+  if (assFine() || D) return;
+  if (A.campo && !A.arso) { const F = st.structs[(Math.floor(A.l[0]) + CAMPI.covo.F[0]) + ',' + (Math.floor(A.l[1]) + CAMPI.covo.F[1])]; if (F?.id === 'fuoco') F.until = Math.max(F.until || 0, st.t + 1440); } // lo tengono acceso
+  if (d < 130 && !assUomini().length) assArriva();
+  if (!A.visto) { if (d < 120) assVisto('terra'); else if (bino && Math.hypot(bino.x - A.l[0], bino.y - A.l[1]) < 18 || st.drone && d < 260) { endBino(); assVisto('lontano'); } return; }
+  const U = assUomini(); if (!U.length) return; if (A.tr !== 2 && U.some(n => n.provocato || n.hp < n.max || n.shotAt)) { A.tr = 2; A.pace = 0; } if (A.pace && st.t > A.pace) { A.pace = 0; assTregua(0); }
+  const caccia = U.some(n => n.state === 'chase'); if (!caccia) return;
+  if (A.tr !== 2) return assParla();
+  if (A.patto && !A.sparo && d < 70) { A.sparo = st.t; const c = riparoAt(); U.sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1])).slice(0, 2).forEach(n => { n.hp = Math.max(1, Math.round(n.max * .35)); }); sfxShot('fucile_ass', false, dove(...c)); log(AS.VOCE.sparo, '#8fb36a'); save(); }
+}
+function assAria(b, h) { // dall'aereo: lo vedi da lontano, e se passi basso qualcuno perde la testa
+  if (modalOpen || !st.bk?.partiti || !st.bk.rif || st.ass?.esito) return; const d = distTo(...riparoAt()); if (d > 900) return; if (!st.ass) return void assNasce(); const A = st.ass;
+  if (!A.visto) { if (d < (wx().fog < .4 ? 550 : 220) && FL.dur > 6) assVisto('aria'); return; }
+  if (!A.volo && h < 90 && distTo(...A.l) < 130) { A.volo = st.t; log(AS.FATTI.volo, '#8fb36a'); assMeno(2); save(); } assFine();
+}
+function assSegni(c, s, rox, roy, now) {
+  const A = st.ass; if (!A?.visto || isPocket(st.x) || distTo(...riparoAt()) > 90) return; const b = assB(); if (!b) return; const [x, y] = b.front || outSpot(b), [fx, fy] = outSpot(b);
+  AS.drawNastro(c, Math.min(x + 3.4, b.x1 - .3) * s - rox, (y - .7) * s - roy, s, A.casa ? 1 : 2); if (!A.casa && (A.esito || !A.patto)) drawSegnale(c, fx * s - rox, (fy - .6) * s - roy, s, now, .9);
 }
 function bkTrovati(i) {
   const B = st.bk; B.trovati = st.t; B.visti[i] ??= st.t; st.goal = null; add('nastro_rosso', 1); racconta(st, 'bkTrovati', TROVATI.diario(i), luogo()); sting('home'); save();
@@ -5501,7 +5611,7 @@ function rifStep(dt) {
   const lx = Math.floor(gx() / L), ly = Math.floor(gy() / L);
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const r = rifAtLot(lx + i, ly + j); if (!r || Math.hypot(r.x - gx(), r.y - gy()) > 40) continue;
     if (luogoNoto('bunker') && distTo(...bunkerZone()) < 5e4) indizio('bunker', 'libro');
-    if (st.bk?.rif === r.id) { if (!st.riparo) riparoArrivo(); } else if (luogoNoto('riparo') && Math.hypot(r.x - riparoAt()[0], r.y - riparoAt()[1]) < 15000) indizio('riparo', 'libro');
+    if (st.bk?.rif === r.id) { if (!st.ass?.visto) assVisto('terra'); } else if (luogoNoto('riparo') && Math.hypot(r.x - riparoAt()[0], r.y - riparoAt()[1]) < 15000) indizio('riparo', 'libro');
     if (st.rifugi?.[r.id]) continue;
     (st.rifugi ||= {})[r.id] = st.t; gev('rifugio'); sting('discover'); save();
     log(`${r.n}, ${quota(r)} m. ${r.biv ? 'Un bivacco: quattro pareti, qualche branda, e nessuno che venga a cercarti.' : 'Muri di pietra, una stufa, delle cuccette: qui si può passare l\'inverno.'}`, '#8fb36a'); }
@@ -5833,6 +5943,7 @@ function bandaOffesa(id) { // hai attaccato i loro: niente più patti
   const B = BS(id); if (B.ostile) return; B.ostile = 1; if (B.pass > st.t) log('Il patto con la banda è rotto. Se lo ricorderanno.', '#d04a3a'); B.pass = 0; for (const m of npcs) if (m.banda === id) m.pass = 0;
 }
 function bandaPersa(n) { // una banda che perde troppi uomini si sfalda
+  if (n.ass) assFuori(n);
   if (n.miss) missFuori(n); if (n.capo) capoUcciso(n); if (n.caccia && st.vend && !st.vend.mappa) st.vend.mappa = 1;
   if (!n.banda) return; const b = bandaDi(n), B = BS(n.banda); if (!n.ignoto) bandaOffesa(n.banda); B.persi = (B.persi || 0) + 1; if (!b || B.sciolta || B.persi < b.forza && !(n.capo && !n.miss)) return;
   const S = st.miss; if (S && S.banda === b.id && !S.q.capo) { if (!S.mem.ultima) { S.mem.ultima = 1; S.arco = 0; S.prox = Math.min(S.prox, st.t + 60); } return; } if (S?.q.capo?.p === 'corso' && S.banda === b.id) return; // resta da fare i conti con chi la comanda
@@ -5991,7 +6102,7 @@ function fazColpito(n, morto) { // l'hai attaccato tu, e l'hanno visto
 }
 // ---------- tutti contro tutti ----------
 // di chi è un uomo armato: 'l', 'r', 's' (sbandati e predoni), l'id della sua banda, o '' se non c'entra
-const schiera = n => n.hp <= 0 || n.miss || n.capo || n.chiuso || n.bldKey || n.ferito || n.follow || n.sbandato || isPocket(n.x) || ceduto(n) ? '' : n.type === 'bandito' ? n.banda || 's' : n.person?.kind === 'militare' ? n.person.faz || 'l' : '';
+const schiera = n => n.hp <= 0 || n.miss || n.ass || n.capo || n.chiuso || n.bldKey || n.ferito || n.follow || n.sbandato || isPocket(n.x) || ceduto(n) ? '' : n.type === 'bandito' ? n.banda || 's' : n.person?.kind === 'militare' ? n.person.faz || 'l' : '';
 const ladoN = s => s === 'l' || s === 'r' || s === 's' ? s : 'b';
 let traccianti = [], guerraLogT = -1e9;
 function guerra(n, dt) { // un nemico davanti, e non sei tu. true: ci pensa lui (npc.js: updateNpcs)
@@ -6372,11 +6483,11 @@ function missEdificio(kinds, [r0, r1], [ox, oy]) { // un edificio vuoto, in un p
 }
 function missAccanto([x0, y0], r) { for (let k = 0; k < 40; k++) { const a = k * 2.4 + r, d = r + k * .12, x = Math.floor(x0 + Math.cos(a) * d), y = Math.floor(y0 + Math.sin(a) * d); if (freeOut(x, y) && !tileAt(x, y, st.mods).o) return [x + .5, y + .5]; } return [x0, y0]; }
 const SGOMBRO = new Set([0, O.BUSH, O.STUMP, O.REED, O.ROCK, O.DEADTREE, O.RUBBLE]);
-function missSpiazzo([ox, oy], [r0, r1], R = 5) { // un prato libero di 11 caselle per lato, da cui si può uscire
+function missSpiazzo([ox, oy], [r0, r1], R = 5, o = {}) { // un prato libero di 11 caselle per lato, da cui si può uscire
   for (let k = 0; k < 160; k++) {
     const a = Math.random() * 6.283, d = r0 + (r1 * (k > 90 ? 1.8 : 1) - r0) * Math.sqrt(Math.random()), cx = Math.floor(ox + Math.cos(a) * d), cy = Math.floor(oy + Math.sin(a) * d);
-    if (R > 3 && (!missLontano(cx, cy, 90) || distTo(cx, cy) < 30) || !missCopre(cx - R, cy - R) || !missCopre(cx + R, cy + R) || realBldsIn(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1).some(b => b.x1 >= cx - R - 1 && b.x0 <= cx + R + 1 && b.y1 >= cy - R - 1 && b.y0 <= cy + R + 1)) continue;
-    let ok = true; for (let y = -R; y <= R && ok; y++) for (let x = -R; x <= R && ok; x++) { const t = tileAt(cx + x, cy + y, st.mods); if (!SGOMBRO.has(t.o) || [G.WATER, G.SEA, G.ROAD, G.WALK].includes(t.g) || buildingAt(cx + x, cy + y, st.mods) || st.structs[(cx + x) + ',' + (cy + y)]) ok = false; }
+    if (R > 3 && (!o.monte && !missLontano(cx, cy, 90) || distTo(cx, cy) < 30) || !missCopre(cx - R, cy - R) || !missCopre(cx + R, cy + R) || realBldsIn(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1).some(b => b.x1 >= cx - R - 1 && b.x0 <= cx + R + 1 && b.y1 >= cy - R - 1 && b.y0 <= cy + R + 1)) continue;
+    let ok = true; for (let y = -R; y <= R && ok; y++) for (let x = -R; x <= R && ok; x++) { const t = tileAt(cx + x, cy + y, st.mods); if (!SGOMBRO.has(t.o) && !(o.alberi && t.o === O.TREE) || [G.WATER, G.SEA, G.ROAD, G.WALK].includes(t.g) || buildingAt(cx + x, cy + y, st.mods) || st.structs[(cx + x) + ',' + (cy + y)]) ok = false; }
     if (!ok) continue;
     const seen = new Set([cx + ',' + cy]), Q = [[cx, cy]]; let esce = false; // si arriva fin lì a piedi?
     for (let i = 0; i < Q.length && i < 5000 && !esce; i++) { const [x, y] = Q[i]; if (Math.hypot(x - cx, y - cy) > 26) esce = true; for (const [p, q] of N4DIR) { const s = (x + p) + ',' + (y + q); if (!seen.has(s) && walkable(x + p, y + q)) { seen.add(s); Q.push([x + p, y + q]); } } }
@@ -7583,6 +7694,7 @@ function voloPasso(dt) {
   if (FL.dur > 14) vocePil(b, 'giu2', FL.auto ? 'Visto? Le strade sono tutte ferme. Da quassù le montagne sono solo sassi da girare intorno.' : 'Bravo. Per scendere premi E: cerchi un tratto lungo e sgombro, togli gas e lasci che sia lui a posarsi. Mai tirare.');
   if (!st.bk?.noto && FL.dur > 10 && !P && !FL.cerca && !modalOpen && (st.bunker1 || luogoNoto('bunker')) && distTo(...bunkerZone()) < LUOGHI.bunker.vicino && wx().fog < .4) bkBivio(); // la valle con le cinque porte, vista dall'alto
   if (!st.grande && !luogoVisto('grande') && FL.dur > 10 && distTo(...grandeAt()) < 2600 && wx().fog < .4 && !troppoPresto() && saidOnce('grandeAlto')) { indizio('grande', 'pilota'); log('Sotto di te la valle si allarga: in mezzo alla piana ci sono file di tende, una rete, un cancello con dei camion fermi.', '#e8d27a'); }
+  if ((assT += dt) > .5) { assT = 0; assAria(b, q - z); }
   // l'arrivo
   if (P?.fase && P.l > -25 && q <= Math.max(P.z, z) + 1.1) return tocca(b, P); if (!b.on && q <= z + 1) return tocca(b, null);
   // il mondo sotto
@@ -7921,12 +8033,13 @@ function guGruppi() {
   if (bloccoC() && !bloccoGiu()) metti('nord', 'n', BLOCCO.x + 3, BLOCCO.y, 6, NORD.col, NORD.n, NORD.id);
   for (const p of postiFaz(3)) if (!postoGiu(p)) metti('f' + p.id, 'f', ...postoXY(p), 5, p.col, p.n, p);
   for (const cp of cpList(2400)) if (cpActive(cp) || milActive(cp)) metti('c' + cp.id, 'c', cp.x, cp.y, 3, '#3a4a6a', milActive(cp) ? 'Presidio dei militari' : 'Posto di blocco', cp);
+  if (assAperto()) { const g = GU.G.get('assedio'); if (g && guVivi(g).length !== st.ass.n) GU.G.delete('assedio'); metti('assedio', 'a', ...st.ass.l, st.ass.n, '#7a2f2a', 'Quelli che assediano il rifugio'); }
   for (const [id, g] of GU.G) if (!vivi.has(id) && !g.U.some(u => u.giu) || distTo(g.x, g.y) > 5000) GU.G.delete(id);
 }
 const guVivi = g => g.U.filter(u => !u.giu);
 function guUccidi(g, u) {
   u.giu = 1; g.allerta = 1; u.a = Math.random() * 6; g.morti = (g.morti || 0) + 1;
-  if (g.k === 'b' || g.k === 'n') bandaPersa({ banda: g.q }); else if (g.k === 'f') fazVoto(g.q.faz, -2, g.morti === 1 ? `Hai sparato dall'aria su ${g.nome}. Se ne ricorderanno.` : undefined); else st.rep = (st.rep || 0) - 1;
+  if (g.k === 'b' || g.k === 'n') bandaPersa({ banda: g.q }); else if (g.k === 'f') fazVoto(g.q.faz, -2, g.morti === 1 ? `Hai sparato dall'aria su ${g.nome}. Se ne ricorderanno.` : undefined); else if (g.k === 'a') { assMeno(); st.ass.tr = 2; } else st.rep = (st.rep || 0) - 1;
   if (guVivi(g).length) return; sting('discover');
   if (g.k === 'n') { (st.blocco ||= {}).giu = st.t + VEND.RIENTRO; racconta(st, 'bloccoAria', 'Ho sgombrato il blocco sulla statale dall\'alto, con lo Spitfire.', luogo()); }
   if (g.k === 'f') { ((st.faz ||= {}).giu ||= {})[g.q.id] = st.t + 3 * 1440; if (st.faz.persi) st.faz.persi[g.q.id] = 0; } // come quando cade a terra: per qualche giorno resta vuoto
@@ -7944,7 +8057,7 @@ function scoppio(x, y) {
   const acqua = acquaLi(x, y); GU.E.push({ x, y, t: performance.now(), acqua }); sfxBomb('carica', dove(x, y)); noise(400, 'La bomba');
   if (!acqua) { (st.crateri ||= []).push({ x: Math.round(x), y: Math.round(y) }); if (st.crateri.length > 60) st.crateri.shift(); }
   for (const g of GU.G.values()) if (Math.hypot(g.x - x, g.y - y) < 60) { g.allerta = 1; for (const u of guVivi(g)) { const d = Math.hypot(u.x - x, u.y - y); if (d < ARMIV.scoppio && Math.random() < 1.25 - d / ARMIV.scoppio) guUccidi(g, u); } }
-  if (crollo()) { st.incendi ||= {}; st.bruciati ||= {}; const B = scegliCase(x, y, 1).filter(b => distCasa(b, x, y) < 9); for (const b of B) { const k = b.x0 + ',' + b.y0, rec = st.people?.['p' + k], t1 = st.t + 260; st.incendi['bomba' + k] = { t0: st.t, t1, B: [b] }; st.bruciati[k] = Math.round(t1); if (rec && alive(rec).length) { for (const p of rec.h) p.gone = true; st.rep = (st.rep || 0) - 2; log('Dalla casa colpita esce del fumo, e delle urla. C\'era qualcuno, lì dentro.', '#d04a3a'); } else log('Il tetto si apre e la casa prende fuoco.', '#e8915a'); fqui.t = -1; } }
+  if (crollo()) { st.incendi ||= {}; st.bruciati ||= {}; const B = scegliCase(x, y, 1).filter(b => distCasa(b, x, y) < 9 && !(st.ass?.b && b.x0 === st.ass.b[0] && b.y0 === st.ass.b[1] && (log(AS.FATTI.bomba, '#d04a3a'), true))); for (const b of B) { const k = b.x0 + ',' + b.y0, rec = st.people?.['p' + k], t1 = st.t + 260; st.incendi['bomba' + k] = { t0: st.t, t1, B: [b] }; st.bruciati[k] = Math.round(t1); if (rec && alive(rec).length) { for (const p of rec.h) p.gone = true; st.rep = (st.rep || 0) - 2; log('Dalla casa colpita esce del fumo, e delle urla. C\'era qualcuno, lì dentro.', '#d04a3a'); } else log('Il tetto si apre e la casa prende fuoco.', '#e8915a'); fqui.t = -1; } }
 }
 function guerraStep(dt, b) {
   if (!BOATS[b.type].armi) return; const now = performance.now(), h = b.vola.q - quotaA(st.x, st.y); if ((GU.t -= dt) <= 0) { GU.t = 1.2; guGruppi(); }
@@ -8996,9 +9109,9 @@ function npcStep(dt) {
       if (soldato(n)) return log(`${ndef(n).n}: «Fermo! Tu sei quello che ci ha attaccato!» Vengono verso di te. Clic destro su di loro per alzare le mani e parlare.`, '#d04a3a');
       const LT = { 1: ['«Ehi... hai da mangiare? Dammelo!»', 'Uno sbandato, gli occhi spiritati, ti viene incontro con un bastone.', '«Dammi lo zaino! Ho fame, capito?»'], 3: ['«Fianco sinistro! Non lasciatelo scappare!»', 'Un fischio, e gli uomini si aprono a ventaglio: sanno cosa fanno.', '«Quello lì. Prendetelo vivo, ha roba.»'] }[n.tier];
       log((LT || L)[n.id % (LT || L).length], n.type === 'agente' ? '#e8d27a' : '#d04a3a');
-      if (n.tier && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
+      if (n.tier && !n.ass && saidOnce('btier' + n.tier)) log(['', 'Sono sbandati, non una banda: affamati e disperati, scappano appena le prendono.', 'Una banda vera: si muovono insieme e cercano la tua roba.', 'Non sono più sbandati: armi, giubbotti, segnali a gesti. Sono organizzati.'][n.tier], '#e8d27a');
     },
-    onWary: n => { n.sottoTiro = false; if (n.type === 'civile') { if (n.person && !n.person.child && saidOnce('wary' + n.group)) log(`${whoIs(n.person)} ti osserva a distanza. ${n.person.clues[0]} Clic destro per parlarci.`, '#e8d27a'); return; } if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
+    onWary: n => { n.sottoTiro = false; if (n.person?.fam || n.ass) return; if (n.type === 'civile') { if (n.person && !n.person.child && saidOnce('wary' + n.group)) log(`${whoIs(n.person)} ti osserva a distanza. ${n.person.clues[0]} Clic destro per parlarci.`, '#e8d27a'); return; } if (!saidOnce('wary' + n.group)) return; log({ cane: 'Un cane randagio ti osserva a distanza, magro, la coda bassa.', branco: 'Dei cani ti seguono a distanza, senza collare. Aspettano.', lupo: 'Un lupo ti studia da lontano. Per ora non si avvicina.', orso: 'Un orso fruga tra i rifiuti. Non ti ha ancora considerato: stai lontano.' }[n.type] || '', '#e8d27a'); },
     onBark: n => { if (performance.now() - (barkT || 0) < (n.type === 'lupo' ? 14000 : 9000)) return; { const dx = n.x - st.x, dist = Math.hypot(dx, n.y - st.y); sfxPlay(n.type !== 'lupo' ? 'cane' : wolfAlone(n) ? 'lupo-solo' : 'lupo', dx / (dist || 1), Math.min(.8, dist / 40)); } barkT = performance.now(); log(n.type === 'lupo' ? 'Un ringhio basso, poi un ululato.' : 'Abbaia, ringhia, abbaia. Il rumore si sente lontano.'); if (n.type !== 'lupo') noise(18, 'L\'abbaiare dei cani'); },
     onFlee: n => { if (NPC_DEF[n.type].animal && saidOnce('flee' + n.id)) log(`${NPC_DEF[n.type].n} guaisce e scappa.`); },
     onLeave: n => log('L\'orso si allontana, senza fretta. Non era te che cercava.', '#e8d27a'),
@@ -9344,6 +9457,7 @@ function tellNews(p, rec) {
   const i = free[Math.random() * free.length | 0]; st.newsHeard.push(i); diaryAdd('notizia', NEWS[i], whoIs(p)); return `«${NEWS[i]}»`;
 }
 function personPanel(p, n, rec, door) {
+  if (p.fam) return famPanel(p);
   if (p.miss && st.miss?.q[p.miss]) return missPanel(st.miss.q[p.miss], p.mi);
   if (p.kind === 'militare') return milPanel(n);
   meet(p);
@@ -9994,12 +10108,12 @@ function visitaNotte(m) {
 }
 function montagnaStep() {
   if (combat || isPocket(st.x)) return;
-  if (!genteQui() && saidOnce('montagna')) log('Quassù non abita più nessuno. Niente voci, niente segni di vernice: la gente è rimasta in valle, dove c\'è ancora qualcosa da prendere. Le tracce per terra sono quasi tutte di animali.', '#8fb36a');
+  if (!genteQui() && !npcs.some(n => n.ass || n.person?.fam) && saidOnce('montagna')) log('Quassù non abita più nessuno. Niente voci, niente segni di vernice: la gente è rimasta in valle, dove c\'è ancora qualcosa da prendere. Le tracce per terra sono quasi tutte di animali.', '#8fb36a');
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i]; if (n.hp <= 0) continue;
     if (NPC_DEF[n.type].wild) { if (distTo(n.x, n.y) < 32 && canSee(n) && saidOnce('fauna_' + n.type)) log(INCONTRO[n.type], '#8fb36a'); continue; }
     // chi è salito fin quassù (inseguendoti, o vagando) torna a valle; mai mentre ti sta addosso
-    if (n.type !== 'bandito' && n.type !== 'agente' || isPocket(n.x) || n.held > 0 || n.state === 'chase' || PIANI.has(n.state) || genteA(n.x, n.y) > 0) continue;
+    if (n.type !== 'bandito' && n.type !== 'agente' || isPocket(n.x) || n.held > 0 || n.ass || n.state === 'chase' || PIANI.has(n.state) || genteA(n.x, n.y) > 0) continue;
     if (distTo(n.x, n.y) > 45 && !canSee(n)) npcs.splice(i, 1); else setVia(n, 1);
   }
 }
@@ -10198,6 +10312,7 @@ function throwBomb(k) {
 }
 let bombFx = null;
 function hitNpc(n, dmg, what, kind = 'Colpisci', ignoto = false) { // ignoto: non sa che sei stato tu
+  if (n.person?.fam) return; // i tuoi
   const D = NPC_DEF[n.type];
   if (n.state === 'friend') { if (st.dog) addio(st, st.dog.name, `Ho colpito ${st.dog.name}. È scappato, e ha fatto bene.`, luogo()); st.dog = null; log('Hai colpito il tuo cane. Ti guarda, guaisce e scappa via.', '#d04a3a'); }
   const Df = ndef(n);
@@ -10493,7 +10608,7 @@ function canSee(n) {
   return Math.hypot(n.x - st.x, n.y - st.y) <= seeRange(n.x, n.y) && lineOfSight(st.x, st.y, n.x, n.y, st.mods);
 }
 // mai i tuoi animali, mai i bambini
-const targetable = n => n.hp > 0 && n.state !== 'friend' && !n.follow && !n.tied && !n.tame && !n.hname && !n.person?.child;
+const targetable = n => n.hp > 0 && !n.person?.fam && n.state !== 'friend' && !n.follow && !n.tied && !n.tame && !n.hname && !n.person?.child;
 const isFoe = n => n.state === 'chase' || n.hostile || n.type === 'agente' && !n.sbandato || n.type === 'bandito' && !n.pass || !!CB_SPEC[n.type] && NPC_DEF[n.type].animal && !n.ov?.flee;
 function aimSeen() { return npcs.filter(n => targetable(n) && canSee(n)).map(n => ({ n, d: Math.hypot(n.x - st.x, n.y - st.y), foe: isFoe(n) })).sort((a, b) => a.d - b.d); }
 function startAim(n) {
@@ -10958,7 +11073,7 @@ const CB_SPEC = { // statistiche di combattimento di persone e animali
   lupo: { reach: 1.5, hit: .72, dodge: .2, armor: 0 }, orso: { reach: 1.9, hit: .76, dodge: .03, armor: .3 },
 };
 const cbSpec = n => { const b = CB_SPEC[n.type] || { reach: 1.4, hit: .5, dodge: .1, armor: 0 }; return { ...b, ...(n.ov?.cb || {}), dmg: n.ov?.dmg || ndef(n).dmg || b.dmg || [4, 8], gun: n.gun || b.gun, ...(n.held > 0 ? { dodge: 0 } : {}) }; };
-const isCombatant = n => n && n.hp > 0 && !n.ferito && n.lost !== true && !n.person?.child && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
+const isCombatant = n => n && n.hp > 0 && !n.person?.fam && !n.ferito && n.lost !== true && !n.person?.child && n.state !== 'friend' && !ndef(n).dom && (CB_SPEC[n.type] || !ndef(n).animal);
 // armi: la mischia usa l'arma in mano, a distanza servono munizioni
 const meleeOf = id => WEAPONS.find(([w, , , a]) => w === id && !a);
 const rangedOf = id => WEAPONS.find(([w, , , a]) => w === id && a && w !== 'tomahawk');
@@ -11043,6 +11158,7 @@ function armFoe(n) {
   if (n.type === 'civile' && n.gun === undefined) n.gun = n.person?.gun ? (n.person.kind === 'diffidente' || n.person.kind === 'militare' ? [14, 26, 14, .55] : [10, 18, 10, .5]) : null;
 }
 function startCombat(trigger, who) {
+  if (trigger.person?.fam) return;
   if (combat || view !== 'local' || st.hp <= 0) return;
   if (st.su) return who === 'player' ? suMira(trigger) : undefined;
   endPesca(true); path = null; action = null; keys = {}; aim = null; endBino();
@@ -11881,7 +11997,7 @@ function stepLocal(dt) {
   if (st.home && !st.goalsTold && st.t > RAIN1 + 30 && !modalOpen && view === 'local') { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (!b || b.kind !== 'casa_tua') { st.goalsTold = true; openGoals(true); } }
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
   if (crollo() && !st.crolloTold && !perf && !pesca && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
-  centroSite(dt); centriStep(dt); bargeSite(dt); brezzaStep(dt); isolaStep(dt); rifStep(dt); staffStep(dt); indiziStep(dt); diarioStep(dt); missStep(dt); vendStep(dt); bloccoStep(dt); raggiuntiStep(dt); viaNordStep(dt); bkStep(dt); abbStep(); fazStep(dt);
+  centroSite(dt); centriStep(dt); bargeSite(dt); brezzaStep(dt); isolaStep(dt); rifStep(dt); staffStep(dt); indiziStep(dt); diarioStep(dt); missStep(dt); vendStep(dt); bloccoStep(dt); raggiuntiStep(dt); viaNordStep(dt); bkStep(dt); assStep(dt); abbStep(); fazStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -11889,7 +12005,7 @@ function stepLocal(dt) {
   if (st.goal && !st.goal.r && Math.hypot(st.goal.x - gx(), st.goal.y - gy()) < arrivoR(st.goal.id)) {
     if (st.goal.wp !== undefined && st.route?.length) { const i = st.goal.wp; st.route.splice(0, i + 1); if (st.route.length) { routeGoal(0); log(`Tappa raggiunta. Prossima: ${fmtDist(Math.hypot(st.goal.x - gx(), st.goal.y - gy()))} verso ${dirOf(st.goal.x - gx(), st.goal.y - gy())}, ${st.route.length === 1 ? 'l\'ultima' : 'ne mancano ' + st.route.length}.`, '#e8d27a'); } else { log('Sei arrivato alla fine della rotta.', '#e8d27a'); st.goal = null; } }
     else { const { id = 'punto', n, x, y, rif } = st.goal, g = goalsTutti().find(m => Math.hypot(m.x - x, m.y - y) < 2) || !id.startsWith('miss:') && { id: rif ? 'rifugio' : id, n, x, y, rif };
-      if (g) raggiungi(g); log(id === 'lago' ? 'Sei arrivato al lago. Adesso cerca una barca lungo la riva. «In cima al lago» è fra gli obiettivi (L).' : `Sei arrivato all'obiettivo: ${n}.`, '#e8d27a'); st.goal = null; save(); } }
+      if (g) raggiungi(g); if (id !== 'assedio') log(id === 'lago' ? 'Sei arrivato al lago. Adesso cerca una barca lungo la riva. «In cima al lago» è fra gli obiettivi (L).' : `Sei arrivato all'obiettivo: ${n}.`, '#e8d27a'); st.goal = null; save(); } }
   if (!st.home && st.homeAt) { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (b && b.kind === 'casa_tua') {
     st.home = true; add('biglietto', 1); save(); sting('home');
     openModal('Casa', `<p>La porta è aperta. Le luci spente, i cassetti svuotati in fretta. Nessuno risponde.</p><p>Sul tavolo della cucina, sotto il sale, un foglio scritto a matita:</p><p style="border-left:3px solid var(--rust);padding-left:12px;font-style:italic">${esc('«' + heroName() + ', ' + ITEMS.biglietto.d.slice(1, 2).toLowerCase() + ITEMS.biglietto.d.slice(2))}</p><p>Tiri fuori il telefono per abitudine: è nero, morto come tutto il resto. Non sai dove li abbiano portati e non c'è nessuno a cui chiederlo. Per ora sei solo.</p><div class="row"><button class="pri" id="hNext">Avanti</button></div>`, b => { b.querySelector('#hNext').onclick = homeGearPanel; });
@@ -12009,7 +12125,7 @@ function render(dt) {
       const d = Math.hypot(cx - st.x, cy - st.y), k = Math.max(0, Math.min(1, (9 - d) / 3)) * (.55 + .25 * Math.sin(nowT / 420)), lk = st.knownLocked?.[dx + ',' + dy] && tileAt(dx, dy, st.mods).o === O.DOOR_LOCKED;
       ctx.save(); ctx.translate(cx * s - rox, cy * s - roy); ctx.rotate(Math.atan2(-oy2, -ox2)); ctx.globalAlpha = k; ctx.strokeStyle = lk ? '#e07a5a' : '#f0d68a'; ctx.lineWidth = Math.max(2, s * .11); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); for (const q of [0, .28]) { ctx.moveTo((q - .3) * s, -s * .22); ctx.lineTo((q - .1) * s, 0); ctx.lineTo((q - .3) * s, s * .22); } ctx.stroke(); ctx.restore(); }
-    missSegni(ctx, s, rox, roy, nowT); abbSegni(ctx, s, rox, roy, nowT); fazSegni(ctx, s, rox, roy, nowT);
+    missSegni(ctx, s, rox, roy, nowT); abbSegni(ctx, s, rox, roy, nowT); assSegni(ctx, s, rox, roy, nowT); fazSegni(ctx, s, rox, roy, nowT);
     if (!bino) segnaRoba(s, rox, roy, e.b); if (st.tiri && !bino) segnaTiri(s, rox, roy, nowT, e.b);
     if (nitritoDa && !isPocket(st.x) && !bino) nitritoSegno(s, rox, roy, nowT);
     for (const cp of isPocket(st.x) ? [] : cpList(260)) { const off = cpCarOff(cp); if (!off) continue; const m = { ...cp, x: cp.x + Math.cos(cp.ang) * off, y: cp.y + Math.sin(cp.ang) * off }; drawFlashGlow(ctx, m, rox, roy, s, nowT, Math.max(0, Math.min(darkMax, dark))); } // l'auto che se ne va a sirene spiegate
@@ -12441,6 +12557,7 @@ window.dbg = { pathV: () => path, mappa: (X, Y) => { let o = ''; for (let y = Y 
 Object.assign(window.dbg, { boatV: () => boatV, fila: b => fila(b), rimorchiabili: b => rimorchiabili(b), maggiore: b => maggiore(b), rimorchio: (b, t, k) => rimorchio(b, t, k), trainoK: b => trainoK(b), boatPanel: b => boatPanel(b), PL, shoreNear: (x, y) => shoreNear(x, y), aquaC: () => aquaC, lago: { step: () => { lagoT = 0; lagoStep(1); }, S: () => lagoS(), panel: n => paperaPanel(n), gruppi: () => [...lagoC.values()].filter(Boolean), centro } });
 Object.assign(window.dbg, { sasq: () => sasq, sasqOra: () => { (st.sasq ||= { n: 0, fra: 0 }).fra = 0; sasqT = 0; }, urlo: () => { (st.sasq ||= { n: 0, fra: attesa(0) }).fraUrlo = 0; } });
 Object.assign(window.dbg, { ucc: { get cielo() { return cieloQ; }, amb: () => uccA, nasce: k => uNasce(cieloQ, uccMondo(), k), via: () => { cieloQ = uCielo(); }, S: () => falcoS(), open: id => openFalco(id), selvatico: b => selvaticoPanel(b), nutri: b => nutri(cieloQ.stormi.find(f => f.uc.includes(b)), b, pastiPer(b.k, skl('falconeria'))), manda: (m, c, a) => manda(m, c, a), esca: (k, c) => esca(k, c), lezione: (m, c, k) => lezione(m, c, k), volatile: m => volatile(m), ora: () => falcoOra(), step: dt => uccelliStep(dt), azioni: () => contextActions(), fischia: () => richiama() } });
+Object.assign(window.dbg, { ass: { AS, nasce: () => assNasce(), step: () => { assT = 1; assStep(0); }, uomini: () => assUomini(), porta: () => assPortaXY(), b: () => assB(), entra: () => assPorta(assB()), brucia: () => assBrucia(), parla: () => assParla(), aria: h => assAria(volando(), h), via: k => assVia(k), fam: p => famPanel(p), gu: () => { guGruppi(); return GU.G.get('assedio'); }, spara: () => { const g = GU.G.get('assedio'); guUccidi(g, guVivi(g)[0]); }, cade: n => cade(n) } });
 Object.assign(window.dbg, { openRifugi: () => openRifugi(), rifValuta: () => rifValuta(), rifugi: RIFUGI, rifStep: dt => rifStep(dt) });
 Object.assign(window.dbg, { cavalli: { npc: r => r === st.cargoHorse ? cargoNpc() : altroNpc(r), v: () => toggleHorse(), chiudi: () => closeModal(), carica: s => loadGame(s) }, horsePanel: n => horsePanel(n), stalle: { rifai: b => stallaRifai(b), info: b => stallaInfo(b), vicine: r => stalleVicine(r), chi: b => penRoster(b), step: () => nitritiStep() } });
 Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaAct: (x, y, a) => casettaAct(x, y, a), sali: h => sali(h), scendi: () => scendi(), grandeVicino: (x, y, r) => grandeVicino(x, y, r), attack: () => attack(), env: () => computeEnv() });

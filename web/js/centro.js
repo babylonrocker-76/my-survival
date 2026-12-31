@@ -54,7 +54,7 @@ export function fillGrande(lot, K, a, b, dopo = 0) {
   const { O, G, L } = K, g = lot.g, o = lot.o, at = (x, y) => y * L + x; lot.kind = 'grande'; vuoto(lot, L);
   for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { g[at(x, y)] = G.GRAVEL; o[at(x, y)] = 0; }
   const muro = (x, y, w, h, cancello) => { lot.tents.push({ x, y, w, h, muro: cancello ? 2 : 1 }); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { o[at(x + i, y + j)] = O.TENDONE; lot.solid[at(x + i, y + j)] = 1; } };
-  if (b === 0) muro(0, 0, L, 1); if (a === 0) muro(0, 0, 1, L); if (a === 2) muro(L - 1, 0, 1, L);
+  if (b === 0) muro(0, 0, L, 1); if (a === 0) muro(0, 0, 1, L); if (a === 2) { if (dopo && b === 1) { muro(L - 1, 0, 1, 15); muro(L - 1, 17, 1, L - 17); } else muro(L - 1, 0, 1, L); } // dopo la frattura, a est, c'è una breccia (accoglienza.js)
   if (b === 2) { if (a !== 1) muro(0, L - 2, L, 1); else { muro(0, L - 2, 11, 1); if (!dopo) muro(11, L - 2, 8, 1, 1); muro(19, L - 2, 11, 1); } }
   const centro = a === 1;
   if (centro && b === 2) for (const m of dopo ? [[3, 15, 7, 3], [20, 15, 7, 3]] : [[3, 5, 7, 3], [3, 10, 7, 3], [3, 15, 7, 3], [20, 5, 7, 3], [20, 10, 7, 3], [20, 15, 7, 3]]) mezzo(lot, K, m);

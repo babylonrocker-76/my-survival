@@ -63,7 +63,7 @@ export const cellPoint = (cx, cy) => [(cx + hash(cx, cy, 1203)) * CELL, (cy + ha
 
 // acqua che entra (punti su 100 al minuto di gioco): scafo malridotto o troppo carico
 export const leakOf = (b, kg) => Math.max(0, 50 - b.cond) / 50 * 10 + (kg > BOATS[b.type].load ? 4 + (kg / BOATS[b.type].load - 1) * 20 : 0);
-export const hullTxt = b => BOATS[b.type]?.terra ? b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 35 ? 'malridotto' : 'troppo malridotto per volare' : b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 30 ? 'crepato: fa acqua' : 'malridotto: fa molta acqua';
+export const hullTxt = b => AEREI[b.type] || BOATS[b.type]?.terra ? b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 35 ? 'malridotto' : 'troppo malridotto per volare' : b.cond >= 75 ? 'buono' : b.cond >= 50 ? 'consumato, ma tiene' : b.cond >= 30 ? 'crepato: fa acqua' : 'malridotto: fa molta acqua';
 // velocità massima (km/h). oars = ha di che remare; o.sneak, o.hard, o.winded, o.wind (0..1), o.kg
 export function boatKmh(b, oars, o) {
   const d = BOATS[b.type], motor = b.on && b.eng === 1;

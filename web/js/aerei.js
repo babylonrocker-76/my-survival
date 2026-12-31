@@ -19,33 +19,34 @@ export const AEREI = {
     volo: { v: 140, vmin: 62, dec: 56, tang: 3400, sale: 6, giro: .7, cons: 15, spazio: 120, vento: 32, acc: 12, plan: 10 } },
   biplano: { ...base, n: 'Biplano', art: 'il', l: 7.4, w: 2.2, mot: 110, load: 290, dog: true, posti: 1, tank: 90, cols: ['#b5321f'], sigla: 'I-BIPL',
     volo: { v: 150, vmin: 72, dec: 64, tang: 3000, sale: 5, giro: .95, cons: 24, spazio: 150, vento: 30, acc: 13, plan: 8 } },
-  jet: { ...base, n: 'Jet privato', art: 'il', l: 14, w: 2.6, mot: 1, load: 900, dog: false, cab: true, posti: 0, sleep: .85, tank: 0, cons: 0, cols: ['#2a3f63'], sigla: 'I-GOLD', morto: true,
-    volo: { v: 1, vmin: 1, dec: 1, tang: 1, sale: 1, giro: 1, cons: 1, spazio: 1e9, vento: 0 } },
+  catalina: { ...base, terra: false, anfibio: true, n: 'Catalina', low: 'Catalina', art: 'il', l: 19.5, w: 3.2, mot: 130, load: 3600, dog: true, tutti: true, cab: true, posti: 8, cavalli: 3, sleep: .9, tank: 1700, cols: ['#4d6474'], sigla: 'I-CATA',
+    volo: { v: 200, vmin: 100, dec: 90, tang: 4200, sale: 6, giro: .4, cons: 90, spazio: 340, vento: 50, acc: 13, plan: 14 } },
 };
 // Il campo: coordinate in metri dal centro della pista, x verso est, y verso sud. La pista è lunga 700 metri, asfaltata.
 export const CAMPO = { id: 'lago', n: 'Campo volo in cima al lago', at: [46.17032, 9.42081], mezza: 350, w: 24,
   hangar: [[-80, 80, 27, 22], [-42, 80, 27, 22], [2, 76, 17, 13]],
-  piazzale: [-108, 26, 78, 68.5], raccordi: [[-66, 11, -52, 28], [54, 11, 66, 28]],
-  cisterna: [34, 40, .2], carrello: [-73, 53, .5], verricello: [336, -19, Math.PI], manica: [84, 30], fusti: [16, 65],
+  piazzale: [-150, 26, 106, 68.5], raccordi: [[-66, 11, -52, 28], [54, 11, 66, 28]],
+  cisterna: [34, 40, .2], carrello: [-73, 53, .5], verricello: [336, -19, Math.PI], manica: [112, 24], fusti: [16, 65],
   // tipo, x, y, direzione, com'è messo
-  aerei: [['trasporto', -282, 1, .03, { cond: 72, fuel: 110, eng: 1, cargo: { corda: 3, coperta: 4, fieno: 4 } }],
+  aerei: [['trasporto', -16, 46, -1.57, { cond: 72, fuel: 110, eng: 1, cargo: { corda: 3, coperta: 4, fieno: 4 } }],
     ['caccia', -84, 47, -1.75, { cond: 88, fuel: 190, eng: 1, cargo: {} }],
     ['bimotore', -44, 48, -1.32, { cond: 76, fuel: 85, eng: 1, cargo: { mappa_carta: 1, acqua: 2 } }],
-    ['cicogna', 6, 50, -1.9, { cond: 80, fuel: 28, eng: 1, cargo: { corda: 1 } }],
+    ['cicogna', 58, 48, -1.9, { cond: 80, fuel: 28, eng: 1, cargo: { corda: 1 } }],
+    ['deltaplano', 88, 47, -1.3, { cond: 82, fuel: 14, eng: 1, cargo: { corda: 1 } }],
     ['biplano', 128, -21, .55, { cond: 58, fuel: 22, eng: -1, cargo: { stoffa: 3 } }],
     ['aliante', 292, -24, 2.7, { cond: 84, fuel: 0, eng: 0, cargo: { coperta: 1 } }],
-    ['jet', 386, 9, .32, { cond: 22, fuel: 0, eng: 0, cargo: { cioccolato: 3, acqua: 3, coperta: 2, denaro: 4 } }]] };
+    ['catalina', -127, 46, -1.57, { asciutto: 1, cond: 74, fuel: 140, eng: 1, cargo: { corda: 2, coperta: 3, fieno: 3 } }]] };
 export const SCORTE = { benzina: 1600, colpi: 7200, bombe: 24 }; // nella cisterna e sul carrello del campo
 export const ARMI = { colpi: 2400, bombe: 6, cadenza: 60, tiro: 5, danno: 3.2, scoppio: 17, caduta: 1.5 }; // colpi al secondo, raggio della rosa e dello scoppio (m), secondi di caduta
 
 export const VISTO = {
-  trasporto: 'In testa alla pista c\'è un bimotore enorme, verde militare, con il portellone aperto. È un aereo da trasporto: dentro ci sono due file di panche, posto per <strong>dieci persone</strong>, e in fondo dell\'altro fieno. Ci hanno già fatto salire dei cavalli.',
+  trasporto: 'Davanti agli hangar c\'è un bimotore enorme, verde militare, con il portellone aperto. È un aereo da trasporto: dentro ci sono due file di panche, posto per <strong>dieci persone</strong>, e in fondo dell\'altro fieno. Ci hanno già fatto salire dei cavalli.',
   caccia: 'Ali ellittiche, coccarde, il muso lungo puntato al cielo: è uno <strong>Spitfire</strong>, un caccia della seconda guerra mondiale. Doveva essere di un collezionista. Sotto le ali ci sono delle bombe, e nei cassoni i nastri di munizioni sono pieni.',
   bimotore: 'Davanti all\'hangar c\'è un bimotore Cessna con i cunei sotto le ruote. Motori a pistoni, strumenti a lancetta: l\'impulso non gli ha fatto niente.',
   cicogna: 'Un piccolo Piper giallo, ala alta e ruotone. Uno di quelli che si posano su qualsiasi prato.',
   biplano: 'Nell\'erba, di traverso, c\'è un vecchio biplano rosso. Il cofano è aperto e gli attrezzi sono ancora per terra: qualcuno ci stava lavorando.',
   aliante: 'Bianco, sottile, con le ali che non finiscono più: un aliante. Lì accanto c\'è il verricello che lo tira su.',
-  jet: 'Un jet privato è finito lungo, con il muso nella terra oltre la pista. Schermi neri, centraline bruciate: è caduto qui il giorno dell\'impulso. Non volerà mai più.',
+  catalina: 'Un idrovolante enorme, con lo scafo come una nave e due motori sopra l\'ala: è un <strong>Catalina</strong>. Ha anche le ruote, quindi scende sull\'acqua, sulla pista e sui prati lunghi. A bordo c\'è posto per otto persone, tre cavalli, il cane e un bel po\' di merci.',
 };
 
 // ---------- disegno ----------
@@ -56,7 +57,7 @@ const RU = Math.PI * 2, OMBRA = {
   aliante: { ali: [[.75, .3], [.62, 4], [.2, 7.5], [-.12, 7.5], [-.3, .3]], coda: [[-3.05, .05], [-3.15, 1.35], [-3.5, 1.35], [-3.6, .05]], corpo: [[3.55, .05], [2.6, .32], [1, .34], [-.6, .18], [-3.65, .07]] },
   cicogna: { ali: [[1.35, 0], [1.35, 5.1], [1, 5.35], [.05, 5.35], [-.25, 5.1], [-.25, 0]], coda: [[-2.6, .1], [-2.75, 1.4], [-3.35, 1.45], [-3.5, .1]], corpo: [[3.2, .2], [2.2, .42], [-.6, .4], [-3.5, .1]] },
   biplano: { ali: [[1.35, 0], [1.3, 4.6], [1, 4.9], [.2, 4.9], [-.15, 4.6], [-.1, 0]], coda: [[-2.8, .1], [-3, 1.5], [-3.6, 1.5], [-3.7, .1]], corpo: [[3.4, .35], [2.8, .48], [-.8, .42], [-3.7, .1]] },
-  jet: { ali: [[1.6, .7], [-1.9, 6.9], [-2.7, 7], [-1.6, .7]], coda: [[-5.3, .1], [-6.6, 2.7], [-7.3, 2.7], [-6.9, .1]], corpo: [[7, .08], [5.8, .6], [4, .9], [-3, .9], [-7, .25]] },
+  catalina: { ali: [[2.7, 0], [2.7, 4.8], [2.1, 15.2], [1.5, 15.85], [.2, 15.85], [-.7, 15.2], [-1.6, 4.8], [-1.6, 0]], coda: [[-7.2, .1], [-7.6, 4.3], [-8.1, 4.7], [-9, 4.5], [-9.3, .1]], corpo: [[9.6, .12], [8.7, 1], [6.5, 1.5], [2, 1.55], [-2.6, 1.35], [-9.7, .16]] },
 };
 const lati = (c, P) => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, -y) : c.moveTo(x, -y)); [...P].reverse().forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); };
 const ellisse = (c, [x, a, b]) => { c.beginPath(); c.ellipse(x, 0, a, b, 0, 0, RU); }; // l'ala dello Spitfire
@@ -64,7 +65,7 @@ const fuso = (c, P) => { // la fusoliera: una curva morbida per i punti dati
   const Q = [...P.map(([x, y]) => [x, -y]), ...[...P].reverse()]; c.beginPath(); const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = Q.length; c.moveTo(...m(Q[n - 1], Q[0])); for (let i = 0; i < n; i++) c.quadraticCurveTo(...Q[i], ...m(Q[i], Q[(i + 1) % n])); c.closePath(); };
 export function ombraRuote(c, tipo, s, a) {
   const S = OMBRA[tipo]; c.save(); c.scale(s, s); c.fillStyle = `rgba(10,12,16,${a})`; if (S.ell) ellisse(c, S.ell); else lati(c, S.ali); c.fill(); lati(c, S.coda); c.fill(); fuso(c, S.corpo); c.fill();
-  if (tipo === 'trasporto' || tipo === 'bimotore') for (const q of [-1, 1]) { const T = tipo === 'trasporto'; c.fillRect(T ? .5 : -.6, q * (T ? 3 : 1.75) - (T ? .7 : .4), T ? 5 : 2.8, T ? 1.4 : .8); } c.restore();
+  if (['trasporto', 'bimotore', 'catalina'].includes(tipo)) for (const q of [-1, 1]) { const T = tipo !== 'bimotore'; c.fillRect(T ? .5 : -.6, q * (T ? 3 : 1.75) - (T ? .7 : .4), T ? 5 : 2.8, T ? 1.4 : .8); } c.restore();
 }
 function elica(c, x, y, r, on, t, lw, pale = 2) {
   c.save(); c.translate(x, y); if (on) { c.fillStyle = 'rgba(225,232,236,.22)'; c.beginPath(); c.ellipse(0, 0, .16, r, 0, 0, RU); c.fill(); c.strokeStyle = 'rgba(240,220,150,.5)'; c.lineWidth = lw(.05); const k = Math.sin(t * 47 + y) * r; c.beginPath(); c.moveTo(0, -k); c.lineTo(0, k); c.stroke(); }
@@ -126,11 +127,16 @@ export function drawRuote(c, tipo, col, s, o = {}) {
     lati(c, S.ali); { const g = c.createLinearGradient(1.35, 0, -.15, 0); g.addColorStop(0, '#d9543a'); g.addColorStop(.6, col); g.addColorStop(1, '#7c2012'); c.fillStyle = g; } c.fill(); orlo(.055); c.save(); lati(c, S.ali); c.clip(); c.fillStyle = '#ece6d4'; for (const q of [-1, 1]) for (let i = 0; i < 4; i++) c.fillRect(-.3, q * (3.05 + i * .46) - .1, 1.8, .2); c.restore();
     c.strokeStyle = 'rgba(30,20,16,.2)'; c.lineWidth = lw(.03); for (const q of [-1, 1]) for (let y = .7; y < 4.8; y += .5) riga([1.25, q * y], [0, q * y]); c.fillStyle = '#3b2a20'; for (const q of [-1, 1]) for (const x of [.15, 1.1]) { c.beginPath(); c.arc(x, q * 2.7, .08, 0, RU); c.fill(); }
     for (const x of [-.55, -1.45]) { c.fillStyle = '#1b1512'; c.beginPath(); c.ellipse(x, 0, .33, .27, 0, 0, RU); c.fill(); c.strokeStyle = '#8a5a34'; c.lineWidth = lw(.08); c.stroke(); c.strokeStyle = 'rgba(200,226,236,.7)'; c.lineWidth = lw(.06); riga([x + .4, -.2], [x + .4, .2]); } elica(c, 3.52, 0, 1.15, o.on, t, lw);
-  } else { // il jet: due reattori in coda, una riga blu, e il muso schiacciato
-    lati(c, S.ali); tinta('#d9dcdf'); orlo(.06); c.fillStyle = col; for (const q of [-1, 1]) c.fillRect(-2.75, q * 6.8 - .15, .9, .3); linee(-1.75, 1, 4.5);
-    for (const q of [-1, 1]) { c.save(); c.translate(-3.7, q * 1.45); c.fillStyle = metallo(c, .45, '#f2f4f5', '#ccd0d3', '#82878b'); c.beginPath(); c.roundRect(-1.2, -.42, 2.4, .84, .3); c.fill(); orlo(.05); c.fillStyle = '#1c1d1f'; c.fillRect(1.02, -.34, .2, .68); c.restore(); } coda('#d3d6d9', col);
-    fuso(c, S.corpo); tinta(metallo(c, .9, '#fbfcfc', '#e2e5e7', '#92979b')); orlo(.06); c.strokeStyle = col; c.lineWidth = lw(.13); for (const q of [-1, 1]) riga([5.6, q * .5], [-6, q * .42]); vetro([[5.75, .2], [5.2, .55], [4.8, .6], [4.95, .15]], '#15181b'); c.fillStyle = '#1b2126'; for (let x = 3.6; x > -2; x -= .8) for (const q of [-1, 1]) c.fillRect(x - .16, q * .78 - .07, .34, .14);
-    c.fillStyle = col; c.beginPath(); c.moveTo(-4.4, 0); c.lineTo(-7.2, -.13); c.lineTo(-7.2, .13); c.closePath(); c.fill(); c.fillStyle = 'rgba(40,30,22,.75)'; c.beginPath(); c.moveTo(7.1, -.2); c.lineTo(6.3, -.6); c.lineTo(5.9, .1); c.lineTo(6.4, .62); c.closePath(); c.fill(); c.fillStyle = 'rgba(20,16,14,.5)'; c.beginPath(); c.ellipse(-3.4, 1.3, 1.9, .6, .1, 0, RU); c.fill(); scritta(-1.35, -3.6, .7, sigla);
+  } else { // il Catalina: scafo largo, la torretta e le due bolle di vetro, e l'ala sopra tutto
+    const V = '#4d6474', V2 = '#3a4d5b'; coda(V, V2); linee(-8.35, .4, 4.3); fuso(c, S.corpo); tinta(metallo(c, 1.55, '#728a9a', '#566e7f', '#2c3c48')); orlo(.07);
+    c.strokeStyle = 'rgba(20,28,34,.35)'; c.lineWidth = lw(.045); for (let x = -8; x < 8; x += 1.5) { const h = x > 6 ? 1.1 : x < -2.6 ? 1.3 + (x + 2.6) * .17 : 1.35; riga([x, -h], [x, h]); } c.strokeStyle = 'rgba(190,206,214,.35)'; riga([9.4, 0], [3, 0]); // la chiglia
+    c.fillStyle = '#25333d'; c.beginPath(); c.arc(8.3, 0, .62, 0, RU); c.fill(); orlo(.05); c.fillStyle = 'rgba(200,226,236,.4)'; c.beginPath(); c.arc(8.42, -.18, .24, 0, RU); c.fill(); vetro([[6.6, .7], [5.9, 1.08], [5, 1.08], [5.2, .4]]); lucido(5.5, 6.2, .8); c.strokeStyle = 'rgba(180,196,204,.7)'; c.lineWidth = lw(.06); for (const y of [-.4, .4]) riga([5.1, y], [6.5, y * .8]);
+    for (const q of [-1, 1]) { c.fillStyle = '#23323c'; c.beginPath(); c.ellipse(-3.5, q * 1.05, 1.15, .62, 0, 0, RU); c.fill(); orlo(.05); c.fillStyle = 'rgba(200,226,236,.42)'; c.beginPath(); c.ellipse(-3.3, q * 1.05 - .16, .7, .2, 0, 0, RU); c.fill(); c.strokeStyle = 'rgba(150,170,180,.8)'; c.lineWidth = lw(.05); riga([-3.5, q * 1.65], [-3.5, q * .45]); } // le bolle
+    lati(c, S.ali); { const g = c.createLinearGradient(2.7, 0, -1.6, 0); g.addColorStop(0, '#7d95a4'); g.addColorStop(.45, '#5a7283'); g.addColorStop(1, '#374955'); c.fillStyle = g; } c.fill(); orlo(.08); linee(-.45, 5.2, 14.6); linee(1.5, 4.6, 14.8); c.strokeStyle = 'rgba(20,28,34,.28)'; c.lineWidth = lw(.045); for (const q of [-1, 1]) for (const y of [4.8, 7.2, 9.6, 12, 14.4]) riga([2.65 - Math.max(0, y - 4.8) * .05, q * y], [-1.5 + Math.max(0, y - 4.8) * .08, q * y]);
+    c.save(); lati(c, S.ali); c.clip(); c.fillStyle = '#d0a02e'; for (const q of [-1, 1]) c.fillRect(-2, q > 0 ? 13.6 : -14.7, 5, 1.1); c.restore(); // le fasce gialle
+    for (const q of [-1, 1]) { c.fillStyle = metallo(c, .4, '#8ba1af', '#647c8c', '#3a4b57'); c.beginPath(); c.ellipse(.85, q * 15.75, 1.75, .36, 0, 0, RU); c.fill(); orlo(.05); // i galleggianti, ripiegati in punta
+      c.save(); c.translate(0, q * 2.75); c.fillStyle = metallo(c, .75, '#879daa', '#5f7787', '#344550'); c.beginPath(); c.moveTo(4.6, -.66); c.lineTo(4.6, .66); c.quadraticCurveTo(3.7, .84, 3, .7); c.lineTo(-.6, .45); c.quadraticCurveTo(-1.7, 0, -.6, -.45); c.lineTo(3, -.7); c.quadraticCurveTo(3.7, -.84, 4.6, -.66); c.closePath(); c.fill(); orlo(.06); c.fillStyle = '#22272a'; c.fillRect(4.42, -.6, .22, 1.2); c.fillStyle = 'rgba(18,18,16,.5)'; c.fillRect(-1, .28, 3, .2); c.fillStyle = '#90989c'; c.beginPath(); c.arc(4.7, 0, .22, 0, RU); c.fill(); elica(c, 4.86, 0, 1.8, o.on, t, lw, 3); c.restore(); }
+    c.fillStyle = V2; c.beginPath(); c.moveTo(-6.4, 0); c.lineTo(-9.75, -.18); c.lineTo(-9.75, .18); c.closePath(); c.fill(); orlo(.04); scritta(.5, 9.6, 1.9, sigla, 'rgba(226,226,214,.85)');
   }
   if (!o.on && !o.vola) { const K = AEREI[tipo], n = Math.round(K.l * 2); for (let i = 0; i < n; i++) { const x = (hash(i, K.l * 10 | 0, 5) - .5) * K.l * .9, y = (hash(i, K.l * 10 | 0, 6) - .5) * K.l * .8; if (Math.abs(y) > K.w * .3 && Math.abs(x - .4) > 1) continue; c.fillStyle = i % 3 ? 'rgba(96,84,60,.28)' : 'rgba(122,78,34,.6)'; c.beginPath(); c.ellipse(x, y, i % 3 ? .3 : .11, i % 3 ? .12 : .07, hash(i, 7) * 3, 0, RU); c.fill(); } }
   c.restore();

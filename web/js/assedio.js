@@ -30,7 +30,7 @@ export const META = {
   why: A => `Sono chiusi nel rifugio, e fuori ci sono ancora ${A.n === 1 ? 'un uomo armato' : `${num(A.n)} uomini armati`}. ${A.patto ? 'Il soldato che è con loro aspetta che tu ti muova: sparerà anche lui.' : 'Affrontali, spaventali, tratta, oppure arriva alla porta senza farti vedere.'}`,
   porta: 'Bussa al rifugio', portaWhy: 'Se ne sono andati. Dietro quella porta ci sono i tuoi.',
   prima: 'È il rifugio di cui parlava il foglio. Quando ci sei passato c\'erano solo delle orme, mezze coperte. Torna a guardare.',
-  dopo: 'I tuoi sono qui, e la porta adesso si apre. Restano nel rifugio, almeno per un po\'.',
+  dopo: 'Li hai ritrovati qui. C\'è una stufa, e la porta si apre.',
 };
 
 // ---- parlare con chi assedia ----
@@ -71,14 +71,15 @@ export const APERTA = {
       'Bussi. Dietro la porta spostano qualcosa di pesante, poi qualcos\'altro. Ci mettono un tempo infinito.', '<strong>Poi si apre.</strong>',
       `Lei ti guarda come si guarda una cosa che si è smesso di aspettare a voce alta. «${nomeMio}», dice, e non dice altro. Il più piccolo ti arriva addosso alle gambe così forte che fai un passo indietro. Gli altri dopo. Restate lì sulla soglia, con il freddo che entra, e nessuno pensa a chiudere.`),
     p('Più tardi, vicino alla stufa, tiri fuori dalla tasca il biglietto che ti avevano lasciato a casa, sul tavolo della cucina. La matita è quasi sparita. Il più piccolo lo prende, lo liscia sul ginocchio e lo legge tutto, con il dito sotto le parole.', '«È ancora valido», dice.',
-      'Dalla finestra lei slega il nastro rosso. Disfa uno dei due nodi, con calma, e lo rimette al suo posto.', '«Qui si può stare», dice. «Almeno per un po\'.»') + '<p class="need">Hai ritrovato la tua famiglia. Sono al rifugio, al caldo, e puoi tornare da loro quando vuoi.</p>'],
+      'Dalla finestra lei slega il nastro rosso. Disfa uno dei due nodi, con calma, e lo rimette al suo posto.', '«Dove vai tu, veniamo noi», dice.') + '<p class="need">Hai ritrovato la tua famiglia. Da adesso sono con te e ti vengono dietro. Hanno fame, freddo, e addosso il minimo indispensabile.</p>'],
   diario: A => `La porta si è aperta. Sono tutti vivi. ${{ patto: 'A quelli là fuori ho dato da mangiare perché se ne andassero, e lo rifarei.', paura: 'Quelli là fuori se ne sono andati per paura, e per una volta la paura è servita a qualcosa.', armi: 'Di quelli là fuori non voglio scrivere, stasera.' }[A.esito]} Il biglietto l'ha riletto il più piccolo. È ancora valido.`,
   log: 'Hai ritrovato la tua famiglia.',
 };
 // chi c'è nel rifugio. fuori/dentro: dove si mettono lo decide game.js
 export const GENTE = [
   { id: 'lei', n: 'Lei', fem: true, dice: ['«Ogni sera contavo i giorni ad alta voce, così li sentivano anche loro. Stasera non conto.»', '«Mangia qualcosa. Lo so che hai già mangiato. Mangia lo stesso.»', '«Al bunker ho scritto quel foglio con le mani che tremavano. Avevo paura che non lo trovassi, e avevo paura che lo trovassi e venissi.»'] },
-  { id: 'grande', n: 'Il più grande', child: true, dice: ['«Ho tenuto io la legna. Il soldato dice che l\'ho contata giusta.»', '«Li sentivo parlare, là fuori. Di notte ridevano. Non l\'ho detto agli altri.»', '«Mi insegni quella cosa del fuoco? Quella che guardavi nei video.»'] },
+  { id: 'grande', n: 'La più grande', child: true, fem: true, dice: ['«Ho tenuto io la legna. Il soldato dice che l\'ho contata giusta.»', '«Li sentivo parlare, là fuori. Di notte ridevano. Non l\'ho detto agli altri.»', '«Mi insegni quella cosa del fuoco? Quella che guardavi nei video.»'] },
+  { id: 'mezza', n: 'La seconda', child: true, fem: true, dice: ['«Ho cucito io il nastro, quando si è strappato. Si vede?»', '«Ho freddo ai piedi da così tanto che non ci penso più.»', '«Quando bussavi, ho riconosciuto le dita.»'] },
   { id: 'piccolo', n: 'Il più piccolo', child: true, dice: ['«Io lo sapevo che arrivavi. L\'ho detto anche al soldato, e lui ha detto di sì, ma si vedeva che non ci credeva.»', '«Il biglietto lo tengo io, adesso. Tu lo perdi.»', '«Due nodi li ho inventati io. Uno vuol dire che stiamo bene. Due vuol dire vieni.»'] },
   { id: 'soldato', n: 'Il soldato', mil: 1, dice: ['«Quattro colpi. Li ho contati ogni mattina, come se di notte potessero crescere.»', '«Al bunker abbiamo diviso tutto in parti uguali. È stato l\'ultimo ordine, e ce lo siamo dato da soli.»', '«Se vuoi dormire, dormi. Alla porta ci sto io.»'] },
   { id: 'uno', n: 'Uno del gruppo', dice: ['«Il rifugio me lo ricordavo da bambino. Mi ricordavo la stufa. Il resto l\'ho inventato strada facendo, per farli camminare.»', '«Eravamo quindici alla partenza e siamo quindici adesso. Non so quanti possano dirlo.»'] },

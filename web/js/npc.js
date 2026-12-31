@@ -287,8 +287,14 @@ function unstick(n, dt, api) {
   if (n.bump) n.stuckT = (n.stuckT || 0) + dt;
   if (n.stuckT > STUCK_T && rejoin(n, api)) api.onRejoin?.(n);
 }
+function sciaStep(n, dt, api, dist, d) { // in fila sparsa dietro di te. n.scia: [di lato, più indietro]
+  if (dist > LOST_D && rejoin(n, api)) return;
+  const { st, mods } = api, c = Math.cos(st.dir), s = Math.sin(st.dir), b = 1.7 + n.scia[1], x = st.x - c * b - s * n.scia[0], y = st.y - s * b + c * n.scia[0];
+  if (dist > 3.4 + n.scia[1]) { move(n, x, y, dist > 9 ? 7 : dist > 5.5 ? 5 : 3.9, dt, mods); unstick(n, dt, api); } else { n.moving = false; n.stuckT = 0; }
+}
 function followStep(n, dt, api, dist, d) {
   const { st, mods } = api;
+  if (n.scia) return sciaStep(n, dt, api, dist, d); // la tua famiglia: entra anche nelle case
   if (api.playerInside?.()) { n.moving = false; n.stuckT = 0; return; } // ti aspetta fuori
   if (dist > LOST_D && rejoin(n, api)) return;
   const back = st.drive ? 4.5 : st.boat ? 3.6 : 2; // dietro al mezzo, non sotto
@@ -390,7 +396,7 @@ export function drawNpcs(c, ox, oy, s, st, mods, inB, list) { // list: solo ques
     n.walk = (n.walk || 0) + (n.moving ? 0.03 : 0);
     const swing = n.swingT && performance.now() - n.swingT < 250 ? 1 - (performance.now() - n.swingT) / 250 : 0;
     if (NPC_DEF[n.type].animal) { n.walk += n.moving ? 0.05 * (n.speedNow || 3) / 3 : 0; drawAnimal(c, x, y, s, n, swing); }
-    else { n.look = n.look || npcLook(n.type, n.id, n.corps, n.person, n.fascia); drawCharacter(c, x, y, n.person?.child ? s * .7 : s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
+    else { n.look = n.look || npcLook(n.type, n.id, n.corps, n.person, n.fascia); drawCharacter(c, x, y, n.alt ? s * n.alt : n.person?.child ? s * .7 : s, n.dir, n.look, { walk: n.walk, moving: n.moving, swing }); }
     if (n.ferito) { c.font = '700 13px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText('ferito', x, y - s * .75); c.fillStyle = '#e8a08a'; c.fillText('ferito', x, y - s * .75); }
     if (n.state === 'friend') { c.strokeStyle = 'rgba(143,179,106,.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, s * .55, s * .4, 0, 0, 6.283); c.stroke(); }
     if (n.state === 'allerta' || n.state === 'wary' && NPC_DEF[n.type].animal) { c.fillStyle = '#e8d27a'; c.font = '800 16px "Barlow Condensed", sans-serif'; c.textAlign = 'center'; c.fillText('?', x, y - s * .7); }

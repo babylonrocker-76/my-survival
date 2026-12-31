@@ -118,7 +118,8 @@ export function drawMete(c, W, H, o) {
   return hit;
 }
 // tu: con la bussola (dir) una freccia che dice dove guardi, senza solo più o meno dove sei
-export function drawTu(c, x, y, dir, incerto = 12) {
+export function drawTu(c, x, y, dir, incerto = 12, con = 0) { // con: quanti viaggiano con te, un puntino ciascuno
+  for (let i = 0; i < con; i++) { const a = (dir ?? 0) + Math.PI + (i - (con - 1) / 2) * .62; c.beginPath(); c.arc(x + Math.cos(a) * 25, y + Math.sin(a) * 25, 4.5, 0, 6.283); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#b5432f'; c.fill(); }
   c.save(); c.translate(x, y); c.setLineDash([]);
   c.beginPath(); c.arc(0, 0, dir === null ? Math.max(12, incerto) : 19, 0, 6.283); c.fillStyle = 'rgba(26,95,180,.2)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(26,95,180,.7)'; c.stroke();
   c.beginPath(); if (dir === null) c.arc(0, 0, 6, 0, 6.283); else { c.rotate(dir); c.moveTo(15, 0); c.lineTo(-9, -9.5); c.lineTo(-4.5, 0); c.lineTo(-9, 9.5); c.closePath(); }

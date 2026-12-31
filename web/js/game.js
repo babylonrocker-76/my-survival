@@ -58,6 +58,7 @@ import { RETI, PISTA, CONTORNO, PILE, CARICA, ASCOLTO, PAUSA_PISTA, PAUSA_RETE, 
 import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezza } from './captati.js';
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, bandaDaId, NORD, paga, pedQuota, pedGiorni, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
 import * as VEND from './vendetta.js';
+import * as FUGA from './fuga.js';
 import * as FZ from './fazioni.js';
 import * as AC from './accoglienza.js';
 import { ORO, MISSIONI, CATENA, CAMPI, GRADINI, LIVELLI, livello, uomini, passo, bottino, drawCampo, drawRogo, drawSegnale } from './missioni.js';
@@ -337,6 +338,7 @@ function playerSpeed(g, wantRun) {
   if (st.horse) { // a cavallo, velocità vere: passo 6,5 km/h, trotto 14 km/h, galoppo 30 km/h (WALK = 7 km/h). Il galoppo è la corsa del cavallo: lo stanca in fretta
     const h = st.horse; if (h.stam === undefined) h.stam = 100;
     const sk2 = slopeK(), pq = pendioQui(), gallop = wantRun && !h.winded && reggeGaloppo(pq), trot = !gallop && (h.gait === 'trotto' || wantRun && !h.winded) && h.stam > 8; // dove è troppo ripido per il galoppo si va al trotto
+    if (famCon()) return st.running = false, h.going = 'passo', 3.5 * sk2 * famPasso();
     st.running = gallop; st.sneak = false; h.going = gallop ? 'galoppo' : trot ? 'trotto' : 'passo';
     const v = (gallop ? 16.3 : trot ? 7.6 : 3.5) * (gallop || trot ? 1 + 0.04 * skl('equitazione') : 1); // in caselle al secondo di gioco; l'equitazione fa andare più svelti
     const sd = outdoorsNow() ? snowDepth() : 0, sn = sd < 10 ? 1 : Math.max(0.4, 1 - sd / 120) * (gallop ? 0.8 : 1); // nella neve alta il cavallo affonda
@@ -349,6 +351,7 @@ function playerSpeed(g, wantRun) {
   if (outdoorsNow()) { sp *= snowSlow(); const w = wx(); if (w.wind > .7) sp *= 0.85; } // neve alta e vento contro
   if (st.energy < 10) sp *= 0.7;
   if (st.hp < 30) sp *= 0.85;
+  if (famCon()) sp *= famPasso();
   if (has('scarpe_trek') || has('scarponi')) sp *= 1.04;
   if (st.drag) { st.running = false; return Math.min(sp, WALK) * (1 - (BOATS[boatOf(st.drag)?.type]?.drag || .5) * .6); } // trascini una barca
   st.running = canRun;
@@ -924,10 +927,10 @@ function raidRate(e) { // probabilità all'ora
   return RAID[tier].rate * genteQui() * (bandaQui() ? passOk(bandaQui()) ? .3 : 1.25 : 1) * (dayLight() < .5 ? 1.5 : .7) * (e.lot.cls === 50 ? 1.3 : e.lot.cls === 40 || e.lot.cls === 30 ? .8 : .4) * (dayLight() < .5 && (lightOn() || quadroHere() || e.camino) ? 1.4 : 1) * (netHere()?.src.some(genOn) ? 1.5 : 1) * (ster && st.stereo.vol === 'alto' ? 1.4 : 1) * isolaRaid() * DF().foes; // la luce alle finestre e il rumore del generatore attirano gente
 }
 function raidMinute(e, sleeping) {
-  if (inViaggio || combat || inAssalto() || !e?.b?.pocket || st.below || !genteQui()) return false; // in mezzo al lago non ti raggiungono, e in montagna non sale nessuno
+  if (inViaggio || combat || inAssalto() || !e?.b?.pocket || st.below || !genteQui() && !(st.vend?.fam && vendPronta())) return false; // in mezzo al lago non ti raggiungono, e in montagna sale solo chi cerca te e i tuoi
   const T = st.torna; if (T && st.t > T.t + 5 * 1440) st.torna = null; // hanno trovato di meglio
   else if (T && st.t > T.t && T.k === outer(e.b).x0 + ',' + outer(e.b).y0 && !stormOff() && Math.random() < .5 / 60) { st.torna = null; raidStart(e.b, sleeping, T.n); if (st.siege) { st.siege.tier = Math.max(2, st.siege.tier); log('Riconosci la voce, là fuori: sono quelli dell\'altra volta. E sono di più.', '#d04a3a'); } return true; }
-  if (vendPronta() && Math.random() < isolaRaid() / 45) { raidStart(e.b, sleeping, VEND.quanti(st.vend.n, st.diff === 'semplice'), 1); return true; }
+  if (vendPronta() && Math.random() < isolaRaid() / 45) { raidStart(e.b, sleeping, vendQuanti(), 1); return true; }
   if (Math.random() >= raidRate(e) / 60) return false;
   raidStart(e.b, sleeping); return true;
 }
@@ -1298,6 +1301,7 @@ function simMinute(sleeping = 0) {
   if (st.bleed) { st.hp = Math.max(0, st.hp - 0.35 * st.bleed); if (st.hp <= 0) st.cause = st.cause || 'una ferita che nessuno ha fasciato'; if (Math.random() < 0.004) st.bleed = Math.max(0, st.bleed - 1); }
   st.t += 1; dormendo = !!sleeping;
   const e = env || (env = computeEnv());
+  if (st.fuga) famMinuto(e);
   if (raidMinute(e, sleeping)) wakeUp = 'raid';
   powerMinute(e, sleeping);
   if (ster) sterMinute();
@@ -1586,7 +1590,7 @@ function renderChips() {
   { const q = st.miss?.q[st.miss.segui]; if (q && missMia(q)) chips.push([`Missione: ${missT(q)}`, 'on']); }
   if (curfew()) chips.push(['Coprifuoco', 'warn']);
   { const b = st.inBanda && bandaQui(); if (b) chips.push([`Territorio: ${b.n}`, passOk(b) ? 'on' : 'bad']); }
-  if (ricercato()) chips.push(['Ricercato', 'bad']);
+  if (ricercato()) chips.push([st.vend.fam ? 'Vi cercano' : 'Ricercato', 'bad']); if (famCon()) chips.push(famChip());
   { const e = env || computeEnv(); if (!(e.b && e.rate < 0.01) && e.rate > 1) chips.push([e.rate > 5 ? 'Radiazioni alte' : 'Radiazioni', e.rate > 5 ? 'bad' : 'warn']); }
   if (npcs.some(n => n.state === 'chase')) chips.push(['Ti hanno visto', 'bad']); else if (npcs.some(n => n.state === 'allerta')) chips.push(['Ti cercano', 'warn']);
   if (st.bleed) chips.push(['Sanguini', 'bad']);
@@ -2321,7 +2325,7 @@ function goalsList() { // visto: ci sei già stato
   for (const q of missAperte()) add2('miss:' + q.id, missNome(q), missPerche(q), missMeta(q));
   if (st.homeAt) add2('casa', 'Casa', 'La tua casa: le tue cose, un tetto che conosci.', st.homeAt, st.home);
   for (const [k, h] of Object.entries(st.casette || {})) add2('al' + k, 'Il rifugio sull\'albero', `${misura(h).w} metri per ${misura(h).h}, fra i rami. Lassù non ti raggiunge nessuno.`, [h.x + .5, h.y + .5], 1);
-  { const mio = barges().find(b => b.moor && b.vis) || barges().find(b => b.vis); if (mio) add2('barconi', `Il tuo barcone «${mio.name}»`, 'La tua casa galleggiante, lontana da tutti.', [mio.x, mio.y], 1); } // solo quello su cui sei salito: gli altri si scoprono da soli
+  { const mio = barges().find(b => b.moor && b.vis) || barges().find(b => b.vis); if (mio && !fugaAttiva()) add2('barconi', `Il tuo barcone «${mio.name}»`, 'La tua casa galleggiante, lontana da tutti.', [mio.x, mio.y], 1); } // solo quello su cui sei salito: gli altri si scoprono da soli
   { const b = pilAereo(), S = st.pil?.s; if (b && S && st.boat !== b.id) { add2('pilota', S < 3 ? 'L\'idrovolante fermo sul laghetto' : 'Nando, il pilota', S < 2 ? 'Un uomo agita un telo arancione in mezzo all\'acqua. Ci si arriva in barca: sulla riva dev\'essercene una.' : S < 3 ? `Gli servono ${PIL_L} litri di benzina: le taniche sono nel suo hangar, sulla riva.` : b.att ? 'Ti aspetta dove ti ha lasciato, fino a domani.' : 'Ti porta dove vuoi, e può insegnarti a pilotare.', [b.x, b.y], S > 2);
       if (S === 2) { const s = sitoVolo('novate'); add2('hangar:novate', 'L\'hangar sulla riva del laghetto', 'Dentro, su un bancale, ci sono le taniche di benzina del pilota.', s.porta); } }
     if (st.pil?.hangar) for (const [k, n] of [['lecco', 'levante'], ['como', 'ponente']]) { const q = st.boats?.['idro_' + k], s = sitoVolo(k); if (!q || q.id !== st.boatLast && Math.hypot(q.x - s.x, q.y - s.y) < 400) add2('hangar:' + k, `L'hangar sul ramo di ${n}`, 'Un altro idrovolante, con lo scivolo e l\'hangar. Nessuno l\'ha toccato, perché nessuno lo sa portare.', s.porta); } }
@@ -2369,7 +2373,7 @@ function goalsList() { // visto: ci sei già stato
   if (st.bk?.noto) BUNKER.forEach((b, i) => { const B = st.bk, v = i === B.vero; if (!v && B.visti[i] === undefined && (B.partiti || BK.stato(st, i) === 'no')) return; const torna = v && B.avviso && !B.partiti, qui = torna || v && B.certo && !B.trovati && !B.partiti;
     add2(qui ? 'bk:certo' : 'bk:' + i, `Bunker ${BK.nome(i)}`, v && B.partiti ? 'Abbandonato. I tuoi erano qui, e sono ripartiti con un gruppo verso un rifugio della zona.' : B.vuoti?.[i] !== undefined ? 'Abbandonato. I nomi dei tuoi non c\'erano.' : torna ? 'L\'ultima volta erano lì dentro, e le scorte stavano finendo. Torna a vedere.' : v && B.trovati ? 'I tuoi sono lì dentro. La porta non si apre: le scorte sono contate.' : qui ? BK.vuoti(st) && Object.keys(B.vuoti || {}).length ? 'Combacia tutto: i tuoi erano lì. Guarda che cosa hanno lasciato.' : 'Combacia tutto: i tuoi sono lì. Torna alla porta, e stavolta non chiedere. Racconta quello che sai.' : BK.stTxt(st, i), bkPos(i), (B.visti[i] !== undefined || B.partiti) && !qui); });
   else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? BK.vuoti(st) ? 'Le tracce delle catene portano in fondo alla valle, sulla strada asfaltata. Che cosa ci sia, lo capirai arrivando.' : 'Le tracce delle catene portano in fondo alla valle, sulla strada asfaltata. Avvicinati piano, con le mani in vista.' : `Una valle fra le montagne, dove i militari hanno qualcosa. Che cosa ci sia, e che cosa c'entri con la tua famiglia, non lo sai. ${consiglio(st, 'bunker')}`);
-  if (st.riparo) { const A = st.ass; if (A?.casa) add2('riparo', LUOGHI.riparo.n, AS.META.dopo, riparoAt(), 1); else if (A?.esito) add2('assedio', AS.META.porta, AS.META.portaWhy, assPortaXY()); else if (A?.visto) add2('assedio', AS.META.t, AS.META.why(A), riparoAt()); else add2('assedio', LUOGHI.riparo.n, AS.META.prima, riparoAt()); if (!A?.casa) G2[G2.length - 1].resta = 1; }
+  if (st.riparo) { const A = st.ass; if (A?.casa) { if (!fugaMete(add2)) add2('riparo', LUOGHI.riparo.n, st.fuga?.via ? FUGA.META.vuoto : AS.META.dopo, riparoAt(), 1); for (const g of G2) if (g.id.startsWith('fuga')) g.resta = 1; } else if (A?.esito) add2('assedio', AS.META.porta, AS.META.portaWhy, assPortaXY()); else if (A?.visto) add2('assedio', AS.META.t, AS.META.why(A), riparoAt()); else add2('assedio', LUOGHI.riparo.n, AS.META.prima, riparoAt()); if (!A?.casa) G2[G2.length - 1].resta = 1; }
   else if (luogoNoto('riparo')) add3('riparo', 'riparo', certo(st, 'riparo') ? 'Un tetto isolato, dove finisce il bosco. È lì che andava il gruppo dei tuoi.' : `Un rifugio isolato, con una stufa, lontano dalle strade. Il gruppo dei tuoi è partito per arrivare lì. ${consiglio(st, 'riparo')}`);
   for (const l of st.capt?.luoghi || []) if (!(l.fine < day()) && !(l.banda && st.bande?.[l.banda]?.nota && !st.bande[l.banda].sciolta) && !G2.some(q => Math.hypot(q.x - l.x, q.y - l.y) < 2)) { add2('capt:' + l.id, l.n, l.visto ? 'Ne parlavano alla radio. Ci sei già stato.' : l.why, [l.x, l.y], l.visto); if (l.rif) G2[G2.length - 1].rif = l.rif; }
   if (staffLeft() && !st.radioMil && !st.bunker1 && (st.capt?.ok.staffetta || st.diary?.some(x => x.txt === NEWS_RADIO))) add2('staffetta', 'Il soldato sulla provinciale', 'Dicono che abbia ancora la radio in spalla, e che si senta parlare. Con quella puoi ascoltare i militari, e capire dove hanno portato la gente.', st.staff);
@@ -2562,6 +2566,7 @@ function assArriva() { // gli uomini: metà al campo con chi comanda, gli altri 
     const [n] = spawnGroup('bandito', x, y, 1, Math.random, { tier: 2, ov: { ...T.ov, ...AS.CHI, hp, ...(capo ? { n: AS.CAPO, flee: 0 } : {}) }, hp, max: hp, ass: 1, home: [x, y], tx: x, ty: y, pass: st.t < (A.pace || 0) ? 1 : 0, ...(capo ? { assCapo: 1 } : {}), ...(g ? { group: g } : {}) }); if (alCampo) gc ||= n.group; else if (davanti) gp ||= n.group; else gd ||= n.group;
     armFoe(n); if (capo) n.gun ||= [14, 26, 14, .55]; menteDi(n).trattato = 1; }
 }
+function assMorto() { if (st.ass) st.ass.morti = (st.ass.morti || 0) + 1; }
 function assMeno(k = 1) { const A = st.ass; if (!assAperto()) return; A.n = Math.max(0, A.n - k); }
 function assFuori(n) { if (!n.ass || n.fuori) return; n.fuori = 1; if (n.assCapo) st.ass.capo = 1; assMeno(); } // uno di meno: a terra, in fuga o arreso
 function assVia(k) { // k di loro se ne vanno, i più lontani da te per primi
@@ -2572,7 +2577,7 @@ function assFine() { // ne sono rimasti pochi: gli ultimi lasciano perdere. true
   assLibero('armi'); return true;
 }
 function assLibero(esito) {
-  const A = st.ass; if (A.esito) return; assVia(A.n); A.n = 0; A.esito = esito; A.tf = st.t; st.riparo ||= st.t; A.visto ||= st.t; const g = GU.G.get('assedio'); if (g) g.U = g.U.filter(u => u.giu); sting('home'); log(AS.FATTI.libero, '#8fb36a');
+  const A = st.ass; if (A.esito) return; assVia(A.n); A.n = 0; A.esito = esito; A.tf = st.t; st.riparo ||= st.t; A.visto ||= st.t; const g = GU.G.get('assedio'); if (g) g.U = g.U.filter(u => u.giu); sting('home'); log(AS.FATTI.libero, '#8fb36a'); vendSuperstite();
   if (!st.goal || st.goal.id === 'assedio' || st.goal.z === 'riparo' || st.goal.rif === st.bk.rif) { const [x, y] = assPortaXY(); goalGo({ id: 'assedio', n: AS.META.porta, x, y }); } save();
 }
 const assTregua = v => { for (const n of assUomini()) { n.pass = v; if (v) { n.provocato = false; n.state = 'wary'; n.lost = 0; } } };
@@ -2597,19 +2602,19 @@ function assPorta(b) { // true: alla porta ci pensa la storia
   if (!A.patto) { A.patto = st.t; racconta(st, 'assPatto', AS.VOCE.diario, luogo()); fai(4); sting('home'); save(); } openModal(AS.VOCE.titolo, h + '<div class="row"><button class="pri" id="bkC">Allontanati</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; }); return true;
 }
 function assCasa() { // la porta si apre
-  const A = st.ass; if (!A.esito || A.casa || assInseguono()) return; A.casa = st.t; if (st.goal?.id === 'assedio' || st.goal?.z === 'riparo' || st.goal?.rif === st.bk.rif) { st.goal = null; st.route = []; } racconta(st, 'assCasa', AS.APERTA.diario(A), luogo()); fai(30); sfxDoor(true); sting('home'); log(AS.APERTA.log, '#8fb36a'); save();
+  const A = st.ass; if (!A.esito || A.casa || assInseguono()) return; A.casa = st.t; if (st.goal?.id === 'assedio' || st.goal?.z === 'riparo' || st.goal?.rif === st.bk.rif) { st.goal = null; st.route = []; } racconta(st, 'assCasa', AS.APERTA.diario(A), luogo()); st.fuga = { t: st.t, con: 1 }; fai(30); sfxDoor(true); sting('home'); log(AS.APERTA.log, '#8fb36a'); save();
   const P = AS.APERTA.pagine(A, esc(heroName())), pagina = k => openModal(AS.APERTA.titolo[k], P[k] + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = () => { closeModal(); if (k < P.length - 1) pagina(k + 1); }; }); pagina(0);
 }
 function assFamiglia() { // di giorno stanno davanti alla porta, di notte e quando entri sono dentro
-  const D = isPocket(st.x), b0 = assB(); if (!b0) return; const I = D ? buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) : null, qui = D && outer(I)?.x0 === b0.x0 && outer(I)?.y0 === b0.y0, fuori = !D && dayLight() > .35 && distTo(...riparoAt()) < 70;
-  for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].person?.fam && (isPocket(npcs[i].x) !== D || !D && !fuori && distTo(npcs[i].x, npcs[i].y) > 25)) npcs.splice(i, 1);
-  if (!qui && !fuori || npcs.some(n => n.person?.fam)) return; const P = outSpot(b0); let g = 0;
-  AS.GENTE.forEach((q, i) => { let s = null; if (fuori) s = missAccanto(P, 1.6 + i * .8); else for (let k = 0; k < 80 && !s; k++) { const x = I.x0 + 1 + Math.floor(Math.random() * (I.x1 - I.x0 - 1)), y = I.y0 + 1 + Math.floor(Math.random() * (I.y1 - I.y0 - 1)); if (walkable(x, y) && buildingAt(x, y, st.mods) === I && Math.hypot(x - st.x, y - st.y) > 1.5) s = [x + .5, y + .5]; } if (!s) return;
+  const D = isPocket(st.x), b0 = assB(); if (!b0) return; const I = D ? buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) : null, qui = D && outer(I)?.x0 === b0.x0 && outer(I)?.y0 === b0.y0, fuori = !D && !st.vend?.rifA && dayLight() > .35 && distTo(...riparoAt()) < 70;
+  for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].person?.fam && !diFam(npcs[i]) && (isPocket(npcs[i].x) !== D || !D && !fuori && distTo(npcs[i].x, npcs[i].y) > 25)) npcs.splice(i, 1);
+  if (!qui && !fuori || npcs.some(n => n.person?.fam && !diFam(n))) return; const P = outSpot(b0); let g = 0;
+  AS.GENTE.forEach((q, i) => { let s = null; if (fugaFam().includes(q)) return; if (fuori) s = missAccanto(P, 1.6 + i * .8); else for (let k = 0; k < 80 && !s; k++) { const x = I.x0 + 1 + Math.floor(Math.random() * (I.x1 - I.x0 - 1)), y = I.y0 + 1 + Math.floor(Math.random() * (I.y1 - I.y0 - 1)); if (walkable(x, y) && buildingAt(x, y, st.mods) === I && Math.hypot(x - st.x, y - st.y) > 1.5) s = [x + .5, y + .5]; } if (!s) return;
     const pr = { ...makePerson(hashR(771 + i), 'onesto', 0, { child: !!q.child }), pid: 90210 + i * 7, fem: !!q.fem, name: q.n, fam: q.id, armed: false, gun: false, hostile: false }, ov = { ...PKIND.onesto, n: q.n, keep: 1.6, flee: 0, hp: 90 };
     const [n] = spawnGroup('civile', ...s, 1, Math.random, { person: pr, ov, hp: 90, max: 90, scared: false, pass: 1, home: s, presidio: 1, tx: s[0], ty: s[1], ...(g ? { group: g } : {}) }); g ||= n.group; if (q.mil) n.look = npcLook('civile', n.id, null, { kind: 'militare', pid: 4, faz: 'l' }); });
 }
 const hashR = seme => { let k = 0; return () => hash(seme, ++k, 17); }; // sempre le stesse persone
-function famPanel(pr) { const q = AS.GENTE.find(g => g.id === pr.fam), D = st.ass.dice ||= {}, i = D[q.id] = ((D[q.id] ?? -1) + 1) % q.dice.length; fai(2); openModal(q.n, `<p>${q.dice[i]}</p><div class="row"><button class="pri" id="bkC">Resta un momento</button></div>`, b => { b.querySelector('#bkC').onclick = closeModal; }); }
+function famPanel(pr) { const q = AS.GENTE.find(g => g.id === pr.fam), F = fugaDice(q), L2 = F || q.dice, D = st.ass.dice ||= {}, k = q.id + (F ? fugaDove() : ''), i = D[k] = ((D[k] ?? -1) + 1) % L2.length; fai(2); openModal(q.n, `<p>${L2[i]}</p>${fugaRighe(pr)}<div class="row"><button class="pri" id="bkC">Resta un momento</button></div>`, b => { b.querySelector('#bkC').onclick = closeModal; b.querySelectorAll('[data-fg]').forEach(x => x.onclick = () => fugaFa(x.dataset.fg, pr)); }); }
 const assCampoQui = () => assAperto() && st.ass.campo && !isPocket(st.x) && distTo(...st.ass.l) < 6.5;
 function assBrucia() {
   const A = st.ass; if (!assCampoQui() || A.arso) return; const m = has('molotov'); if (m) add('molotov', -1); A.arso = st.t; A.tr = 2; fai(2); const c = (st.miss?.campi || []).findLast(c => c.id === 'assedio'); if (c) { c.fuoco = st.t + 200; c.arso = 1; }
@@ -2627,7 +2632,7 @@ function assAzioni(A2) { // in "Qui e ora"
 function assStep(dt) {
   if ((assT += dt) < .5) return; assT = 0; if (!st.bk?.partiti || !st.bk.rif || modalOpen || combat || view !== 'local') return; const d = distTo(...riparoAt()), D = isPocket(st.x);
   if (!st.ass) { if (!D && d < 260) assNasce(); return; } const A = st.ass;
-  if (A.casa) { if (d < 90) assFamiglia(); return; }
+  if (A.casa) { st.fuga ||= { t: st.t, con: 0, qui: riparoAt() }; if (d < 90 && !st.fuga.via) assFamiglia(); return; } // chi li aveva già ritrovati: lo aspettano lì
   for (const n of npcs) if (n.ass && !n.fuori && (n.state === 'via' || n.state === 'resa' || n.state === 'flee')) { assFuori(n); if (n.state === 'flee') setVia(n, 1); }
   if (A.esito) { if (!D && !st.boat && !st.drive && d < 60 && distTo(...assPortaXY()) < (A.b ? 2.2 : 7)) assCasa(); return; }
   if (assFine() || D) return;
@@ -3052,7 +3057,7 @@ function drawZone(cv2, k, mosso) {
   // scala e nord
   const bar = [100, 200, 500, 1000, 2000, 5000].find(v => v * sc > 60) || 5000; c.fillStyle = 'rgba(255,250,236,.92)'; c.fillRect(10, H - 32, bar * sc + 62, 22); c.fillStyle = '#222'; c.fillRect(16, H - 19, bar * sc, 4); c.font = '600 11px "IBM Plex Sans",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(bar < 1000 ? bar + ' m' : bar / 1000 + ' km', 22 + bar * sc, H - 14);
   zone.hit = drawMete(c, W, H, { X, Y, me, mete: zone.mete, goal: zone.goal, sel: zone.sel, frecce: true, margini: { l: 30, t: 30, r: 78, b: 54 }, presi: [...segni, { x: W - 60, y: 0, w: 60, h: 230 }, { x: 0, y: H - 36, w: bar * sc + 76, h: 36 }] });
-  drawTu(c, ...me, hasCompass() ? st.dir : null, 40 * sc);
+  drawTu(c, ...me, hasCompass() ? st.dir : null, 40 * sc, famCon() ? fugaFam().length : 0);
   c.save(); c.translate(W - 32, 34); c.fillStyle = 'rgba(255,250,236,.92)'; c.beginPath(); c.arc(0, 0, 22, 0, 6.283); c.fill(); c.fillStyle = '#c0392b'; c.beginPath(); c.moveTo(0, -5); c.lineTo(6, 14); c.lineTo(0, 10); c.lineTo(-6, 14); c.fill(); c.font = '700 12px "IBM Plex Sans",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#222'; c.fillText('N', 0, -8); c.restore();
 }
 // il fondo della carta, a tinte tenui: deve far leggere il terreno senza coprire i segnaposti
@@ -5950,7 +5955,7 @@ function bandaOffesa(id) { // hai attaccato i loro: niente più patti
   const B = BS(id); if (B.ostile) return; B.ostile = 1; if (B.pass > st.t) log('Il patto con la banda è rotto. Se lo ricorderanno.', '#d04a3a'); B.pass = 0; for (const m of npcs) if (m.banda === id) m.pass = 0;
 }
 function bandaPersa(n) { // una banda che perde troppi uomini si sfalda
-  if (n.ass) assFuori(n);
+  if (n.ass) { assFuori(n); if (n.hp <= 0) assMorto(); } if (n.alRif) rifaMeno(n);
   if (n.miss) missFuori(n); if (n.capo) capoUcciso(n); if (n.caccia && st.vend && !st.vend.mappa) st.vend.mappa = 1;
   if (!n.banda) return; const b = bandaDi(n), B = BS(n.banda); if (!n.ignoto) bandaOffesa(n.banda); B.persi = (B.persi || 0) + 1; if (!b || B.sciolta || B.persi < b.forza && !(n.capo && !n.miss)) return;
   const S = st.miss; if (S && S.banda === b.id && !S.q.capo) { if (!S.mem.ultima) { S.mem.ultima = 1; S.arco = 0; S.prox = Math.min(S.prox, st.t + 60); } return; } if (S?.q.capo?.p === 'corso' && S.banda === b.id) return; // resta da fare i conti con chi la comanda
@@ -5984,32 +5989,164 @@ function capoGira(id) { // quando una banda ha perso metà dei suoi, in strada s
 }
 function capoVeste(m) { const hp = st.diff === 'semplice' ? 95 : 120; m.capo = 1; m.ov = { ...m.ov, n: 'Il capo della banda', hp, flee: 0 }; m.hp = m.max = hp; m.look = { ...npcLook('bandito', m.id, null, null, m.fascia), jacket: '#5a1f1c' }; }
 function capoUcciso(n) { // ucciso, non arreso né scappato
-  if (n.banda) BS(n.banda).capo = 1; if (st.vend || n.hp > 0) return;
+  if (n.banda) BS(n.banda).capo = 1; if (n.hp > 0 || st.vend && !(st.vend.ass && !st.vend.fra)) return;
+  if (st.vend) { Object.assign(st.vend, { ass: 0, foto: 0, bn: bandaDi(n)?.n || 'questa banda', chi: ndef(n).n }); return save(); } // ti cercava già per il rifugio: adesso anche per il fratello
   st.vend = { t: st.t, bn: bandaDi(n)?.n || st.miss?.q[n.miss]?.bn || 'questa banda', chi: ndef(n).n, n: 0 }; save();
 }
 const vendCalma = () => view === 'local' && !npcs.some(n => n.state === 'allerta') && !modalOpen && !combat && !perf && !pesca && !bino && !aim && !place && !st.siege && !npcs.some(n => n.hp > 0 && n.state === 'chase');
 const vendPronta = () => ricercato() && crollo() && st.t >= (st.vend.prox || 0) && !stormOff();
 const vendExtra = () => { const T = BANDIT_TIER[3]; return { tier: 3, ov: T.ov, hp: T.ov.hp, max: T.ov.hp, banda: NORD.id, fascia: NORD.col, pass: 0, caccia: 1 }; };
-function vendFatta() { const V = st.vend; V.n++; V.prox = st.t + VEND.fraQuanto(V.n, DF().foes); }
+const vendQuanti = () => VEND.quanti(st.vend.n, st.diff === 'semplice') + (st.vend.fam ? 1 : 0); // quando cercano anche la famiglia arrivano in più uomini, e quasi due volte più spesso
+function vendFatta() { const V = st.vend; V.n++; V.prox = st.t + VEND.fraQuanto(V.n, DF().foes) * (V.fam ? .55 : 1); }
 function vendSoffiata(p) { // chi ha fame può venderti
   if (!ricercato() || p.child || p.kind === 'onesto' || st.vend.prox - st.t < 360 || Math.random() > .3) return; st.vend.prox = st.t + 120 + Math.random() * 180; setTimeout(() => log(VEND.VENDUTO, '#e8d27a'), 0);
 }
 function vendPagina(P, html, da) { sting('danger'); racconta(st, 'vend:' + P.t, P.mio, luogo()); save(); openModal(P.t, `${html}<div class="row"><button class="pri" id="mOk">Continua</button></div>`, b => { b.querySelector('#mOk').onclick = closeModal; }); }
 let vendT = 0;
 function vendStep(dt) {
-  const V = st.vend; if (!V || (vendT -= dt) > 0) return; vendT = 1;
+  if (st.ass?.esito && !st.vend) vendSuperstite(1); const V = st.vend; if (!V || (vendT -= dt) > 0) return; vendT = 1;
   if (!combat && !st.hidden) for (const n of npcs) if (n.caccia && n.state === 'chase' && n.lost > 1 && (n.pista = (n.pista || 0) + 1) < 25 && !hiddenFrom(n)) { n.lost = 0; n.lx = st.x + (Math.random() - .5) * 5; n.ly = st.y + (Math.random() - .5) * 5; } // seguono le tue tracce, anche al buio: per seminarli bisogna nascondersi o farli girare a vuoto
-  if (!vendCalma()) return;
+  if (V.rifA) rifaStep(); if (!vendCalma()) return;
+  if (st.ass?.esito && !V.fam && vendRadio()) return;
   if (!V.foto) { V.foto = 1; return vendPagina(VEND.FOTO, VEND.FOTO.html(esc(V.chi), esc(V.bn))); }
-  if (!V.sa) { if (st.t < V.t + VEND.NOTIZIA || isPocket(st.x) || st.boat || !genteQui()) return; V.sa = 1; V.prox = st.t + VEND.TREGUA; Object.assign(BS(NORD.id), { ostile: 1, pass: 0, detta: 1 }); for (const m of npcs) if (m.banda === NORD.id) m.pass = 0; return vendPagina(VEND.RICERCATO, VEND.RICERCATO.html(bandaVerso(NORD))); }
+  if (!V.sa) { if (st.ass?.esito || st.t < V.t + VEND.NOTIZIA || isPocket(st.x) || st.boat || !genteQui()) return; V.sa = 1; V.prox = st.t + VEND.TREGUA; Object.assign(BS(NORD.id), { ostile: 1, pass: 0, detta: 1 }); for (const m of npcs) if (m.banda === NORD.id) m.pass = 0; return vendPagina(VEND.RICERCATO, VEND.RICERCATO.html(bandaVerso(NORD))); }
   if (V.mappa === 1) { V.mappa = 2; bandaNota(NORD); return vendPagina(VEND.MAPPA, VEND.MAPPA.html); }
-  if (!vendPronta() || isPocket(st.x) || st.boat || st.drive || st.su || !genteQui() || distIsola(st.x, st.y) < 400) return; // dentro casa ci pensa raidMinute
-  const k = VEND.quanti(V.n, st.diff === 'semplice'), a0 = Math.random() * 6.283;
+  if (V.fam && rifFam() && !V.rifA && st.t >= V.rifT) rifTornano();
+  if (!vendPronta() || isPocket(st.x) || st.boat || st.drive || st.su || !genteQui() && !V.fam || distIsola(st.x, st.y) < 400) return; // dentro casa ci pensa raidMinute
+  const k = vendQuanti(), a0 = Math.random() * 6.283;
   for (let i = 0; i < 40; i++) { const a = a0 + i * .7, d = 42 - i * .3, x = Math.floor(st.x + Math.cos(a) * d), y = Math.floor(st.y + Math.sin(a) * d); if (!freeOut(x, y) || suIsola(x, y)) continue;
     const g = spawnGroup('bandito', x + .5, y + .5, k, Math.random, { ...vendExtra(), state: 'chase', lx: st.x, ly: st.y }); for (const m of g) if (!walkable(Math.floor(m.x), Math.floor(m.y))) { m.x = x + .5; m.y = y + .5; }
     menteDi(g[0]).trattato = 1; log(VEND.ARRIVO[V.n % VEND.ARRIVO.length], '#d04a3a'); sting('danger'); vendFatta(); save(); return; }
   V.prox = st.t + 20;
 }
+// ---------- LA FUGA ----------
+// Testi e numeri in fuga.js, con i campi di st.fuga. Un superstite avvisa il Maggiore alla radio: da allora cercano anche la famiglia, che si può portare via fino al barcone
+const vendChi = V => V.ass ? V.fra ? 'qui' : '' : 'gia';
+function vendSuperstite(zitto) { // l'assedio è finito, in qualunque modo: uno rimasto in disparte si salva sempre
+  const A = st.ass; if (!st.vend) { const morti = A.morti ?? (A.esito === 'armi' ? 1 : 0); st.vend = { t: A.tf || st.t, bn: 'quelli del rifugio', chi: AS.CAPO, n: 0, foto: 1, ass: 1, fra: morti ? 1 : 0 }; } // il fratello era ancora vivo: li comandava lui
+  if (!zitto) log(FUGA.SUPERSTITE, '#d04a3a');
+}
+function vendRadio() { // la famiglia è libera: la senti alla radio con loro, o la leggi su un foglio se te ne sei già andato. true: pannello aperto
+  const A = st.ass, V = st.vend, d = distTo(...riparoAt()), qui = A.casa && st.t >= A.casa + FUGA.ASCOLTO && (famCon() || d < 60) && !st.boat && !st.drive;
+  if (!qui && !(st.t >= (A.tf || 0) + 1440 && d > 300 && !isPocket(st.x) && !st.boat && !st.drive && genteQui())) return false;
+  V.fam = st.t; V.sa = 1; V.foto = 1; V.prox = st.t + FUGA.TREGUA_FAM; V.rifT = st.t + FUGA.AL_RIFUGIO; Object.assign(BS(NORD.id), { ostile: 1, pass: 0, detta: 1 }); for (const m of npcs) if (m.banda === NORD.id) m.pass = 0;
+  const morti = A.morti ?? (A.esito === 'armi' ? 1 : 0), k = A.esito === 'patto' ? 'patto' : morti ? 'armi' : 'paura', mio = !!mioBarcone();
+  vendPagina(qui ? { t: FUGA.RADIO.t, mio: FUGA.RADIO.mio(mio) } : FUGA.FOGLIO, qui ? FUGA.RADIO.html(k, vendChi(V), mio, d < 90 && !st.fuga?.via) : FUGA.FOGLIO.html(vendChi(V)));
+  if (st.fuga) { const B = fugaBarca(); goalGo({ id: 'fuga:barcone', n: FUGA.META.t, x: B.x, y: B.y }); } return true;
+}
+// ---- quelli che tornano al rifugio, finché la famiglia è lì ----
+const rifFam = () => { const F = st.fuga; return !!F && !F.con && !F.bordo && !F.su && !!F.qui && Math.hypot(F.qui[0] - riparoAt()[0], F.qui[1] - riparoAt()[1]) < 60; };
+function rifTornano() { // se sei lì cercano te; se sei lontano si mettono davanti alla porta, e chi è dentro resiste finché non torni
+  const V = st.vend; V.rifT = st.t + FUGA.RITORNO; if (distTo(...riparoAt()) < 300) { V.prox = Math.min(V.prox, st.t); return; }
+  V.rifA = { n: FUGA.quantiRif(V.rifN = (V.rifN || 0) + 1, st.diff === 'semplice') }; sting('danger'); log(FUGA.TROVATI, '#d04a3a'); racconta(st, '', FUGA.TROVATI_D, luogo()); save();
+}
+function rifaMeno(n) { const R = st.vend?.rifA; if (!R || n?.rifOut) return; if (n) n.rifOut = 1; R.n = Math.max(0, R.n - 1); }
+function rifaStep() {
+  const V = st.vend, R = V.rifA; if (!rifFam()) { V.rifA = null; return; }
+  for (const n of npcs) if (n.alRif && !n.rifOut && (ceduto(n) || n.state === 'flee')) rifaMeno(n);
+  if (R.n <= 0) { if (combat) return; V.rifA = null; V.rifT = st.t + FUGA.RITORNO; log(FUGA.SGOMBRO, '#8fb36a'); return save(); }
+  if (combat || isPocket(st.x) || volando() || distTo(...riparoAt()) > 105 || npcs.some(n => n.alRif && n.hp > 0 && !n.rifOut)) return;
+  const P = assPortaXY(); let g = 0; for (let i = 0; i < R.n; i++) { const [x, y] = missAccanto(P, 5 + i * 1.7), [n] = spawnGroup('bandito', x, y, 1, Math.random, { ...vendExtra(), alRif: 1, home: [x, y], tx: x, ty: y, ...(g ? { group: g } : {}) }); g ||= n.group; menteDi(n).trattato = 1; }
+}
+// ---- la famiglia in viaggio ----
+const fugaFam = () => AS.GENTE.filter(q => !q.mil && q.id !== 'uno'), diFam = n => !!n.person?.fam && fugaFam().some(q => q.id === n.person.fam), famCon = () => !!st.fuga?.con, famNpc = () => npcs.filter(diFam), famSta = id => { const S = st.fuga.sta ||= {}; return S[id] ||= FUGA.STA0(); };
+const famPeggio = k => Math.min(...fugaFam().map(q => famSta(q.id)[k])), famPasso = () => (Object.keys(st.fuga.fer || {}).length ? .65 : 1) * (famPeggio('w') < FUGA.BASSO ? .8 : 1) * (famPeggio('c') < FUGA.BASSO / 2 ? .85 : 1), famKg = b => st.fuga && (famCon() && st.boat === b.id || st.fuga.su === b.id) ? fugaFam().length * FUGA.FAM_KG : 0;
+const mioBarcone = () => barges().find(b => b.moor && b.vis) || barges().find(b => b.vis) || null;
+const fugaAttiva = () => !!st.vend?.fam && !!st.ass?.casa && !st.fuga?.arr;
+function fugaBarca() { // { b, x, y, mio }: il tuo barcone, uno di quelli alle boe, o il posto dove stanno
+  const mio = mioBarcone(), b = mio || barges().sort((p, q) => distTo(p.x, p.y) - distTo(q.x, q.y))[0]; if (b) return { b, x: b.x, y: b.y, mio: !!mio };
+  const [x, y] = toKm(BARGES[0].lon, BARGES[0].lat); return { b: null, x: x / TILE, y: y / TILE, mio: false };
+}
+function fugaMete(add2) { // true: il rifugio è già fra gli obiettivi
+  const V = st.vend, F = st.fuga, M = FUGA.META; if (!F || !V) return false;
+  if (V.rifA) add2('fuga:rif', M.trovati, M.trovatiWhy, riparoAt());
+  else if (!F.con && !F.bordo) { const b = F.su && boatOf(F.su), p = b ? [b.x, b.y] : F.qui; if (p) add2('fuga:qui', M.aspetta, M.aspettaWhy, p); }
+  if (!V.fam) return false;
+  if (F?.bordo && F.arr) { const b = boatOf(F.bordo); if (b && bargeOn() !== b) add2('barconi', `Il tuo barcone «${b.name}»`, 'A bordo c\'è la tua famiglia.', [b.x, b.y], 1); }
+  else if (!F?.arr) { const B = fugaBarca(); add2('fuga:barcone', M.t, M.why(B.b, B.mio), [B.x, B.y]); }
+  return false;
+}
+const fugaDove = () => !st.fuga || !st.vend?.fam ? '' : st.fuga.bordo ? 'bordo' : 'viaggio';
+const fugaDice = q => { const D = FUGA.DICE[fugaDove()]; return !D || q.mil || q.id === 'uno' ? null : q.child ? D.ragazzi : D.lei; };
+function fugaRighe(pr) {
+  const F = st.fuga, A = [], add = (k, a, b, l, no) => A.push(`<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-fg="${k}" ${no ? 'disabled' : ''}>${l}</button></div></div>`); if (!F || !diFam({ person: pr })) return '';
+  const S = famSta(pr.fam), m = famCibo(), vs = FUGA.VESTI.filter(k => has(k) && equippedIn(SLOT_OF[k]) !== k), fame = famPeggio('c') < 70;
+  if (F?.fer?.[pr.fam]) add('fascia', 'Fascia la ferita', has('bende') ? 'Una benda, e dieci minuti.' : 'Servono delle bende.', 'Fascia', !has('bende'));
+  add('mangia', 'Dividi il cibo con tutti', !fame ? 'Hanno mangiato tutti.' : m.length ? `Nello zaino hai ${m.reduce((a, k) => a + st.inv[k], 0)} pezzi pronti da mangiare.` : 'Non hai niente di pronto da mangiare.', 'Dividi', !fame || !m.length);
+  for (const k of vs.slice(0, 4)) add('v:' + k, `Dai: ${ITEMS[k].n.toLowerCase()}`, S.v.length >= FUGA.VESTI_MAX ? 'Ha già addosso tutto quello che può portare.' : S.v.includes(k) ? 'Ce l\'ha già.' : 'Per tenere caldo.', 'Dai', S.v.length >= FUGA.VESTI_MAX || S.v.includes(k));
+  if (S.v.length) add('spoglia', 'Riprendi quello che gli hai dato', S.v.map(k => ITEMS[k].n).join(', ') + '.', 'Riprendi');
+  if (F.bordo && !F.scende) add('scendi', 'Chiedi di venire a terra', 'Quando lasci il barcone, vengono con te.', 'Venite');
+  else if (F.scende) add('resta', 'Digli di restare a bordo', 'Quando lasci il barcone, loro restano.', 'Restate');
+  else if (F.con) add('fermi', 'Digli di aspettare qui', 'Restano fermi e in silenzio finché non torni a prenderli.', 'Aspettate');
+  else add('vieni', 'Ripartite insieme', 'Ti vengono dietro.', 'Andiamo');
+  const [a, b] = FUGA.comeSta(S); return `<p class="k">${esc(pr.name)} ${a} e ${b}.${S.v.length ? '' : ' Ha addosso il minimo: una giacca e delle scarpe.'}</p><div class="list">${A.join('')}</div>`;
+}
+function fugaFa(a, pr) {
+  const F = st.fuga; closeModal();
+  if (a === 'mangia') return famMangia();
+  if (a.startsWith('v:')) { const k = a.slice(2), S = famSta(pr.fam); if (!has(k) || S.v.length >= FUGA.VESTI_MAX) return; add(k, -1); S.v.push(k); S.w = Math.min(100, S.w + 6); for (const n of famNpc()) if (n.person.fam === pr.fam) n.look = FUGA.aspetto(pr.fam, S.v); fai(2); log(FUGA.LAMENTI.veste(pr.name, ITEMS[k].n.toLowerCase()), '#8fb36a'); save(); return famPanel(pr); }
+  if (a === 'spoglia') { const S = famSta(pr.fam); for (const k of S.v) add(k, 1); S.v = []; for (const n of famNpc()) if (n.person.fam === pr.fam) n.look = FUGA.aspetto(pr.fam); save(); return famPanel(pr); }
+  if (a === 'fascia') { if (!has('bende') || !F?.fer?.[pr.fam]) return; add('bende', -1); delete F.fer[pr.fam]; fai(10); train('soccorso', 3); log(FUGA.LOG.fascia(pr.name), '#8fb36a'); }
+  if (a === 'scendi') { F.scende = 1; log(FUGA.LOG.scende, '#8fb36a'); }
+  if (a === 'resta') { F.scende = 0; log(FUGA.LOG.resta, '#8fb36a'); }
+  if (a === 'fermi') { F.con = 0; F.fermi = 1; F.su = null; F.qui = [gx(), gy()]; F.in = isPocket(st.x) ? [st.x, st.y] : null; for (const n of famNpc()) { n.follow = false; n.home = [n.x, n.y]; } log(FUGA.LOG.fermi, '#8fb36a'); }
+  if (a === 'vieni') { fugaCon(); log(FUGA.LOG.vieni, '#8fb36a'); }
+  save();
+}
+const famCibo = () => Object.keys(st.inv).filter(k => st.inv[k] > 0 && ITEMS[k]?.cat === 'cibo' && ITEMS[k].food?.[0] >= 6 && !(ITEMS[k].heal < 0)).sort((a, b) => ITEMS[a].food[0] - ITEMS[b].food[0]);
+function famMangia() { // in parti uguali: prima a chi ha più fame
+  let n = 0; for (let i = 0; i < 40; i++) { const q = fugaFam().map(q => famSta(q.id)).sort((a, b) => a.c - b.c)[0], k = famCibo()[0]; if (!k || q.c >= 70) break; add(k, -1); q.c = Math.min(100, q.c + ITEMS[k].food[0] * 1.8); n++; }
+  if (!n) return log('Non hai niente di pronto da mangiare.', '#d0643a'); fai(12); sting('home'); log(FUGA.LAMENTI.dato(n), '#8fb36a'); save();
+}
+let famLagna = { c: -1e9, w: -1e9 };
+function famMinuto(e) { // un minuto per loro. Non ne muoiono, ma chi ha freddo o fame rallenta tutti
+  const F = st.fuga, con = F.con, bordo = !!F.bordo, dentro = con ? !!e.b?.pocket || !!e.cab || !!e.veh || (e.shelter ?? 1) < .1 && !!e.b : bordo || !!F.in || !!F.su, gradi = con && !dentro ? feltT(wx()) : 2;
+  for (const q of fugaFam()) { const S = famSta(q.id), warm = S.v.reduce((a, k) => a + (ITEMS[k]?.warm || 0), 0) + FUGA.WARM0; S.c = Math.max(con ? 0 : Math.min(S.c, 20), S.c - FUGA.FAME_MIN);
+    S.w = Math.max(con ? 0 : Math.min(S.w, 20), Math.min(100, S.w + FUGA.caloreMin({ caldo: dentro || !con, fuoco: con && (e.nearFire || e.heat > 8), gradi, warm, bagnato: (st.wet || 0) > 40 }))); }
+  if (con) for (const k of ['w', 'c']) if (famPeggio(k) < FUGA.BASSO && st.t - famLagna[k] > 300 || st.t < famLagna[k]) { famLagna[k] = st.t; if (famPeggio(k) < FUGA.BASSO) log(FUGA.LAMENTI[k][Math.random() * 2 | 0], '#e0a060'); break; }
+}
+const famChip = () => { const no = [Object.keys(st.fuga.fer || {}).length && 'un ferito', famPeggio('w') < FUGA.BASSO && 'freddo', famPeggio('c') < FUGA.BASSO && 'fame'].filter(Boolean); return [no.length ? `La tua famiglia: ${no.join(', ')}` : 'Con la tua famiglia', no.length ? 'bad' : 'on']; };
+function fugaCon() { const F = st.fuga; Object.assign(F, { con: 1, fermi: 0, qui: null, in: null, su: null }); for (const n of famNpc()) { n.follow = true; n.home = null; } }
+function famNasce(ox, oy, segue) { // compaiono accanto a (ox, oy), dalla stessa parte dei muri
+  const D = isPocket(ox), I = D && buildingAt(Math.floor(ox), Math.floor(oy), st.mods); let g = 0;
+  fugaFam().forEach((q, i) => { let s = null; for (let k = 0; k < 90 && !s; k++) { const a = st.dir + Math.PI + (Math.random() - .5) * (1.6 + k * .06), r = 1.2 + k * .05 + i * .3, x = Math.floor(ox + Math.cos(a) * r), y = Math.floor(oy + Math.sin(a) * r); if ((D ? walkable(x, y) && buildingAt(x, y, st.mods) === I && tileAt(x, y, st.mods).o !== O.USCITA : freeOut(x, y)) && lineOfSight(ox, oy, x + .5, y + .5, st.mods) && !npcs.some(n => Math.hypot(n.x - x - .5, n.y - y - .5) < .7)) s = [x + .5, y + .5]; } s ||= [ox, oy];
+    const pr = { ...makePerson(hashR(771 + AS.GENTE.indexOf(q)), 'onesto', 0, { child: !!q.child }), pid: 90210 + AS.GENTE.indexOf(q) * 7, fem: !!q.fem, name: q.n, fam: q.id, armed: false, gun: false, hostile: false }, ov = { ...PKIND.onesto, n: q.n, keep: 1.6, flee: 0, hp: 90 };
+    const [n] = spawnGroup('civile', ...s, 1, Math.random, { person: pr, ov, hp: 90, max: 90, scared: false, pass: 1, alt: FUGA.ALTEZZA[q.id] || .7, look: FUGA.aspetto(q.id, famSta(q.id).v), ...(segue ? { follow: true, scia: [i % 2 ? .9 : -.9, (i >> 1) * 1.1] } : { home: s, presidio: 1 }), tx: s[0], ty: s[1], ...(g ? { group: g } : {}) }); g ||= n.group; });
+}
+const famVia = () => { for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].person?.fam) npcs.splice(i, 1); };
+function famPosto(k) { // c'è posto per tutti sul mezzo su cui sei salito?
+  const n = fugaFam().length; if (st.drive) { const d = VEH[k?.type]; return !!d && !d.moto && !d.farm && k.type !== 'ape'; }
+  if (!k || isBarge(k)) return true; const d = BOATS[k.type]; if (AEREI[k.type]) return (d.posti || 0) - (k.gente?.length || 0) >= n; return k.type === 'idrovolante' || !d.volo && d.load >= 380;
+}
+let fugaT = 0, fugaM = null, fugaS = null; // il mezzo su cui sei salito con loro, e in quale partita
+function fugaStep(dt) {
+  const F = st.fuga; if (!F || view !== 'local' || (fugaT -= dt) > 0) return; fugaT = .5; const bg = bargeOn(), D = isPocket(st.x), k = bg ? bg.id : st.boat || st.drive || null;
+  if (fugaS !== F) { fugaS = F; fugaM = F.con ? k : null; } // partita appena caricata: sono già dove devono essere
+  if (F.bordo) { // vivono sul barcone
+    if (F.scende && !bg) { fugaM = F.bordo; Object.assign(F, { bordo: null, scende: 0 }); fugaCon(); famVia(); } // e adesso scendono: se sei già su un altro mezzo, ci pensa il controllo qui sotto
+    else { const qui = st.below === F.bordo && D, L2 = famNpc(); if (!qui) { if (L2.length) famVia(); } else if (!L2.length) famNasce(st.x, st.y, 0); return; } }
+  if (!F.con) { // ti aspettano
+    const b = F.su && boatOf(F.su); if (F.su && (!b || st.boat === F.su)) { fugaM = st.boat; fugaCon(); log(FUGA.LOG.insieme, '#8fb36a'); return; } if (b) { if (famNpc().length) famVia(); return; }
+    if (!F.qui) return fugaCon(); const d = distTo(...F.qui), L2 = famNpc(), P = F.in || F.qui, stesso = isPocket(P[0]) === D && Math.hypot(P[0] - st.x, P[1] - st.y) < 90;
+    if (!stesso) { if (L2.length) famVia(); } else if (!L2.length) famNasce(...P, 0);
+    if (!k && !F.fermi && stesso && d < 6) { fugaCon(); log(FUGA.LOG.insieme, '#8fb36a'); save(); } return; }
+  if (k !== fugaM) { // sei salito o sceso
+    const m = st.drive ? driving() : st.boat ? myBoat() : null, prima = fugaM && !st.drive ? boatOf(fugaM) : null; fugaM = k;
+    if (bg) { Object.assign(F, { con: 0, bordo: bg.id, scende: 0, qui: null, su: null }); famVia(); fugaM = null; bg.seen = 1; const prima1 = !F.arr; F.arr ||= st.t; if (String(st.goal?.id).startsWith('fuga')) { st.goal = null; st.route = []; } save(); return prima1 ? fugaBordo(bg) : log(FUGA.LOG.bordo, '#8fb36a'); }
+    if (k && !famPosto(m)) { F.con = 0; F.fermi = 0; if (prima && st.boat && prima.id !== k) { F.qui = null; if (isBarge(prima)) F.bordo = prima.id; else F.su = prima.id; } else F.qui = fugaP || [gx(), gy()]; F.in = null; fugaM = null; famVia(); log(F.su || F.bordo ? FUGA.LOG.dentro : FUGA.LOG.stretto, '#e8d27a'); return save(); }
+    if (k) { famVia(); log(FUGA.LOG.sale(elenco(fugaFam().map(q => q.n.toLowerCase()))), '#8fb36a'); }
+  }
+  if (k) { if (famNpc().length) famVia(); return; }
+  if (!D) fugaP = [st.x, st.y]; if (st.su) return;
+  if (!F.via && !D && !combat && !modalOpen && distTo(...riparoAt()) > 45 && !npcs.some(n => n.hp > 0 && n.state === 'chase')) { F.via = 1; for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].person?.fam && !diFam(npcs[i])) npcs.splice(i, 1); return vendPagina(FUGA.PARTENZA, FUGA.PARTENZA.html()); } const L2 = famNpc();
+  if (L2.some(n => isPocket(n.x) !== D || Math.hypot(n.x - st.x, n.y - st.y) > 70) || L2.length && L2.length < fugaFam().length || D && L2[0] && buildingAt(Math.floor(L2[0].x), Math.floor(L2[0].y), st.mods) !== buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)) famVia();
+  if (!famNpc().length) famNasce(st.x, st.y, 1); if (combat) return;
+  const nemici = npcs.filter(n => n.caccia && n.hp > 0 && n.state === 'chase'); // finché sono in piedi e li hanno a tiro, qualcuno può restare ferito
+  if (nemici.length && Math.random() < FUGA.FERITA) { const v = famNpc().find(m => !F.fer?.[m.person.fam] && nemici.some(n => Math.hypot(n.x - m.x, n.y - m.y) < 16 && lineOfSight(n.x, n.y, m.x, m.y, st.mods))); if (v) { (F.fer ||= {})[v.person.fam] = st.t; sfxShot('fucile_ass', false, dove(nemici[0].x, nemici[0].y)); sting('danger'); log(FUGA.LOG.ferito(v.person.name), '#d04a3a'); racconta(st, '', 'Ci sono arrivati addosso, e uno dei miei è rimasto ferito.', luogo()); save(); } }
+  if (!F.agg && !D && !stormOff()) { const B = fugaBarca(), d = B.b ? distTo(B.x, B.y) : 1e9; if (d < 170 && d > 45) { F.agg = 1; const sp = bargeShore(B.b) || [st.x + (B.x - st.x) * .55, st.y + (B.y - st.y) * .55], q = missAccanto(sp, 5); if (freeOut(Math.floor(q[0]), Math.floor(q[1])) && Math.hypot(q[0] - st.x, q[1] - st.y) > 30) { let g = 0; for (let i = 0; i < vendQuanti(); i++) { const [x, y] = missAccanto(q, 1 + i * 1.3), [n] = spawnGroup('bandito', x, y, 1, Math.random, { ...vendExtra(), home: [x, y], tx: x, ty: y, ...(g ? { group: g } : {}) }); g ||= n.group; menteDi(n).trattato = 1; } sting('danger'); log(FUGA.SULLA_RIVA, '#d04a3a'); } save(); } }
+}
+let fugaP = null; // l'ultimo posto all'aperto dove eravate a piedi
+function fugaBordo(b) { vendPagina(FUGA.A_BORDO, FUGA.A_BORDO.html(esc(b.name))); }
 // ---------- il blocco sulla statale ----------
 const BLOCCO = { x: NORD.blocco.x / TILE, y: NORD.blocco.y / TILE, ang: NORD.blocco.ang };
 const bloccoC = () => st.t / 1440 >= NORD.nato, bloccoGiu = () => (st.blocco?.giu || 0) > st.t, bloccoUomini = () => npcs.filter(n => n.posto && n.hp > 0 && !ceduto(n));
@@ -7128,7 +7265,7 @@ const ruoteB = b => !!b && (!!BOATS[b.type]?.terra || !!b.asciutto), ruote = () 
 const dryAt = (x, y) => { const t = tileAt(x, y, st.mods); return !groundBlocks(t.g) && !blocks(t.o) && !isDoor(t.o) && !vehOcc.has(x + ',' + y) && !lotOver(x, y) && !buildingAt(x, y, st.mods); };
 const boatOars = b => !BOATS[b.type].oar || b.oar || has(BOATS[b.type].oar);
 const dogAboard = b => { const n = dogNpc(); return n && !n.tied && BOATS[b.type].dog && (n.type !== 'orso' || BOATS[b.type].tutti) ? n : null; };
-const boatKg = b => YOU_KG + weight() + wornKg() + sumKg(b.cargo) + (dogAboard(b) ? DOG_KG : 0) + stivaKg(b);
+const boatKg = b => YOU_KG + weight() + wornKg() + sumKg(b.cargo) + (dogAboard(b) ? DOG_KG : 0) + stivaKg(b) + famKg(b);
 // i tuoi animali che nuotano dietro la barca
 const swimmers = b => { if (isBarge(b) || aereo(b)) return []; const d = dogNpc(); return [horseNpc(), cargoNpc(), d && !dogAboard(b) ? d : null].filter(n => n && !n.tied && (n.follow || n.state === 'friend') && Math.hypot(n.x - st.x, n.y - st.y) < 60); };
 function boatSpeed() { // caselle al secondo
@@ -8041,12 +8178,13 @@ function guGruppi() {
   for (const p of postiFaz(3)) if (!postoGiu(p)) metti('f' + p.id, 'f', ...postoXY(p), 5, p.col, p.n, p);
   for (const cp of cpList(2400)) if (cpActive(cp) || milActive(cp)) metti('c' + cp.id, 'c', cp.x, cp.y, 3, '#3a4a6a', milActive(cp) ? 'Presidio dei militari' : 'Posto di blocco', cp);
   if (assAperto()) { const g = GU.G.get('assedio'); if (g && guVivi(g).length !== st.ass.n) GU.G.delete('assedio'); metti('assedio', 'a', ...st.ass.l, st.ass.n, '#7a2f2a', 'Quelli che assediano il rifugio'); }
+  if (st.vend?.rifA && rifFam()) { const g = GU.G.get('rif'), n = st.vend.rifA.n; if (g && guVivi(g).length !== n) GU.G.delete('rif'); metti('rif', 'r', ...missAccanto(assPortaXY(), 16), n, NORD.col, 'Gli uomini del Maggiore al rifugio'); }
   for (const [id, g] of GU.G) if (!vivi.has(id) && !g.U.some(u => u.giu) || distTo(g.x, g.y) > 5000) GU.G.delete(id);
 }
 const guVivi = g => g.U.filter(u => !u.giu);
 function guUccidi(g, u) {
   u.giu = 1; g.allerta = 1; u.a = Math.random() * 6; g.morti = (g.morti || 0) + 1;
-  if (g.k === 'b' || g.k === 'n') bandaPersa({ banda: g.q }); else if (g.k === 'f') fazVoto(g.q.faz, -2, g.morti === 1 ? `Hai sparato dall'aria su ${g.nome}. Se ne ricorderanno.` : undefined); else if (g.k === 'a') { assMeno(); st.ass.tr = 2; } else st.rep = (st.rep || 0) - 1;
+  if (g.k === 'b' || g.k === 'n') bandaPersa({ banda: g.q }); else if (g.k === 'f') fazVoto(g.q.faz, -2, g.morti === 1 ? `Hai sparato dall'aria su ${g.nome}. Se ne ricorderanno.` : undefined); else if (g.k === 'a') { assMeno(); assMorto(); st.ass.tr = 2; } else if (g.k === 'r') rifaMeno(); else st.rep = (st.rep || 0) - 1;
   if (guVivi(g).length) return; sting('discover');
   if (g.k === 'n') { (st.blocco ||= {}).giu = st.t + VEND.RIENTRO; racconta(st, 'bloccoAria', 'Ho sgombrato il blocco sulla statale dall\'alto, con lo Spitfire.', luogo()); }
   if (g.k === 'f') { ((st.faz ||= {}).giu ||= {})[g.q.id] = st.t + 3 * 1440; if (st.faz.persi) st.faz.persi[g.q.id] = 0; } // come quando cade a terra: per qualche giorno resta vuoto
@@ -9607,7 +9745,7 @@ function openDiary(tab = 'racconto') {
   }
   if (tab === 'persone') {
     const met = Object.values(st.people || {}).flatMap(r => r.h.filter(p => p.met && p.said?.parla && !p.child));
-    if (crollo()) { const B = bandeNote(); html += `<h4>Chi comanda, adesso</h4>${B.length ? `<div class="list">${B.map(b => `<div class="it"><div><strong style="color:${b.col}">${esc(b.n)}</strong>${esc(bandaDove(b))}<small>${MODI[b.modo]}${passOk(b) ? ` Hai pagato: ti lasciano passare ancora per ${fmtH((BS(b.id).pass - st.t) / 60)}.` : BS(b.id).ostile ? ' Hai versato il loro sangue: con te non trattano più.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Le bande si stanno spartendo la zona, ma non sai ancora dove. Qualcuno può dirti da che parte stanno; per esserne certo devi trovare i loro segni, o loro.</p>'}`; html += fazDiario(); if (ricercato()) html += `<h4>Chi ti cerca</h4><p>Il Maggiore, che comanda «${NORD.n}»: hai ucciso suo fratello minore. ${st.vend.n ? `I suoi ti hanno già trovato ${st.vend.n === 1 ? 'una volta' : `${st.vend.n} volte`}.` : 'I suoi non ti hanno ancora trovato.'} Con loro non si tratta.</p>`; }
+    if (crollo()) { const B = bandeNote(); html += `<h4>Chi comanda, adesso</h4>${B.length ? `<div class="list">${B.map(b => `<div class="it"><div><strong style="color:${b.col}">${esc(b.n)}</strong>${esc(bandaDove(b))}<small>${MODI[b.modo]}${passOk(b) ? ` Hai pagato: ti lasciano passare ancora per ${fmtH((BS(b.id).pass - st.t) / 60)}.` : BS(b.id).ostile ? ' Hai versato il loro sangue: con te non trattano più.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Le bande si stanno spartendo la zona, ma non sai ancora dove. Qualcuno può dirti da che parte stanno; per esserne certo devi trovare i loro segni, o loro.</p>'}`; html += fazDiario(); if (ricercato()) html += `<h4>Chi ti cerca</h4><p>Il Maggiore, che comanda «${NORD.n}»: ${st.vend.ass ? st.vend.fra ? 'al rifugio hai ucciso suo fratello minore' : 'hai cacciato i suoi uomini dal rifugio' : 'hai ucciso suo fratello minore'}.${st.vend.fam ? ' Uno di quelli del rifugio si è salvato e gli ha parlato alla radio: adesso cerca anche la tua famiglia, e non si fermerà. Bisogna scappare lontano.' : ''} ${st.vend.n ? `I suoi ti hanno già trovato ${st.vend.n === 1 ? 'una volta' : `${st.vend.n} volte`}.` : 'I suoi non ti hanno ancora trovato.'} Con loro non si tratta.</p>`; }
     html += `<h4>Le persone che hai conosciuto</h4>${met.length ? `<div class="list">${met.map(p => `<div class="it"><div>${esc(p.name)}, ${esc(p.role)}${p.dead ? ' · morto' : ''}<small>${p.dead ? '' : trustTxt(p)}${p.req != null && !p.dead ? ' Ti ha chiesto: ' + REQUESTS[p.req].need.map(k => ITEMS[k].n.toLowerCase()).join(' o ') + '.' : ''}</small></div></div>`).join('')}</div>` : '<p class="k">Nessuno.</p>'}`;
     if (repTxt()) html += `<p class="need">Di te: ${repTxt()}.</p>`;
   }
@@ -12004,7 +12142,7 @@ function stepLocal(dt) {
   if (st.home && !st.goalsTold && st.t > RAIN1 + 30 && !modalOpen && view === 'local') { const b = buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods); if (!b || b.kind !== 'casa_tua') { st.goalsTold = true; openGoals(true); } }
   if (day() >= 2 && st.pressDay !== day() && st.t % 1440 > 7 * 60 && view === 'local') { st.pressDay = day(); const P = CRONACA[day()] || (day() === CROLLO ? '' : PRESS[Math.min(day() - 2, PRESS.length - 1)]); if (P) log(P, '#e8d27a'); if (day() === BANDE_FINE) { sting('danger'); diaryAdd('cronaca', P, 'il quindicesimo giorno'); } }
   if (crollo() && !st.crolloTold && !perf && !pesca && !modalOpen && !combat && view === 'local' && !npcs.some(n => n.state === 'chase')) crolloPanel();
-  centroSite(dt); centriStep(dt); bargeSite(dt); brezzaStep(dt); isolaStep(dt); rifStep(dt); staffStep(dt); indiziStep(dt); diarioStep(dt); missStep(dt); vendStep(dt); bloccoStep(dt); raggiuntiStep(dt); viaNordStep(dt); bkStep(dt); assStep(dt); abbStep(); fazStep(dt);
+  centroSite(dt); centriStep(dt); bargeSite(dt); brezzaStep(dt); isolaStep(dt); rifStep(dt); staffStep(dt); indiziStep(dt); diarioStep(dt); missStep(dt); vendStep(dt); fugaStep(dt); bloccoStep(dt); raggiuntiStep(dt); viaNordStep(dt); bkStep(dt); assStep(dt); abbStep(); fazStep(dt);
   if (st.centroLot && !modalOpen && view === 'local' && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 60) {
     if (!st.centroSeen && !isPocket(st.x) && Math.hypot(st.centroAt[0] - gx(), st.centroAt[1] - gy()) < 32) centroArrive();
     else if (!st.centro && isPocket(st.x) && buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods)?.kind === 'centro') centroVisit();
@@ -12584,7 +12722,7 @@ Object.assign(window.dbg, { startBino: () => startBino(), endBino: () => endBino
 Object.assign(window.dbg, { soc: { st: () => st, vern: () => { const v = [...vern.values()].find(v => v); return v && [v.x, v.y]; }, crollo: () => crollo(), bande: r => bandeTutte(r), bandaQui: () => bandaQui(), bandaStep: () => bandaStep(), crolloStep: () => crolloStep(), cpStep: () => cpStep(), cpList: r => cpList(r), milActive: c => milActive(c), milPanel: n => milPanel(n), cpVicino: () => cpVicino(), cpFruga: c => cpFruga(c), fuochi: () => fuochiQui(), fuochiStep: () => fuochiStep(), fuochiMappa: b => fuochiMappa(b), fuochiCitta: () => fuochiCitta(), bandExtra: (...a) => bandExtra(...a), spawnGroup: (...a) => spawnGroup(...a), personPanel: n => personPanel(n.person, n), tellNews: p => tellNews(p), bandaPersa: n => bandaPersa(n), openDiary: () => openDiary(), raggio, prob: probIncendio, casaDi: q => casaDi(q), fuocoNo: b => fuocoNo(b), computeEnv: () => computeEnv(), tierQui: () => tierQui() }, openScout: () => openScout(), droneStep: dt => droneStep(dt), farStep: dt => farStep(dt) });
 Object.assign(window.dbg, { barr: (x, y, m) => barricade(x, y, m), barrPanel: (x, y) => barrPanel(x, y), barrAt: (x, y) => barrAt(x, y), raid: (n, sl) => raidStart(buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods), sl, n), raidRate: () => raidRate(computeEnv()), siege: () => st.siege, sleepUi: () => sleep(.6), siegeTick: dt => siegeTick(dt), unbarr: (r, br) => unbarr(r, br), fighting: () => !!combat, ctxActs: () => contextActions() });
 Object.assign(window.dbg, { miss: { colpisci: n => hitNpc(n, 999, 'prova'), MS, edificio: missEdificio, lontano: missLontano, voce: (k, b) => missVoce(k, b || bandaDaMissione()) && MS().q[k], annuncia: missAnnuncia, panel: missPanel, posto: missPostoPanel, X: missX, qui: missQui, step: () => { missT0 = 0; missStep(1); }, uomini: missUomini, npc: missNpc, case: k => realBldsOf(k).map(b => bCenter(b)), fuori: missFuori, accetta: missAccetta, passo, M: MISSIONI, diario: () => openDiary('missioni'), prossima: missProssima, calma: missCalma } });
-Object.assign(window.dbg, { vend: { step: () => { vendT = 0; vendStep(1); }, blocco: () => { bloccoT = 0; bloccoStep(1); }, B: BLOCCO, ferma: bloccoFerma, uomini: bloccoUomini, gira: capoGira, veste: capoVeste, voce: bandaVoce, raid: e => raidMinute(e || computeEnv()), viaggio: (x, y) => travelTo(x, y, () => backToLocal()), note: () => bandeNote().map(b => b.id), colpisci: n => hitNpc(n, 999, 'prova') } });
+Object.assign(window.dbg, { vend: { step: () => { vendT = 0; vendStep(1); }, blocco: () => { bloccoT = 0; bloccoStep(1); }, B: BLOCCO, ferma: bloccoFerma, uomini: bloccoUomini, gira: capoGira, veste: capoVeste, voce: bandaVoce, raid: e => raidMinute(e || computeEnv()), viaggio: (x, y) => travelTo(x, y, () => backToLocal()), note: () => bandeNote().map(b => b.id), colpisci: n => hitNpc(n, 999, 'prova'), fuga: () => { fugaT = 0; fugaStep(1); }, fa: (a, p) => fugaFa(a, p), rif: () => rifTornano(), mete: () => goalsList().filter(g => /^fuga|riparo|barconi/.test(g.id)), fam: () => famNpc(), sta: () => st.fuga.sta, passo: () => famPasso(), minuti: n => passTime(n), sali: b => boardBoat(b), giu: () => leaveBarge('riva'), sotto: b => goBelow(b), su: () => goUp(), quanti: () => vendQuanti(), libera: e => assLibero(e), casa: () => assCasa() } });
 Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });
 Object.assign(window.dbg, { ignoto: { sa: n => saDiTe(n), occhio: n => occhio(n), vede: n => tiVede(n), scontro: () => combat }, startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r), toScreen: (x, y) => [(x * lastView.s - lastView.ox) * lastView.k, (y * lastView.s - lastView.oy) * lastView.k], trapStep: dt => trapStep(dt), trapHours: () => trapHours(), trapPanel: (x, y) => structPanel(x, y, structAt(x, y).id), trapRaid: (b, n, t) => trapRaid(b, n, t), raidStart: b => raidStart(b, false), presoPanel: n => presoPanel(n), recipe: (id, x, y) => { place = { r: RECIPES.find(r => r.struct === id) }; placeStruct(x, y); } });
 

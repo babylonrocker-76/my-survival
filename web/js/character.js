@@ -127,6 +127,9 @@ export function drawCharacter(c, x, y, s, dir, look, anim = {}) {
   }
   // testa
   const hx = u * .03;
+  if (look.scarf) rr(c, -u * .1, -u * .15, u * .26, u * .3, u * .1, look.scarf);
+  if (look.chioma && look.chioma !== 'corti') { c.fillStyle = shade(look.hair, .9); c.beginPath(); // capelli lunghi, visti dall'alto: ricadono sulla schiena
+    if (look.chioma === 'lunghi') c.roundRect(-u * .24, -u * .13, u * .26, u * .26, u * .09); else if (look.chioma === 'coda') c.ellipse(-u * .2, ph * u * .03, u * .13, u * .05, 0, 0, 7); else { c.ellipse(-u * .14, u * .12, u * .11, u * .04, -.5, 0, 7); c.ellipse(-u * .14, -u * .12, u * .11, u * .04, .5, 0, 7); } c.fill(); }
   c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(hx, 0, u * .155, 0, 7); c.fill();
   c.fillStyle = look.skin; c.beginPath(); c.arc(hx, 0, u * .14, 0, 7); c.fill();
   c.fillStyle = shade(look.skin, .85); c.beginPath(); c.arc(hx + u * .14, 0, u * .03, 0, 7); c.fill(); // naso

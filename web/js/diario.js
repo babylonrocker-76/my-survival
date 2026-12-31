@@ -93,7 +93,10 @@ const ALBERO = 'Ho finito la piattaforma tra i rami. Quassù non mi raggiunge ne
 function punto(s, C) {
   const f = s.fam || 0, P = [];
   P.push(!s.home && !s.fam ? 'Non so niente dei miei. Prima cosa: arrivare a casa e mettermi al chiuso.'
-    : s.ass?.casa ? 'Li ho ritrovati. Sono al rifugio, al caldo, e la porta si apre quando busso. Qui si può stare, almeno per un po\'.'
+    : s.fuga?.arr ? s.fuga.bordo ? 'Siamo tutti sul barcone, in mezzo alla zona di chi ci cerca. Qui non possiamo restare. Dove andare, dobbiamo ancora deciderlo.' : 'Siamo scesi dal barcone, tutti insieme. Finché ci cercano, è l\'unico tetto che abbiamo.'
+    : s.vend?.rifA ? 'Gli uomini del Maggiore sono tornati al rifugio, e i miei sono chiusi dentro. Devo tornare da loro.'
+    : s.fuga ? s.fuga.con ? `Li ho ritrovati, e adesso viaggiamo insieme. Hanno freddo e fame.${s.vend?.fam ? ' Ci stanno cercando: dobbiamo arrivare al barcone.' : ''}` : `I miei mi aspettano dove li ho lasciati. Devo tornare a prenderli${s.vend?.fam ? ', e poi al barcone' : ''}.`
+    : s.ass?.casa ? 'Li ho ritrovati. Sono al rifugio, al caldo, e la porta si apre quando busso. Devo portarli via con me.'
     : s.ass?.esito ? 'Quelli che assediavano il rifugio non ci sono più. Devo solo bussare alla porta.'
     : s.ass?.visto ? 'I miei sono nel rifugio, vivi, e fuori ci sono degli uomini armati che aspettano che escano. Devo liberarli.'
     : s.riparo ? 'Ho trovato il rifugio verso cui sono partiti i miei. C\'erano solo delle orme, mezze coperte. Devo tornare a guardare.'
@@ -114,7 +117,7 @@ function punto(s, C) {
   const g = Math.floor(s.t / G);
   P.push(g >= BANDE_FINE ? 'In pianura ogni zona ha un padrone.' : g >= CROLLO ? 'Carabinieri e polizia hanno lasciato le strade. Le bande si stanno spartendo il territorio.' : 'C\'è il coprifuoco: se mi trovano per strada mi portano via.');
   if (s.faz?.sa) P.push('Chi portava una divisa si è diviso: i lealisti aspettano ancora un governo, i reazionari comandano da soli. Si sparano fra di loro, e contro bande e sbandati.' + (s.faz.r <= -3 ? ' Per i reazionari sono un nemico.' : '') + (s.faz.l <= -3 ? ' Per i lealisti sono un nemico.' : ''));
-  if (s.vend?.sa) P.push('Sono ricercato. Ho ucciso il fratello minore dell\'uomo che tiene la statale del lago, e i suoi mi danno la caccia.');
+  if (s.vend?.sa) P.push(s.vend.fam ? 'L\'uomo che tiene la statale del lago cerca me e tutta la mia famiglia, e non si fermerà. Bisogna scappare lontano.' : 'Sono ricercato. Ho ucciso il fratello minore dell\'uomo che tiene la statale del lago, e i suoi mi danno la caccia.');
   const con = Object.keys(s.racconto?.con || {}); if (con.length) P.push(`Con me: ${con.join(', ')}.`);
   const nR = Object.keys(s.rifugi || {}).length; if (nR) P.push(`Rifugi di montagna trovati: ${nR}.`);
   if (s.viaNord?.k && !s.bunker1) P.push(s.viaNord.k === 'acqua' ? 'A nord ci vado per acqua, lontano dalle strade.' : 'A nord ci vado per terra.');

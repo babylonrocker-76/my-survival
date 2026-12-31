@@ -731,6 +731,27 @@ W.sss.......C.s...W
 #y...............y#
 ###WWW###E###WWW###` },
   ],
+  bunker: [ // uno dei cinque ricoveri nella roccia: nessuna finestra, un corridoio e le stanze ai lati
+    { fisso: 1, r: { 1: 'guardia', 2: 'camerata', 3: 'ufficio', 4: 'magazzino', 5: 'infermeria', 6: 'mensa', 7: 'corridoio' }, m: `
+################################
+#L.L.L.L.L.L#PP.B.#S.S.S.S#R.jj#
+#L.L.L.L.L.L#.....#.......#s...#
+#...........#..5..#...4...#..3.#
+#.....2.....#L.L.L#S.S.S.S#...C#
+#L.L.L.L.L.L#L.L.L#.......#A...#
+#L.L.L.L.L.L##+######+######+###
+#...........+..................#
+#L.L.L.L.L.L#.........7........#
+#L.L.L.L.L.L#..................#
+################+#######____####
+#A.A.A.............#..ss.ss.ss.#
+#..................#..tt.tt.tt.#
+#.R...t.....1......+..tt.tt.tt.#
+#.s...s............#..ss.ss.ss.#
+#..................#.....6.....#
+#..................#.DDc..l..s.#
+########EE######################` },
+  ],
   centro: [ // il centro di accoglienza: brande, infermeria, registri, mensa; dietro la porta chiusa il deposito dell'esercito
     { r: { 1: 'atrio', 2: 'infermeria', 3: 'ufficio', 4: 'armeria', 5: 'mensa', 6: 'magazzino' }, m: `
 ################################

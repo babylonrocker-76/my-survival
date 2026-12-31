@@ -52,6 +52,7 @@ export const vehOcc = new Map();
 
 // tipi di edificio: nome, protezione dalle radiazioni (fattore), colore tetto
 export const BTYPES = {
+  bunker: { n: 'Bunker', sh: 0.02, roof: '#6d6f71' },
   casa: { n: 'Casa', sh: 0.4, roof: '#8a4a35' }, villa: { n: 'Villetta', sh: 0.4, roof: '#9a5a3f' }, condominio: { n: 'Condominio', sh: 0.2, roof: '#6d6a66' },
   alimentari: { n: 'Alimentari', sh: 0.5, roof: '#7a6f62' }, supermercato: { n: 'Supermercato', sh: 0.55, roof: '#7d8186' }, farmacia: { n: 'Farmacia', sh: 0.45, roof: '#6f7a6e' },
   ferramenta: { n: 'Ferramenta', sh: 0.5, roof: '#7b7263' }, bar: { n: 'Bar', sh: 0.5, roof: '#86564a' }, capannone: { n: 'Capannone', sh: 0.7, roof: '#8b8f93' },
@@ -178,7 +179,7 @@ export function getLot(lx, ly, mods) {
     if (site && lx === site[0] && ly === site[1]) fillCentro(lot, { O, G, L, BTYPES });
     if (campi[k] !== undefined) fillCampo(lot, { O, G, L }, campi[k]);
     if (grande[k]) fillGrande(lot, { O, G, L }, ...grande[k]);
-    if (bunkers[k] !== undefined) fillBunker(lot, { O, G, L }, bunkers[k]);
+    if (bunkers[k] !== undefined) fillBunker(lot, { O, G, L, BTYPES }, bunkers[k]);
     // modifiche del giocatore (dentro un edificio visto da fuori conta solo la porta)
     for (let i = 0; i < L * L; i++) {
       const m = mods[(lx * L + i % L) + ',' + (ly * L + (i / L | 0))];

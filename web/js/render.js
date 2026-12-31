@@ -464,6 +464,7 @@ export function drawLocal(c, W, H, st, mods, extra) {
     if (seenB.has(b)) continue; seenB.add(b);
     if (b.x1 + 4 < tx0 || b.x0 - 4 > tx1 || b.y1 + 4 < ty0 || b.y0 - 4 > ty1) continue;
     if (b.canopy) drawCanopy(c, b, ox, oy, s, [camX * s - ox, camY * s - oy]);
+    if (b.kind === 'bunker') continue; // la roccia col portale è già disegnata (drawBunker)
     if ((b.noRoof && b.kind !== 'cantiere') || b === inB || (inB && b.x0 === inB.x0 && b.y0 === inB.y0)) continue;
     if (b.poly) { // edifici reali: il tetto segue la sagoma vera
       if (b.volo) { drawHangar(c, b, ox, oy, s, innevato(lot) || extra.snow > .2); roofDoors(c, b, ox, oy, s, mods); continue; }

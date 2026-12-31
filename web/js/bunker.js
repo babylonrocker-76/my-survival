@@ -132,21 +132,33 @@ const VUOTO = [
   { ap: 'I binari finiscono contro la porta da banca, che è aperta di un palmo. Il generatore è freddo e le telecamere guardano per terra. Niente cascate, niente campane. Nessuno ha più spalato la neve.',
     via: 'Dentro gli scaffali sono lucidi e vuoti. Qui se ne sono andati per primi, con i mezzi e il gasolio che restava. Su un tavolo c\'è un biglietto da visita, e dietro, a penna: «Chiudere bene». Nessuno l\'ha fatto.' },
 ];
-export function visitaVuoto(s, i, voci, pianta) { // pianta: è il primo in cui entri
-  return p(VUOTO[i].ap, VUOTO[i].via) + (voci.length ? p('Nell\'ufficio c\'è il quaderno con cui le cinque porte si scambiavano le richieste. Una riga ti ferma il dito. «Settore dodici»: sui registri chiamavano così il tuo paese.', ...voci.map(t => `<em>«${t}»</em>`)) : '') +
-    (pianta ? p('Sopra la scrivania è rimasta una pianta della valle, con tutte e cinque le porte. Accanto a ogni nome c\'è un disegno, per chi arrivava di notte: un\'onda, un motore, una campana, due binari. <strong>Adesso sai com\'è fatta ogni porta.</strong>') : '') +
-    `<p class="need">${s.bk.partiti ? 'I tuoi non erano qui: erano dietro un\'altra porta.' : `I nomi dei tuoi qui non ci sono. ${voci.length ? 'La traccia è nel diario (J): confrontala con le altre porte, e scarta quelle che non combaciano.' : 'Cerca dietro le altre porte.'}`}</p>`;
+// I bunker abbandonati si visitano davvero (pianta 'bunker' in piante.js). In ognuno ci sono tre cose da guardare, una per stanza: chi c'era e dov'è andato, il quaderno
+// con la traccia, la pianta della valle; in quello giusto il nastro, il quaderno della guardia e i tre fogli. s.bk.dentro[i] = { k: la traccia che c'è qui (null: è quello giusto), v: { id: minuto } }
+export const apre = i => VUOTO[i].ap;
+const RESTO = [['infermeria', 'Leggi la lavagna'], ['camerata', 'Leggi la scritta col carbone'], ['camerata', 'Guarda le brande e il registro'], ['magazzino', 'Leggi l\'ultima divisione'], ['magazzino', 'Guarda gli scaffali']];
+export function punti(s, i) { // [id, stanza, dove nella stanza (0-1), che cosa si fa]
+  return s.bk.dentro?.[i]?.k === null ? [['branda', 'camerata', [.3, .5], 'Guarda la branda bassa'], ['guardia', 'guardia', [.1, .7], 'Leggi il quaderno della guardia'], ['fogli', 'mensa', [.5, .75], 'Leggi i tre fogli alla parete']]
+    : [['resto', RESTO[i][0], [.5, .5], RESTO[i][1]], ['quaderno', 'ufficio', [0, .3], 'Leggi il quaderno sulla scrivania'], ['pianta', 'guardia', [.35, .5], 'Guarda la pianta della valle']];
 }
+export const restano = (s, i) => punti(s, i).filter(([k]) => s.bk.dentro?.[i]?.v[k] === undefined).length;
+export const ENTRI = 'Chiami. La tua voce va in fondo alla galleria e torna indietro da sola. Se ne sono andati tutti, ma qualcosa l\'hanno lasciato: guarda nelle stanze, dove vedi il segno dorato.';
+export const ESCI = n => `Dentro ${n === 1 ? 'è rimasta ancora una cosa' : 'sono rimaste ancora delle cose'} da guardare.`;
+const mio = (s, i) => s.bk.partiti ? 'I tuoi non erano qui: erano dietro un\'altra porta.' : 'I nomi dei tuoi qui non ci sono.';
+export const LETTO = { // k: la traccia di questo bunker, o ''
+  resto: (s, i) => p(VUOTO[i].via) + `<p class="need">${mio(s, i)}${restano(s, i) > 1 && !s.bk.partiti ? ' Ma le cinque porte si parlavano: cerca nelle altre stanze.' : ''}</p>`,
+  quaderno: (s, i, k) => p('È il quaderno con cui le cinque porte si scambiavano le richieste.', k ? 'Una riga ti ferma il dito. «Settore dodici»: sui registri chiamavano così il tuo paese.' : 'Lo scorri fino in fondo. Del settore dodici, il tuo paese, non dice niente che tu non sappia già.', ...(k ? [`<em>«${VOCI.quaderno[k][vere(s, k) ? 0 : 1]}»</em>`] : [])) + `<p class="need">${mio(s, i)}${k && !s.bk.partiti ? ' La traccia è nel diario (J): confrontala con le altre porte, e scarta quelle che non combaciano.' : ''}</p>`,
+  pianta: () => p('Alla parete è rimasta una pianta della valle, con tutte e cinque le porte. Accanto a ogni nome c\'è un disegno, per chi arrivava di notte: un\'onda, un motore, una campana, due binari.', '<strong>Adesso sai com\'è fatta ogni porta.</strong>') + '<p class="need">Il confronto fra le cinque porte è nel diario (J), «La tua famiglia».</p>',
+};
 export const vuotoDiario = i => `${nome(i)} è abbandonato. La porta è aperta, gli scaffali sono vuoti, e chi c'era se n'è andato. I nomi dei miei qui non ci sono.`;
 export const PARTITI = {
-  titolo: ['La porta aperta', 'Il quaderno', 'Tre fogli'],
+  titolo: ['La branda bassa', 'Il quaderno della guardia', 'Tre fogli'],
   pagine: (s, i, nomeMio) => [
-    p(VUOTO[i].ap, s.bk.trovati ? 'L\'ultima volta, qui, hai sentito le loro voci. Schiacci il tasto del citofono. Non fruscia nemmeno.' : 'Chiami. La tua voce va in fondo alla galleria e torna indietro da sola.',
-      'Dentro è ancora tiepido, o forse vuoi crederlo. Brande in fila, coperte piegate, scaffali vuoti con le etichette al loro posto. Non c\'è sangue, e niente di rotto. <strong>Se ne sono andati con calma.</strong>', 'Su una branda bassa c\'è un nastro rosso. Un nodo solo.'),
+    p(...(s.bk.trovati ? ['L\'ultima volta, qui, hai sentito le loro voci. Schiacci il tasto del citofono. Non fruscia nemmeno.'] : []),
+      'È ancora tiepido, o forse vuoi crederlo. Brande in fila, coperte piegate, le etichette con i nomi al loro posto. Non c\'è sangue, e niente di rotto. <strong>Se ne sono andati con calma.</strong>', 'Su una branda bassa c\'è un nastro rosso. Un nodo solo.'),
     p('Sul tavolo della guardia, accanto a una fascia bianca ripiegata, c\'è un quaderno.', '<em>«Giorno 14. Le scorte per tutti bastano per una settimana. Dimezzo le razioni, le nostre per prime.»</em>', '<em>«Giorno 15. Dal comando nessun ordine. Ho chiamato ogni ora. Stanotte in dieci hanno provato a forzare la porta. Ivan, il cacciatore, è salito sulla roccia con il suo fucile e li ha tenuti lontani fino all\'alba. È un civile. Non gliel\'avevo chiesto.»</em>',
       '<em>«Giorno 16. Stanotte se ne sono andati in sette. Hanno lasciato i fucili, e due anche le scarpe buone. Non li ho fermati.»</em>', '<em>«Giorno 17. Siamo rimasti in quattro. Un ordine non arriverà, quindi decidiamo noi. Dividiamo quello che resta con loro, in parti uguali. Soldati e civili, senza differenza.»</em>',
       '<em>«Giorno 18, le cinque. Apro la porta.»</em>'),
-    p('All\'interno della porta sono inchiodati tre fogli, scritti in fretta. Ognuno è una lista di nomi, con una direzione in cima.', '<strong>«In città.»</strong> È il più lungo. Chi ha ancora qualcuno da cercare, chi non sa dove altro andare.', '<strong>«Nei boschi.»</strong> Pochi nomi, quasi tutti di uomini soli.',
+    p('Alla parete della mensa sono inchiodati tre fogli, scritti in fretta. Ognuno è una lista di nomi, con una direzione in cima.', '<strong>«In città.»</strong> È il più lungo. Chi ha ancora qualcuno da cercare, chi non sa dove altro andare.', '<strong>«Nei boschi.»</strong> Pochi nomi, quasi tutti di uomini soli.',
       '<strong>«Al rifugio, con Ivan.»</strong> Una quindicina di nomi, e uno dei soldati. Li scorri con il dito, e a metà foglio il dito si ferma. <strong>Sono i tuoi.</strong>',
       'Sotto, la calligrafia la riconosci: <em>«' + nomeMio + ', andiamo con altri verso un rifugio qui in zona. Ci porta Ivan. È di queste montagne, va a caccia da quando era bambino, e qui ci ha difesi lui. Dice che non è lontano: isolato, con una stufa, via dalle strade. Staremo al sicuro, almeno per un po\'. Il biglietto è ancora valido.»</em>', 'Quale rifugio sia, non lo dice.') +
       '<p class="need">La tua famiglia è viva, e ha lasciato il bunker. Il rifugio è una zona da cercare, sulle mappe (M) e fra gli obiettivi (L). Ogni indizio la stringe: chiedi in giro, ascolta la radio militare, leggi i libri delle firme negli altri rifugi.</p>'],
@@ -179,6 +191,9 @@ export function fillBunker(lot, Q, i) {
   for (let x = 5; x <= 24; x++) if (x < 11 || x > 18) o[at(x, 26)] = O.FENCE;
   if (i % 2) { lot.cars.push({ x: 6, y: 18, w: 3, h: 6, c: '#4d5638', type: 'militare', burnt: false }); for (let y = 18; y < 24; y++) for (let x = 6; x < 9; x++) o[at(x, y)] = O.CAR; }
   lot.tents.push({ x: 2, y: 1, w: 26, h: 9, bunker: i, sx: X0, sy: Y0 });
+  if (!spenti) return; // dopo l'abbandono i battenti sono aperti: dietro c'è un interno vero
+  for (const x of [14, 15]) { o[at(x, 9)] = O.DOOR_OPEN; lot.solid[at(x, 9)] = 0; g[at(x, 9)] = G.CONC; }
+  lot.blds = [{ x0: X0 + 2, y0: Y0 + 1, x1: X0 + 27, y1: Y0 + 9, kind: 'bunker', ...Q.BTYPES.bunker, n: `Bunker «${BUNKER[i].n}»`, bunker: i, noRoof: false, facing: 'bottom', door: [X0 + 14, Y0 + 9, 2], front: [X0 + 14, Y0 + 10], fronts: [14, 15].flatMap(x => [[X0 + x, Y0 + 10], [X0 + x, Y0 + 11]]), locked: false, seed: hash(lot.lx, lot.ly, 41) }];
 }
 export function drawBunker(c, t, px, py, s) { // t: il segnaposto messo da fillBunker, px e py il suo angolo sullo schermo
   const B = BUNKER[t.bunker], w = t.w * s, h = t.h * s, T = performance.now() / 1000, H = (a, b) => hash(t.sx + a, t.sy + b, 77), si = k => B.t.includes(k);

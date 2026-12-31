@@ -2300,7 +2300,7 @@ function scorgi() {
 const SUPERATI = ['frattura', 'elia', 'lealisti', 'isola', 'piazza', 'provinciale', 'centro', 'lago', 'lagonord', 'kayak', 'staffetta']; // mete che la storia può far cadere: allora cade anche la freccia
 function metaSuperata(L2) {
   const g = st.goal; if (!g) return; const id = g.z === 'centro' ? 'centro' : g.id || (g.n === 'L\'isola sul fiume' ? 'isola' : '');
-  if ((SUPERATI.includes(id) || /^(faz|banda):/.test(id)) && !L2.some(m => m.id === id)) { log(`«${g.n}» non è più un obiettivo.`, '#9fb3a0'); st.goal = null; st.route = []; save(); }
+  if ((SUPERATI.includes(id) || /^(faz|banda|bk):/.test(id)) && !L2.some(m => m.id === id)) { log(`«${g.n}» non è più un obiettivo.`, '#9fb3a0'); st.goal = null; st.route = []; save(); }
 }
 let raggT = 0;
 function raggiuntiStep(dt) { // sei arrivato in una delle mete, anche senza averla scelta? In auto si passa e basta
@@ -2365,9 +2365,9 @@ function goalsList() { // visto: ci sei già stato
     for (const b of bandeNote().filter(b => b !== NORD && !st.bande[b.id].sciolta && Math.hypot(b.x - km()[0], b.y - km()[1]) < 8).sort((p, q) => Math.hypot(p.x - km()[0], p.y - km()[1]) - Math.hypot(q.x - km()[0], q.y - km()[1])).slice(0, 2)) { const B = st.bande[b.id];
       add2('banda:' + b.id, `Il territorio di una banda: ${b.n}`, `${passOk(b) ? 'Hai pagato: per ora ti lasciano passare.' : B.ostile ? 'Hai versato il loro sangue: se ti vedono, sparano.' : paga(b) ? 'Chi passa di lì paga.' : 'Prendono tutto quello che trovano.'} ${B.persi ? `Hanno già perso ${B.persi === 1 ? 'un uomo' : `${B.persi} uomini`}: se ne perdono abbastanza, la zona torna libera.` : 'Aggirali, oppure indeboliscili: se perdono abbastanza uomini si sfaldano.'}`, [b.x / TILE, b.y / TILE]); }
     if (bandeNote().includes(NORD) && Math.hypot(BLOCCO.x - gx(), BLOCCO.y - gy()) < 12000) add2('banda:nord', 'Il blocco sulla statale', `${passOk(NORD) ? 'Hai pagato: per oggi si passa.' : bloccoGiu() ? 'Per ora è sgombro.' : ricercato() ? 'Lì ti cercano: ti sparano appena ti vedono.' : 'Si paga, si combatte, o si trova un\'altra strada.'} Lo tengono ${NORD.n}.`, [BLOCCO.x, BLOCCO.y]); }
-  if (st.bk?.noto) BUNKER.forEach((b, i) => { const B = st.bk, v = i === B.vero; if (B.partiti && !v && B.visti[i] === undefined) return; const torna = v && B.avviso && !B.partiti, qui = torna || v && B.certo && !B.trovati && !B.partiti;
+  if (st.bk?.noto) BUNKER.forEach((b, i) => { const B = st.bk, v = i === B.vero; if (!v && B.visti[i] === undefined && (B.partiti || BK.stato(st, i) === 'no')) return; const torna = v && B.avviso && !B.partiti, qui = torna || v && B.certo && !B.trovati && !B.partiti;
     add2(qui ? 'bk:certo' : 'bk:' + i, `Bunker ${BK.nome(i)}`, v && B.partiti ? 'Abbandonato. I tuoi erano qui, e sono ripartiti con un gruppo verso un rifugio della zona.' : B.vuoti?.[i] !== undefined ? 'Abbandonato. I nomi dei tuoi non c\'erano.' : torna ? 'L\'ultima volta erano lì dentro, e le scorte stavano finendo. Torna a vedere.' : v && B.trovati ? 'I tuoi sono lì dentro. La porta non si apre: le scorte sono contate.' : qui ? BK.vuoti(st) && Object.keys(B.vuoti || {}).length ? 'Combacia tutto: i tuoi erano lì. Guarda che cosa hanno lasciato.' : 'Combacia tutto: i tuoi sono lì. Torna alla porta, e stavolta non chiedere. Racconta quello che sai.' : BK.stTxt(st, i), bkPos(i), (B.visti[i] !== undefined || B.partiti) && !qui); });
-  else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Una valle fra le montagne, dove i militari hanno qualcosa. Che cosa ci sia, e che cosa c'entri con la tua famiglia, non lo sai. ${consiglio(st, 'bunker')}`);
+  else if (luogoNoto('bunker')) add3('confine', 'bunker', certo(st, 'bunker') ? BK.vuoti(st) ? 'Le tracce delle catene portano lassù, dove la strada finisce. Che cosa ci sia, lo capirai arrivando.' : 'Le tracce delle catene portano lassù, dove la strada finisce. Avvicinati piano, con le mani in vista.' : `Una valle fra le montagne, dove i militari hanno qualcosa. Che cosa ci sia, e che cosa c'entri con la tua famiglia, non lo sai. ${consiglio(st, 'bunker')}`);
   if (st.riparo) add2('riparo', LUOGHI.riparo.n, 'È il rifugio di cui parlava il foglio. Se i tuoi siano arrivati fin qui, ancora non lo sai.', riparoAt(), 1);
   else if (luogoNoto('riparo')) add3('riparo', 'riparo', certo(st, 'riparo') ? 'Un tetto isolato, dove finisce il bosco. È lì che andava il gruppo dei tuoi.' : `Un rifugio isolato, con una stufa, lontano dalle strade. Il gruppo dei tuoi è partito per arrivare lì. ${consiglio(st, 'riparo')}`);
   for (const l of st.capt?.luoghi || []) if (!(l.fine < day()) && !(l.banda && st.bande?.[l.banda]?.nota && !st.bande[l.banda].sciolta) && !G2.some(q => Math.hypot(q.x - l.x, q.y - l.y) < 2)) { add2('capt:' + l.id, l.n, l.visto ? 'Ne parlavano alla radio. Ci sei già stato.' : l.why, [l.x, l.y], l.visto); if (l.rif) G2[G2.length - 1].rif = l.rif; }
@@ -2494,9 +2494,9 @@ function bkVecchia() { // le partite in cui il bunker era uno solo: quello già 
   if (!st.bunker1 || st.bk) return; const q = !!(st.radioMil?.ok.dopo2 || st.radioMil?.ok.dopo3);
   st.bk = { vero: q ? 4 : 1 + (Math.random() * 4 | 0), visti: { 0: st.t }, tr: {}, lotti: {} }; cinqueBunker(st); if (st.goal?.id === 'confine') st.goal = null;
 }
-function bkBivio() { // scopri che sono cinque
-  const prima = !!st.bunker1, B = bkS(); B.noto = st.t; st.bunker1 = true; if (st.goal?.z === 'bunker' || st.goal?.id === 'confine') st.goal = null; sting('discover'); diaryAdd('famiglia', BK.vuoti(st) ? BIVIO.diarioVuoti : BIVIO.diario, prima ? 'la cartellina di una sentinella' : 'cinque frecce su un palo'); save();
-  openModal(BIVIO.titolo, BIVIO.html(prima, st) + '<div class="row"><button class="pri" id="bkL">Scegli da quale cominciare</button><button id="bkN">Più tardi</button></div>', b => { b.querySelector('#bkL').onclick = () => { closeModal(); openGoals(); }; b.querySelector('#bkN').onclick = closeModal; });
+function bkBivio() { // scopri che sono cinque; anche in volo, dall'alto
+  const alto = !!volando(), prima = !!st.bunker1, B = bkS(); B.noto = st.t; st.bunker1 = true; if (st.goal?.z === 'bunker' || st.goal?.id === 'confine') st.goal = null; sting('discover'); diaryAdd('famiglia', BK.vuoti(st) ? BIVIO.diarioVuoti : BIVIO.diario, alto ? 'quello che ho visto dall\'alto' : prima ? 'la cartellina di una sentinella' : 'cinque frecce su un palo'); save();
+  openModal(BIVIO.titolo, BIVIO.html(prima, st, alto) + '<div class="row"><button class="pri" id="bkL">Scegli da quale cominciare</button><button id="bkN">Più tardi</button></div>', b => { b.querySelector('#bkL').onclick = () => { closeModal(); openGoals(); }; b.querySelector('#bkN').onclick = closeModal; });
 }
 function bkTraccia(k, via, da) { // una notizia sul posto dove stanno loro. Restituisce le parole, o '' se la sapevi già
   const B = bkS(); if (B.tr[k] !== undefined) return ''; B.tr[k] = st.t; const v = BK.vere(st, k), t = BK.VOCI[via]?.[k]?.[v ? 0 : 1] || '';
@@ -2510,11 +2510,11 @@ function bkVisita(i) {
   openModal(`Bunker ${BK.nome(i)}`, BK.visita(st, i, { arma: wielded() !== 'pugni', voci }) + '<div class="row"><button class="pri" id="bkD">Confronta nel diario</button><button id="bkC">Vattene</button></div>', b => { b.querySelector('#bkD').onclick = () => { closeModal(); openDiary('famiglia'); }; b.querySelector('#bkC').onclick = closeModal; });
 }
 // dopo l'abbandono (T_VUOTI): le porte sono aperte. In quelle sbagliate si trova una notizia, in quella giusta i fogli con le direzioni dei gruppi
-function bkVuoto(i) {
+function bkVuoto(i, k0) { // k0: la traccia che si trova qui (BK.traccia)
   const B = st.bk, prima = B.vuoti?.[i] === undefined; (B.vuoti ||= {})[i] ??= st.t; B.visti[i] ??= st.t; if (st.goal?.id === 'bk:' + i) st.goal = null;
-  const voci = !prima || B.partiti ? [] : BK.mancano(st).slice(0, 1).map(k => bkTraccia(k, 'quaderno', `il quaderno del bunker ${BK.nome(i)}`));
+  const pianta = !B.pianta; B.pianta ??= st.t; const voci = !prima || B.partiti || !k0 ? [] : [k0].map(k => bkTraccia(k, 'quaderno', `il quaderno del bunker ${BK.nome(i)}`));
   if (prima) racconta(st, 'bkv:' + i, BK.vuotoDiario(i), luogo()); save();
-  openModal(`Bunker ${BK.nome(i)}`, BK.visitaVuoto(st, i, voci) + '<div class="row"><button class="pri" id="bkD">Apri il diario</button><button id="bkC">Vattene</button></div>', b => { b.querySelector('#bkD').onclick = () => { closeModal(); openDiary('famiglia'); }; b.querySelector('#bkC').onclick = closeModal; });
+  openModal(`Bunker ${BK.nome(i)}`, BK.visitaVuoto(st, i, voci, pianta) + '<div class="row"><button class="pri" id="bkD">Apri il diario</button><button id="bkC">Vattene</button></div>', b => { b.querySelector('#bkD').onclick = () => { closeModal(); openDiary('famiglia'); }; b.querySelector('#bkC').onclick = closeModal; });
 }
 function bkPartiti(i) {
   const B = st.bk, prima = !B.partiti;
@@ -2537,6 +2537,9 @@ function bkTrovati(i) {
   openModal('Dall\'altra parte della porta', TROVATI.html(st, i, esc(heroName())) + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = closeModal; });
   log('Li hai trovati. Sono vivi.', '#8fb36a');
 }
+function bkEntra(i) { // la porta è aperta: entri e cerchi. Che cosa trovi dipende da quello che sai già
+  const B = st.bk; if (B.partiti || B.vuoti?.[i] !== undefined) return i === B.vero ? bkPartiti(i) : bkVuoto(i); const k = BK.traccia(st, i); return k === null ? bkPartiti(i) : bkVuoto(i, k);
+}
 const bkAlla = () => { if (!st.bk?.noto || isPocket(st.x)) return -1; return BUNKER.findIndex((_, i) => st.bk.lotti[i] && Math.hypot(...(([x, y]) => [x - gx(), y - gy()])(bkPos(i))) < 7); };
 let bkT = 0;
 function bkStep(dt) {
@@ -2547,10 +2550,11 @@ function bkStep(dt) {
   if (V && B.trovati && !B.partiti && !B.avviso && inPace()) { B.avviso = st.t; racconta(st, 'bkRitorno', BK.RITORNO, luogo()); log(BK.RITORNO, '#e8d27a'); save(); }
   if (!B.certo && !B.trovati && !B.partiti && crollo() && inPace()) { // prima della frattura al centro grande i rifugiati non sono ancora lassù
     const i = BK.risolto(st); if (i >= 0) { B.certo = st.t; racconta(st, 'bkCerto', BK.certoDiario(i), luogo()); sting('discover'); save(); const g = goalsList().find(g => g.id === 'bk:certo'); if (g) goalGo(g); return openModal('Adesso sai', BK.CERTO(i, st), () => { }); } }
+  if (V && !B.pianta && Object.keys(B.vuoti || {}).length) B.pianta = st.t; // partite in cui c'eri già entrato
   if (isPocket(st.x) || driving() || npcs.some(n => n.state === 'chase')) return;
   const [i, d] = BUNKER.map((_, i) => [i, distTo(...bkPos(i))]).sort((a, b) => a[1] - b[1])[0];
   if (!B.lotti[i] && d < 700) { const l = lottoLibero(...bkPos(i), d); if (l) { const old = bkPos(i); B.lotti[i] = l; bkSiti(); env = null; if (st.goal && Math.hypot(st.goal.x - old[0], st.goal.y - old[1]) < 2) [st.goal.x, st.goal.y] = bkPos(i); save(); } else if (d < 200) bkT = -8; return; }
-  if (!B.lotti[i] || d > 7) return; if (V) return i === B.vero ? !B.partiti && bkPartiti(i) : B.vuoti?.[i] === undefined && bkVuoto(i); if (i === B.vero && B.certo && !B.trovati) bkTrovati(i); else if (B.visti[i] === undefined) bkVisita(i);
+  if (!B.lotti[i] || d > 7 || st.boat) return; if (V) return B.vuoti?.[i] === undefined && bkEntra(i); if (i === B.vero && B.certo && !B.trovati) bkTrovati(i); else if (B.visti[i] === undefined) bkVisita(i);
 }
 // ================= IL MISTERO DEL CENTRO =================
 // I segni sono punti fissi del capannone e del piazzale (abbandono.js). st.abb = { v: { id: minuto }, vero }
@@ -2580,7 +2584,7 @@ function abbAzioni(A) {
   if (combat || npcs.some(n => n.state === 'chase')) return;
   for (const [k, x, y] of fraPunti()) if (Math.hypot(x - st.x, y - st.y) < 2.2) A.push(['hand', FZ.FRATTURA[k].az, 'Che cosa è successo qui?', '', () => fraGuarda(k), true]);
   for (const [k, x, y] of abbPunti()) if (Math.hypot(x - st.x, y - st.y) < ABB_R) A.push(['hand', ABB.SEGNI[k].az, 'Che cosa è successo qui?', '', () => abbGuarda(k), true]);
-  const i = bkAlla(); if (i >= 0 && BK.vuoti(st)) A.push(['use', `Bunker ${BK.nome(i)}`, i === st.bk.vero && st.bk.partiti ? 'Rileggi il quaderno e i fogli' : 'La porta è aperta', '', () => i === st.bk.vero ? bkPartiti(i) : bkVuoto(i)]);
+  const i = bkAlla(); if (i >= 0 && BK.vuoti(st)) A.push(['use', `Bunker ${BK.nome(i)}`, i === st.bk.vero && st.bk.partiti ? 'Rileggi il quaderno e i fogli' : 'La porta è aperta', '', () => bkEntra(i)]);
   else if (i >= 0 && st.bk.visti[i] !== undefined) A.push(['use', `Bunker ${BK.nome(i)}`, i === st.bk.vero && st.bk.trovati ? 'Sono qui dentro' : 'La sentinella ti guarda', '', () => i === st.bk.vero && st.bk.certo && !st.bk.trovati ? bkTrovati(i) : bkVisita(i)]);
 }
 function abbSuolo(c, r, neve) { for (const [, x, y] of cancelli()) if (distTo(x, y) < 70) ABB.drawPiazzale(c, x * r.s - r.ox, y * r.s - r.oy, r.s, neve, Math.floor(x + y)); }
@@ -7577,6 +7581,7 @@ function voloPasso(dt) {
     else if (f0 >= 5 && b.fuel < 5) log('La lancetta della benzina è quasi a zero: cerca dove scendere.', '#d0643a'); }
   if ((FL.xp += dt) > 20) { if (!FL.auto && (b.on || lv)) { const n = FL.mano > 5 ? 2 : 1; if (!b.pil || n > 1) train('volo', n); } FL.xp = FL.mano = 0; }
   if (FL.dur > 14) vocePil(b, 'giu2', FL.auto ? 'Visto? Le strade sono tutte ferme. Da quassù le montagne sono solo sassi da girare intorno.' : 'Bravo. Per scendere premi E: cerchi un tratto lungo e sgombro, togli gas e lasci che sia lui a posarsi. Mai tirare.');
+  if (!st.bk?.noto && FL.dur > 10 && !P && !FL.cerca && !modalOpen && (st.bunker1 || luogoNoto('bunker')) && distTo(...bunkerZone()) < LUOGHI.bunker.vicino && wx().fog < .4) bkBivio(); // la valle con le cinque porte, vista dall'alto
   if (!st.grande && !luogoVisto('grande') && FL.dur > 10 && distTo(...grandeAt()) < 2600 && wx().fog < .4 && !troppoPresto() && saidOnce('grandeAlto')) { indizio('grande', 'pilota'); log('Sotto di te la valle si allarga: in mezzo alla piana ci sono file di tende, una rete, un cancello con dei camion fermi.', '#e8d27a'); }
   // l'arrivo
   if (P?.fase && P.l > -25 && q <= Math.max(P.z, z) + 1.1) return tocca(b, P); if (!b.on && q <= z + 1) return tocca(b, null);
@@ -12442,7 +12447,7 @@ Object.assign(window.dbg, { casettaPanel: (x, y) => casettaPanel(x, y), casettaA
 Object.assign(window.dbg, { barges: () => barges(), bargeSite: () => { bargeT = 0; bargeSite(1); }, bargeAct: (b, a) => bargeAct(b, a), bargePanel: b => bargePanel(b), bargeUse: o => bargeUse(o), bargeOn: () => bargeOn(), corso: { parti: b => corsoParti(b), piu: (b, x, y) => corsoAggiungi(b, x, y), via: b => corsoVia(b), km: b => corsoKm(b), passo: (b, dt) => corsoPasso(b, dt), carta: b => openZoneMap(b), C: () => corsoC, attesa: () => osmWaiting }, bargeTrip: (b, i, q) => { rottePanel(b); return bargeTrip(b, rotteC.L[i], q); }, rotteC: () => rotteC, bargeShore: b => bargeShore(b), campo: { lascia: () => lasciaAnimali(), riprendi: () => riprendiAnimali(), pascolo: chi => mandaAlPascolo(chi), guardia: () => mettiGuardia(), tutti: () => lasciaTutti(), acqua: (x, y) => acquaVicina(x, y), cane: () => myDogPanel(dogNpc()), alPascolo: r => alPascolo(r), fischia: () => { whistleT = -1e9; whistle(); }, tick: () => petsTick(), erba: (x, y) => grazeAt(x, y), monta: n => mountHorse(n), panel: () => campoPanel(), lasciati: () => lasciati(), ore: () => lasciati().map(campoOre) }, deckOf: b => deckOf(b), issabili: b => issabili(b), zoneOpen: () => openZoneMap(), computeEnv: () => computeEnv() });
 Object.assign(window.dbg, { castello: { S: () => castS(), qui: () => castIn(), b: castB, inn: () => innerOf(castB(), st.mods), usa: (id, x, y) => castUsa(id, x, y), up: id => castCostruisci(id), panel: () => castPanel(), su: () => terrSu(), giu: () => scendi(), vedi: () => vedetta.T, guarda: () => { terrVedi(); terrGuarda(); }, entra: k => goIn(realBldsOf(k)[0]), esci: () => goOut(), go: (x, y) => { [st.x, st.y] = [x, y]; env = null; path = null; } } });
 Object.assign(window.dbg, { isola: { S: () => isolaS(), casa: () => isolaB(), inn: () => innerOf(isolaB(), st.mods), centro, OPERE, panel: () => isolaPanel(), act: a => isolaAct(a), use: o => isolaUse(o), net: () => isolaNet(), suona: m => isolaSuona(m), gram: () => gram, qui: () => isolaQui() } });
-Object.assign(window.dbg, { storia: { ABB, BK, punti: () => abbPunti(), guarda: k => abbGuarda(k), bivio: () => bkBivio(), visita: i => bkVisita(i), partiti: i => bkPartiti(i), vuoto: i => bkVuoto(i), riparo: () => riparoAt(), step: () => { bkT = 1; bkStep(0); abbStep(); }, pos: i => bkPos(i), traccia: (...a) => bkTraccia(...a), mil: id => PISTA.find(c => c.id === id), campi: () => campiAt(), grande: () => grandeAt(), morti: () => mortiQui(), centri: () => { centriT = 9; centriStep(0); } } });
+Object.assign(window.dbg, { storia: { ABB, BK, punti: () => abbPunti(), guarda: k => abbGuarda(k), bivio: () => bkBivio(), visita: i => bkVisita(i), partiti: i => bkPartiti(i), vuoto: i => bkVuoto(i), entra: i => bkEntra(i), riparo: () => riparoAt(), step: () => { bkT = 1; bkStep(0); abbStep(); }, pos: i => bkPos(i), traccia: (...a) => bkTraccia(...a), mil: id => PISTA.find(c => c.id === id), campi: () => campiAt(), grande: () => grandeAt(), morti: () => mortiQui(), centri: () => { centriT = 9; centriStep(0); } } });
 Object.assign(window.dbg, { centroSite: () => { centroT = 0; centroSite(1); }, centroVisit: () => centroVisit(), popSmoke: () => popSmoke(), toggleNvg: () => toggleNvg(), throwCheck: () => BOMB, armor: () => armor(), containerK: (x, y) => placeKind(x, y) });
 Object.assign(window.dbg, { power: { nets: () => nets(), here: () => netHere(), open: k => openPower(k), act: (n, a, k) => powerAct(n, a, k, n.nodes.find(q => q.k === k)), quadro: () => quadroHere(), env: () => computeEnv(), raid: () => raidRate(computeEnv()) } });
 Object.assign(window.dbg, { openStereo: k => openStereo(k), sterPlay: (k, l) => sterPlay(k, l), sterStop: w => sterStop(w), ster: () => ster });

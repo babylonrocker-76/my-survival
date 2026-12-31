@@ -4,6 +4,7 @@ import { drawFigure } from './figure.js';
 import { marcia, traverso, passoK, pendio, reggeGaloppo, verso, gradi } from './pendenza.js';
 import { checkpointsNear, resetCheckpoints, CORPS, drawCheckpoint, drawFlashGlow, flashPhase } from './checkpoints.js';
 import { playScene } from './intro.js';
+import { anima, NOMI as QUADRI } from './abbraccio.js'; // l'incontro con la famiglia
 import { startTitleFx } from './titlefx.js';
 import { ARMERIA_STOCK, CENTRO_STOCK, HANGAR_STOCK, LORE, HOME_GEAR, ITEMS, STRUCTS, RECIPES, IN_ALT, LOOT, RADIO, LAND, START, START_GPS, HOME_GPS, CHIP, TOWNS, WORLD, WORLD_KEY, sameWorld, BOTT_L } from './data.js';
 import { freno, landAt, loadMap, toKm, toLL, TILE, BIG, SUB, pixToHex, hexCenter, elevAt, slopeAt, snowLine, townsKm, empAt, radBaseAt, decay, destructionAt, hexComposition, key, hexDist, hash, rng, nearestTown, landName, HEX_DIRS } from './world.js';
@@ -2638,7 +2639,8 @@ function assPorta(b) { // true: alla porta ci pensa la storia
 }
 function assCasa() { // la porta si apre
   const A = st.ass; if (!A.esito || A.casa || assInseguono()) return; A.casa = st.t; if (st.goal?.id === 'assedio' || st.goal?.z === 'riparo' || st.goal?.rif === st.bk.rif) { st.goal = null; st.route = []; } racconta(st, 'assCasa', AS.APERTA.diario(A), luogo()); fai(30); sfxDoor(true); sting('home'); log(AS.APERTA.log, '#8fb36a'); save();
-  const P = AS.APERTA.pagine(A, esc(heroName())), pagina = k => openModal(AS.APERTA.titolo[k], P[k] + '<div class="row"><button class="pri" id="bkC">Continua</button></div>', b => { b.querySelector('#bkC').onclick = () => { closeModal(); if (k < P.length - 1) pagina(k + 1); }; }); pagina(0);
+  const P = AS.APERTA.pagine(A, esc(heroName())), ultima = P.length - 1, X = { io: { ...playerLook(lookInv(), null, false), barba: 1 }, gente: Object.fromEntries(AS.GENTE.filter(q => q.look).map(q => [q.id, q.look])), notte: dayLight() < .35 }; let ferma = null;
+  const pagina = k => { ferma?.(); openModal(AS.APERTA.titolo[k], `<canvas class="incontro" role="img" aria-label="${esc(AS.APERTA.titolo[k])}"></canvas><div class="incontroT">${P[k]}</div><div class="row"><button class="pri" id="bkC">Continua</button></div>`, b => { b.closest('.mbox').classList.add('wide'); ferma = anima(b.querySelector('canvas'), QUADRI[k], X); b.querySelector('#bkC').onclick = () => { closeModal(); ferma?.(); ferma = null; if (k < ultima) pagina(k + 1); }; }); }; pagina(0);
 }
 function assFamiglia() { // di giorno stanno davanti alla porta, di notte e quando entri sono dentro
   const D = isPocket(st.x), b0 = assB(); if (!b0) return; const I = D ? buildingAt(Math.floor(st.x), Math.floor(st.y), st.mods) : null, qui = D && outer(I)?.x0 === b0.x0 && outer(I)?.y0 === b0.y0, fuori = !D && dayLight() > .35 && distTo(...riparoAt()) < 70;

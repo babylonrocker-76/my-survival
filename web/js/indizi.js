@@ -31,8 +31,8 @@ export const INDIZI = {
   },
   bunker: {
     carta: { txt: c => `Su una carta appesa al centro grande qualcuno ha cerchiato una valle fra le montagne, verso ${c.dir}, a circa ${c.km} chilometri. Nessuna scritta. Che cosa ci sia, e che cosa c'entri con i miei, non lo so.`, da: 'una carta della zona, al centro grande' },
-    lealisti: { txt: c => `I rifugiati del centro grande li abbiamo portati sotto la montagna, in una valle verso ${c.dir}. Non chiedermi altro: ho già detto troppo.`, da: 'un lealista' },
-    soldato: { txt: c => `Il camion quattro lo guidava uno che conoscevo. Diceva che andavano verso ${c.dir}, circa ${c.km} chilometri, sempre sull'asfalto. Con quei camion, su per i sentieri non ci vai.`, da: 'Loris, un soldato del centro grande' },
+    lealisti: { txt: c => `I rifugiati del centro grande li abbiamo portati sotto la montagna, in una valle verso ${c.dir}. Il mio camion non ci è mai arrivato: è ancora lì sulla strada, senza gasolio, con il foglio di marcia in cabina. Non chiedermi altro.`, da: 'un lealista' },
+    soldato: { txt: c => `Il camion quattro lo guidava uno che conoscevo. Diceva che andavano verso ${c.dir}, circa ${c.km} chilometri, sempre sull'asfalto. L'ultimo camion della colonna è rimasto senza gasolio sulla strada della valle, e l'autista è tornato a piedi. Il foglio di marcia, con i posti dove scaricare la gente, sarà ancora in cabina.`, da: 'Loris, un soldato del centro grande' },
     libro: { txt: c => `Nel libro delle firme del rifugio, l'ultima pagina: «Stanotte, giù nella valle, una colonna di fari andava verso ${c.dir}. Poi si sono spenti tutti insieme, prima che la strada cominciasse a salire. Laggiù saranno ${c.z} metri».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: () => 'Mio cugino lavorava in una cava, in montagna. La cava era in basso, accanto alla strada della valle, perché ai camion serve l\'asfalto. Lui diceva che lì dietro, nella roccia, i militari ci avevano scavato qualcosa.', da: 'un sopravvissuto' },
     radio: { txt: () => 'Un autista cercava l\'ingresso nella neve: è in basso, accanto alla strada della valle, un piazzale tenuto sgombro, una parete di roccia, le telecamere.', da: 'i militari, alla radio' },
@@ -40,10 +40,10 @@ export const INDIZI = {
     vista: { txt: c => c.vuoti ? `Sotto la neve nuova si vedono ancora i solchi delle catene, larghi come quelli di un camion. Vanno verso ${c.dir}, sulla strada asfaltata in fondo alla valle. Da qualche giorno non ci passa più nessuno. È lì.` : `Nella neve ci sono solchi di catene freschi, larghi come quelli di un camion. Vanno verso ${c.dir}, sulla strada in fondo alla valle, e qualcuno la tiene pulita. È lì.`, da: 'le tracce che ho trovato nella neve' },
   },
   riparo: { // dal bunker al rifugio
-    foglio: { txt: c => `Andiamo con gli altri verso un rifugio qui in zona, isolato, con una stufa, lontano dalle strade. Le orme davanti alla porta vanno verso ${c.dir}.`, da: 'il foglio che mi hanno lasciato al bunker' },
-    lealisti: { txt: c => `Quando hanno aperto le porte, uno dei nostri è andato con le famiglie. Parlava di un rifugio verso ${c.dir}. Più di così non ha detto, neanche a noi.`, da: 'un lealista' },
-    soldato: { txt: c => `Ivo ha fatto un pezzo di strada con quelli che avevano i ragazzi. Li ha lasciati che andavano verso ${c.dir}, sui ${c.z} metri, a cercare un rifugio con una stufa.`, da: 'Loris, un soldato del centro grande' },
-    libro: { txt: c => `Nel libro delle firme, una riga di pochi giorni fa: «Passati in quindici, con dei ragazzi. Ci siamo scaldati e siamo ripartiti verso ${c.dir}. Dicono che là si stia più tranquilli».`, da: 'il libro delle firme di un rifugio' },
+    foglio: { txt: c => `Andiamo con Ivan verso un rifugio qui in zona, isolato, con una stufa, lontano dalle strade. Le orme davanti alla porta vanno verso ${c.dir}.`, da: 'il foglio che mi hanno lasciato al bunker' },
+    lealisti: { txt: c => `Quando hanno aperto le porte, uno dei nostri è andato con le famiglie, dietro a un cacciatore di queste parti, Ivan. Parlava di un rifugio verso ${c.dir}. Più di così non ha detto, neanche a noi.`, da: 'un lealista' },
+    soldato: { txt: c => `Ivo ha fatto un pezzo di strada con quelli che avevano i ragazzi. Davanti c'era un cacciatore, e sapeva la strada. Li ha lasciati che andavano verso ${c.dir}, sui ${c.z} metri, a cercare un rifugio con una stufa.`, da: 'Loris, un soldato del centro grande' },
+    libro: { txt: c => `Nel libro delle firme, una riga di pochi giorni fa: «Passati in quindici, con dei ragazzi. Ci siamo scaldati e siamo ripartiti verso ${c.dir}. Là si sta più tranquilli. Ivan».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: c => `Un rifugio dove si può stare tranquilli? Mio padre me ne parlava. Sui ${c.z} metri, dove finisce il bosco. D'inverno non ci sale nessuno, ed è per questo che ci andrei anch'io.`, da: 'un sopravvissuto' },
     radio: { txt: c => `Alla radio un soldato diceva che il suo gruppo camminava verso ${c.dir}, con i ragazzi davanti a battere la neve.`, da: 'i militari, alla radio' },
     nastro3: { txt: () => 'Un nastro rosso legato a un ramo, dove il sentiero si divide. Un nodo solo. Stanno bene, e sono passati di qui.', da: 'un nastro rosso, lungo la strada' },
@@ -98,7 +98,7 @@ const CAMBI_VALLE = [
   [/Ma lassù non si vede una luce/g, 'Ma nella valle non si vede una luce'],
 ];
 export function valleBassa(s) { const T = t => { if (typeof t === 'string') for (const [a, b] of CAMBI_VALLE) t = t.replace(a, b); return t; }; for (const x of [...(s.diary || []), ...(s.racconto?.v || [])]) x.txt = T(x.txt); for (const x of s.capt?.sentite || []) x.t = T(x.t); }
-export const PIU_GIU = 'Ho riguardato i solchi delle catene. Ho sbagliato a cercare in alto: un camion carico non sale fin quassù. Le porte sono più in basso, in fondo alla valle, accanto alla strada asfaltata.';
+export const PIU_GIU = 'Ho riguardato i solchi delle catene. Ho sbagliato a cercare in alto: un camion carico non sale fin quassù. Dove si sono fermati è più in basso, in fondo alla valle, lungo la strada asfaltata.';
 const PAESI = new Map(TOWNS.map(([n, lat, lon]) => [n, [lat, lon]]));
 // casa: il paese di casa; dove(lat, lon): il posto detto senza nominarlo ("4,2 km a nord di casa")
 export function senzaNomi(s, casa, dove) {

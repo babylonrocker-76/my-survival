@@ -85,15 +85,15 @@ export const PISTA = [
   { id: 'partenza', rete: 'montagna', giorno: 18, da: T_VUOTI, fino: 18, min: .5, quando: saLassu, righe: [
     ['Vetta', 'A tutte le porte, qui Vetta. È l\'ultima chiamata, poi spengo.'],
     ['Fureria', 'Ti sento.'],
-    ['Vetta', 'Abbiamo diviso tutto. A noi quanto a loro, fino all\'ultima scatola. Chi va in città, chi nei boschi. Un gruppo ha sentito parlare di un posto isolato, e prova lì.'],
+    ['Vetta', 'Abbiamo diviso tutto. A noi quanto a loro, fino all\'ultima scatola. Chi va in città, chi nei boschi. Un gruppo va con Ivan, il cacciatore: conosce un posto isolato.'],
     ['Fureria', 'E tu?'],
     ['Vetta', 'Io ho aperto la porta. Adesso cammino.']],
     diario: 'I soldati rimasti fra le montagne hanno diviso le ultime scorte con i rifugiati e hanno aperto le porte. Ogni gruppo è andato per la sua strada: in città, nei boschi, verso un posto isolato. I miei erano con loro.' },
   { id: 'riparo', rete: 'montagna', giorno: 18, da: T_VUOTI, fino: 19, min: .5, quando: s => !!s.bk?.partiti && !s.riparo && !s.indizi?.riparo?.vista, righe: [
-    ['Voce', 'C\'è ancora qualcuno, su questa rete? Siamo in quindici, a piedi. I ragazzi stanno davanti e battono la neve. Lo fanno diventare un gioco.'],
+    ['Voce', 'C\'è ancora qualcuno, su questa rete? Siamo in quindici, a piedi. Il cacciatore apre la strada, e i ragazzi dietro battono la neve. Lo fanno diventare un gioco.'],
     ['Voce', 'Non chiedo niente. Volevo solo dire che camminiamo.'],
     ['Voce', '...Spengo, che le pile servono.']],
-    diario: 'Un soldato parlava da solo, alla radio: erano in quindici, a piedi, con dei ragazzi che battevano la neve davanti a tutti. È il gruppo dei miei.' },
+    diario: 'Un soldato parlava da solo, alla radio: erano in quindici, a piedi, dietro a un cacciatore, con dei ragazzi che battevano la neve. È il gruppo dei miei.' },
 ];
 // giorni: [dal, al]. nota: la notizia che finisce nel diario
 export const CONTORNO = [

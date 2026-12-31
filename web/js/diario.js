@@ -51,7 +51,7 @@ const FATTI = [
   ['centroSeen', s => s.centroSeen, 'Ho trovato il centro di accoglienza, sulla collina. Attorno al cancello ci sono i morti, tantissimi, civili e soldati. Vivo non c\'è più nessuno.'],
   ['centro', s => s.centro, 'Su un tavolo del centro c\'erano i registri. I loro nomi, uno sotto l\'altro, con la nostra via. Accanto, a penna: «vivi», e una freccia verso nord. Li hanno caricati sui camion.'],
   ['centroDubbio', s => s.centro && !s.abb?.vero, DUBBIO],
-  ['bunker', s => s.bunker1, 'I bunker esistono davvero, scavati nella roccia, dove finisce la strada. Sono a un passo da loro, e non basta.'],
+  ['bunker', s => s.bunker1, 'I bunker esistono davvero, scavati nella roccia, accanto alla strada della valle. Sono a un passo da loro, e non basta.'],
 ];
 
 const nuovo = () => ({ v: [], con: {} });
@@ -100,14 +100,14 @@ function punto(s, C) {
     : s.ass?.esito ? 'Quelli che assediavano il rifugio non ci sono più. Devo solo bussare alla porta.'
     : s.ass?.visto ? 'I miei sono nel rifugio, vivi, e fuori ci sono degli uomini armati che aspettano che escano. Devo liberarli.'
     : s.riparo ? 'Ho trovato il rifugio verso cui sono partiti i miei. C\'erano solo delle orme, mezze coperte. Devo tornare a guardare.'
-    : s.bk?.partiti ? `I miei hanno lasciato ${nome(s.bk.vero)} con un gruppo, quando le scorte sono finite. ${certo(s, 'riparo') ? 'Ho visto il rifugio dove andavano. Ci vado.' : 'Vanno verso un rifugio della zona. Non so quale: devo mettere insieme gli indizi.'}`
+    : s.bk?.partiti ? `I miei hanno lasciato ${nome(s.bk.vero)} con un gruppo guidato da Ivan, un cacciatore, quando le scorte sono finite. ${certo(s, 'riparo') ? 'Ho visto il rifugio dove andavano. Ci vado.' : 'Vanno verso un rifugio della zona. Non so quale: devo mettere insieme gli indizi.'}`
     : s.bk?.trovati ? s.bk.avviso ? `L'ultima volta erano dentro ${nome(s.bk.vero)}, e le scorte stavano finendo. Devo tornare a vedere.` : `So dove sono: dentro ${nome(s.bk.vero)}. La porta non si apre: le scorte sono contate, e gli ordini arrivano sempre meno.`
     : s.bk?.certo ? `Ho capito qual è la porta: ${nome(s.bk.vero)}. È lì che devo andare.`
     : s.bunker1 && vuoti(s) && Object.keys(s.bk?.vuoti || {}).length ? 'I bunker sono abbandonati. I miei erano dietro una di quelle cinque porte: devo trovare quale, e capire dove sono andati.'
     : s.bunker1 ? `I miei sono dietro una di cinque porte, e tutti dicono di no. ${(n => n ? `Ne ho escluse ${n}.` : 'Devo confrontare quello che vedo con quello che so.')(s.bk ? BUNKER.filter((_, i) => stato(s, i) === 'no').length : 0)}`
-    : s.frattura?.vero ? `I miei li hanno portati a nord i lealisti, la notte in cui i soldati del centro grande si sono sparati fra di loro. ${certo(s, 'bunker') ? 'Lassù, dove finisce la strada, c\'è qualcosa. Vado a vedere.' : 'Mi resta quella valle cerchiata sulla carta.'}`
+    : s.frattura?.vero ? `I miei li hanno portati a nord i lealisti, la notte in cui i soldati del centro grande si sono sparati fra di loro. ${certo(s, 'bunker') ? 'Sulla strada di quella valle c\'è un camion della colonna, rimasto fermo. In cabina può esserci scritto dove li hanno portati.' : 'Mi resta quella valle cerchiata sulla carta.'}`
     : s.frattura?.t ? `Il centro grande è vuoto: lo tengono i reazionari. I miei li hanno portati via gli altri, verso nord. Voglio capire che cosa è successo lì dentro. ${contoF(s)}`
-    : s.grande ? `I miei sono arrivati al centro grande il secondo giorno. Lì non mi fanno entrare, e che cosa sia successo dopo non lo so. ${certo(s, 'bunker') ? 'Lassù, dove finisce la strada, c\'è qualcosa. Vado a vedere.' : 'Mi resta quella valle cerchiata sulla carta.'}`
+    : s.grande ? `I miei sono arrivati al centro grande il secondo giorno. Lì non mi fanno entrare, e che cosa sia successo dopo non lo so. ${certo(s, 'bunker') ? 'Sulla strada di quella valle c\'è un camion della colonna, rimasto fermo. In cabina può esserci scritto dove li hanno portati.' : 'Mi resta quella valle cerchiata sulla carta.'}`
     : f >= 4 || s.centro ? certo(s, 'grande') ? 'Ho trovato il centro grande. È lì che i camion hanno portato i miei, ed è lì che devo andare.' : 'La mattina dopo la pioggia i miei li hanno caricati sui camion, verso un centro più grande, a nord. Nessuno sa dirmi dove: devo mettere insieme gli indizi e stringere la zona.'
     : f >= 3 || s.centroSeen ? 'I miei sono passati da un centro di accoglienza, in collina verso nord. Lì ci sono i registri con i nomi.'
     : f >= 2 ? 'I pullman con le famiglie sono andati a nord, verso le colline. Non so ancora dove si sono fermati.'

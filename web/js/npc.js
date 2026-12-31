@@ -221,7 +221,7 @@ export function updateNpcs(dt, api) {
     }
   }
   // rimuovi morti e lontani (il tuo cane resta con te)
-  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.fila && !n.cp && Math.hypot(geo(n.x) - geo(st.x), geo(n.y) - geo(st.y)) > 110)) npcs.splice(i, 1); }
+  for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.hp <= 0 && (n.hname || n.state === 'friend')) api.onPetDead?.(n); if (n.hp <= 0 || n.sheltered || (n.state !== 'friend' && !n.follow && !n.fila && !n.cp && !(n.ass && !n.fuori) && Math.hypot(geo(n.x) - geo(st.x), geo(n.y) - geo(st.y)) > 110)) npcs.splice(i, 1); }
 }
 export function move(n, tx, ty, sp, dt, mods) {
   const mx = tx - n.x, my = ty - n.y, ml = Math.hypot(mx, my);

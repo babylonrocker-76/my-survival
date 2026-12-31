@@ -93,7 +93,10 @@ const ALBERO = 'Ho finito la piattaforma tra i rami. Quassù non mi raggiunge ne
 function punto(s, C) {
   const f = s.fam || 0, P = [];
   P.push(!s.home && !s.fam ? 'Non so niente dei miei. Prima cosa: arrivare a casa e mettermi al chiuso.'
-    : s.riparo ? 'Ho trovato il rifugio verso cui sono partiti i miei. Se ci siano arrivati, ancora non lo so.'
+    : s.ass?.casa ? 'Li ho ritrovati. Sono al rifugio, al caldo, e la porta si apre quando busso. Qui si può stare, almeno per un po\'.'
+    : s.ass?.esito ? 'Quelli che assediavano il rifugio non ci sono più. Devo solo bussare alla porta.'
+    : s.ass?.visto ? 'I miei sono nel rifugio, vivi, e fuori ci sono degli uomini armati che aspettano che escano. Devo liberarli.'
+    : s.riparo ? 'Ho trovato il rifugio verso cui sono partiti i miei. C\'erano solo delle orme, mezze coperte. Devo tornare a guardare.'
     : s.bk?.partiti ? `I miei hanno lasciato ${nome(s.bk.vero)} con un gruppo, quando le scorte sono finite. ${certo(s, 'riparo') ? 'Ho visto il rifugio dove andavano. Ci vado.' : 'Vanno verso un rifugio della zona. Non so quale: devo mettere insieme gli indizi.'}`
     : s.bk?.trovati ? s.bk.avviso ? `L'ultima volta erano dentro ${nome(s.bk.vero)}, e le scorte stavano finendo. Devo tornare a vedere.` : `So dove sono: dentro ${nome(s.bk.vero)}. La porta non si apre: le scorte sono contate, e gli ordini arrivano sempre meno.`
     : s.bk?.certo ? `Ho capito qual è la porta: ${nome(s.bk.vero)}. È lì che devo andare.`

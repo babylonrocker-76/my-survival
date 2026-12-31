@@ -78,13 +78,14 @@ export const FATTI = {
 
 // ---- la porta si apre ----
 export const APERTA = {
-  titolo: ['La porta', 'Il biglietto'],
+  titolo: ['La porta', 'Li hai trovati', 'L\'abbraccio', 'Il biglietto'], // un quadro animato per pagina (abbraccio.js)
   pagine: (A, nomeMio) => [
     p({ patto: 'Gli ultimi se ne sono andati. Una parte l\'hai comprata con la tua roba da mangiare, e non te ne importa niente.', paura: 'Se ne sono andati senza che nessuno sparasse alla porta. Aspetti ancora un minuto, per essere sicuro.', armi: 'Non si sente più niente, solo il vento e il fuoco che si spegne da solo.' }[A.esito],
-      'Bussi. Dietro la porta spostano qualcosa di pesante, poi qualcos\'altro. Ci mettono un tempo infinito.', '<strong>Poi si apre.</strong>',
-      `Lei ti guarda come si guarda una cosa che si è smesso di aspettare a voce alta. «${nomeMio}», dice, e non dice altro. Il più piccolo ti arriva addosso alle gambe così forte che fai un passo indietro. Le due ragazze dopo, tutte e due insieme. Restate lì sulla soglia, con il freddo che entra, e nessuno pensa a chiudere.`),
-    p('Più tardi, vicino alla stufa, tiri fuori dalla tasca il biglietto che ti avevano lasciato a casa, sul tavolo della cucina. La matita è quasi sparita. Il più piccolo lo prende, lo liscia sul ginocchio e lo legge tutto, con il dito sotto le parole.', '«È ancora valido», dice.',
-      'Dalla finestra lei slega il nastro rosso. Disfa uno dei due nodi, con calma, e lo rimette al suo posto.', '«Stanotte dormiamo tutti nella stessa stanza», dice. «Domani è domani.»') + '<p class="need">Hai ritrovato la tua famiglia. Da adesso viene con te. Hanno fame, freddo, e addosso il minimo indispensabile.</p>'],
+      'Bussi. Dietro la porta spostano qualcosa di pesante, poi qualcos\'altro. Ci mettono un tempo infinito.', '<strong>Poi si apre.</strong>'),
+    p(`Lei ti guarda come si guarda una cosa che si è smesso di aspettare a voce alta. «${nomeMio}», dice, e non dice altro.`, 'Il più piccolo è già partito. Corre storto, con gli scarponi slacciati, e ti arriva addosso così forte che finisci con un ginocchio nella neve. Dietro di lui le ragazze, tutte e due insieme. Poi lei.'),
+    p('Vi stringete tutti e cinque, e per un po\' non si capisce di chi siano le braccia. La più grande piange senza fare rumore, come fanno i grandi. La seconda ride e piange, e non riesce a smettere né l\'una né l\'altra cosa.', '«Lo sapevo», dice il più piccolo dentro la tua giacca. «Lo sapevo, lo sapevo.»', 'Lei ti tiene la fronte contro la fronte. Avete la faccia bagnata e il freddo la fa bruciare. Vorresti dire qualcosa. Non ti viene niente, e va bene così.'),
+    p('Più tardi, vicino alla stufa, tiri fuori dalla tasca il biglietto che ti avevano lasciato a casa, sul tavolo della cucina. La matita è quasi sparita. Il più piccolo lo prende, lo liscia con la mano e lo legge tutto, con il dito sotto le parole.', '«È ancora valido», dice.',
+      'Lei ha slegato il nastro rosso dalla finestra. Disfa uno dei due nodi, con calma, e te lo mostra. Ne resta uno.', '«Stanotte dormiamo tutti nella stessa stanza», dice. «Domani è domani.»') + '<p class="need">Hai ritrovato la tua famiglia. Da adesso viene con te. Hanno fame, freddo, e addosso il minimo indispensabile.</p>'],
   diario: A => `La porta si è aperta. Sono tutti vivi. ${{ patto: 'A una parte di quelli là fuori ho dato da mangiare perché se ne andassero, e lo rifarei.', paura: 'Quelli là fuori se ne sono andati per paura, e per una volta la paura è servita a qualcosa.', armi: 'Di quelli là fuori non voglio scrivere, stasera.' }[A.esito]} Il biglietto l'ha riletto il più piccolo. È ancora valido.`,
   log: 'Hai ritrovato la tua famiglia.',
 };

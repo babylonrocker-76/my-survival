@@ -130,7 +130,7 @@ export const VERITA = {
   diario: s => `Adesso so che cosa è successo al centro grande. La notte del sesto giorno i soldati si sono divisi e si sono sparati. All'alba quel che restava dei lealisti ha portato i rifugiati verso nord, e i miei con loro. I reazionari sono rimasti. ${s.bk?.trovati || s.bk?.partiti ? 'Ecco come sono finiti in quel bunker.' : 'Dove li abbiano portati di preciso non lo so.'}`,
 };
 // quello che i lealisti sanno dei bunker, dopo l'abbandono
-export const LASSU = '«Dalle porte in montagna non risponde più nessuno. Le scorte erano alla fine, e gli ordini non arrivavano più. Prima sono andati via i nostri, uno alla volta. Gli ultimi hanno diviso tutto con i civili, in parti uguali, e hanno aperto. Ogni gruppo ha preso la sua strada.» Si sistema la fascia bianca. «Non so se chiamarlo disertare.»';
+export const LASSU = '«Dalle porte della valle non risponde più nessuno. Le scorte erano alla fine, e gli ordini non arrivavano più. Prima sono andati via i nostri, uno alla volta. Gli ultimi hanno diviso tutto con i civili, in parti uguali, e hanno aperto. Ogni gruppo ha preso la sua strada.» Si sistema la fascia bianca. «Non so se chiamarlo disertare.»';
 export const LASSU_D = 'Un lealista mi ha detto che i posti sotto la montagna sono stati abbandonati. Le scorte erano finite e gli ordini non arrivavano più. Gli ultimi soldati hanno diviso tutto con i rifugiati, e ogni gruppo è andato in una direzione diversa.';
 export const POSTI_G = [[43, 86], [47, 86], [43.5, 61], [47.5, 62], [44.5, 75.5], [46.5, 45.5], [48.5, 57]], CAPO_G = [45.5, 58.5], FUOCO_G = [45.5, 60.5];
 export function drawFrattura(c, X, Y, s, neve, now) { // (X, Y): l'angolo dei nove lotti sullo schermo

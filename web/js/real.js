@@ -191,7 +191,7 @@ function vicini(p, x0, y0, m) {
   return out;
 }
 // punto stradale più vicino (per orientare le porte)
-function nearestRoad(x, y, maxD = 80) {
+export function nearestRoad(x, y, maxD = 80) {
   const L = K.L; let best = null;
   for (let ly = Math.floor((y - maxD) / L); ly <= Math.floor((y + maxD) / L); ly++) for (let lx = Math.floor((x - maxD) / L); lx <= Math.floor((x + maxD) / L); lx++) {
     const b = bucket.get(lx + ',' + ly); if (!b) continue;

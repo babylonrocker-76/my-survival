@@ -56,10 +56,10 @@ export const PISTA = [
   // le montagne: ci sono arrivati con i lealisti, dopo la frattura al centro grande (fazioni.js). fino: l'ultimo giorno in cui succede davvero; dopo, è una registrazione (i bunker si svuotano all'alba del 18)
   { id: 'bunker', rete: 'montagna', giorno: 7, fino: 17, min: .55, quando: s => !s.bunker1 && Object.keys(s.indizi?.bunker || {}).length > 0, posto: 'bunker', righe: [
     ['Slitta 1', 'Vetta, qui Slitta 1, siamo col gasolio. Non trovo l\'ingresso, è tutto bianco.'],
-    ['Vetta', 'Lascia il fondovalle e prendi la valle stretta. Sali finché la strada finisce. Il piazzale lo teniamo sgombro dalla neve.'],
+    ['Vetta', 'Resta sull\'asfalto, in fondo alla valle. Non salire. Il piazzale è a destra, a pochi metri dalla strada, e lo teniamo sgombro dalla neve.'],
     ['Slitta 1', 'Vedo una parete di roccia e delle telecamere.'],
     ['Vetta', 'È la porta. Avvicinati piano, con le mani in vista. Vale per tutti.']],
-    diario: 'Il bunker è in fondo a una valle stretta, dove la strada finisce: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
+    diario: 'Il bunker è in basso, accanto alla strada asfaltata che percorre la valle: un piazzale sgombro dalla neve, una parete di roccia, le telecamere. Bisogna avvicinarsi piano, con le mani in vista.' },
   // i cinque bunker: ogni notizia ha due versioni, secondo dov'è la famiglia in questa partita. traccia: il tratto che si viene a sapere
   ...[1, 0].map(v => ({ id: 'acqua' + v, rete: 'presidi', giorno: 8, fino: 17, min: .45, traccia: 'acqua', quando: s => s.bk?.noto && !s.bk.partiti && !s.bk.tr.acqua && vere(s, 'acqua') === !!v, righe: [
     ['Fureria', 'Dal settore dodici c\'è una donna che fa domande. Tutte le sere la stessa.'],

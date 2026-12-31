@@ -9,7 +9,7 @@
 import { hash } from './world.js';
 
 export const T_VUOTI = 18 * 1440 + 5 * 60;
-export const vuoti = s => s.t >= T_VUOTI;
+export const vuoti = s => s.t >= T_VUOTI || !!s.lago?.visto; // chi ha già incontrato i superstiti del lago li trova vuoti comunque
 let spenti = false; // per il disegno: porte aperte, luci e generatori spenti
 export const setSpenti = v => { spenti = v; };
 // i rifugi dove può essere andato il gruppo: a una giornata di cammino dalle porte, sotto i 2100 metri, con posto per tanti
@@ -80,14 +80,26 @@ export const VOCI = {
     binari: ['Settore dodici: il carrello è uscito dai binari. Le casse si portano a spalla.', 'Settore dodici: niente binari, niente carrello. Le casse si portano a spalla.'] },
 };
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
+// Come si sa che sono cinque, e dove: sulla strada della valle è rimasto fermo l'ultimo camion della colonna, e in cabina c'è il foglio di marcia (st.colonna = { l: [lx, ly], vista, letto, loris }).
+// Loris e i lealisti dicono che quel camion c'è; dall'alto si vede il camion, non le porte. Dietro quale porta siano loro il foglio non lo dice.
+export const COLONNA = 9; // il numero del suo lotto, fra quelli dei bunker
+export const CAMION = {
+  n: 'Il camion fermo nella valle', az: 'Guarda nella cabina', azS: 'Dovrebbe esserci il foglio di marcia dell\'autista',
+  why: s => `${s.colonna?.loris ? 'Loris dice che l\'ultimo camion della colonna è rimasto sulla strada della valle. ' : 'Sulla strada della valle è rimasto fermo un camion della colonna. '}In cabina ogni autista teneva il foglio di marcia: ci dev'essere scritto dove hanno portato la gente.`,
+  aria: 'In fondo alla valle c\'è una strada sola, e su un lato un camion militare fermo, con il telo che sbatte. Attorno i solchi delle catene si dividono, e dall\'alto non si capisce dove finiscano. Atterra, e vai a guardare nella cabina.',
+  ariaD: 'Dall\'aereo ho visto la strada della valle, e un camion della colonna fermo sul ciglio. Dove siano finiti gli altri, da lassù non si capisce. Devo guardare nella cabina.',
+  terra: 'Sul ciglio della strada c\'è un camion militare fermo, con il telo che sbatte. Attorno i solchi delle catene si dividono: gli altri camion sono usciti dalla strada in posti diversi. In cabina potrebbe esserci scritto dove.',
+  loris: 'Ripensandoci, Loris mi ha detto anche un\'altra cosa. L\'ultimo camion della colonna non è mai arrivato: è rimasto senza gasolio sulla strada della valle, e l\'autista è tornato indietro a piedi. Il foglio di marcia, con i posti dove scaricare la gente, ce l\'aveva ogni autista. Quello sarà ancora in cabina.',
+  indietro: 'I nomi dipinti che credevo di avere visto dall\'alto non bastano: a terra non saprei nemmeno dove cominciare. Prima devo trovare qualcosa di scritto, o qualcuno che ci sia stato.',
+};
 export const BIVIO = {
-  titolo: 'Cinque porte',
-  html: (prima, s, alto) => (alto ? p('Da terra non l\'avresti mai capito. Da quassù si vede tutto insieme: una strada sola, in fondo alla valle, larga abbastanza per due camion. E a pochi metri dall\'asfalto, un piazzale. Poi un altro, più avanti.', 'Ogni piazzale finisce contro una parete di roccia, e nella roccia c\'è una porta. Le conti due volte. Sono bunker. <strong>Cinque.</strong>', 'Sulla carta che hai con te ci scrivi accanto i nomi, dipinti in grande sul cemento.') : prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. I tuoi potrebbero essere dietro una qualunque di quelle porte.')
-    : p('È una strada normale, asfaltata, in fondo alla valle. La sbarra rossa del posto di blocco è alzata. Oltre, i solchi delle catene si dividono: ogni camion, a un certo punto, è uscito dalla strada in un posto diverso.', 'Sul palo della sbarra ci sono cinque tavolette di legno, cinque frecce, cinque nomi. Sono bunker. <strong>Cinque.</strong>', 'Sotto l\'ultima tavoletta è legato un pezzo di nastro rosso. Un nodo solo. Sono passati di qui, e da qui in poi non sai più dove.')) +
-    p(`<strong>${BUNKER.map(b => b.n).join(', ')}.</strong>`, `Dietro una di quelle porte ${vuoti(s) ? 'c\'erano' : 'ci sono'} i tuoi. ${s?.frattura?.vero ? 'Ce li hanno portati i lealisti, la notte in cui il centro grande si è spaccato.' : 'Come ci siano arrivati, e perché, non lo sai ancora.'} ${vuoti(s) ? 'Ma lì attorno non si muove niente: nessuna luce, nessun motore, nessuno che ti gridi di fermarti.' : 'E chi sta di guardia dice di no a tutti.'}`) +
-    `<p class="need">Le cinque porte sono sulle mappe (M) e fra gli obiettivi (L). ${vuoti(s) ? `Quale sia quella giusta non lo sai. ${alto ? 'Atterra vicino a una porta, poi vai a vederla a piedi.' : 'Comincia da una qualunque.'} Dentro cerca le tracce dei tuoi: ognuna ti dice qualcosa del posto dove stavano.` : 'Vai a vederle: ognuna è diversa. Poi raccogli notizie sul posto dove li hanno messi, e confronta.'} Il confronto è nel diario (J), «La tua famiglia».</p>`,
-  diario: 'Il bunker non è uno. Sono cinque, tutti nella stessa zona: Volpe, Larice, Nevaio, Ghisa e Quarzo. I miei sono dietro una di quelle porte, e nessuno mi dirà quale.',
-  diarioVuoti: 'Il bunker non è uno. Sono cinque, tutti nella stessa zona: Volpe, Larice, Nevaio, Ghisa e Quarzo. I miei li avevano messi dietro una di quelle porte. Ma nella valle non si vede una luce, e nessuno mi ha fermato.',
+  titolo: 'Il foglio di marcia', da: 'il foglio di marcia di un camion della colonna',
+  html: (s, L2, prima) => (prima ? p('Ci ripensi da giorni, a quella sentinella che teneva il pollice su una cartellina con cinque nomi. «Volpe» era solo il primo. Adesso sai che cos\'era.') : '') +
+    p('La portiera è aperta, e il sedile è fradicio. La lancetta del gasolio è sotto lo zero. Sul cruscotto, sotto un guanto, c\'è una cartellina con la molla.', '<em>«Colonna nord, notte del sei. Ricoveri nella valle, lungo la strada. Scaricare nell\'ordine.»</em> Sotto ci sono cinque nomi. Non è un bunker. Sono <strong>cinque</strong>.') +
+    `<table class="bk"><tbody>${L2.map(([n, dove]) => `<tr><th>${n}</th><td>${dove}</td></tr>`).join('')}</tbody></table>` +
+    p(`Accanto a ogni nome c'è quante persone, non quali. Cerchi il camion quattro${s.frattura?.v?.registro || s.accG?.elia?.fam ? ', quello dei tuoi' : ''}. La riga c'è, ma la casella «scaricato a» è vuota: l'hanno deciso sul posto.`, `Dietro una di quelle porte ${vuoti(s) ? 'c\'erano' : 'ci sono'} i tuoi. ${vuoti(s) ? 'Attorno alla strada non si muove niente: nessuna luce, nessun motore.' : 'Quale, il foglio non lo dice.'}`) +
+    `<p class="need">Le cinque porte adesso sono sulle mappe (M) e fra gli obiettivi (L). ${vuoti(s) ? 'Comincia da una qualunque. Dentro cerca le tracce dei tuoi: ognuna ti dice qualcosa del posto dove stavano.' : 'Vai a vederle: ognuna è diversa. Poi raccogli notizie sul posto dove li hanno messi, e confronta.'} Il confronto è nel diario (J), «La tua famiglia».</p>`,
+  diario: s => `Sulla strada della valle c'è un camion della colonna, rimasto senza gasolio. In cabina ho trovato il foglio di marcia. I bunker sono cinque, tutti lungo quella strada: Volpe, Larice, Nevaio, Ghisa e Quarzo. Sulla riga del camion quattro, però, dove l'hanno scaricato non c'è scritto. ${vuoti(s) ? 'I miei erano dietro una di quelle porte.' : 'I miei sono dietro una di quelle porte, e nessuno mi dirà quale.'}`,
 };
 export function visita(s, i, X) { // X: { arma, voci: [parole] }
   const B = BUNKER[i];
@@ -131,14 +143,14 @@ export const PARTITI = {
   pagine: (s, i, nomeMio) => [
     p(VUOTO[i].ap, s.bk.trovati ? 'L\'ultima volta, qui, hai sentito le loro voci. Schiacci il tasto del citofono. Non fruscia nemmeno.' : 'Chiami. La tua voce va in fondo alla galleria e torna indietro da sola.',
       'Dentro è ancora tiepido, o forse vuoi crederlo. Brande in fila, coperte piegate, scaffali vuoti con le etichette al loro posto. Non c\'è sangue, e niente di rotto. <strong>Se ne sono andati con calma.</strong>', 'Su una branda bassa c\'è un nastro rosso. Un nodo solo.'),
-    p('Sul tavolo della guardia, accanto a una fascia bianca ripiegata, c\'è un quaderno.', '<em>«Giorno 14. Le scorte per tutti bastano per una settimana. Dimezzo le razioni, le nostre per prime.»</em>', '<em>«Giorno 15. Dal comando nessun ordine. Ho chiamato ogni ora.»</em>',
+    p('Sul tavolo della guardia, accanto a una fascia bianca ripiegata, c\'è un quaderno.', '<em>«Giorno 14. Le scorte per tutti bastano per una settimana. Dimezzo le razioni, le nostre per prime.»</em>', '<em>«Giorno 15. Dal comando nessun ordine. Ho chiamato ogni ora. Stanotte in dieci hanno provato a forzare la porta. Ivan, il cacciatore, è salito sulla roccia con il suo fucile e li ha tenuti lontani fino all\'alba. È un civile. Non gliel\'avevo chiesto.»</em>',
       '<em>«Giorno 16. Stanotte se ne sono andati in sette. Hanno lasciato i fucili, e due anche le scarpe buone. Non li ho fermati.»</em>', '<em>«Giorno 17. Siamo rimasti in quattro. Un ordine non arriverà, quindi decidiamo noi. Dividiamo quello che resta con loro, in parti uguali. Soldati e civili, senza differenza.»</em>',
       '<em>«Giorno 18, le cinque. Apro la porta.»</em>'),
     p('All\'interno della porta sono inchiodati tre fogli, scritti in fretta. Ognuno è una lista di nomi, con una direzione in cima.', '<strong>«In città.»</strong> È il più lungo. Chi ha ancora qualcuno da cercare, chi non sa dove altro andare.', '<strong>«Nei boschi.»</strong> Pochi nomi, quasi tutti di uomini soli.',
-      '<strong>«Al rifugio.»</strong> Una quindicina di nomi, e uno dei soldati. Li scorri con il dito, e a metà foglio il dito si ferma. <strong>Sono i tuoi.</strong>',
-      'Sotto, la calligrafia la riconosci: <em>«' + nomeMio + ', andiamo con gli altri verso un rifugio qui in zona. Uno del gruppo ne ha sentito parlare: isolato, con una stufa, lontano dalle strade. Staremo al sicuro, almeno per un po\'. Il biglietto è ancora valido.»</em>', 'Quale rifugio sia, non lo dice.') +
+      '<strong>«Al rifugio, con Ivan.»</strong> Una quindicina di nomi, e uno dei soldati. Li scorri con il dito, e a metà foglio il dito si ferma. <strong>Sono i tuoi.</strong>',
+      'Sotto, la calligrafia la riconosci: <em>«' + nomeMio + ', andiamo con altri verso un rifugio qui in zona. Ci porta Ivan. È di queste montagne, va a caccia da quando era bambino, e qui ci ha difesi lui. Dice che non è lontano: isolato, con una stufa, via dalle strade. Staremo al sicuro, almeno per un po\'. Il biglietto è ancora valido.»</em>', 'Quale rifugio sia, non lo dice.') +
       '<p class="need">La tua famiglia è viva, e ha lasciato il bunker. Il rifugio è una zona da cercare, sulle mappe (M) e fra gli obiettivi (L). Ogni indizio la stringe: chiedi in giro, ascolta la radio militare, leggi i libri delle firme negli altri rifugi.</p>'],
-  diario: i => `${nome(i)} era quello giusto, ma sono arrivato tardi. Le scorte erano finite, gli ordini non arrivavano più, e quasi tutti i soldati se n'erano andati. Gli ultimi quattro hanno diviso con gli altri quello che restava e hanno aperto la porta. Chi è andato in città, chi nei boschi. I miei, con un gruppo, verso un rifugio della zona. Mi hanno lasciato scritto che il biglietto è ancora valido.`,
+  diario: i => `${nome(i)} era quello giusto, ma sono arrivato tardi. Le scorte erano finite, gli ordini non arrivavano più, e quasi tutti i soldati se n'erano andati. Gli ultimi quattro hanno diviso con gli altri quello che restava e hanno aperto la porta. Chi è andato in città, chi nei boschi. I miei, con un gruppo, verso un rifugio della zona. Li guida Ivan, un cacciatore che conosce queste montagne e che ha difeso il bunker. Mi hanno lasciato scritto che il biglietto è ancora valido.`,
 };
 export const RITORNO = 'Ripenso all\'uomo dietro quella porta, che contava le scatolette. Sono passati dei giorni. Devo tornare a vedere.';
 export function diarioHtml(s, esc) { // la tabella del confronto
@@ -152,9 +164,13 @@ export function diarioHtml(s, esc) { // la tabella del confronto
 }
 
 // ---------- il posto: un lotto di 30 x 30 m, la roccia a nord con il portale, il piazzale sgombro ----------
+export const CABINA = [12, 13]; // accanto alla portiera del camion fermo
 export const PORTA = [15, 12]; // dove ci si ferma davanti alla porta
 export function fillBunker(lot, Q, i) {
   const { O, G, L } = Q, g = lot.g, o = lot.o, X0 = lot.lx * L, Y0 = lot.ly * L, at = (x, y) => y * L + x;
+  if (i === COLONNA) { // il camion rimasto indietro: uno slargo di ghiaia, le casse scaricate e abbandonate
+    for (let y = 9; y < 22; y++) for (let x = 8; x < 23; x++) { if (hash(X0 + x, Y0 + y, 31) < .93) g[at(x, y)] = G.GRAVEL; o[at(x, y)] = 0; }
+    lot.cars.push({ x: 13, y: 12, w: 3, h: 6, c: '#4d5638', type: 'militare', burnt: false }); for (let y = 12; y < 18; y++) for (let x = 13; x < 16; x++) o[at(x, y)] = O.CAR; for (const [x, y] of [[18, 17], [19, 17], [18, 18]]) o[at(x, y)] = O.SACCHI; return; }
   lot.kind = 'bunker'; lot.blds = []; lot.cars = []; lot.tents = []; lot.roads = null; lot.over = null; lot.polyB = null; lot.solid = new Uint8Array(L * L);
   for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const k = at(x, y), h = hash(X0 + x, Y0 + y, 613), bordo = !x || !y || x === L - 1 || y === L - 1;
     g[k] = bordo ? G.GRASS : y > 9 && x > 4 && x < 25 ? G.GRAVEL : G.GRASS; o[k] = !bordo && y > 9 && (x < 4 || x > 25) && h > .8 ? O.ROCK : 0; }

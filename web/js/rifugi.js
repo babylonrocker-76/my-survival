@@ -4,8 +4,10 @@ import { DATI, CONFINE } from './rifugi_dati.js';
 import { toKm, TILE, elevAt, landAt, slopeAt, radBaseAt, destructionAt, townsKm, snowLine } from './world.js';
 
 // x, y in caselle (metri), kx, ky in km. lock: true chiuso a chiave, false sempre aperto, null dipende
+// dove il punto della guida cade sull'edificio sbagliato: il centro di quello giusto, in caselle. Vicino al lago la mappa lo dava per un bar
+const CASA = { '46.30387,9.86879': [43224, -67003] };
 export const RIFUGI = DATI.map(([n, lat, lon, z, t, beds, f]) => {
-  const [kx, ky] = toKm(lon, lat);
+  const c = CASA[lat + ',' + lon], [kx, ky] = c ? [c[0] * TILE, c[1] * TILE] : toKm(lon, lat);
   return { id: lat + ',' + lon, n, kx, ky, x: kx / TILE, y: ky / TILE, ele: z, biv: t === 'b', kind: t === 'b' ? 'bivacco' : 'rifugio_alpino', beds, lock: f.includes('x') ? true : f.includes('a') ? false : null, fire: f.includes('c'), water: f.includes('q') };
 });
 export const rifById = id => RIFUGI.find(r => r.id === id) || null;

@@ -101,6 +101,7 @@ Per rigenerare la cache: `docker compose run --rm game python /app/server/build_
   - Attorno a ogni centro ci sono i morti (`morti`), sempre gli stessi e negli stessi posti: soldati dietro i sacchi, civili davanti al cancello, e nei campi attorno chi è stato preso dalla pioggia. Circa quaranta al centro di accoglienza, venti in ogni campo.
   - I campi di raccolta più piccoli sono quattro: due fra casa e il centro di accoglienza, due fra quello e il centro grande. Sono fra gli obiettivi quando sai che strada hanno preso, e una scritta al cancello stringe la zona da cercare.
   - Il centro grande (nove lotti, in piano, in cima al lago): prima della notte del giorno 6 il cancello è chiuso; un soldato conferma che i tuoi sono arrivati il giorno 2, e dietro di lui si litiga. Quella notte si spara, e non ci si avvicina. Dall'alba del giorno 7 il cancello è aperto: lo tengono pochi reazionari, i rifugiati li hanno portati a nord i lealisti. Cinque segni da guardare (`FRATTURA` in `web/js/fazioni.js`: il registro più altri tre bastano) e la Rinaldi, che comanda, raccontano la frattura. Chi c'era già stato torna e trova la scena nuova. 
+  - L'arrivo dopo la frattura (`web/js/accoglienza.js`, stato in `st.accG`): entro 26 m dal cancello, o già dentro le mura, ti intimano l'alt. Puoi dire la verità, mentire (regge solo se conosci i reazionari) o andartene. In ogni caso Loris, un soldato giovane, ti fa avere un foglietto e ti aspetta alla breccia nel muro a est: racconta dei tuoi, dà un indizio sui bunker o sul rifugio (secondo a che punto sei), confessa di aver aperto l'armeria, e decidi tu che cosa consigliargli. Se ti hanno cacciato e ti vedono dentro, ti riportano fuori; Loris ti dà una fascia per girare. Vale anche nelle partite in cui il centro era già stato visitato.
   - Prima delle 11 del giorno 1 i centri sono ancora pieni di gente: da lontano si sentono la folla o i camion, e non ci si avvicina.
   - Partite iniziate con la trama di prima (`notteZero` in `web/js/indizi.js`): dal diario spariscono le notizie su quella trama, i segni del centro si guardano di nuovo, il posto dove sei stato resta.
   - Chi ha letto il foglio sotto la branda trova, lungo le strade verso il centro grande e poi verso le montagne, i nastri rossi della famiglia: stringono la zona come gli altri indizi.
@@ -388,6 +389,7 @@ web/                  il gioco (HTML + moduli JavaScript, nessuna build)
   js/missioni.js      le missioni secondarie: storie, scelte, forza delle bande, disegno dei campi
   js/societa.js       il collasso del settimo giorno: bande e territori, presidi dei militari, cronaca
   js/fazioni.js       lealisti e reazionari: posti, testi, la frattura al centro grande, disegni
+  js/accoglienza.js   l'alt al cancello del centro grande e il ragazzo alla breccia: testi e posizioni
   js/vendetta.js      chi ti cerca dopo che hai ucciso il capo di una banda: tempi, testi, disegno del blocco
   js/radiomil.js      la radio militare: reti, conversazioni, segnale e suono in cuffia
   js/captati.js       le voci captate per caso alla radio a manovella: testi, scelta, rarità

@@ -32,6 +32,7 @@ export const INDIZI = {
   bunker: {
     carta: { txt: c => `Su una carta appesa al centro grande qualcuno ha cerchiato una valle fra le montagne, verso ${c.dir}, a circa ${c.km} chilometri. Nessuna scritta. Che cosa ci sia, e che cosa c'entri con i miei, non lo so.`, da: 'una carta della zona, al centro grande' },
     lealisti: { txt: c => `I rifugiati del centro grande li abbiamo portati sotto la montagna, in una valle verso ${c.dir}. Non chiedermi altro: ho già detto troppo.`, da: 'un lealista' },
+    soldato: { txt: c => `Il camion quattro lo guidava uno che conoscevo. Diceva che salivano verso ${c.dir}, circa ${c.km} chilometri, fin dove la strada finisce contro la roccia.`, da: 'Loris, un soldato del centro grande' },
     libro: { txt: c => `Nel libro delle firme del rifugio, l'ultima pagina: «Stanotte una colonna di fari saliva verso ${c.dir}. Non sono scesi più. Lassù saranno ${c.z} metri, e d'inverno non ci abita nessuno».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: () => 'Mio cugino lavorava in una cava, in montagna. Dopo la cava la strada va avanti ancora, e finisce contro la roccia. Lui diceva che lì dietro i militari ci avevano scavato qualcosa.', da: 'un sopravvissuto' },
     radio: { txt: () => 'Un autista cercava l\'ingresso nella neve: è dove la strada finisce, un piazzale tenuto sgombro, una parete di roccia, le telecamere.', da: 'i militari, alla radio' },
@@ -41,6 +42,7 @@ export const INDIZI = {
   riparo: { // dal bunker al rifugio
     foglio: { txt: c => `Andiamo con gli altri verso un rifugio qui in zona, isolato, con una stufa, lontano dalle strade. Le orme davanti alla porta vanno verso ${c.dir}.`, da: 'il foglio che mi hanno lasciato al bunker' },
     lealisti: { txt: c => `Quando hanno aperto le porte, uno dei nostri è andato con le famiglie. Parlava di un rifugio verso ${c.dir}. Più di così non ha detto, neanche a noi.`, da: 'un lealista' },
+    soldato: { txt: c => `Ivo ha fatto un pezzo di strada con quelli che avevano i ragazzi. Li ha lasciati che andavano verso ${c.dir}, sui ${c.z} metri, a cercare un rifugio con una stufa.`, da: 'Loris, un soldato del centro grande' },
     libro: { txt: c => `Nel libro delle firme, una riga di pochi giorni fa: «Passati in quindici, con dei ragazzi. Ci siamo scaldati e siamo ripartiti verso ${c.dir}. Dicono che là si stia più tranquilli».`, da: 'il libro delle firme di un rifugio' },
     voce: { txt: c => `Un rifugio dove si può stare tranquilli? Mio padre me ne parlava. Sui ${c.z} metri, dove finisce il bosco. D'inverno non ci sale nessuno, ed è per questo che ci andrei anch'io.`, da: 'un sopravvissuto' },
     radio: { txt: c => `Alla radio un soldato diceva che il suo gruppo camminava verso ${c.dir}, con i ragazzi davanti a battere la neve.`, da: 'i militari, alla radio' },

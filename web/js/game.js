@@ -58,6 +58,7 @@ import { DAL, CERCA, PAUSA, probOra, probCerca, minimo, etere, scegliVoce, spezz
 import { CROLLO, T_CROLLO, BANDE_FINE, bandeVicine, bandaIn, bandaDaId, NORD, paga, pedQuota, pedGiorni, raggio, MODI, drawSegno, drawTerritori, PRESIDIO, PRESIDIO_LOOT, AUTO_LOOT, drawPresidio, bidone, CRONACA, crolloTesto } from './societa.js';
 import * as VEND from './vendetta.js';
 import * as FZ from './fazioni.js';
+import * as AC from './accoglienza.js';
 import { ORO, MISSIONI, CATENA, CAMPI, GRADINI, LIVELLI, livello, uomini, passo, bottino, drawCampo, drawRogo, drawSegnale } from './missioni.js';
 import { LUOGHI, INDIZI, giro, noti, certo, zona, consiglio, senzaNomi, cinqueBunker, notteZero } from './indizi.js';
 import { riflessione, VIA_DIARIO, ISOLA_IDEA } from './vianord.js';
@@ -1534,7 +1535,7 @@ function contextActions() {
   { const cp = !e.b && !st.horse && cpVicino(); if (cp) A.push(['hand', cpMil(cp) ? 'Fruga nel presidio abbandonato' : 'Fruga nell\'auto di servizio', cpMil(cp) ? 'Casse sfondate, un camion vuoto' : 'L\'hanno lasciata qui, le portiere aperte', '', () => cpFruga(cp)]); }
   missAzioni(A); abbAzioni(A);
   { const n = !combat && npcs.find(n => soldatoOstile(n) && tiSente(n)); if (n) A.push(['use', 'Alza le mani e parla', `${FZ.FAZ[fazDi(n)].n}: niente scontro`, 'Clic dx', () => treguaPanel(n), true]); }
-  { const n = !foe && npcs.find(n => n.hp > 0 && n.person?.kind === 'militare' && !n.hostile && n.state !== 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6); if (n) A.push(['heal', n.ferito ? 'Soccorri il ferito' : n.capoG ? 'Parla con la Rinaldi' : n.person.faz && !n.cp ? `Parla con i ${FZ.chi(n.person.faz)}` : 'Parla con i militari', n.ferito ? 'Servono delle bende' : n.capoG ? 'Comanda lei, qui' : n.person.faz === 'r' ? 'La loro versione, uno scambio, notizie' : 'Una razione, un medico, notizie', 'Clic dx', () => milPanel(n)]); }
+  { const n = !foe && npcs.find(n => n.hp > 0 && n.person?.kind === 'militare' && !n.hostile && n.state !== 'chase' && Math.hypot(n.x - st.x, n.y - st.y) < 6); if (n) A.push(['heal', n.ferito ? 'Soccorri il ferito' : n.capoG ? 'Parla con la Rinaldi' : n.elia ? 'Parla con il ragazzo' : n.person.faz && !n.cp ? `Parla con i ${FZ.chi(n.person.faz)}` : 'Parla con i militari', n.ferito ? 'Servono delle bende' : n.capoG ? 'Comanda lei, qui' : n.elia ? 'Ti aspettava' : n.person.faz === 'r' ? 'La loro versione, uno scambio, notizie' : 'Una razione, un medico, notizie', 'Clic dx', () => milPanel(n)]); }
   if (st.water < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'acqua' && ITEMS[k].food)) A.push(['drop', 'Hai sete: bevi', 'Dallo zaino', 'I', 'i']);
   if (st.food < 25 && Object.keys(st.inv).some(k => ITEMS[k]?.cat === 'cibo' && ITEMS[k].food && !ITEMS[k].rad)) A.push(['food', 'Hai fame: mangia', 'Dallo zaino', 'I', 'i']);
   if (st.drone || (st.scout?.end ?? -1e9) > st.t - 60) A.push(['drone', st.drone ? 'Drone in volo: guarda la ripresa' : 'Cosa ha visto il drone', scoutTxt(), '', openScout]);
@@ -2294,7 +2295,7 @@ function scorgi() {
   if (isPocket(st.x)) return; const x = gx(), y = gy(), R = dayLight() >= .5 ? 60 : 20;
   for (const b of realBldsIn(x - R, y - R, x + R, y + R)) { if (!SCORTI.has(b.kind) || daCasa(...bCenter(b)) < 3500) continue; const V = st.scorti ||= [], k = bKey(b); if (!V.includes(k)) { V.push(k); if (V.length > 300) V.shift(); } }
 }
-const SUPERATI = ['frattura', 'lealisti', 'isola', 'piazza', 'provinciale', 'centro', 'lago', 'lagonord', 'kayak', 'staffetta']; // mete che la storia può far cadere: allora cade anche la freccia
+const SUPERATI = ['frattura', 'elia', 'lealisti', 'isola', 'piazza', 'provinciale', 'centro', 'lago', 'lagonord', 'kayak', 'staffetta']; // mete che la storia può far cadere: allora cade anche la freccia
 function metaSuperata(L2) {
   const g = st.goal; if (!g) return; const id = g.z === 'centro' ? 'centro' : g.id || (g.n === 'L\'isola sul fiume' ? 'isola' : '');
   if ((SUPERATI.includes(id) || /^(faz|banda):/.test(id)) && !L2.some(m => m.id === id)) { log(`«${g.n}» non è più un obiettivo.`, '#9fb3a0'); st.goal = null; st.route = []; save(); }
@@ -2308,7 +2309,7 @@ function raggiuntiStep(dt) { // sei arrivato in una delle mete, anche senza aver
 // le mete di adesso più i posti dove sei stato e che non sono più una meta. Quello che si sposta o finisce (missioni, animali, barche) non resta
 function goalsTutti() {
   const G2 = goalsList();
-  for (const r of [...st.raggiunti || []].reverse()) if (!/^(miss:|banda:|faz:|frattura|animali|kayak|pilota|aereo|barca|barconi|casa$|al-?\d)/.test(r.k) && !G2.some(g => Math.hypot(g.x - r.x, g.y - r.y) < (metaK(g.id) === r.k ? metaR(r.k) : 2)))
+  for (const r of [...st.raggiunti || []].reverse()) if (!/^(miss:|banda:|faz:|frattura|elia|animali|kayak|pilota|aereo|barca|barconi|casa$|al-?\d)/.test(r.k) && !G2.some(g => Math.hypot(g.x - r.x, g.y - r.y) < (metaK(g.id) === r.k ? metaR(r.k) : 2)))
     G2.push({ id: `${r.k}:${Math.round(r.x)},${Math.round(r.y)}`, n: r.n, why: `Ci sei stato il giorno ${day(r)}.`, x: r.x, y: r.y, visto: 1, ex: 1, ...(r.rif ? { rif: r.rif } : {}) });
   return G2;
 }
@@ -2349,6 +2350,7 @@ function goalsList() { // visto: ci sei già stato
   else if (luogoNoto('centro') && !st.grande && !st.bunker1 && !certo(st, 'bunker')) add3('centro', 'centro', `Dove hanno portato la gente dei paesi: un capannone e delle tende, sulle colline a nord. Ci sono i registri con i nomi. ${consiglio(st, 'centro') || 'Avvicinati piano: non sai chi c\'è ancora.'}`);
   campiNoti().forEach(([c, i]) => { add2('campo:' + i, ABB.CAMPI[i].n, c.v !== undefined ? 'Ci sei già stato. Chi è rimasto fuori quella notte è ancora lì.' : i < 2 ? 'Uno dei campi messi in piedi il giorno zero lungo la strada verso nord. Forse qualcuno ha lasciato scritto dove sono andati.' : 'I camion con i superstiti sono passati da quella parte. Forse qualcuno ha lasciato scritto dove andavano.', [c.x, c.y], c.v !== undefined); if (!c.lot) G2[G2.length - 1].r = 600; });
   const fr = st.frattura, dopoG = fraTempo() === 'dopo';
+  if (eliaAt()) { add2('elia', AC.E_TITOLO, AC.metaElia(st), eliaAt(), st.accG.elia?.fam); G2[G2.length - 1].resta = 1; }
   if (fr?.t && !fr.vero) { add2('frattura', 'Che cosa è successo al centro grande?', `Vuoto, tranne i reazionari che lo tengono. ${FZ.contoF(st)} Guarda i segni fra il cancello e le tende, e parla con chi comanda.`, grandeAt()); G2[G2.length - 1].resta = 1; }
   else if (fr?.vero) add2('grande', LUOGHI.grande.n, `Lo tengono i reazionari. I tuoi sono partiti da qui con i lealisti, la notte in cui i soldati si sono sparati.`, grandeAt(), 1);
   else if (st.grande && dopoG && (st.faz?.sa || day() >= 9)) { add2('frattura', 'Tornare al centro grande', st.faz?.sa ? 'L\'altra volta ti avevano fermato al cancello, e dentro si litigava. Adesso le divise si sono divise: chi lo tiene, e dove sono i rifugiati?' : 'L\'altra volta ti avevano fermato al cancello. Da allora è cambiato tutto: vale la pena tornare a vedere.', grandeAt()); G2[G2.length - 1].resta = 1; }
@@ -2677,8 +2679,8 @@ function centriStep(dt) {
   const g = grandeAt(), d = distTo(...g); if (d > 900 || troppoPresto()) return;
   if (!st.grandeLot) { const l = lottoLibero(g[0], g[1], d, GRANDE_L, 26); if (l) { st.grandeLot = l; zonaSync(); sposta(g, grandeAt()); } else if (d < 200) centriT = -8; return; }
   const T = fraTempo(); if (T === 'notte') { if (saidOnce('fraNotte')) { log(FZ.ARRIVO.notte, '#d0643a'); racconta(st, 'fraNotte', 'Al centro grande sparano. Fra i soldati, dentro le tende. Mi sono fermato lontano ad aspettare che finisse.', luogo()); } return; }
-  if (T === 'dopo') { campiSiti(); if (d < 160) fraUomini(); if (!st.frattura?.t && d < 12 && inPace()) return fraArrivo(); if (FZ.capita(st) && st.frattura.t && !st.frattura.vero) fraVero(); return; }
-  if (!st.grande && d < 9 && inPace()) grandeArrivo();
+  if (T === 'dopo') { campiSiti(); if (d < 160) fraUomini(); if (accStep(d)) return; if (FZ.capita(st) && st.frattura.t && !st.frattura.vero) fraVero(); return; }
+  if (!st.grande && d < AC.ALT_R && altPronto()) { path = null; keys = {}; grandeArrivo(); }
 }
 function campoVisto(i) {
   const c = st.campi[i]; c.v = st.t; if (st.goal?.id === 'campo:' + i) st.goal = null; sting('discover'); racconta(st, 'campo' + i, ABB.CAMPI[i].mio, luogo()); const l = i < 2 && !luogoVisto('centro') ? 'centro' : 'grande', t = indizio(l, 'campo', { zitto: 1 }); save();
@@ -2718,7 +2720,7 @@ function meteCarta() {
   goal.fisso = !st.home && !!st.homeAt; return { mete, goal };
 }
 // gli obiettivi nuovi, per argomento: prima la storia, poi chi comanda (solo quello che hai scoperto), poi il resto
-const STORIA = new Set(['centro', 'perche', 'campo', 'grande', 'frattura', 'lealisti', 'confine', 'bk', 'riparo', 'staffetta', 'piazza', 'provinciale', 'nord', 'lago', 'lagonord']);
+const STORIA = new Set(['centro', 'perche', 'campo', 'grande', 'frattura', 'elia', 'lealisti', 'confine', 'bk', 'riparo', 'staffetta', 'piazza', 'provinciale', 'nord', 'lago', 'lagonord']);
 const TEMI = [['La tua famiglia', g => STORIA.has(g.id.split(':')[0])], ['Missioni', g => g.id.startsWith('miss:')], ['Chi comanda', g => /^(faz|banda):/.test(g.id)], ['Posti utili', () => true]];
 function openGoals(first) {
   const L2 = goalsTutti(), lontano = g => Math.hypot(g.x - gx(), g.y - gy()), nuovi = L2.filter(g => !g.visto), visti = L2.filter(g => g.visto).sort((a, b) => !!a.ex - !!b.ex || lontano(a) - lontano(b)), qui = visti.filter((g, i) => !g.ex || i < 10 && lontano(g) < 10000), altri = visti.filter(g => !qui.includes(g));
@@ -5943,7 +5945,7 @@ function fazVoto(f, v, perche) { // come ti vedono cambia; se diventi un nemico,
   F[f] = Math.max(-8, Math.min(8, (F[f] || 0) + v));
   if (T && (v < 0 || !fazNemico(f))) { delete F.tregua[f]; if (v < 0) (F.rotta ||= {})[f] = st.t; else { log(`Hai fatto pace: ${e.n.toLowerCase()} non ti considerano più un nemico.`, '#8fb36a'); racconta(st, '', `Ho fatto pace con ${f === 'l' ? 'i lealisti' : 'i reazionari'}. Ho alzato le mani, e mi hanno ascoltato.`, luogo()); } }
   if (perche) log(perche, v < 0 ? '#d04a3a' : '#8fb36a');
-  if (!era && fazOstile(f)) { log(`${e.n} adesso ti considerano un nemico. Ci vorrà del tempo.`, '#d04a3a'); racconta(st, '', `${e.n} mi considerano un nemico. Dove li vedo, devo cambiare strada.`, luogo()); for (const n of npcs) if (n.person?.faz === f && !n.grande && !n.ferito && !ceduto(n)) n.hostile = true; }
+  if (!era && fazOstile(f)) { log(`${e.n} adesso ti considerano un nemico. Ci vorrà del tempo.`, '#d04a3a'); racconta(st, '', `${e.n} mi considerano un nemico. Dove li vedo, devo cambiare strada.`, luogo()); for (const n of npcs) if (n.person?.faz === f && !n.grande && !n.elia && !n.ferito && !ceduto(n)) n.hostile = true; }
   save();
 }
 // ---------- la tregua: le mani in alto, e si parla anche da nemici ----------
@@ -5972,7 +5974,7 @@ function treguaPanel(n) {
 function treguaFinita() { // il giorno è passato senza un gesto
   const T = st.faz?.tregua; if (T) for (const f in T) if (T[f] <= st.t) { delete T[f]; if (!fazNemico(f)) continue; log(`La tregua con ${f === 'l' ? 'i lealisti' : 'i reazionari'} è finita.`, '#d04a3a'); for (const m of npcs) if (soldato(m) && fazDi(m) === f && !m.grande && !m.ferito && !ceduto(m)) m.hostile = true; }
 }
-const fazCaduto = n => { if (n.fpost) { const P = fazS().persi ||= {}; P[n.fpost] = (P[n.fpost] || 0) + 1; } if (n.grande) (st.frattura ||= { v: {} }).persi = (st.frattura.persi || 0) + 1; }; // un posto si svuota solo se li perde quasi tutti
+const fazCaduto = n => { if (n.fpost) { const P = fazS().persi ||= {}; P[n.fpost] = (P[n.fpost] || 0) + 1; } if (n.grande) (st.frattura ||= { v: {} }).persi = (st.frattura.persi || 0) + 1; if (n.elia) eliaFine('morto'); }; // un posto si svuota solo se li perde quasi tutti
 const fazAiuti = new Set(); // gli scontri in cui hai già preso le parti di qualcuno
 function fazColpito(n, morto) { // l'hai attaccato tu, e l'hanno visto
   const f = n.person?.faz, sc = schiera(n) || n.lato; if (n.ignoto) return;
@@ -6096,7 +6098,7 @@ function feritoPanel(n) {
 }
 function fazPanel(n, detto = '') {
   const p = n.person, f = p.faz, F = fazS(), e = FZ.FAZ[f], v = F[f] || 0; if (n.ferito) return feritoPanel(n); if (soldatoOstile(n)) return treguaPanel(n); fazSa('voce'); n.state = 'wary'; n.calm = 6; meet(p);
-  if (n.capoG) return rinaldiPanel(n); const oggi = k => F[k + f] === day(), med = ['bende', 'disinfettante', 'antibiotici', 'antidolorifici', 'kit_medico'].find(k => has(k)), malato = st.bleed || st.hp < 70;
+  if (n.elia) return eliaPanel(n); if (n.grande && (!st.accG || st.accG.esito === 'fuori')) return altPanel(); if (n.capoG) return rinaldiPanel(n); const oggi = k => F[k + f] === day(), med = ['bende', 'disinfettante', 'antibiotici', 'antidolorifici', 'kit_medico'].find(k => has(k)), malato = st.bleed || st.hp < 70;
   const row = (id, a, b, l, dis) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-m="${id}" ${dis ? 'disabled' : ''}>${l}</button></div></div>`;
   openModal(f === 'l' ? 'Un lealista' : 'Un reazionario', `<p>${esc(p.name)}, ${esc(p.role)}. ${p.clues[0]} ${esc(p.story)}</p>${detto ? `<p>${detto}</p>` : ''}<p class="need">${e.n}: ${fazCome(f).toLowerCase()}</p><div class="list">
     ${row('parla', f === 'l' ? 'Chiedi degli altri, i reazionari' : 'Chiedi degli altri, i lealisti', 'Come la raccontano loro.', 'Parla')}
@@ -6120,15 +6122,18 @@ function fazPanel(n, detto = '') {
 }
 // ---------- il centro grande dopo la frattura ----------
 const fraAngolo = () => st.grandeLot && [st.grandeLot[0] * L, st.grandeLot[1] * L];
-function fraArrivo() {
+function fraEntra() { // da adesso il posto è tuo da guardare: i segni si accendono
   const primo = !st.grande; st.frattura = { ...(st.frattura || {}), t: st.t, v: st.frattura?.v || {} }; if (!primo) st.grandePrima = 1; st.grande ??= st.t; zonaSync(); if (st.goal?.z === 'grande' || ['grande', 'frattura'].includes(st.goal?.id)) st.goal = null;
   sting('discover'); racconta(st, 'frattura', FZ.ARRIVO.diario(st), luogo()); indizio('bunker', 'carta', { zitto: 1 }); fazSa('grande'); save();
-  openModal(FZ.ARRIVO.titolo, FZ.ARRIVO.html(st) + '<div class="row"><button class="pri" id="grK">Continua</button></div>', b => { b.querySelector('#grK').onclick = closeModal; });
+}
+function fraArrivo(prima = '', poi = '') { // prima: come è andata al cancello · poi: il foglietto
+  fraEntra();
+  openModal(FZ.ARRIVO.titolo, (prima === AC.VUOTO ? prima : prima + FZ.ARRIVO.html(st) + poi) + '<div class="row"><button class="pri" id="grK">Continua</button></div>', b => { b.querySelector('#grK').onclick = closeModal; });
   log('Il centro grande è vuoto: lo tengono i reazionari. I rifugiati li hanno portati a nord. Guarda in giro.', '#e8d27a');
 }
 const fraPunti = () => { const o = st.frattura && !st.frattura.vero && !isPocket(st.x) && fraAngolo(); return !o || distTo(...grandeAt()) > 130 ? [] : Object.entries(FZ.FRATTURA).filter(([k]) => st.frattura.v[k] === undefined).map(([k, S]) => [k, o[0] + S.x, o[1] + S.y]); };
 function fraGuarda(k) {
-  const S = FZ.FRATTURA[k], A = st.frattura; A.v[k] = st.t; passTime(5); if (st.hp <= 0) return; racconta(st, 'fra:' + k, S.mio, luogo()); sting('discover');
+  const S = FZ.FRATTURA[k], A = st.frattura; A.v[k] = st.t; A.t ??= st.t; passTime(5); if (st.hp <= 0) return; racconta(st, 'fra:' + k, S.mio, luogo()); sting('discover');
   if (k === 'registro') for (const i of [3, 4]) if ((st.fam || 0) <= i) { diaryAdd('famiglia', FAMILY[i], 'il registro del centro grande'); st.fam = i + 1; }
   if (k === 'registro') diaryAdd('famiglia', S.mio, 'il registro del centro grande'); save(); const ora = FZ.capita(st);
   openModal(S.n, S.html + `<p class="need">${ora ? 'Adesso i pezzi stanno insieme.' : `${FZ.contoF(st)} È nel diario (J).`}</p><div class="row"><button class="pri" id="abK">Continua</button></div>`, b => { b.querySelector('#abK').onclick = () => { closeModal(); if (ora) fraVero(); }; });
@@ -6137,9 +6142,76 @@ function fraVero() {
   if (st.frattura.vero) return; st.frattura.vero = st.t; if (st.goal?.id === 'frattura') st.goal = null; fazS().cap ??= st.t; racconta(st, 'fraVero', FZ.VERITA.diario(st), luogo()); racconta(st, 'fazioni', FZ.CAPITOLO.diario, luogo()); sting('level'); save();
   openModal(FZ.VERITA.titolo, FZ.VERITA.html(st), () => { }); log('Hai capito che cosa è successo al centro grande. È nel diario (J).', '#e8d27a');
 }
-function rinaldiPanel(n) {
-  const prima = !st.frattura?.capo; (st.frattura ||= { v: {} }).capo ??= st.t; fazS().sentite.r ||= 1; if (prima) { fai(10); racconta(st, 'rinaldi', 'Al centro grande comanda una donna, la Rinaldi. Era tenente. Dice che l\'ordine era di portare via i rifugiati e lasciare le armi chiuse, e che metà di loro si è rifiutata. Chi ha sparato per primo non lo sa.', luogo()); save(); }
-  openModal('La Rinaldi', FZ.RINALDI[prima ? 'prima' : 'poi'] + '<div class="row"><button class="pri" id="riK">Vattene</button></div>', b => { b.querySelector('#riK').onclick = closeModal; });
+function rinaldiPanel(n, detto = '') {
+  const prima = !st.frattura?.capo, E = st.accG?.elia; (st.frattura ||= { v: {} }).capo ??= st.t; fazS().sentite.r ||= 1; if (prima) { fai(10); racconta(st, 'rinaldi', 'Al centro grande comanda una donna, la Rinaldi. Era tenente. Dice che l\'ordine era di portare via i rifugiati e lasciare le armi chiuse, e che metà di loro si è rifiutata. Chi ha sparato per primo non lo sa.', luogo()); save(); }
+  const row = (id, a, b) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-r="${id}">Chiedi</button></div></div>`;
+  openModal('La Rinaldi', (detto || FZ.RINALDI[prima ? 'prima' : 'poi'] + (E?.esito === 'resta' ? AC.R_ELIA.resta : '')) + `<div class="list">${Object.entries(AC.R_DOMANDE).map(([k, [a, b]]) => row(k, a, b)).join('')}${E?.notte && !E.esito ? row('elia', 'Dille che l\'armeria l\'ha aperta Loris', 'I reazionari te ne saranno grati. Lui no.').replace('>Chiedi<', '>Diglielo<') : ''}</div><div class="row"><button class="pri" id="riK">Vattene</button></div>`, b => {
+    b.querySelector('#riK').onclick = closeModal;
+    b.querySelectorAll('[data-r]').forEach(x => x.onclick = () => { const k = x.dataset.r; closeModal(); if (k !== 'elia') { fai(3); return st.hp > 0 ? rinaldiPanel(n, AC.R_DOMANDE[k][2](st)) : die(); }
+      eliaFine('denuncia'); st.rep = (st.rep || 0) - 2; add('mun9', 10); add('cartucce', 4); fazVoto('r', 2, 'I reazionari ti considerano uno di cui fidarsi.'); rinaldiPanel(n, AC.R_ELIA.denuncia); }); });
+}
+// ---------- L'ACCOGLIENZA AL CENTRO GRANDE ----------
+// l'alt al cancello e il ragazzo alla breccia: testi e stato (st.accG) in accoglienza.js. Vale anche per chi c'era già stato
+const altPronto = () => view === 'local' && !(modalOpen || combat || perf || pesca || bino || aim || st.boat || st.su || isPocket(st.x)) && !npcs.some(n => n.state === 'chase' && n.hp > 0);
+const fraDentro = () => { const o = fraAngolo(); return !!o && st.x > o[0] && st.y > o[1] && st.x < o[0] + L * GRANDE_L && st.y < o[1] + L * GRANDE_L; };
+const eliaCasa = () => { const o = st.accG && st.accG.elia?.esito === 'resta' && fraAngolo(); return o ? [o[0] + AC.TAZZA[0], o[1] + AC.TAZZA[1]] : eliaAt(); };
+const eliaAt = () => { const o = st.accG && !st.accG.elia?.esito && fraTempo() === 'dopo' && fraAngolo(); return o ? [o[0] + AC.ELIA[0], o[1] + AC.ELIA[1]] : null; };
+const fraVuoto = () => (st.frattura?.persi || 0) > FZ.POSTI_G.length;
+function accStep(d) { // true: si è aperto qualcosa
+  const A = st.accG, dentro = fraDentro(); if (d < 160) eliaUomo();
+  if (d < 75 && d > AC.ALT_R && !A && !dentro && !fraVuoto() && !st.frattura?.ostile && saidOnce('altG')) { log(AC.AVVISO, '#e8d27a'); sting('danger'); }
+  if (A?.esito === 'fuori' && d > AC.LONTANO_R && !dentro) A.lontano = 1;
+  if (!altPronto()) return false;
+  if (fraVuoto()) { if (st.frattura.t || !(d < AC.ALT_R || dentro)) return false; ferma(); fraArrivo(AC.VUOTO); return true; }
+  if (st.frattura?.ostile) return false; // li hai attaccati: prima bisogna alzare le mani (treguaPanel)
+  if (!A ? d < AC.ALT_R || dentro : A.esito === 'fuori' && A.lontano && d < AC.ALT_R && !dentro) { altPanel(); return true; }
+  if (A?.esito === 'fuori' && dentro) { const n = npcs.find(n => n.grande && n.hp > 0 && Math.hypot(n.x - st.x, n.y - st.y) < 18 && tiVede(n)); if (n) { accVisto(); return true; } }
+  return false;
+}
+const ferma = () => { path = null; action = null; keys = {}; };
+function altPanel() {
+  ferma(); sting('danger'); const A = st.accG, sa = (st.faz?.r || 0) >= 1 || !!st.faz?.sentite?.r || Object.keys(st.faz?.note || {}).some(k => k[0] === 'r');
+  const row = (id, a, b, l) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-a="${id}">${l}</button></div></div>`;
+  openModal(AC.ALT.titolo, AC.ALT.html({ arma: wielded() !== 'pugni', ritorno: !!st.frattura?.t && !A, ancora: !!A }) + `<div class="list">
+    ${row('vero', 'Alza le mani e di\' la verità', 'Cerchi la tua famiglia. Sono passati di qui.', 'Parla')}
+    ${row('falso', 'Menti: di\' che ti mandano i loro', sa ? 'Hai sentito come parlano: puoi reggere qualche domanda.' : 'Di loro non sai quasi niente. Se fanno domande, ti scoprono.', 'Menti')}
+    ${row('via', 'Fai un passo indietro', 'Nessuno ti segue. Puoi tornare quando vuoi.', 'Vattene')}</div>`, b => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { closeModal(); accScelta(x.dataset.a, sa); }));
+}
+function accScelta(a, sa) {
+  const modo = a === 'falso' && !sa ? 'scoperto' : a, dentro = modo === 'vero' || modo === 'falso', primo = !st.accG, foglio = !primo ? '' : modo === 'via' ? AC.SASSO : AC.FOGLIETTO;
+  st.accG = { ...(st.accG || {}), t: st.accG?.t ?? st.t, esito: dentro ? 'dentro' : 'fuori', modo, lontano: 0 }; if (dentro) { st.wield = 'pugni'; st.hidden = false; }
+  if (modo === 'falso') { add('mun9', 6); add('cartucce', 3); } if (primo) racconta(st, 'accG', AC.DIARIO[modo], luogo()); fai(5); if (st.hp <= 0) return die(); eliaUomo();
+  const T = { vero: AC.VERO, falso: AC.FALSO, scoperto: AC.SCOPERTO, via: AC.VIA }[modo], seguire = () => { if (primo && !st.goal && eliaAt()) goalGo({ id: 'elia', n: AC.E_TITOLO, x: eliaAt()[0], y: eliaAt()[1] }); save(); };
+  if (dentro && !st.frattura?.t) { fraArrivo(T, foglio); return seguire(); }
+  if (!dentro && fraDentro()) fuoriDalCancello(); seguire();
+  openModal(dentro ? 'Ti lasciano entrare' : 'Fuori dal cancello', T + foglio + '<div class="row"><button class="pri" id="acK">Continua</button></div>', b => { b.querySelector('#acK').onclick = closeModal; });
+}
+function fuoriDalCancello() { const [x, y] = grandeAt(), q = findSpot(Math.floor(x), Math.floor(y) + 6); st.x = q[0] + .5; st.y = q[1] + .5; env = null; ferma(); }
+function accVisto() { // eri stato cacciato, e ti trovano dentro
+  const A = st.accG, k = Math.min(1, A.visto || 0); A.visto = (A.visto || 0) + 1; A.lontano = 0; fuoriDalCancello(); if (k) st.hp = Math.max(1, st.hp - 8); sting('danger'); save();
+  openModal('Ti hanno visto', AC.VISTO[k] + '<p class="need">Di notte, o abbassandoti, ti vedono da meno lontano. Oppure torna al cancello e parla.</p><div class="row"><button class="pri" id="acK">Continua</button></div>', b => { b.querySelector('#acK').onclick = closeModal; });
+}
+function eliaUomo() {
+  const h = eliaCasa(), c = npcs.find(n => n.elia); if (h && c && c.hp > 0 && Math.hypot(c.x - h[0], c.y - h[1]) > 5 && Math.hypot(c.x - st.x, c.y - st.y) > 25) [c.x, c.y] = h; // fra le tende si perderebbe: ci arriva quando non guardi
+  if (!h || c) return;
+  const n = fazUomo('r', ...h, { elia: 1, presidio: 1, home: h, tx: h[0], ty: h[1], hostile: false }); Object.assign(n.person, { name: 'Loris', role: 'soldato semplice', fem: false }); n.ov = { ...n.ov, n: 'Loris' };
+}
+function eliaFine(come) { // via, resta, denuncia, morto
+  const E = (st.accG ||= { t: st.t, esito: 'dentro', modo: 'vero' }).elia ||= {}; if (E.esito) return; E.esito = come; if (st.goal?.id === 'elia') st.goal = null; racconta(st, 'eliaFine', AC.E_DIARIO[come], luogo());
+  for (const n of npcs) if (n.elia && n.hp > 0) { if (come === 'resta') { n.home = eliaCasa(); [n.tx, n.ty] = n.home; n.t = 9; continue; } n.elia = 0; n.home = null; n.presidio = 0; n.state = 'leave'; n.calm = 1e6; } save();
+}
+function eliaPanel(n, detto = '') {
+  const A = st.accG, E = A.elia ||= {}, prima = !E.t; if (E.esito) return openModal('Loris', AC.E_DOPO + '<div class="row"><button class="pri" id="elK">Vattene</button></div>', b => { b.querySelector('#elK').onclick = closeModal; }); let h = detto || (prima ? AC.E_PRIMA : AC.E_ANCORA); E.t ??= st.t; if (st.goal?.id === 'elia') st.goal = null;
+  if (A.esito === 'fuori') { A.esito = 'dentro'; A.modo = 'fascia'; h += AC.E_FASCIA; if (!st.frattura?.t) { fraEntra(); h += '<p class="need">Adesso puoi girare per il centro: i segni da guardare sono indicati in oro. La Rinaldi, che comanda, è vicino al fuoco.</p>'; } } save();
+  const row = (id, a, b, l) => `<div class="it"><div>${a}<small>${b}</small></div><div class="row"><button data-e="${id}">${l}</button></div></div>`, tutto = E.fam && E.notte;
+  openModal('Loris', h + (tutto ? AC.E_SCELTA : '') + `<div class="list">${row('fam', 'Chiedi della tua famiglia', E.fam ? 'Fattelo raccontare ancora.' : 'Li ha caricati lui, sul camion.', 'Chiedi')}${row('notte', 'Chiedi di quella notte', E.notte ? 'Te l\'ha già detto.' : 'Chi ha aperto l\'armeria?', 'Chiedi')}
+    ${tutto ? row('via', '«Vattene stanotte, da qui»', 'Lascia i reazionari. I lealisti lo verranno a sapere.', 'Digli') + (st.frattura?.persi ? '' : row('resta', '«Di\' la verità alla Rinaldi»', 'Resta, e se ne prende la colpa.', 'Digli')) : ''}</div><div class="row"><button class="pri" id="elK">Vattene</button></div>`, b => {
+    b.querySelector('#elK').onclick = closeModal;
+    b.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { const k = x.dataset.e; closeModal(); fai(5); if (st.hp <= 0) return die();
+      if (k === 'fam') { E.fam ??= st.t; racconta(st, 'eliaFam', AC.E_DIARIO.fam, luogo()); const l = st.bk?.partiti ? 'riparo' : 'bunker', t = indizio(l, 'soldato', { zitto: 1 }); save(); return eliaPanel(n, AC.E_FAM(st) + AC.E_DOVE(st, t || '') + (t ? `<p class="need">${zonaTxt(l)} È sulle mappe (M) e nel diario (J).</p>` : '')); }
+      if (k === 'notte') { E.notte ??= st.t; racconta(st, 'eliaNotte', AC.E_DIARIO.notte, luogo()); save(); return eliaPanel(n, AC.E_NOTTE); }
+      eliaFine(k); if (k === 'via') { add('razione', 2); add('mun9', 8); add('antibiotici', 1); st.rep = (st.rep || 0) + 1; fazVoto('l', 1); } else fazVoto('r', 1);
+      openModal('Loris', AC.E_ESITO[k] + (k === 'via' ? '<p class="need">Nel sacchetto: due razioni, otto proiettili da 9 mm e una scatola di antibiotici.</p>' : '') + '<div class="row"><button class="pri" id="elK">Continua</button></div>', q => { q.querySelector('#elK').onclick = closeModal; }); }); });
 }
 function fraUomini() { // chi tiene il centro
   const o = fraAngolo(); if (!o || fraTempo() !== 'dopo' || npcs.some(n => n.grande)) return; const persi = st.frattura?.persi || 0, os = !!st.frattura?.ostile, P = [FZ.CAPO_G, ...FZ.POSTI_G]; let g = 0;
@@ -6155,6 +6227,7 @@ function fazLuci(lights, s, rox, roy) {
   for (const [x, y] of L2) lights.push({ x: x * s - rox, y: y * s - roy, r: s * 8 * (.96 + .04 * Math.sin(performance.now() / 90)), k: .9, warm: true });
 }
 function fazSegni(c, s, rox, roy, now) {
+  { const q = eliaAt(); if (q && !st.accG.elia?.fam && distTo(...q) < 40) drawSegnale(c, q[0] * s - rox, (q[1] - 1.4) * s - roy, s, now, .9); }
   for (const [, x, y] of fraPunti()) if (distTo(x, y) < 40) drawSegnale(c, x * s - rox, (y - .3) * s - roy, s, now, .9);
   traccianti = traccianti.filter(t => now - t.t < 130); if (!traccianti.length) return; c.save(); c.lineCap = 'round';
   for (const t of traccianti) { const k = (now - t.t) / 130, X = v => t.x + (t.ex - t.x) * v, Y = v => t.y + (t.ey - t.y) * v, a = Math.max(0, k - .25), b = Math.min(1, k + .3); c.strokeStyle = 'rgba(255,226,150,.9)'; c.lineWidth = Math.max(1.5, s * .06); c.beginPath(); c.moveTo(X(a) * s - rox, Y(a) * s - roy); c.lineTo(X(b) * s - rox, Y(b) * s - roy); c.stroke();
@@ -12376,7 +12449,7 @@ Object.assign(window.dbg, { vend: { step: () => { vendT = 0; vendStep(1); }, blo
 Object.assign(window.dbg, { mind: { tuVisto, pauraDi, menteDi, decidi, applica, trattaFine, resaPanel, viaRoute, gridaPorta, setVia, setResa } });
 Object.assign(window.dbg, { ignoto: { sa: n => saDiTe(n), occhio: n => occhio(n), vede: n => tiVede(n), scontro: () => combat }, startAim: n => startAim(n), endAim: () => endAim(), aimShoot: () => aimShoot(), aimNext: k => aimNext(k), aimNow: () => aim, aimW: () => aimW(), canSee: n => canSee(n), hitChance: n => hitChance(n, aimW()), alertNear: r => alertNear(r), toScreen: (x, y) => [(x * lastView.s - lastView.ox) * lastView.k, (y * lastView.s - lastView.oy) * lastView.k], trapStep: dt => trapStep(dt), trapHours: () => trapHours(), trapPanel: (x, y) => structPanel(x, y, structAt(x, y).id), trapRaid: (b, n, t) => trapRaid(b, n, t), raidStart: b => raidStart(b, false), presoPanel: n => presoPanel(n), recipe: (id, x, y) => { place = { r: RECIPES.find(r => r.struct === id) }; placeStruct(x, y); } });
 
-Object.assign(window.dbg, { faz: { FZ, S: fazS, posti: r => postiFaz(r), step: () => { fazT = 0; fazStep(1); }, scontro: c => scontroNasce(c), sa: c => fazSa(c), voce: () => fazVoce(), voto: (f, v) => fazVoto(f, v), ora: () => scontroOra, panel: n => fazPanel(n), clicParla, soldatoOstile, tregua, dx: (x, y) => onRightClick(x, y), act: a => cbAct(a), xy: p => postoXY(p), punti: () => fraPunti(), guarda: k => fraGuarda(k), angolo: () => fraAngolo(), zona: () => zonaFaz(...km()), schiera, inScena: () => inScena(), goals: () => goalsList() } });
+Object.assign(window.dbg, { faz: { FZ, S: fazS, posti: r => postiFaz(r), step: () => { fazT = 0; fazStep(1); }, scontro: c => scontroNasce(c), sa: c => fazSa(c), voce: () => fazVoce(), voto: (f, v) => fazVoto(f, v), ora: () => scontroOra, panel: n => fazPanel(n), clicParla, soldatoOstile, tregua, dx: (x, y) => onRightClick(x, y), act: a => cbAct(a), xy: p => postoXY(p), punti: () => fraPunti(), guarda: k => fraGuarda(k), acc: { AC, step: () => { centriT = 9; centriStep(0); }, elia: () => eliaAt(), dentro: () => fraDentro() }, angolo: () => fraAngolo(), zona: () => zonaFaz(...km()), schiera, inScena: () => inScena(), goals: () => goalsList() } });
 
 // ================= AVVIO =================
 (async () => {

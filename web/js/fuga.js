@@ -6,13 +6,13 @@
 //             bordo: il barcone su cui stanno, scende: vengono a terra con te, fer: { id: quando }, agg: ti hanno aspettato sulla riva, arr: la prima volta a bordo }
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
 export const ASCOLTO = 40;          // minuti dopo che la porta si è aperta: prima si abbracciano
-export const TREGUA_FAM = 5 * 60;   // quando arrivano i primi da te
+export const TREGUA_FAM = 3 * 60;   // quando arrivano i primi da te
 export const AL_RIFUGIO = 12 * 60;  // e quando tornano al rifugio, se i tuoi sono ancora lì
 export const RITORNO = 30 * 60;     // poi ogni quanto
 export const FAM_KG = 45, FERITA = .035; // chilogrammi a testa; probabilità ogni mezzo secondo, se uno di loro li ha a tiro
 export const quantiRif = (n, facile) => Math.min(6, 4 + n) - (facile ? 1 : 0);
 
-export const SUPERSTITE = 'Uno però era rimasto in disparte. Lo vedi solo adesso, già lontano fra gli alberi: corre, e sulla schiena ha una radio con l\'antenna alzata.';
+export const SUPERSTITE = 'Uno però era rimasto in disparte. Lo vedi solo adesso, già lontano fra gli alberi: corre, e sulla schiena ha una radio con l\'antenna alzata. Corre e parla. Qualcuno, da qualche parte, lo sta ascoltando.';
 // k: 'armi' ne hai uccisi, 'paura' sono scappati, 'patto' li hai pagati; chi: 'gia' ti cercava per il fratello, 'qui' il fratello è morto al rifugio, '' il fratello è vivo
 const RACCONTA = { armi: '«È uscito dal nulla. Un uomo. Uno solo. Li ha ammazzati tutti.»', paura: '«È uscito dal nulla. Un uomo. Uno solo. Sono scappati tutti, li ha fatti scappare lui.»', patto: '«È uscito dal nulla. Un uomo. Uno solo. Li ha comprati con da mangiare, e se ne sono andati tutti.»' };
 const RISPONDE = { gia: ['«Com\'era fatto?»', 'L\'altro descrive una giacca. Poi un modo di camminare. È la tua giacca. È il tuo modo di camminare.', '«È lui», dice la voce, piano. «Quello di mio fratello.»'],
@@ -22,7 +22,7 @@ export const RADIO = {
   t: 'La radio',
   html: (k, chi, barca, qui) => p((qui ? 'Il soldato alza una mano, e smettono tutti di parlare. Dalla sua radio' : 'Vi fermate tutti insieme. Dalla radio che vi ha lasciato il soldato') + ' esce una voce spezzata, col fiato corto. È uno di quelli che stavano qui fuori.', RACCONTA[k],
     'Risponde un\'altra voce, tranquilla. <strong>La chiamano il Maggiore.</strong>', ...RISPONDE[chi], '«E dentro chi c\'era?»', '«Una donna, dei ragazzi. Sono i suoi.»',
-    '<strong>«Allora non cercate più solo lui. Tutta la famiglia. Finché ne resta uno in piedi, nessuno di voi dorme.»</strong>', 'Poi più niente. Nessuno si muove. Lei sta già tirando su la cerniera al più piccolo.',
+    '<strong>«Allora non cercate più solo lui. Tutta la famiglia. Finché ne resta uno in piedi, nessuno di voi dorme.»</strong>', 'Poi più niente. <strong>Pensi a quello che correva fra gli alberi con la radio in spalla.</strong> L\'hai visto, e l\'hai lasciato andare. Ha detto che cosa è successo, e ha detto dove siete. Quanto ci mettono ad arrivare? Qualche ora. Forse meno.', 'Nessuno si muove. Lei sta già tirando su la cerniera al più piccolo.',
     '«Dove andiamo?»', barca ? `«Ho una barca. Grande, ci si può dormire tutti. L'ho lasciata sul lago.»` : '«Sul lago ci sono delle barche grandi, ferme alle boe da quando è successo tutto. Ci si può dormire. Nessuno le guarda più.»',
     '«Sul lago ci sono loro.»', '«Per questo non ci aspettano lì.»') +
     '<p class="need"><strong>Da adesso cercano te e la tua famiglia</strong>, più spesso, in più uomini e anche in montagna. Il rifugio lo conoscono già: è il primo posto dove torneranno. Portali al barcone. Se li lasci ad aspettarti da qualche parte e li trovano, lo saprai dalla radio del soldato.' + '</p>',
@@ -56,7 +56,7 @@ export const A_BORDO = {
 };
 export const META = {
   t: 'Porta la tua famiglia al barcone',
-  why: (b, mio) => mio ? `Il «${b.name}», dove l'hai lasciato. È zona del Maggiore: avvicinatevi piano, meglio di notte, in volo o dall'acqua.` : 'Un barcone non ce l\'hai ancora. Sul lago, davanti alla città, ce ne sono di grandi fermi alle boe: ci si arriva dall\'acqua. È zona del Maggiore: avvicinatevi piano, meglio di notte.',
+  why: (b, mio) => mio ? `Il barcone «${b.name}», dove l'hai lasciato. È zona del Maggiore: avvicinatevi piano, meglio di notte, in volo o dall'acqua.` : 'Un barcone non ce l\'hai ancora. Sul lago, davanti alla città, ce ne sono di grandi fermi alle boe: ci si arriva dall\'acqua. È zona del Maggiore: avvicinatevi piano, meglio di notte.',
   trovati: 'Li hanno trovati: torna al rifugio', trovatiWhy: 'Gli uomini del Maggiore sono davanti alla porta. I tuoi si sono chiusi dentro e resistono finché non arrivi.',
   aspetta: 'La tua famiglia ti aspetta', aspettaWhy: 'Dove li hai lasciati. Torna da loro, ripartono con te.',
   vuoto: 'Non c\'è più nessuno: siete andati via.',
@@ -70,9 +70,22 @@ export const LOG = {
 // quello che dicono, a seconda di dove siete. Le altre frasi sono in assedio.js
 export const DICE = {
   viaggio: { lei: ['«Li conto ogni volta che giriamo un angolo. Ogni volta.»', '«Non correre. Se corri tu corrono anche loro, e poi si fanno sentire.»', '«Quella voce alla radio non era arrabbiata. È questo che mi fa paura.»', '«Tre onde. Se le vedi, non aspettare che le veda anch\'io.»'], ragazzi: ['«È vero che cercano anche noi?»', '«Sto camminando piano apposta. Così non faccio rumore.»', '«È lontano?»', '«Se ci nascondiamo, sono bravo. Al rifugio non mi trovava nessuno.»'] },
+  attesa: { lei: ['«Ascolta. No, non dire niente. Ascolta.»', '«Se arrivano, tu guarda loro. I ragazzi li guardo io.»', '«Quanto tempo abbiamo?» Non risponde nessuno, e lei annuisce come se avessi risposto.'], ragazzi: ['«Ho sentito qualcosa. L\'hai sentito anche tu?»', '«Se dici di correre, corro. Dimmelo prima, però.»', 'Non dice niente. Ti prende la manica e non la lascia.'] },
   bordo: { lei: ['«L\'acqua fa rumore tutta la notte. Meglio dei passi.»', '«Qui non possiamo restare. Però stanotte dormi.»'], ragazzi: ['«Di notte guardo le luci sulla riva. Poi mi stufo e dormo.»', '«Posso guidarlo io? Solo un pezzo.»'] },
 };
 
+// ---- l'attesa: i segni che stanno arrivando, sempre più vicini. min: quanto manca; dir: da che parte; buio: solo se è buio, luce: solo di giorno ----
+export const VICINO = 60;  // da qui in poi si sa che manca poco
+export const SEGNI = [
+  { min: 165, t: dir => `Ti fermi ad ascoltare, e ti accorgi che lo stai facendo da un po'. ${dir} c'è solo il bosco. Per adesso.`, buio: dir => `Ti fermi ad ascoltare, e ti accorgi che lo stai facendo da un po'. ${dir} c'è solo il buio. Per adesso.` },
+  { min: 130, s: ['fischio', .75, .8], t: dir => `Un fischio, lontanissimo, ${dir}. Dopo qualche secondo un altro gli risponde. Non sono uccelli.` },
+  { min: 100, t: () => 'La radio del soldato si accende da sola: «...le orme sono fresche. Sono in cinque, uno è piccolo.» Poi il fruscio. Lei la spegne con due dita, come se scottasse.' },
+  { min: 70, s: ['cane', .7], t: dir => `Un cane abbaia ${dir}, poi smette di colpo, come se qualcuno gli avesse stretto il muso.` },
+  { min: 45, s: ['corvo', .5], t: dir => `Si alza uno stormo ${dir}, tutto insieme. Qualcosa l'ha spaventato, e viene da questa parte.`, buio: dir => `Delle luci fra gli alberi, ${dir}. Ne conti tre, poi quattro. Si spengono tutte nello stesso momento.` },
+  { min: 25, s: ['fischio', .4, .8], t: dir => `Ancora il fischio, ${dir}. Molto più vicino. Lei ha preso per mano il più piccolo senza dire niente.` },
+  { min: 12, s: ['ramo', .25], t: dir => `Un ramo si spezza ${dir}. Qualcuno dice piano: «Zitto.» Hanno le voci basse di chi è già arrivato. Nascondetevi, chiudetevi dentro, o preparati.` },
+  { min: 4, t: () => 'Più nessun rumore. Nemmeno il vento. È il silenzio di quando qualcuno trattiene il fiato.' },
+];
 // ---- come stanno. st.fuga.sta = { id: { c: quanto ha mangiato, w: quanto è al caldo (0-100), v: [quello che gli hai messo addosso] } } ----
 export const STA0 = () => ({ c: 24, w: 34, v: [] });
 export const BASSO = 18;   // sotto, rallenta
@@ -87,8 +100,6 @@ export const LAMENTI = {
   w: ['Il più piccolo ha smesso di parlare. Quando gli tocchi le mani sono gelate. Servono vestiti, un tetto o un fuoco.', 'Camminano stretti, con le braccia incrociate e le maniche tirate sulle dita. Quello che hanno addosso li ha portati fin qui, ma non basta per andare lontano.'],
   dato: n => `Dividi quello che hai in parti uguali, e per un po' si sente solo masticare. ${n === 1 ? 'Un pezzo' : `${n} pezzi`} in meno nello zaino.`, veste: (n, cosa) => `${n}: gli chiudi addosso ${cosa}, fino al mento.`,
 };
-// come si vedono sulla mappa: una giacca e nient'altro. Quello che gli dai si vede
-const L = { lei: { jacket: '#8a5a62', hair: '#5a3a26' }, grande: { jacket: '#5f7f9a', hair: '#6b4a2c' }, mezza: { jacket: '#b98a4a', hair: '#3d2a1e' }, piccolo: { jacket: '#6f8f5a', hair: '#7a5636' } };
-export const ALTEZZA = { lei: .95, grande: .86, mezza: .76, piccolo: .64 };
+// come si vedono sulla mappa: il look di ognuno sta in assedio.js (GENTE). Quello che gli dai si vede
 const SOPRA = { giacca: '#2f4a6a', mantello_lupo: '#6b6660', mimetica: '#5a6340', vestiti_inv: '#7a3a34', giacca_lavoro: '#4a4a4e', coperta: '#8c5a3a', sacco_pelo: '#3f6b5a', tuta: '#c9a23a' };
-export const aspetto = (id, v = []) => { const b = L[id] || L.piccolo, k = v.find(k => SOPRA[k]); return { skin: '#dfc0a6', boots: '#4a4038', ...b, jacket: k ? SOPRA[k] : b.jacket, hood: !!k, hat: v.includes('berretto') || v.includes('cappello') ? 'berretto' : null, hatCol: id === 'piccolo' ? '#b5432f' : '#3f5a48', gloves: v.includes('guanti') }; };
+export const aspetto = (look = {}, v = []) => { const k = v.find(k => SOPRA[k]), b = v.find(k => k === 'berretto' || k === 'cappello'); return { skin: '#dcb99b', hair: '#4a2f1e', boots: '#2a2420', ...look, jacket: k ? SOPRA[k] : look.jacket || '#5a5f66', hood: !!k, ...(b && !look.hat ? { hat: 'berretto', hatCol: '#3f5a48' } : {}), gloves: v.includes('guanti') }; };

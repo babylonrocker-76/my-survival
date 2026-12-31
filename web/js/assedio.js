@@ -1,45 +1,48 @@
-// Il rifugio assediato: la famiglia c'è arrivata, ma degli uomini armati hanno seguito le orme del gruppo e stanno lì fuori.
-// st.ass = { t: nato, l: [x, y] il campo, b: [x0, y0] l'edificio, n: quanti ne restano, n0: quanti erano, visto, tr: 1 ci hai parlato, 2 non si parla più,
-//            pace: fino a quando ti lasciano stare, patto: ti sei messo d'accordo con chi è dentro, sparo, volo, arso, esito: 'armi' | 'paura' | 'patto', tf, casa: la porta si è aperta }
-// Nessun conto alla rovescia: chi è dentro resiste finché non arrivi tu. La storia si muove solo quando ti muovi tu.
-const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
-const NUM = ['nessuno', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto'], num = n => NUM[n] || String(n);
+// Il rifugio assediato: la famiglia c'è arrivata, ma una banda numerosa ha seguito le orme del gruppo, si è accampata lì vicino e prova a prenderlo con la forza.
+// st.ass = { v: 2, t: nato, l: [x, y] il campo principale, L: [[x, y]...] tutti i campi, arsi: [quali hai bruciato], b: [x0, y0] l'edificio, n: quanti ne restano, n0: quanti erano,
+//            visto, tr: 1 ci hai parlato, 2 non si parla più, pagato, pace: fino a quando ti lasciano stare, patto: ti sei messo d'accordo con chi è dentro, spari: volte che dalla finestra ti hanno aiutato,
+//            assalti: quanti ne hai visti, caduti: uomini presi da chi è dentro, ombra: quanti ne hai presi senza farti scoprire, volo, esito: 'armi' | 'paura' | 'patto', tf, casa: la porta si è aperta }
+// Nessun conto alla rovescia: ogni assalto viene respinto, chi è dentro resiste finché non arrivi tu.
+const p = (...L) => L.filter(Boolean).map(t => `<p>${t}</p>`).join('');
+const NUM = ['nessuno', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici', 'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove', 'venti', 'ventuno', 'ventidue', 'ventitré', 'ventiquattro'], num = n => NUM[n] || String(n);
 
-export const UOMINI = facile => facile ? 4 : 6;
+export const UOMINI = facile => facile ? 16 : 24;
 export const CEDONO = n0 => Math.floor(n0 / 3); // quando ne restano così pochi, gli ultimi se ne vanno
-export const PREZZO = 2; // pezzi di cibo e acqua per ognuno di loro
-export const CHI = { n: 'Uomo di guardia', p: 'uomini attorno al rifugio' }, CAPO = 'Quello che comanda';
+export const PREZZO = 12; // pezzi di cibo e acqua per mandarne via un terzo
+export const ADDOSSO = facile => facile ? 3 : 4; // quanti te ne vengono addosso insieme: gli altri restano al riparo o tengono d'occhio la porta
+export const ASSALTO = { attesa: 150, ogni: [130, 200], dura: 20, uomini: 8, caduti: 4 }; // secondi veri. Il primo è già in corso quando arrivi, e non finisce finché non ti avvicini (al massimo attesa); quanti vanno alla porta; quanti ne prende in tutto chi è dentro, per non fare tutto senza di te
+export const CHI = { n: 'Assediante', p: 'uomini che assediano il rifugio' }, CAPO = 'Quello che comanda';
 
 export const VISTO = {
   titolo: 'Il rifugio',
-  html: (come, A, prima) => p(
-    prima ? 'Sei già stato qui, e c\'erano solo delle orme mezze coperte. <strong>Adesso c\'è qualcuno.</strong>'
-      : 'Muri di pietra, un tetto carico, il bosco che finisce qualche metro più in basso. Isolato, lontano dalle strade. È come lo descriveva il foglio. <strong>È questo.</strong>',
-    come === 'aria' ? 'Fai un giro largo. Dal camino esce un filo di fumo, e davanti alla porta le panche sono ammucchiate una sull\'altra. Poco più in là ci sono delle tende e un fuoco. <strong>Uomini, e hanno dei fucili.</strong> Uno alza la testa e ti segue con il braccio.'
-      : come === 'lontano' ? 'Tieni fermo il respiro e guardi meglio. Dal camino esce un filo di fumo, e le imposte sono sbarrate da dentro. Poco più in là ci sono delle tende e un fuoco. <strong>Uomini, e hanno dei fucili.</strong> Guardano tutti la stessa porta.'
-        : 'Poi senti le voci, e ti fermi. Dal camino esce un filo di fumo, e le imposte sono sbarrate da dentro. Poco più in là ci sono delle tende e un fuoco. <strong>Uomini, e hanno dei fucili.</strong> Guardano tutti la stessa porta.',
-    'Le orme nella neve raccontano il resto: un gruppo con dei ragazzi è salito fin qui, e qualcuno li ha seguiti. ' + (come === 'aria' ? 'Un\'imposta si apre di un palmo, e una mano piccola sventola qualcosa di rosso, finché qualcuno non la tira indietro.' : 'A una finestra, fra due assi, è legato un nastro rosso. <strong>I nodi sono due.</strong>'),
-    come === 'aria' ? '<strong>Sono loro.</strong>' : 'Un nodo vuol dire che stanno bene. Di due non ti hanno mai detto niente. Lo capisci lo stesso.') +
-    `<p class="need">I tuoi sono lì dentro, vivi, e non possono uscire. Fuori ne conti ${num(A.n)}. Chi è dentro ha chiuso bene: resisterà, ma da solo non ne viene fuori. Come liberarli lo decidi tu: puoi affrontarli, prenderli uno alla volta, spaventarli dall'aria, bruciare le loro provviste, trattare, o arrivare di nascosto fino alla porta e metterti d'accordo con chi è dentro.</p>`,
-  diario: 'Ho trovato il rifugio, e i miei sono lì dentro. Ma qualcuno ha seguito le loro orme: ci sono delle tende, un fuoco e degli uomini con i fucili che guardano la porta. Alla finestra ho visto il rosso del loro nastro. Devo tirarli fuori di lì.',
-  log: n => `I tuoi sono nel rifugio, assediati. Là fuori sono in ${num(n)}.`,
+  html: (come, A, prima) => p( // quando arrivi l'attacco è già cominciato
+    come === 'aria' ? 'Prima vedi i lampi. Piccoli, uno dietro l\'altro, attorno a un tetto isolato dove finisce il bosco. Poi capisci che cosa sono. <strong>Stanno sparando a quel rifugio.</strong>'
+      : come === 'lontano' ? 'Metti a fuoco il tetto, e in quel momento vedi il primo lampo. Poi un altro. Il rumore arriva dopo. <strong>Stanno sparando a quel rifugio.</strong>'
+        : 'Gli spari li senti prima di vedere il tetto. Uno, poi tanti, poi delle urla. Ti butti a terra e guardi fra i rami. <strong>Stanno attaccando il rifugio, adesso.</strong>',
+    prima ? 'Sei già stato qui, e c\'erano solo delle orme mezze coperte. Adesso la neve è tutta calpestata, e poco più in là c\'è un accampamento: tende, fuochi, casse.' : 'È quello che descriveva il foglio: isolato, dove finisce il bosco, lontano dalle strade. Ma attorno la neve è tutta calpestata, e poco più in là c\'è un accampamento: tende, fuochi, casse.',
+    'Degli uomini corrono verso la porta, piegati in due. Gli altri li coprono con i fucili. Da dentro rispondono piano, un colpo alla volta, come chi ha paura di finirli.',
+    come === 'aria' ? 'Un\'imposta si apre di un palmo, e una mano piccola sventola qualcosa di rosso, finché qualcuno non la tira indietro. <strong>Sono loro.</strong>' : 'A una finestra, fra due assi, è legato un nastro rosso. <strong>I nodi sono due.</strong> Un nodo vuol dire che stanno bene. Di due non ti hanno mai detto niente. Lo capisci lo stesso.') +
+    `<p class="need">I tuoi sono lì dentro, vivi, e non possono uscire. Fuori ne conti ${num(A.n)}. La porta per ora tiene, ma chi è dentro da solo non ne viene fuori, e quelli ci riproveranno. Tutti insieme non li batti. Però puoi assottigliarli: prenderli a piccoli gruppi, colpirli da lontano senza farti scoprire, bruciare i loro campi mentre sono alla porta, spaventarli o colpirli dall'aria, comprarne una parte, metterti d'accordo con chi è dentro. Quando saranno rimasti in pochi, molleranno.</p><p class="need">Un arco, una balestra o un'arma con il silenziatore non dicono a nessuno dove sei. Muoviti in furtivo (Z) e colpisci chi è isolato, o chi sta assaltando la porta: crederà che il colpo venga da dentro. Uno sparo normale invece ti porta addosso i più vicini.</p>`,
+  diario: 'Ho trovato il rifugio mentre lo stavano attaccando, e i miei sono lì dentro. Una banda ha seguito le loro orme. Sono tanti, si sono accampati lì vicino e cercano di prendersi il rifugio con la forza. Alla finestra ho visto il rosso del loro nastro. Devo tirarli fuori di lì.',
+  log: n => `Stanno attaccando il rifugio, e i tuoi sono lì dentro. Là fuori sono in ${num(n)}.`,
 };
 
 export const META = {
   t: 'Libera la tua famiglia',
-  why: A => `Sono chiusi nel rifugio, e fuori ci sono ancora ${A.n === 1 ? 'un uomo armato' : `${num(A.n)} uomini armati`}. ${A.patto ? 'Il soldato che è con loro aspetta che tu ti muova: sparerà anche lui.' : 'Affrontali, spaventali, tratta, oppure arriva alla porta senza farti vedere.'}`,
+  why: A => `Sono chiusi nel rifugio, e fuori ci sono ancora ${A.n === 1 ? 'un uomo armato' : `${num(A.n)} uomini armati`}. ${A.patto ? 'Il soldato che è con loro aspetta che tu ti muova: sparerà anche lui.' : 'Tutti insieme sono troppi: assottigliali, e quando resteranno in pochi scapperanno.'}`,
   porta: 'Bussa al rifugio', portaWhy: 'Se ne sono andati. Dietro quella porta ci sono i tuoi.',
   prima: 'È il rifugio di cui parlava il foglio. Quando ci sei passato c\'erano solo delle orme, mezze coperte. Torna a guardare.',
-  dopo: 'Li hai ritrovati qui. C\'è una stufa, e la porta si apre.',
+  dopo: 'I tuoi sono qui, e la porta adesso si apre.',
 };
 
 // ---- parlare con chi assedia ----
 export const PARLA = {
   titolo: 'Quelli davanti alla porta',
   html: (A, armato) => p(A.tr ? '«Ancora tu.» Non abbassa il fucile, ma nemmeno lo alza.' : '«Fermo lì.» Un fucile ti segue, poi un altro. Quello che comanda fa due passi avanti e ti guarda le mani, poi lo zaino.',
-    A.volo ? '«Eri tu, su quell\'aereo.» Non è una domanda. Dietro di lui qualcuno guarda il cielo.' : '«Lì dentro sono in quindici e mangiano. Noi mangiamo quando capita. È una questione di giorni: finiscono la legna, e aprono.»',
-    'Alle sue spalle, dietro le assi della finestra, qualcosa si muove.') + `<p class="k">${A.n === 1 ? 'È rimasto da solo.' : `Sono in ${num(A.n)}.`} ${armato ? 'Guarda l\'arma che hai in mano.' : 'Tu hai le mani vuote.'}</p>`,
-  paga: '«Allora ragioni.» Contano i pezzi due volte, smontano le tende, e uno di loro spegne il fuoco con gli scarponi. Passando davanti alla porta, quello che comanda batte due colpi sul legno, piano. Poi scendono nel bosco, in fila.',
+    A.volo ? '«Eri tu, su quell\'aereo.» Non è una domanda. Dietro di lui qualcuno guarda il cielo.' : '«Lì dentro hanno un tetto, una stufa e da mangiare. Noi siamo di più. Due volte ci hanno respinti, la terza non ci riescono.»',
+    A.ombra ? '«Mi mancano degli uomini, e nessuno ha visto niente.» Ti guarda le mani più a lungo del necessario.' : '',
+    A.pagato ? '«Quelli che volevano la tua roba se ne sono andati. Io voglio quella porta.»' : 'Non tutti hanno la sua faccia. Qualcuno, più indietro, guarda il tuo zaino e non la porta.') + `<p class="k">${A.n === 1 ? 'È rimasto da solo.' : `Sono in ${num(A.n)}.`} ${armato ? 'Guarda l\'arma che hai in mano.' : 'Tu hai le mani vuote.'}</p>`,
+  paga: k => `Rovesci la roba sulla neve. Quello che comanda non la guarda nemmeno, ma gli altri sì. In ${num(k)} raccolgono tutto, si caricano gli zaini e scendono nel bosco, sordi a chi li chiama vigliacchi.`,
   paura: 'Nessuno parla. Uno si gira a guardare gli altri, e gli altri guardano per terra. «Non vale la pena», dice qualcuno. Prendono gli zaini e lasciano le tende dove sono.',
   no: '«Hai finito?» Sputa di lato e toglie la sicura. «Adesso siete in sedici.»',
   passo: '«Bravo. Vattene.» Fai un passo indietro, poi un altro. Per qualche minuto ti lasciano stare.',
@@ -55,11 +58,21 @@ export const VOCE = {
   no: 'Se bussi adesso, li porti dritti alla porta. Prima levateli di dosso.',
   sparo: 'Due colpi dalla finestra del rifugio: il soldato ha mantenuto la parola. Là fuori qualcuno urla.',
 };
+export const ASSALTI = {
+  via: ['Un fischio, poi delle urla. Escono dal campo di corsa, piegati in due, verso la porta del rifugio.', 'Ci riprovano. Un gruppo parte verso il rifugio, e gli altri coprono con i fucili.', '«Adesso!» Corrono di nuovo verso la porta.'],
+  fine: ['Dalle finestre rispondono, un colpo alla volta. Alla fine quelli fuori tornano indietro. La porta ha tenuto.', 'Si ritirano verso le tende, trascinando i piedi. La porta è ancora chiusa.'],
+  dritta: 'Mentre sono alla porta, i campi sono mezzi vuoti.',
+};
+// quelli che cadono senza che gli altri capiscano da dove
+export const OMBRA = {
+  porta: 'Cade davanti alla porta. Gli altri guardano le finestre: credono che il colpo sia venuto da dentro.',
+  mancano: 'Nel campo qualcuno chiama dei nomi, e non risponde nessuno. In due raccolgono lo zaino e se ne vanno senza dirlo agli altri.',
+};
 export const FATTI = {
-  volo: 'Passi così basso che le tende si gonfiano. Due di loro lasciano cadere tutto e corrono giù per il bosco, senza voltarsi.',
+  volo: 'Passi così basso che le tende si gonfiano. Un gruppo intero lascia cadere tutto e corre giù per il bosco, senza voltarsi.',
   rogo: k => `Le provviste prendono in fretta: prima il cartone, poi tutto il resto. Qualcuno grida. ${k === 1 ? 'Uno' : num(k)[0].toUpperCase() + num(k).slice(1)} di loro ${k === 1 ? 'guarda' : 'guardano'} il fuoco, poi il bosco, e ${k === 1 ? 'se ne va' : 'se ne vanno'}. Senza niente da mangiare, quassù non si resta.`,
   cedono: 'Quelli che restano si guardano. Sono in pochi, adesso, e lo sanno. Lasciano le tende e scappano fra gli alberi.',
-  libero: 'Davanti al rifugio non c\'è più nessuno. Vai alla porta.',
+  libero: 'Attorno al rifugio non c\'è più nessuno. Vai alla porta.',
   bomba: 'Il rifugio trema, ma i muri sono di pietra e il tetto tiene. Non farlo mai più.',
 };
 
@@ -67,21 +80,22 @@ export const FATTI = {
 export const APERTA = {
   titolo: ['La porta', 'Il biglietto'],
   pagine: (A, nomeMio) => [
-    p({ patto: 'Se ne sono andati con la tua roba da mangiare negli zaini. Non te ne importa niente.', paura: 'Se ne sono andati senza che nessuno sparasse alla porta. Aspetti ancora un minuto, per essere sicuro.', armi: 'Non si sente più niente, solo il vento e il fuoco che si spegne da solo.' }[A.esito],
+    p({ patto: 'Gli ultimi se ne sono andati. Una parte l\'hai comprata con la tua roba da mangiare, e non te ne importa niente.', paura: 'Se ne sono andati senza che nessuno sparasse alla porta. Aspetti ancora un minuto, per essere sicuro.', armi: 'Non si sente più niente, solo il vento e il fuoco che si spegne da solo.' }[A.esito],
       'Bussi. Dietro la porta spostano qualcosa di pesante, poi qualcos\'altro. Ci mettono un tempo infinito.', '<strong>Poi si apre.</strong>',
-      `Lei ti guarda come si guarda una cosa che si è smesso di aspettare a voce alta. «${nomeMio}», dice, e non dice altro. Il più piccolo ti arriva addosso alle gambe così forte che fai un passo indietro. Gli altri dopo. Restate lì sulla soglia, con il freddo che entra, e nessuno pensa a chiudere.`),
+      `Lei ti guarda come si guarda una cosa che si è smesso di aspettare a voce alta. «${nomeMio}», dice, e non dice altro. Il più piccolo ti arriva addosso alle gambe così forte che fai un passo indietro. Le due ragazze dopo, tutte e due insieme. Restate lì sulla soglia, con il freddo che entra, e nessuno pensa a chiudere.`),
     p('Più tardi, vicino alla stufa, tiri fuori dalla tasca il biglietto che ti avevano lasciato a casa, sul tavolo della cucina. La matita è quasi sparita. Il più piccolo lo prende, lo liscia sul ginocchio e lo legge tutto, con il dito sotto le parole.', '«È ancora valido», dice.',
-      'Dalla finestra lei slega il nastro rosso. Disfa uno dei due nodi, con calma, e lo rimette al suo posto.', '«Dove vai tu, veniamo noi», dice.') + '<p class="need">Hai ritrovato la tua famiglia. Da adesso sono con te e ti vengono dietro. Hanno fame, freddo, e addosso il minimo indispensabile.</p>'],
-  diario: A => `La porta si è aperta. Sono tutti vivi. ${{ patto: 'A quelli là fuori ho dato da mangiare perché se ne andassero, e lo rifarei.', paura: 'Quelli là fuori se ne sono andati per paura, e per una volta la paura è servita a qualcosa.', armi: 'Di quelli là fuori non voglio scrivere, stasera.' }[A.esito]} Il biglietto l'ha riletto il più piccolo. È ancora valido.`,
+      'Dalla finestra lei slega il nastro rosso. Disfa uno dei due nodi, con calma, e lo rimette al suo posto.', '«Stanotte dormiamo tutti nella stessa stanza», dice. «Domani è domani.»') + '<p class="need">Hai ritrovato la tua famiglia. Da adesso viene con te. Hanno fame, freddo, e addosso il minimo indispensabile.</p>'],
+  diario: A => `La porta si è aperta. Sono tutti vivi. ${{ patto: 'A una parte di quelli là fuori ho dato da mangiare perché se ne andassero, e lo rifarei.', paura: 'Quelli là fuori se ne sono andati per paura, e per una volta la paura è servita a qualcosa.', armi: 'Di quelli là fuori non voglio scrivere, stasera.' }[A.esito]} Il biglietto l'ha riletto il più piccolo. È ancora valido.`,
   log: 'Hai ritrovato la tua famiglia.',
 };
+// la famiglia: lei, due figlie e un figlio (look e statura valgono sulla mappa e nella scena dell'incontro). Con loro il soldato e gli altri del gruppo.
 // chi c'è nel rifugio. fuori/dentro: dove si mettono lo decide game.js
 export const GENTE = [
-  { id: 'lei', n: 'Lei', fem: true, dice: ['«Ogni sera contavo i giorni ad alta voce, così li sentivano anche loro. Stasera non conto.»', '«Mangia qualcosa. Lo so che hai già mangiato. Mangia lo stesso.»', '«Al bunker ho scritto quel foglio con le mani che tremavano. Avevo paura che non lo trovassi, e avevo paura che lo trovassi e venissi.»'] },
-  { id: 'grande', n: 'La più grande', child: true, fem: true, dice: ['«Ho tenuto io la legna. Il soldato dice che l\'ho contata giusta.»', '«Li sentivo parlare, là fuori. Di notte ridevano. Non l\'ho detto agli altri.»', '«Mi insegni quella cosa del fuoco? Quella che guardavi nei video.»'] },
-  { id: 'mezza', n: 'La seconda', child: true, fem: true, dice: ['«Ho cucito io il nastro, quando si è strappato. Si vede?»', '«Ho freddo ai piedi da così tanto che non ci penso più.»', '«Quando bussavi, ho riconosciuto le dita.»'] },
-  { id: 'piccolo', n: 'Il più piccolo', child: true, dice: ['«Io lo sapevo che arrivavi. L\'ho detto anche al soldato, e lui ha detto di sì, ma si vedeva che non ci credeva.»', '«Il biglietto lo tengo io, adesso. Tu lo perdi.»', '«Due nodi li ho inventati io. Uno vuol dire che stiamo bene. Due vuol dire vieni.»'] },
-  { id: 'soldato', n: 'Il soldato', mil: 1, dice: ['«Quattro colpi. Li ho contati ogni mattina, come se di notte potessero crescere.»', '«Al bunker abbiamo diviso tutto in parti uguali. È stato l\'ultimo ordine, e ce lo siamo dato da soli.»', '«Se vuoi dormire, dormi. Alla porta ci sto io.»'] },
+  { id: 'lei', n: 'Lei', fem: true, eta: 40, look: { jacket: '#7d4038', skin: '#d8b394', hair: '#4a2f1e', chioma: 'lunghi', hat: null, scarf: '#b9a27c', boots: '#2a2420', statura: 1 }, dice: ['«Ogni sera contavo i giorni ad alta voce, così li sentivano anche loro. Stasera non conto.»', '«Mangia qualcosa. Lo so che hai già mangiato. Mangia lo stesso.»', '«Al bunker ho scritto quel foglio con le mani che tremavano. Avevo paura che non lo trovassi, e avevo paura che lo trovassi e venissi.»'] },
+  { id: 'grande', n: 'La più grande', fem: true, child: true, eta: 14, look: { jacket: '#3f5a52', skin: '#d8b394', hair: '#3a2519', chioma: 'coda', hat: null, boots: '#2a2420', statura: .92 }, dice: ['«Ho tenuto io la legna. Il soldato dice che l\'ho contata giusta.»', '«Li sentivo parlare, là fuori. Di notte ridevano. Non l\'ho detto agli altri.»', '«Mi insegni quella cosa del fuoco? Quella che guardavi nei video.»'] },
+  { id: 'mezza', n: 'La seconda', fem: true, child: true, eta: 10, look: { jacket: '#8a6a2e', skin: '#dcb99b', hair: '#7a5232', chioma: 'trecce', hat: 'berretto', hatCol: '#5a3d5e', boots: '#2a2420', statura: .78 }, dice: ['«Ho disegnato tutti i giorni, dietro le etichette delle scatole. Poi ti faccio vedere. Alcuni sono brutti.»', '«Quando sparavano cantavo piano, così lui non sentiva. Conosco solo tre canzoni.»', '«Hai le mani fredde. Dammele.»'] },
+  { id: 'piccolo', n: 'Il più piccolo', child: true, eta: 6, look: { jacket: '#35557a', skin: '#dcb99b', hair: '#5a3a22', chioma: 'corti', hat: 'berretto', hatCol: '#8a2f28', boots: '#2a2420', statura: .62 }, dice: ['«Io lo sapevo che arrivavi. L\'ho detto anche al soldato, e lui ha detto di sì, ma si vedeva che non ci credeva.»', '«Il biglietto lo tengo io, adesso. Tu lo perdi.»', '«Due nodi li ho inventati io. Uno vuol dire che stiamo bene. Due vuol dire vieni.»'] },
+  { id: 'soldato', n: 'Il soldato', mil: 1, dice: ['«Gli ultimi quattro colpi. Li ho contati ogni mattina, come se di notte potessero crescere.»', '«Al bunker abbiamo diviso tutto in parti uguali. È stato l\'ultimo ordine, e ce lo siamo dato da soli.»', '«Se vuoi dormire, dormi. Alla porta ci sto io.»'] },
   { id: 'uno', n: 'Uno del gruppo', dice: ['«Il rifugio me lo ricordavo da bambino. Mi ricordavo la stufa. Il resto l\'ho inventato strada facendo, per farli camminare.»', '«Eravamo quindici alla partenza e siamo quindici adesso. Non so quanti possano dirlo.»'] },
 ];
 export function drawNastro(c, x, y, s, nodi) { // il nastro rosso alla finestra, con i suoi nodi

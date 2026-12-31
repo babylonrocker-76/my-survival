@@ -5,7 +5,7 @@
 // uguali e ogni gruppo prende una direzione. Quello della famiglia va verso un rifugio della zona: è la meta nuova («riparo» in indizi.js).
 // Che cosa si trova al rifugio, e se i tuoi ci sono arrivati, la storia non lo dice ancora.
 // st.bk = { vero: quale, noto: quando hai saputo che sono cinque, visti: { i: minuto }, tr: { tratto: minuto }, lotti: { i: [lx, ly] }, certo, trovati,
-//   vuoti: { i: minuto } i bunker visti dopo l'abbandono, partiti: quando hai trovato i loro fogli, rif: il rifugio (id in rifugi.js), avviso }
+//   vuoti: { i: minuto } i bunker visti dopo l'abbandono, pianta: quando hai visto com'è fatta ogni porta, partiti: quando hai trovato i loro fogli, rif: il rifugio (id in rifugi.js), avviso }
 import { hash } from './world.js';
 
 export const T_VUOTI = 18 * 1440 + 5 * 60;
@@ -44,13 +44,26 @@ export const vere = (s, k) => ha(s.bk.vero, k); // com'è, dove stanno loro
 export const mancano = s => K.filter(k => !s.bk.tr[k]);
 // una porta vista, contro le notizie che hai. '?' non l'hai vista · 'no' non può essere · 'forse' · 'si' tre cose su tre combaciano
 export function stato(s, i) {
-  const T = K.filter(k => s.bk.tr[k]); if (s.bk.visti[i] === undefined) return '?';
+  if (s.bk.vuoti?.[i] !== undefined && i !== s.bk.vero) return 'no'; // ci hai cercato, e i loro nomi non c'erano
+  const T = K.filter(k => s.bk.tr[k]); if (s.bk.visti[i] === undefined && !s.bk.pianta) return '?';
   if (T.some(k => ha(i, k) !== vere(s, k))) return 'no'; return T.length >= 3 ? 'si' : 'forse';
 }
 // la porta giusta, quando la si può sapere: tutto combacia, o le altre quattro sono escluse
 export function risolto(s) { const S = BUNKER.map((_, i) => stato(s, i)), i = S.indexOf('si'); if (i >= 0) return i; return S.filter(x => x === 'no').length === 4 ? S.findIndex(x => x !== 'no') : -1; }
-export const perche = (s, i) => { const k = K.find(k => s.bk.tr[k] && ha(i, k) !== vere(s, k)); return k ? trTxt(s, k) + (ha(i, k) ? ' Qui invece sì.' : ' Qui no.') : ''; };
-export const stTxt = (s, i) => ({ '?': 'Non ci sei ancora stato.', forse: vuoti(s) ? 'Potevano essere qui. Alla porta avevano negato, ma negavano dappertutto.' : 'Potrebbe essere questo. Alla porta negano, ma negano dappertutto.', si: vuoti(s) ? 'Combacia tutto. Erano qui.' : 'Combacia tutto. Sono qui.', no: 'Escluso. ' + perche(s, i) })[stato(s, i)];
+export const perche = (s, i) => { const k = K.find(k => s.bk.tr[k] && ha(i, k) !== vere(s, k)); return k ? trTxt(s, k) + (ha(i, k) ? ' Qui invece sì.' : ' Qui no.') : 'I loro nomi non c\'erano.'; };
+export const stTxt = (s, i) => ({ '?': 'Non ci sei ancora stato.', forse: vuoti(s) && s.bk.visti[i] === undefined ? 'Potevano essere qui: quello che sai, per ora, combacia. Non ci sei ancora stato.' : vuoti(s) ? 'Potevano essere qui. Alla porta avevano negato, ma negavano dappertutto.' : 'Potrebbe essere questo. Alla porta negano, ma negano dappertutto.', si: vuoti(s) ? 'Combacia tutto. Erano qui.' : 'Combacia tutto. Sono qui.', no: 'Escluso. ' + perche(s, i) })[stato(s, i)];
+
+// Dopo l'abbandono, in ogni bunker si trova una traccia di dove stavano loro. Quello giusto si riconosce dalle tracce, non per caso: finché le notizie
+// lasciano aperta un'altra porta, la famiglia non era in quella dove entri. La prima traccia lascia aperte più porte che può, le altre stringono.
+// Cambia s.bk.vero se serve, senza mai contraddire quello che sai già. Restituisce la traccia ('' se le sai tutte), o null se i tuoi erano proprio qui.
+export function traccia(s, i) {
+  const B = s.bk, fisso = B.certo || B.trovati || B.visti[B.vero] !== undefined, note = K.filter(k => B.tr[k]), M = mancano(s);
+  const poss = BUNKER.map((_, j) => j).filter(j => j !== i && B.vuoti?.[j] === undefined && note.every(k => ha(j, k) === vere(s, k)));
+  const liberi = poss.filter(j => B.visti[j] === undefined); if (i === B.vero && (fisso || !liberi.length)) return null;
+  const V = fisso || !liberi.length ? [B.vero] : liberi, prima = !Object.keys(B.vuoti || {}).length; if (!M.length) { if (!V.includes(B.vero)) B.vero = V[0]; return ''; }
+  const O = V.flatMap(v => M.map(k => ({ v, k, r: poss.filter(j => ha(j, k) === ha(v, k)).length, x: Math.random() }))).sort((a, b) => (prima ? b.r - a.r : a.r - b.r) || a.x - b.x)[0];
+  B.vero = O.v; return O.k;
+}
 
 // come arrivano le notizie [se dove stanno loro c'è, se non c'è]
 export const VOCI = {
@@ -67,10 +80,10 @@ export const VOCI = {
 const p = (...L) => L.map(t => `<p>${t}</p>`).join('');
 export const BIVIO = {
   titolo: 'Cinque porte',
-  html: (prima, s) => (prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. I tuoi potrebbero essere dietro una qualunque di quelle porte.')
+  html: (prima, s, alto) => (alto ? p('Da terra non l\'avresti mai capito. Da quassù si vede tutto insieme: una strada sola che sale fra le montagne, poi si apre come le dita di una mano.', 'In fondo a ogni dito c\'è un piazzale, contro una parete di roccia, e nella roccia c\'è una porta. Le conti due volte. Sono bunker. <strong>Cinque.</strong>', 'Sulla carta che hai con te ci scrivi accanto i nomi, dipinti in grande sul cemento.') : prima ? p('Ci ripensi da giorni, a quella sentinella. Scuoteva la testa, e intanto teneva il pollice su una cartellina. Sulla cartellina c\'erano cinque nomi, uno sotto l\'altro. «Volpe» era solo il primo.', 'Non è un bunker. Sono cinque, tutti nella stessa zona. I tuoi potrebbero essere dietro una qualunque di quelle porte.')
     : p('La strada finisce contro una sbarra rossa. Oltre, la neve è segnata da solchi di catene, ma non vanno in una direzione sola: si aprono come le dita di una mano.', 'Sul palo della sbarra ci sono cinque tavolette di legno, cinque frecce, cinque nomi. Sono bunker. <strong>Cinque.</strong>', 'Sotto l\'ultima tavoletta è legato un pezzo di nastro rosso. Un nodo solo. Sono passati di qui, e da qui in poi non sai più dove.')) +
     p(`<strong>${BUNKER.map(b => b.n).join(', ')}.</strong>`, `Dietro una di quelle porte ${vuoti(s) ? 'c\'erano' : 'ci sono'} i tuoi. ${s?.frattura?.vero ? 'Ce li hanno portati i lealisti, la notte in cui il centro grande si è spaccato.' : 'Come ci siano arrivati, e perché, non lo sai ancora.'} ${vuoti(s) ? 'Ma lassù non si muove niente: nessuna luce, nessun motore, nessuno che ti gridi di fermarti.' : 'E chi sta di guardia dice di no a tutti.'}`) +
-    '<p class="need">Le cinque porte sono sulle mappe (M) e fra gli obiettivi (L). Vai a vederle: ognuna è diversa. Poi raccogli notizie sul posto dove li hanno messi, e confronta. Il confronto è nel diario (J), «La tua famiglia».</p>',
+    `<p class="need">Le cinque porte sono sulle mappe (M) e fra gli obiettivi (L). ${vuoti(s) ? `Quale sia quella giusta non lo sai. ${alto ? 'Atterra vicino a una porta, poi vai a vederla a piedi.' : 'Comincia da una qualunque.'} Dentro cerca le tracce dei tuoi: ognuna ti dice qualcosa del posto dove stavano.` : 'Vai a vederle: ognuna è diversa. Poi raccogli notizie sul posto dove li hanno messi, e confronta.'} Il confronto è nel diario (J), «La tua famiglia».</p>`,
   diario: 'Il bunker non è uno. Sono cinque, tutti nella stessa zona: Volpe, Larice, Nevaio, Ghisa e Quarzo. I miei sono dietro una di quelle porte, e nessuno mi dirà quale.',
   diarioVuoti: 'Il bunker non è uno. Sono cinque, tutti nella stessa zona: Volpe, Larice, Nevaio, Ghisa e Quarzo. I miei li avevano messi dietro una di quelle porte. Ma lassù non si vede una luce, e nessuno mi ha fermato.',
 };
@@ -105,9 +118,10 @@ const VUOTO = [
   { ap: 'I binari finiscono contro la porta da banca, che è aperta di un palmo. Il generatore è freddo e le telecamere guardano per terra. Niente cascate, niente campane. Nessuno ha più spalato la neve.',
     via: 'Dentro gli scaffali sono lucidi e vuoti. Qui se ne sono andati per primi, con i mezzi e il gasolio che restava. Su un tavolo c\'è un biglietto da visita, e dietro, a penna: «Chiudere bene». Nessuno l\'ha fatto.' },
 ];
-export function visitaVuoto(s, i, voci) {
-  return p(VUOTO[i].ap, VUOTO[i].via) + (voci.length ? p('Nell\'ufficio c\'è il quaderno con cui le cinque porte si scambiavano le richieste. Una riga ti ferma il dito.', ...voci.map(t => `<em>«${t}»</em>`)) : '') +
-    `<p class="need">${s.bk.partiti ? 'I tuoi non erano qui: erano dietro un\'altra porta.' : `I nomi dei tuoi qui non ci sono. ${voci.length ? 'La notizia è nel diario (J): confrontala con le altre porte.' : 'Cerca dietro le altre porte.'}`}</p>`;
+export function visitaVuoto(s, i, voci, pianta) { // pianta: è il primo in cui entri
+  return p(VUOTO[i].ap, VUOTO[i].via) + (voci.length ? p('Nell\'ufficio c\'è il quaderno con cui le cinque porte si scambiavano le richieste. Una riga ti ferma il dito. «Settore dodici»: sui registri chiamavano così il tuo paese.', ...voci.map(t => `<em>«${t}»</em>`)) : '') +
+    (pianta ? p('Sopra la scrivania è rimasta una pianta della valle, con tutte e cinque le porte. Accanto a ogni nome c\'è un disegno, per chi arrivava di notte: un\'onda, un motore, una campana, due binari. <strong>Adesso sai com\'è fatta ogni porta.</strong>') : '') +
+    `<p class="need">${s.bk.partiti ? 'I tuoi non erano qui: erano dietro un\'altra porta.' : `I nomi dei tuoi qui non ci sono. ${voci.length ? 'La traccia è nel diario (J): confrontala con le altre porte, e scarta quelle che non combaciano.' : 'Cerca dietro le altre porte.'}`}</p>`;
 }
 export const vuotoDiario = i => `${nome(i)} è abbandonato. La porta è aperta, gli scaffali sono vuoti, e chi c'era se n'è andato. I nomi dei miei qui non ci sono.`;
 export const PARTITI = {
@@ -134,12 +148,12 @@ export const RIPARO = {
 };
 export function diarioHtml(s, esc) { // la tabella del confronto
   if (!s.bk?.noto) return '';
-  const N = K.filter(k => s.bk.tr[k]), c = (i, k) => s.bk.visti[i] === undefined ? '<td class="k">?</td>' : `<td${s.bk.tr[k] ? ` style="color:${ha(i, k) === vere(s, k) ? '#8fb36a' : '#d0643a'}"` : ''}>${ha(i, k) ? 'sì' : 'no'}</td>`;
+  const N = K.filter(k => s.bk.tr[k]), c = (i, k) => s.bk.visti[i] === undefined && !s.bk.pianta ? '<td class="k">?</td>' : `<td${s.bk.tr[k] ? ` style="color:${ha(i, k) === vere(s, k) ? '#8fb36a' : '#d0643a'}"` : ''}>${ha(i, k) ? 'sì' : 'no'}</td>`;
   return `<h4>I cinque bunker</h4>${N.length ? `<p>${N.map(k => esc(trTxt(s, k))).join(' ')}</p>` : '<p class="k">Non sai ancora niente del posto dove li hanno messi.</p>'}
     <table class="bk"><thead><tr><th></th>${K.map(k => `<th>${TRATTI[k].n.replace(/^(la|il|i) /, '')}</th>`).join('')}<th></th></tr></thead><tbody>
     <tr class="loro"><th>Dai tuoi</th>${K.map(k => `<td>${s.bk.tr[k] ? vere(s, k) ? 'sì' : 'no' : '?'}</td>`).join('')}<td></td></tr>
     ${BUNKER.map((b, i) => `<tr class="${stato(s, i) === 'no' ? 'via' : ''}"><th>${b.n}</th>${K.map(k => c(i, k)).join('')}<td>${s.bk.partiti && i === s.bk.vero ? 'Erano qui' : s.bk.trovati && i === s.bk.vero ? 'Sono qui' : { '?': 'da vedere', forse: 'può essere', no: 'escluso', si: 'è questo' }[stato(s, i)]}</td></tr>`).join('')}</tbody></table>
-    ${s.bk.trovati || s.bk.partiti ? '' : vuoti(s) && Object.keys(s.bk.vuoti || {}).length ? '<p class="need">I bunker sono abbandonati. Vai a vederli e confronta: i nomi dei tuoi sono dietro una porta sola, e nelle altre qualcuno ha lasciato scritto qualcosa.</p>' : '<p class="need">Alle porte negano tutti. Vai a vederle e confronta. Le notizie te le possono dare i soldati di guardia, i sopravvissuti, i militari alla radio.</p>'}`;
+    ${s.bk.trovati || s.bk.partiti ? '' : vuoti(s) && Object.keys(s.bk.vuoti || {}).length ? '<p class="need">I bunker sono abbandonati. Scarta le porte che non combaciano e cerca nelle altre: in ognuna c\'è una traccia in più, finché ne resta una sola.</p>' : '<p class="need">Alle porte negano tutti. Vai a vederle e confronta. Le notizie te le possono dare i soldati di guardia, i sopravvissuti, i militari alla radio.</p>'}`;
 }
 
 // ---------- il posto: un lotto di 30 x 30 m, la roccia a nord con il portale, il piazzale sgombro ----------
